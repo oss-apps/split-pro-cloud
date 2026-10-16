@@ -111,6 +111,7 @@
     "furniture": "Furnitur",
     "games": "Game",
     "gas": "Gas",
+    "general": "Umum",
     "gifts": "Hadiah",
     "groceries": "Bahan Makanan",
     "home": "Rumah",
@@ -202,6 +203,13 @@
     "you_owe": "Anda berutang {amount}",
     "you_paid": "Anda membayar {amount}",
     "you_received": "Anda menerima {amount}"
+  },
+  "expense_search": {
+    "clear": "Hapus pencarian",
+    "no_matches": "Tidak ada pengeluaran yang cocok dengan pencarianmu",
+    "placeholder": "Cari pengeluaran",
+    "settlements": "Pelunasan",
+    "you": "Anda"
   },
   "feedback": {
     "drawer_title": "Kirim masukan",

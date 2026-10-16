@@ -111,6 +111,7 @@
     "furniture": "Muebles",
     "games": "Juegos",
     "gas": "Gas",
+    "general": "General",
     "gifts": "Regalos",
     "groceries": "Supermercado",
     "home": "Hogar",
@@ -202,6 +203,13 @@
     "you_owe": "Debes {amount}",
     "you_paid": "Pagaste {amount}",
     "you_received": "Recibiste {amount}"
+  },
+  "expense_search": {
+    "clear": "Borrar búsqueda",
+    "no_matches": "Ningún gasto coincide con tu búsqueda",
+    "placeholder": "Buscar gastos",
+    "settlements": "Liquidaciones",
+    "you": "Tú"
   },
   "feedback": {
     "drawer_title": "Enviar comentarios",

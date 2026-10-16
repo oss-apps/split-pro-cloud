@@ -184,6 +184,7 @@
     "amount_too_large": "This amount is too large. Amounts and balances can be at most {max}."
   },
   "categories": {
+    "general": "General",
     "entertainment": "Entertainment",
     "games": "Games",
     "movies": "Movies",
@@ -397,5 +398,12 @@
     "search": "Search languages",
     "none_found": "No language found.",
     "change_failed": "Couldn't change the language"
+  },
+  "expense_search": {
+    "placeholder": "Search expenses",
+    "clear": "Clear search",
+    "no_matches": "No expenses match your search",
+    "settlements": "Settlements",
+    "you": "You"
   }
 }

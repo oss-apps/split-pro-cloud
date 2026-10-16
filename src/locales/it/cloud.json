@@ -171,5 +171,9 @@
   "balances": {
     "you_get": "Ti devono",
     "you_get_short": "ti devono"
+  },
+  "expense_search": {
+    "no_matches": "Nessuna spesa corrisponde alla ricerca",
+    "settlements": "Saldi"
   }
 }

@@ -172,5 +172,9 @@
   "balances": {
     "you_get": "Dostanete",
     "you_get_short": "dostanete"
+  },
+  "expense_search": {
+    "no_matches": "Hledání neodpovídají žádné výdaje",
+    "settlements": "Vyrovnání"
   }
 }
