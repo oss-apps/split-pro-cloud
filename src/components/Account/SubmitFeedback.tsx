@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { AppDrawer } from '../ui/drawer';
 import { ChevronRight, MessageSquare } from 'lucide-react';
 import { api } from '~/utils/api';
@@ -9,16 +9,23 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { Form, FormControl, FormField, FormItem, FormMessage } from '../ui/form';
 import { toast } from 'sonner';
 import { type DraftKey, keyForDraft } from '~/utils/draftKey';
+import { type TFunction } from 'i18next';
+import { useTranslation } from 'react-i18next';
 
-const feedbackSchema = z.object({
-  feedback: z
-    .string({ required_error: 'Feedback is required' })
-    .trim()
-    .min(10, { message: 'Feedback should be at least 10 characters' })
-    .max(5000, { message: 'Feedback should be at most 5000 characters' }),
-});
+const getFeedbackSchema = (t: TFunction) =>
+  z.object({
+    feedback: z
+      .string({ required_error: t('errors.feedback_required') })
+      .trim()
+      .min(10, { message: t('errors.feedback_min_length') })
+      .max(5000, { message: t('cloud.errors.feedback_max_length') }),
+  });
+
+type FeedbackValues = z.infer<ReturnType<typeof getFeedbackSchema>>;
 
 export const SubmitFeedback: React.FC = () => {
+  const { t } = useTranslation();
+  const feedbackSchema = useMemo(() => getFeedbackSchema(t), [t]);
   const submitFeedbackMutation = api.user.submitFeedback.useMutation();
   const [feedbackOpen, setFeedbackOpen] = useState(false);
   // Resending the same text (a double tap, a retry) reuses its key, so it's saved once
@@ -26,11 +33,11 @@ export const SubmitFeedback: React.FC = () => {
   // Covers taps before the disabled button re-renders
   const submitting = useRef(false);
 
-  const feedbackForm = useForm<z.infer<typeof feedbackSchema>>({
+  const feedbackForm = useForm<FeedbackValues>({
     resolver: zodResolver(feedbackSchema),
   });
 
-  async function onGroupSubmit(values: z.infer<typeof feedbackSchema>) {
+  async function onGroupSubmit(values: FeedbackValues) {
     if (submitting.current) {
       return;
     }
@@ -45,7 +52,7 @@ export const SubmitFeedback: React.FC = () => {
       });
     } catch (e) {
       // Keep the drawer and the text, so it can be sent again as it is
-      toast.error('Failed to submit feedback, please try again');
+      toast.error(t('cloud.feedback.submit_error_retry'));
       return;
     } finally {
       submitting.current = false;
@@ -53,7 +60,9 @@ export const SubmitFeedback: React.FC = () => {
 
     feedbackForm.reset({ feedback: '' });
     draftKey.current = null;
-    toast.success('Feedback submitted', { duration: 1500 });
+    toast.success(t('account.submit_feedback_details.messages.submit_success'), {
+      duration: 1500,
+    });
     setFeedbackOpen(false);
   }
 
@@ -63,7 +72,7 @@ export const SubmitFeedback: React.FC = () => {
         <div className="flex w-full justify-between px-0 py-2 text-[16px] font-medium text-gray-300 hover:text-foreground/80">
           <div className="flex items-center gap-4 text-[16px]">
             <MessageSquare className="h-5 w-5 text-green-500" />
-            Submit feedback
+            {t('account.submit_feedback')}
           </div>
           <ChevronRight className="h-6x w-6 text-gray-500" />
         </div>
@@ -71,11 +80,11 @@ export const SubmitFeedback: React.FC = () => {
       open={feedbackOpen}
       onOpenChange={setFeedbackOpen}
       onClose={() => setFeedbackOpen(false)}
-      leftAction="Close"
-      title="Submit a feedback"
+      leftAction={t('actions.close')}
+      title={t('account.submit_feedback_details.title')}
       className="h-[70vh]"
       shouldCloseOnAction={false}
-      actionTitle="Submit"
+      actionTitle={t('actions.submit')}
       actionDisabled={submitFeedbackMutation.isLoading}
       actionOnClick={async () => {
         await feedbackForm.handleSubmit(onGroupSubmit)();
@@ -96,7 +105,7 @@ export const SubmitFeedback: React.FC = () => {
                     <Textarea
                       className="text-lg placeholder:text-sm"
                       rows={5}
-                      placeholder="Enter your feedback"
+                      placeholder={t('account.submit_feedback_details.placeholder')}
                       {...field}
                     ></Textarea>
                   </FormControl>
