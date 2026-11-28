@@ -549,7 +549,7 @@ void test(
       db.user.create({ data: { id, email: `p${id}@example.com`, emailVerified: NOW, ...data } });
     await Promise.all([user(1), user(2), user(3), user(4, { deletedAt: NOW, email: null })]);
 
-    const recorder = createPlatformRecorder({ db });
+    const recorder = createPlatformRecorder({});
     const record = (userId: number, platform: Platform, iso: string) =>
       recorder.record(userId, platform, at(iso));
 
@@ -565,12 +565,13 @@ void test(
     record(3, 'WEB', '2026-11-18T10:00:00');
     // A deleted account isn't written
     record(4, 'WEB', '2026-11-18T10:00:00');
-    // Nothing is written until the flush, which writes everything in one go
+    // Nothing is written until the flush, which writes everything in one go, over the flusher's
+    // own connection (left open: it must not keep the test process alive)
     assert.deepEqual(await platformRows(), []);
     await recorder.flush();
     recorder.stop();
     // Written again by another process: nothing changes
-    const other = createPlatformRecorder({ db });
+    const other = createPlatformRecorder({});
     other.record(3, 'WEB', at('2026-11-18T12:00:00'));
     await other.flush();
     other.stop();
@@ -702,5 +703,78 @@ void test(
     release();
     await blocker;
     assert.deepEqual(await platformRows(), ['2026-11-18 IOS 2']);
+  },
+);
+
+void test(
+  "platform activity: a flush stuck on a lock never holds up the requests' pool",
+  { skip: !databaseUrl },
+  async () => {
+    await clearAll();
+    const { PrismaClient } = await import('@prisma/client');
+    const { getFlushDb, writePlatformDays } = await import('~/server/platformActivity');
+    await db.user.create({ data: { id: 1, email: 'locked@example.com', emailVerified: NOW } });
+
+    // The requests' pool, as small as it gets
+    const url = new URL(schemaUrl());
+    url.searchParams.set('connection_limit', '1');
+    const requests = new PrismaClient({ datasources: { db: { url: url.toString() } } });
+    await requests.$queryRaw`SELECT 1`;
+
+    // Something else holds the user row, so a flush waits on it for its whole lock timeout
+    let release!: () => void;
+    const holding = new Promise<void>((resolve) => (release = resolve));
+    let heldUp!: () => void;
+    const held = new Promise<void>((resolve) => (heldUp = resolve));
+    const blocker = db.$transaction(
+      async (tx) => {
+        await tx.$queryRaw`SELECT id FROM "User" WHERE id = 1 FOR UPDATE`;
+        heldUp();
+        await holding;
+      },
+      { timeout: 10_000 },
+    );
+    await held;
+
+    const flushWaiting = async () => {
+      for (let i = 0; i < 30; i += 1) {
+        const [row] = await db.$queryRaw<{ waiting: bigint }[]>`
+          SELECT COUNT(*) AS "waiting" FROM pg_stat_activity
+          WHERE "wait_event_type" = 'Lock' AND "query" LIKE '%INSERT INTO "UserPlatformDay"%'
+        `;
+        if (0n < (row?.waiting ?? 0n)) {
+          return true;
+        }
+        await new Promise((resolve) => setTimeout(resolve, 5));
+      }
+      return false;
+    };
+    const timeQuery = async (client: InstanceType<typeof PrismaClient>) => {
+      const started = performance.now();
+      await client.$queryRaw`SELECT 1`;
+      return performance.now() - started;
+    };
+    const rows = [{ day: '2026-11-18', platform: 'WEB' as const, userId: 1 }];
+
+    try {
+      // On the flusher's own connection: a request query runs straight away
+      const flushing = writePlatformDays(getFlushDb(), rows).catch((error: unknown) => error);
+      assert.ok(await flushWaiting(), 'the flush should be waiting on the lock');
+      const isolated = await timeQuery(requests);
+      assert.ok(isolated < 50, `request query took ${isolated.toFixed(0)}ms`);
+      assert.match(String(await flushing), /lock timeout/i);
+
+      // What it guards against: sharing the requests' one connection, the query waits it out
+      const sharing = writePlatformDays(requests, rows).catch((error: unknown) => error);
+      assert.ok(await flushWaiting(), 'the shared flush should be waiting on the lock');
+      const shared = await timeQuery(requests);
+      assert.ok(shared > 100, `shared request query took only ${shared.toFixed(0)}ms`);
+      await sharing;
+    } finally {
+      release();
+      await blocker;
+      await requests.$disconnect();
+    }
+    assert.equal(await db.userPlatformDay.count(), 0);
   },
 );

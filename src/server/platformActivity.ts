@@ -1,11 +1,12 @@
-import { type ClientPlatform, Prisma, type PrismaClient } from '@prisma/client';
+import { type ClientPlatform, Prisma, PrismaClient } from '@prisma/client';
 
 /**
  * Which platforms signed-in users call the API from, one `UserPlatformDay` row per user, platform
  * and UTC day, for the admin stats. Only the user id is kept: no user agent, IP or anything else.
  *
  * Requests never touch the database for this: they only add to an in-memory set, which a
- * background flusher writes in one short, capped transaction every 30 seconds. Each pair is tried
+ * background flusher writes in one short, capped transaction every 30 seconds, over a connection
+ * of its own so a flush waiting on a lock never holds up the requests' pool. Each pair is tried
  * at most once a day per process, so a lost write is a lost data point, never a retry storm.
  */
 
@@ -83,6 +84,37 @@ export interface PlatformDay {
 
 type Db = Pick<PrismaClient, '$transaction'>;
 
+/**
+ * The flusher's database URL: the app's, limited to one connection that it waits for at most two
+ * seconds. Other query params (schema, sslmode, ...) are kept.
+ */
+export const flushDatabaseUrl = (databaseUrl: string) => {
+  const url = new URL(databaseUrl);
+  url.searchParams.set('connection_limit', '1');
+  url.searchParams.set('pool_timeout', '2');
+  return url.toString();
+};
+
+const globalForFlush = globalThis as unknown as { platformFlushDb?: PrismaClient };
+
+/**
+ * The flusher's own client, made on the first flush and kept on globalThis so dev reloads reuse
+ * it. Throws, losing that batch, if there's no database URL; a failed connection fails the write.
+ */
+export const getFlushDb = (): Db => {
+  if (!globalForFlush.platformFlushDb) {
+    const databaseUrl = process.env.DATABASE_URL;
+    if (!databaseUrl) {
+      throw new Error('DATABASE_URL is not set');
+    }
+    globalForFlush.platformFlushDb = new PrismaClient({
+      datasources: { db: { url: flushDatabaseUrl(databaseUrl) } },
+      log: ['error'],
+    });
+  }
+  return globalForFlush.platformFlushDb;
+};
+
 export const FLUSH_INTERVAL_MS = 30_000;
 const MAX_PENDING = 50_000;
 const MAX_BATCH = 5_000;
@@ -129,13 +161,14 @@ export const writePlatformDays = async (db: Db, rows: PlatformDay[]) => {
  * a tick while one is still running is skipped.
  */
 export const createPlatformRecorder = ({
-  db,
+  getDb = getFlushDb,
   maxPending = MAX_PENDING,
   intervalMs = FLUSH_INTERVAL_MS,
   dedup = createPlatformDayDedup(),
   write = writePlatformDays,
 }: {
-  db: Db;
+  /** Called for each flush, inside its error handling */
+  getDb?: () => Db;
   maxPending?: number;
   intervalMs?: number;
   dedup?: ReturnType<typeof createPlatformDayDedup>;
@@ -153,6 +186,7 @@ export const createPlatformRecorder = ({
     pending = new Map();
     flushing = (async () => {
       try {
+        const db = getDb();
         for (let i = 0; i < batch.length; i += MAX_BATCH) {
           await write(db, batch.slice(i, i + MAX_BATCH));
         }
@@ -209,14 +243,10 @@ type Recorder = ReturnType<typeof createPlatformRecorder>;
 const globalForRecorder = globalThis as unknown as { platformRecorder?: Recorder };
 
 /** Notes that the user called the API from this platform today. Never waits or throws. */
-export const recordPlatformDay = (
-  db: Db,
-  userId: number,
-  platform: ClientPlatform | null | undefined,
-) => {
+export const recordPlatformDay = (userId: number, platform: ClientPlatform | null | undefined) => {
   if (!platform) {
     return;
   }
-  globalForRecorder.platformRecorder ??= createPlatformRecorder({ db });
+  globalForRecorder.platformRecorder ??= createPlatformRecorder({});
   globalForRecorder.platformRecorder.record(userId, platform);
 };

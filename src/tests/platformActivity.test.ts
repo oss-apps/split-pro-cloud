@@ -6,6 +6,7 @@ import {
   classifyPlatform,
   createPlatformDayDedup,
   createPlatformRecorder,
+  flushDatabaseUrl,
 } from '~/server/platformActivity';
 
 void describe('classifyPlatform', () => {
@@ -89,7 +90,7 @@ void describe('createPlatformDayDedup', () => {
 
 void describe('createPlatformRecorder', () => {
   const now = new Date('2026-11-28T10:00:00Z');
-  const db = {} as never;
+  const getDb = () => ({}) as never;
 
   /** A write that records its batches and finishes when told to. */
   const controlledWrite = () => {
@@ -116,7 +117,7 @@ void describe('createPlatformRecorder', () => {
 
   void it('only notes requests in memory, once per user, platform and day', async () => {
     const { batches, write } = instantWrite();
-    const recorder = createPlatformRecorder({ db, write });
+    const recorder = createPlatformRecorder({ getDb, write });
     assert.equal(recorder.running, false);
 
     recorder.record(7, 'IOS', now);
@@ -144,7 +145,7 @@ void describe('createPlatformRecorder', () => {
 
   void it('runs one flush at a time, and later requests go in the next one', async () => {
     const pending = controlledWrite();
-    const recorder = createPlatformRecorder({ db, write: pending.write });
+    const recorder = createPlatformRecorder({ getDb, write: pending.write });
     recorder.record(1, 'WEB', now);
     const first = recorder.flush();
     recorder.record(2, 'WEB', now);
@@ -157,7 +158,7 @@ void describe('createPlatformRecorder', () => {
     assert.equal(recorder.pendingSize, 1);
 
     const next = instantWrite();
-    const recorder2 = createPlatformRecorder({ db, write: next.write });
+    const recorder2 = createPlatformRecorder({ getDb, write: next.write });
     recorder2.record(2, 'WEB', now);
     await recorder2.flush();
     recorder2.stop();
@@ -166,7 +167,7 @@ void describe('createPlatformRecorder', () => {
 
   void it('drops a failed batch and never tries those pairs again that day', async () => {
     const failing = controlledWrite();
-    const recorder = createPlatformRecorder({ db, write: failing.write });
+    const recorder = createPlatformRecorder({ getDb, write: failing.write });
     const logged: unknown[] = [];
     const debug = mock.method(console, 'debug', (...args: unknown[]) => logged.push(args));
     try {
@@ -189,7 +190,7 @@ void describe('createPlatformRecorder', () => {
 
   void it('drops new pairs past the cap, unclaimed, so they fit in after a flush', async () => {
     const { batches, write } = instantWrite();
-    const recorder = createPlatformRecorder({ db, write, maxPending: 2 });
+    const recorder = createPlatformRecorder({ getDb, write, maxPending: 2 });
     recorder.record(1, 'WEB', now);
     recorder.record(2, 'WEB', now);
     recorder.record(3, 'WEB', now);
@@ -208,7 +209,7 @@ void describe('createPlatformRecorder', () => {
     mock.timers.enable(['setInterval']);
     try {
       const { batches, write } = instantWrite();
-      const recorder = createPlatformRecorder({ db, write, intervalMs: 30_000 });
+      const recorder = createPlatformRecorder({ getDb, write, intervalMs: 30_000 });
       recorder.record(1, 'IOS', now);
       mock.timers.tick(29_999);
       assert.equal(batches.length, 0);
@@ -224,7 +225,7 @@ void describe('createPlatformRecorder', () => {
     }
 
     // A real timer that's left running doesn't keep this test process alive
-    const unstopped = createPlatformRecorder({ db, write: instantWrite().write });
+    const unstopped = createPlatformRecorder({ getDb, write: instantWrite().write });
     unstopped.record(1, 'IOS', now);
     assert.equal(unstopped.running, true);
   });
@@ -233,7 +234,7 @@ void describe('createPlatformRecorder', () => {
     const phase = process.env.NEXT_PHASE;
     process.env.NEXT_PHASE = 'phase-production-build';
     try {
-      const recorder = createPlatformRecorder({ db, write: instantWrite().write });
+      const recorder = createPlatformRecorder({ getDb, write: instantWrite().write });
       recorder.record(1, 'WEB', now);
       assert.equal(recorder.running, false);
     } finally {
@@ -242,6 +243,56 @@ void describe('createPlatformRecorder', () => {
       } else {
         process.env.NEXT_PHASE = phase;
       }
+    }
+  });
+});
+
+void describe('flushDatabaseUrl', () => {
+  void it('limits the flusher to one connection, keeping the other params', () => {
+    const url = new URL(
+      flushDatabaseUrl(
+        'postgresql://user:p%40ss@db.example.com:5432/split?schema=public&sslmode=require&connection_limit=20',
+      ),
+    );
+    assert.equal(url.username, 'user');
+    assert.equal(url.password, 'p%40ss');
+    assert.equal(url.host, 'db.example.com:5432');
+    assert.equal(url.pathname, '/split');
+    assert.equal(url.searchParams.get('schema'), 'public');
+    assert.equal(url.searchParams.get('sslmode'), 'require');
+    assert.deepEqual(url.searchParams.getAll('connection_limit'), ['1']);
+    assert.equal(url.searchParams.get('pool_timeout'), '2');
+  });
+
+  void it('adds the params to a URL without any', () => {
+    assert.equal(
+      flushDatabaseUrl('postgresql://u:p@localhost:5432/split'),
+      'postgresql://u:p@localhost:5432/split?connection_limit=1&pool_timeout=2',
+    );
+  });
+});
+
+void describe('createPlatformRecorder with no database', () => {
+  void it('drops the batch when the client can not be made', async () => {
+    const debug = mock.method(console, 'debug', () => undefined);
+    let wrote = false;
+    const recorder = createPlatformRecorder({
+      getDb: () => {
+        throw new Error('DATABASE_URL is not set');
+      },
+      write: async () => {
+        wrote = true;
+      },
+    });
+    try {
+      recorder.record(1, 'WEB', new Date('2026-11-28T10:00:00Z'));
+      await recorder.flush();
+      recorder.stop();
+      assert.equal(wrote, false);
+      assert.equal(recorder.pendingSize, 0);
+      assert.equal(debug.mock.callCount(), 1);
+    } finally {
+      debug.mock.restore();
     }
   });
 });
