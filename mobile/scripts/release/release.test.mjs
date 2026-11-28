@@ -649,6 +649,22 @@ describe('mobile-release.yml', () => {
     );
   });
 
+  it('should not cache dependencies, so no post-step can fail the job', () => {
+    const setups = workflow.split('uses: actions/setup-node@').slice(1);
+    assert.ok(setups.length >= 5);
+    setups.forEach((setup) => {
+      const block = setup.split('\n      - ')[0];
+      assert.match(block, /package-manager-cache: false/);
+      assert.doesNotMatch(block, /^\s+cache:/m);
+    });
+    assert.doesNotMatch(workflow, /cache-dependency-path/);
+  });
+
+  it('should ship on publish, with no approval step', () => {
+    assert.doesNotMatch(workflow, /approve the|waiting for approval|approve or reject/i);
+    assert.match(workflow, /There is no approval step/);
+  });
+
   it('should take the version from the tag and reject other tags', () => {
     assert.match(workflow, /versionFromTag\(process\.env\.TAG\)/);
     assert.match(workflow, /\^mobile-v\[0-9\]\+/);
