@@ -32,8 +32,11 @@ import {
   toast,
 } from '@/components/ui';
 import { type RouterOutputs, api } from '@/lib/api';
+import { showMessage } from '@/lib/dialogs';
 import { haptics } from '@/lib/haptics';
 import { useConfirmDiscard } from '@/lib/navigation';
+import { getErrorMessage, runGuarded } from '@/lib/submitGuard';
+import { useSubmitGuard } from '@/lib/useSubmitGuard';
 import { colors, layout, spacing, typography } from '@/theme/tokens';
 
 type GroupDetails = NonNullable<RouterOutputs['group']['getGroupDetails']>;
@@ -63,6 +66,7 @@ const DefaultSplitEditor: React.FC<{ group: GroupDetails }> = ({ group }) => {
   const [splitType, setSplitType] = useState<DefaultSplitType>(initial.splitType);
   const [values, setValues] = useState(initial.values);
   const [removing, setRemoving] = useState(false);
+  const submitGuard = useSubmitGuard();
   const allowClose = useConfirmDiscard(
     splitType !== initial.splitType || JSON.stringify(values) !== JSON.stringify(initial.values),
   );
@@ -78,21 +82,29 @@ const DefaultSplitEditor: React.FC<{ group: GroupDetails }> = ({ group }) => {
       [splitType]: { ...previous[splitType], [memberId]: value },
     }));
 
-  const save = (splitToSave: DefaultSplit | null) => {
-    setRemoving(null === splitToSave);
-    setDefaultSplitMutation.mutate(
-      { groupId: group.id, split: splitToSave },
-      {
-        onSuccess: () => {
-          void utils.group.getGroupDetails.invalidate({ groupId: group.id });
-          void utils.group.getAllGroups.invalidate();
-          allowClose();
-          router.back();
-        },
-        onError: (mutationError) => toast.error(mutationError.message),
+  /**
+   * Saves the split, or removes the default with `null`. Guarded so a second tap before the next
+   * render is ignored; any failure makes the buttons work again.
+   */
+  const save = (splitToSave: DefaultSplit | null) =>
+    void runGuarded(
+      submitGuard,
+      async () => {
+        if (splitToSave && error) {
+          showMessage(t('common.cant_save'), error, t('common.ok'));
+          return false;
+        }
+
+        setRemoving(null === splitToSave);
+        await setDefaultSplitMutation.mutateAsync({ groupId: group.id, split: splitToSave });
+        void utils.group.getGroupDetails.invalidate({ groupId: group.id });
+        void utils.group.getAllGroups.invalidate();
+        allowClose();
+        router.back();
+        return true;
       },
+      (saveError) => toast.error(getErrorMessage(saveError, t('common.something_went_wrong'))),
     );
-  };
 
   return (
     <Screen keyboard scroll edges={[]} background="grouped" padded={false}>
@@ -100,7 +112,7 @@ const DefaultSplitEditor: React.FC<{ group: GroupDetails }> = ({ group }) => {
         onCancel={close}
         confirm={{
           label: t('groups.save'),
-          disabled: !!error || isSaving,
+          disabled: isSaving,
           loading: isSaving && !removing,
           onPress: () => save(split),
         }}

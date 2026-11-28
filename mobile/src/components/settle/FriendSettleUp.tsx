@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, type TextInputInstance, View } from 'react-native';
 
 import { parseDateInput } from '~/utils/dates';
 import {
@@ -25,12 +25,13 @@ import {
   rowInset,
 } from '@/components/ui';
 import { api } from '@/lib/api';
+import { showMessage } from '@/lib/dialogs';
 import { haptics } from '@/lib/haptics';
 import { formatMoney } from '@/lib/money';
 import { spacing } from '@/theme/tokens';
 
 import { SettleUpPayment } from './SettleUpPayment';
-import { Notice, SettleHeader, readAmount, toAmountInput, useSettleUpCallbacks } from './shared';
+import { Notice, SettleHeader, readAmount, toAmountInput, useSettleUpSave } from './shared';
 
 /** Port of the web's src/components/Friend/Settleup.tsx: settle with one friend. */
 export const FriendSettleUp: React.FC<{ friendId: number }> = ({ friendId }) => {
@@ -40,7 +41,7 @@ export const FriendSettleUp: React.FC<{ friendId: number }> = ({ friendId }) => 
   const breakdownQuery = api.user.getBalanceBreakdownWithFriend.useQuery({ friendId });
   const addExpenseMutation = api.user.addOrEditExpense.useMutation();
   const addGroupExpenseMutation = api.group.addOrEditExpense.useMutation();
-  const callbacks = useSettleUpCallbacks({
+  const runSave = useSettleUpSave({
     pathname: '/balances/[friendId]',
     params: { friendId: String(friendId) },
   });
@@ -53,6 +54,7 @@ export const FriendSettleUp: React.FC<{ friendId: number }> = ({ friendId }) => 
   const [amount, setAmount] = useState('');
   const [date, setDate] = useState('');
   const [initialized, setInitialized] = useState(false);
+  const amountRef = useRef<TextInputInstance>(null);
 
   const breakdown = currencies.find((b) => b.currency === currency);
   const destinations = breakdown ? getSettleUpDestinations(breakdown) : [];
@@ -65,7 +67,6 @@ export const FriendSettleUp: React.FC<{ friendId: number }> = ({ friendId }) => 
   const showDestinations = destinations.some((d) => 'all' !== d.id) || !selectedDestination;
   const value = readAmount(amount);
   const isSaving = addExpenseMutation.isLoading || addGroupExpenseMutation.isLoading;
-  const canSave = !!breakdown && !!selectedDestination && null !== value && !isSaving;
 
   const selectDestination = (destination: SettleUpDestination | SettleUpSelection | undefined) => {
     setSelection(destination ? { id: destination.id, amount: destination.amount } : undefined);
@@ -102,28 +103,49 @@ export const FriendSettleUp: React.FC<{ friendId: number }> = ({ friendId }) => 
       : t('balances.settle.you_owe_amount', { amount: formatted });
   };
 
-  const save = () => {
-    if (!canSave || !breakdown || !selectedDestination || null === value || !currentUser) {
-      return;
-    }
+  const save = () =>
+    runSave(async () => {
+      if (!breakdown || !currentUser) {
+        return false;
+      }
 
-    // All balances is a personal payment. Paying the whole total also clears every group, which
-    // the server records so the payment can be undone.
-    const settlement = buildSettleUpPayment({
-      destination: selectedDestination,
-      currency: breakdown.currency,
-      value,
-      currentUserId: currentUser.id,
-      friendId,
-      expenseDate: parseDateInput(date),
+      if (!selectedDestination) {
+        showMessage(
+          t('common.cant_save'),
+          t('balances.settle.balances_changed_destination'),
+          t('common.ok'),
+        );
+        return false;
+      }
+
+      if (null === value) {
+        showMessage(
+          t('common.cant_save'),
+          t('balances.settle.amount_invalid'),
+          t('common.ok'),
+          () => amountRef.current?.focus(),
+        );
+        return false;
+      }
+
+      // All balances is a personal payment. Paying the whole total also clears every group, which
+      // the server records so the payment can be undone.
+      const settlement = buildSettleUpPayment({
+        destination: selectedDestination,
+        currency: breakdown.currency,
+        value,
+        currentUserId: currentUser.id,
+        friendId,
+        expenseDate: parseDateInput(date),
+      });
+
+      if ('group' === settlement.kind) {
+        await addGroupExpenseMutation.mutateAsync(settlement.payment);
+      } else {
+        await addExpenseMutation.mutateAsync(settlement.payment);
+      }
+      return true;
     });
-
-    if ('group' === settlement.kind) {
-      addGroupExpenseMutation.mutate(settlement.payment, callbacks);
-    } else {
-      addExpenseMutation.mutate(settlement.payment, callbacks);
-    }
-  };
 
   const title = t('screens.settle_up');
 
@@ -274,7 +296,7 @@ export const FriendSettleUp: React.FC<{ friendId: number }> = ({ friendId }) => 
       <SettleHeader
         title={t('balances.friend.settle_up')}
         onBack={1 < currencies.length ? clearCurrency : undefined}
-        save={{ onPress: save, disabled: !canSave, loading: isSaving }}
+        save={{ onPress: save, loading: isSaving }}
       />
       {selectedDestination ? (
         <SettleUpPayment
@@ -284,6 +306,7 @@ export const FriendSettleUp: React.FC<{ friendId: number }> = ({ friendId }) => 
           currency={breakdown.currency}
           amount={amount}
           onAmountChange={setAmount}
+          amountRef={amountRef}
           amountError={'' !== amount && null === value ? t('balances.settle.amount_invalid') : null}
           date={date}
           onDateChange={setDate}

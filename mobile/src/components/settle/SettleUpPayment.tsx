@@ -1,6 +1,6 @@
-import React from 'react';
+import React, { type RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, TextInput, View } from 'react-native';
+import { StyleSheet, TextInput, type TextInputInstance, View } from 'react-native';
 
 import { Avatar, Icon, Section, Text, icons } from '@/components/ui';
 import { colors, fontWeights, spacing, typography } from '@/theme/tokens';
@@ -16,6 +16,8 @@ export interface SettleUpPaymentProps {
   currency: string;
   amount: string;
   onAmountChange: (amount: string) => void;
+  /** Focused when Save finds the amount invalid. */
+  amountRef?: RefObject<TextInputInstance | null>;
   /** Set when the amount can't be saved. */
   amountError?: string | null;
   date: string;
@@ -35,6 +37,7 @@ export const SettleUpPayment: React.FC<SettleUpPaymentProps> = ({
   currency,
   amount,
   onAmountChange,
+  amountRef,
   amountError,
   date,
   onDateChange,
@@ -63,6 +66,7 @@ export const SettleUpPayment: React.FC<SettleUpPaymentProps> = ({
             {currency.toUpperCase()}
           </Text>
           <TextInput
+            ref={amountRef}
             value={amount}
             onChangeText={onAmountChange}
             keyboardType="decimal-pad"

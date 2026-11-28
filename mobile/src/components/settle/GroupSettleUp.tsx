@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { type TextInputInstance } from 'react-native';
 
 import { parseDateInput } from '~/utils/dates';
 
@@ -15,10 +16,11 @@ import {
   rowInset,
 } from '@/components/ui';
 import { type RouterOutputs, api } from '@/lib/api';
+import { showMessage } from '@/lib/dialogs';
 import { colors } from '@/theme/tokens';
 
 import { SettleUpPayment } from './SettleUpPayment';
-import { Notice, SettleHeader, readAmount, toAmountInput, useSettleUpCallbacks } from './shared';
+import { Notice, SettleHeader, readAmount, toAmountInput, useSettleUpSave } from './shared';
 
 type GroupBalance = NonNullable<RouterOutputs['group']['getGroupDetails']>['groupBalances'][number];
 type Selection = Pick<GroupBalance, 'firendId' | 'currency' | 'amount'>;
@@ -35,7 +37,7 @@ export const GroupSettleUp: React.FC<{ groupId: number; friendId?: number }> = (
   const currentUser = useCurrentUser();
   const groupQuery = api.group.getGroupDetails.useQuery({ groupId });
   const addGroupExpenseMutation = api.group.addOrEditExpense.useMutation();
-  const callbacks = useSettleUpCallbacks({
+  const runSave = useSettleUpSave({
     pathname: '/groups/[groupId]',
     params: { groupId: String(groupId) },
   });
@@ -56,6 +58,7 @@ export const GroupSettleUp: React.FC<{ groupId: number; friendId?: number }> = (
   const [amount, setAmount] = useState('');
   const [date, setDate] = useState('');
   const [initialized, setInitialized] = useState(false);
+  const amountRef = useRef<TextInputInstance>(null);
 
   const currentBalance = selection
     ? balances.find((b) => b.firendId === selection.firendId && b.currency === selection.currency)
@@ -69,8 +72,6 @@ export const GroupSettleUp: React.FC<{ groupId: number; friendId?: number }> = (
   const friend = balanceToSettle ? membersById.get(balanceToSettle.firendId) : undefined;
   const isCurrentUserPaying = 0 > (balanceToSettle?.amount ?? 0);
   const value = readAmount(amount);
-  const canSave =
-    !!balanceToSettle && !!friend && null !== value && !addGroupExpenseMutation.isLoading;
 
   const selectBalance = (balance: GroupBalance | undefined) => {
     setSelection(
@@ -90,13 +91,23 @@ export const GroupSettleUp: React.FC<{ groupId: number; friendId?: number }> = (
     }
   }
 
-  const save = () => {
-    if (!canSave || !balanceToSettle || !friend || null === value || !currentUser) {
-      return;
-    }
+  const save = () =>
+    runSave(async () => {
+      if (!balanceToSettle || !friend || !currentUser) {
+        return false;
+      }
 
-    addGroupExpenseMutation.mutate(
-      {
+      if (null === value) {
+        showMessage(
+          t('common.cant_save'),
+          t('balances.settle.amount_invalid'),
+          t('common.ok'),
+          () => amountRef.current?.focus(),
+        );
+        return false;
+      }
+
+      await addGroupExpenseMutation.mutateAsync({
         groupId,
         name: 'Settle up',
         currency: balanceToSettle.currency,
@@ -109,10 +120,9 @@ export const GroupSettleUp: React.FC<{ groupId: number; friendId?: number }> = (
         paidBy: isCurrentUserPaying ? currentUser.id : friend.id,
         category: 'general',
         expenseDate: parseDateInput(date),
-      },
-      callbacks,
-    );
-  };
+      });
+      return true;
+    });
 
   const title = t('screens.settle_up');
 
@@ -193,7 +203,6 @@ export const GroupSettleUp: React.FC<{ groupId: number; friendId?: number }> = (
         onBack={1 < balances.length ? () => selectBalance(undefined) : undefined}
         save={{
           onPress: save,
-          disabled: !canSave,
           loading: addGroupExpenseMutation.isLoading,
         }}
       />
@@ -204,6 +213,7 @@ export const GroupSettleUp: React.FC<{ groupId: number; friendId?: number }> = (
         currency={balanceToSettle.currency}
         amount={amount}
         onAmountChange={setAmount}
+        amountRef={amountRef}
         amountError={'' !== amount && null === value ? t('balances.settle.amount_invalid') : null}
         date={date}
         onDateChange={setDate}

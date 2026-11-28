@@ -34,12 +34,25 @@ export const confirmAction = ({
   ]);
 };
 
-/** A dialog with only an OK button, e.g. to explain why an action isn't possible yet. */
-export const showMessage = (title: string, message: string, okLabel: string) => {
+/**
+ * A dialog with only an OK button, e.g. to explain why an action isn't possible yet. `onDismiss`
+ * runs after OK, e.g. to focus the field that needs fixing.
+ */
+export const showMessage = (
+  title: string,
+  message: string | undefined,
+  okLabel: string,
+  onDismiss?: () => void,
+) => {
   if ('web' === Platform.OS) {
     globalThis.alert?.([title, message].filter(Boolean).join('\n\n'));
+    onDismiss?.();
     return;
   }
 
-  Alert.alert(title, message, [{ text: okLabel }]);
+  Alert.alert(title, message, [{ text: okLabel, onPress: onDismiss }], {
+    // Android closes it on a tap outside too.
+    cancelable: true,
+    onDismiss,
+  });
 };

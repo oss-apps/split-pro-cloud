@@ -1,6 +1,7 @@
 import { SplitType } from '@prisma/client';
-import React, { useState } from 'react';
+import React, { type RefObject, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { type TextInputInstance } from 'react-native';
 
 import { getDefaultSplitNote } from '~/utils/defaultSplit';
 
@@ -34,7 +35,10 @@ const DETAIL_INSET = rowInset(DETAIL_ICON_SIZE);
 export const AddExpenseForm: React.FC<{
   expenseId: string | undefined;
   isAmountTooLarge: boolean;
-}> = ({ expenseId, isAmountTooLarge }) => {
+  /** Focused when Save finds the amount or the description missing. */
+  amountRef?: RefObject<TextInputInstance | null>;
+  descriptionRef?: RefObject<TextInputInstance | null>;
+}> = ({ expenseId, isAmountTooLarge, amountRef, descriptionRef }) => {
   const { t } = useTranslation();
   const [currencyOpen, setCurrencyOpen] = useState(false);
 
@@ -81,12 +85,14 @@ export const AddExpenseForm: React.FC<{
       ) : (
         <>
           <AmountField
+            ref={amountRef}
             isAmountTooLarge={isAmountTooLarge}
             autoFocus={!expenseId}
             onPressCurrency={() => setCurrencyOpen(true)}
           />
           <Section>
             <Input
+              ref={descriptionRef}
               inline
               value={description}
               onChangeText={setDescription}
