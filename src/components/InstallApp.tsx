@@ -4,6 +4,36 @@ import { Download } from 'lucide-react';
 import { AppDrawer } from './ui/drawer';
 import { AppDownloadLinks } from './AppDownload';
 
+export const DownloadAppContent: React.FC = () => (
+  <div className="flex flex-col gap-8">
+    <div className="flex flex-col gap-4">
+      <p>Get the SplitPro app for iPhone or Android.</p>
+      <AppDownloadLinks />
+    </div>
+
+    <p className="border-t pt-6 text-sm text-gray-400">
+      Or add SplitPro to your home screen from your browser:{' '}
+      <a
+        className="text-cyan-500 underline"
+        href="https://youtube.com/shorts/MQHeLOjr350"
+        target="_blank"
+        rel="noreferrer"
+      >
+        iPhone guide
+      </a>{' '}
+      ·{' '}
+      <a
+        className="text-cyan-500 underline"
+        href="https://youtube.com/shorts/04n7oKGzgOs"
+        target="_blank"
+        rel="noreferrer"
+      >
+        Android guide
+      </a>
+    </p>
+  </div>
+);
+
 const InstallApp: React.FC = () => {
   const [isStandalone, setIsStandalone] = React.useState(false);
 
@@ -44,33 +74,7 @@ const InstallApp: React.FC = () => {
         className="h-[70vh]"
         shouldCloseOnAction
       >
-        <div className="flex flex-col gap-8">
-          <div className="flex flex-col gap-4">
-            <p>Get the SplitPro app for iPhone or Android.</p>
-            <AppDownloadLinks />
-          </div>
-
-          <p className="border-t pt-6 text-sm text-gray-400">
-            Or add SplitPro to your home screen from your browser:{' '}
-            <a
-              className="text-cyan-500 underline"
-              href="https://youtube.com/shorts/MQHeLOjr350"
-              target="_blank"
-              rel="noreferrer"
-            >
-              iPhone guide
-            </a>{' '}
-            ·{' '}
-            <a
-              className="text-cyan-500 underline"
-              href="https://youtube.com/shorts/04n7oKGzgOs"
-              target="_blank"
-              rel="noreferrer"
-            >
-              Android guide
-            </a>
-          </p>
-        </div>
+        <DownloadAppContent />
       </AppDrawer>
 
       <p>or</p>
