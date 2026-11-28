@@ -6,22 +6,28 @@ section up to date when it changes.
 Keys, account emails and other private details are not in this repo. They live on the maintainer's
 machine in `~/.appstore/` (see `~/.appstore/README.md` there).
 
-## Status (2026-11-10)
+## Status (2026-11-28)
 
-Both apps are in public beta. The web app links to both betas: the landing hero has "iOS (beta)" and
-"Android (beta)" buttons, the Balances page has a dismissible card, and the "Download App" drawer
-lists both. The links live in `src/components/Site/constants.ts`.
+Both apps are submitted for store release and still in public beta. The web app links to both
+betas: the landing hero has "iOS (beta)" and "Android (beta)" buttons, the Balances page has a
+dismissible card, and the "Download App" drawer lists both. The links live in
+`src/components/Site/constants.ts`.
 
 **iOS**
 
-- TestFlight build 1.0.0 (4) is in external testing.
-- Public link: https://testflight.apple.com/join/FURvpmbH (no cap). 12 testers have installed it,
-  with 0 crashes so far.
-- Apple has no tester minimum, so the App Store submission can go in whenever the app is ready.
+- 1.0.0 (9) was submitted to App Store review on 2026-11-16 and is still "Waiting for Review".
+  Release is set to automatic after approval.
+- Build 9 is in the public TestFlight beta: https://testflight.apple.com/join/FURvpmbH (no cap).
+  64 testers, 0 crashes.
 
 **Android**
 
-- The first Play review is approved. versionCode 3 (1.0.0) is on internal and closed testing.
+- versionCode 4 (1.0.0) adds Firebase push via the `GOOGLE_SERVICES_JSON` EAS file env. It is on
+  internal and closed testing. Push works: 11 devices registered, no Expo errors.
+- The 14-day / 12-tester closed test is done. Production access was granted on 2026-11-28
+  (applied 2026-11-25).
+- 1.0.0 (4) was submitted on 2026-11-28 as a full production rollout to 178 countries and is in
+  Google's review. The first release on a Play track can't be staged; later updates can.
 - The closed test uses the Google Group `splitpro-beta@googlegroups.com`
   (https://groups.google.com/g/splitpro-beta, open to anyone).
 - To join:
@@ -29,18 +35,16 @@ lists both. The links live in `src/components/Site/constants.ts`.
   2. Open https://play.google.com/apps/testing/app.splitpro and tap "Become a tester", with the
      same Google account.
   3. Install from Play.
-- **Production access needs 12 opted-in testers for 14 days in a row.** 5 had opted in on
-  2026-11-09. The count only shows on the Play Console dashboard; the API doesn't return it.
 
 ## Next
 
-1. Get Android to 12 opted-in testers. The 14 days only start counting once there are 12.
-2. Verify Android push notifications on the next internal build (see Firebase setup below).
-3. Before the public launch:
+1. When iOS is approved, swap the website's iOS beta links for the App Store link.
+2. When the Play review passes, swap the web app's "Android (beta)" links for the Play listing.
+3. Play trader status declaration, due Feb 2027. The owner needs to decide.
+4. Polish for a later update:
    - retake the store screenshots with realistic demo data;
    - use native Android confirm dialogs;
    - fix the split selector wrapping at font scale 1.3.
-4. Submit iOS to the App Store.
 5. Later: in-app purchases. This needs a Play merchant profile and Apple's Paid Apps agreement,
    with billing through something like RevenueCat.
 
@@ -80,6 +84,11 @@ node ~/.appstore/scripts/asc/play-release.mjs <file.aab> "<release notes>"
 ```
 
 - `play-release.mjs` uploads the bundle once and releases it to internal and closed testing.
+- `node ~/.appstore/scripts/asc/play-prod-release.mjs <fraction>` releases to production. A
+  fraction below 1 is a staged (`inProgress`) rollout; 1 is a full (`completed`) one. It hardcodes
+  versionCode 4 and the release name and notes, so edit those for the next release.
+- Production countries are set in Play Console (Test and release > Production > Countries /
+  regions). The API refuses a release with no countries.
 - versionCode is incremented remotely by EAS.
 
 ### Android Firebase push setup
