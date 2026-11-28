@@ -34,12 +34,13 @@ env:
 
 jobs:
   prepare:
-    # Also runs for a "SplitPro x.y.z" release published with another tag (server releases use
-    # v*), so that mistake fails with a message instead of being skipped silently.
+    # Also runs for any release named "SplitPro ..." whatever its tag (server releases are named
+    # v2.1.x, never "SplitPro"), so an app release published with a wrong tag, including v*, fails
+    # "Check the tag" with a message instead of being skipped silently.
     if: >-
       github.event_name == 'workflow_dispatch' ||
       startsWith(github.event.release.tag_name, 'mobile-v') ||
-      (startsWith(github.event.release.name, 'SplitPro ') && !startsWith(github.event.release.tag_name, 'v'))
+      startsWith(github.event.release.name, 'SplitPro ')
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:

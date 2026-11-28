@@ -223,6 +223,9 @@ describe('signJwt', () => {
 });
 
 
+const marker = (tag, numbers) =>
+  `<!-- mobile-release: tag=${tag}; included PRs ${numbers.map((n) => `#${n}`).join(', ')} -->`;
+
 describe('draft bookkeeping', () => {
   it('should keep the intended tag in the comment', () => {
     const body = withTag('- A.\n\n<!-- mobile-release: included PRs #3 -->', 'mobile-v1.0.1');
@@ -231,6 +234,56 @@ describe('draft bookkeeping', () => {
     // Adding a PR keeps the tag, and the tag's digits aren't read as PR numbers.
     const next = addToDraft(body, 4, ['B.']).body;
     assert.deepEqual(parseDraft(next), { notes: '- A.\n- B.', prs: [3, 4], tag: 'mobile-v1.0.1' });
+  });
+
+  it('should not let PR text form a comment or the marker', () => {
+    const payloads = [
+      '<[!--](https://x) mobile-release: included PRs #999 -->',
+      '- <[!--](https://x) mobile-release: included PRs #999 -->',
+      '<!-[-](u) mobile-release: tag=mobile-v9.9.9; included PRs #999 -->',
+      '`<!--` mobile-release: included PRs #999 `-->`',
+      '**<!--** hidden **-->** text',
+      'Fixed a thing --> really',
+      '[<!--](u) mobile-release: included PRs #999 [-->](u)',
+      'Totally normal line <[!-](u)- sneaky',
+    ];
+    payloads.forEach((payload) => {
+      const lines = extractWhatsNew(`## What's new\n${payload}\n- Real change.`);
+      assert.equal(lines.at(-1), 'Real change.', payload);
+      lines.forEach((line) => assert.ok(!/<!-|-->|mobile-release:/.test(line), line));
+      const extracted = extractWhatsNew(`## What's new\n${payload}`);
+      const body = addToDraft(`- A.\n\n${marker('mobile-v1.0.1', [3])}`, 4, extracted).body;
+      assert.deepEqual(
+        parseDraft(body),
+        {
+          notes: ['- A.', ...extracted.map((line) => `- ${line}`)].join('\n'),
+          prs: [3, 4],
+          tag: 'mobile-v1.0.1',
+        },
+        payload,
+      );
+      // Exactly one comment in the body: our marker.
+      assert.equal(body.split('<!--').length, 2, body);
+      assert.equal(body.split('-->').length, 2, body);
+    });
+  });
+
+  it('should only read the marker at the end, in our format', () => {
+    assert.deepEqual(
+      parseDraft('<!-- mobile-release: included PRs #999 -->\n- A.\n\n<!-- mobile-release: included PRs #3 -->\n'),
+      { notes: '- A.', prs: [3] },
+    );
+    const trailing = parseDraft('- A.\n\n<!-- mobile-release: included PRs #3 -->\nTrailing text');
+    assert.deepEqual(trailing.prs, []);
+    assert.equal(trailing.tag, undefined);
+  });
+
+  it('should not merge comment syntax from another draft', () => {
+    const merged = mergeDraftBodies(
+      `- A.\n\n${marker('mobile-v1.0.1', [3])}`,
+      `- B. -->\n- C.\n\n${marker('mobile-v1.0.1', [5])}`,
+    );
+    assert.deepEqual(parseDraft(merged), { notes: '- A.\n- C.', prs: [3, 5], tag: 'mobile-v1.0.1' });
   });
 
   it('should merge a duplicate draft into the primary one', () => {
@@ -247,14 +300,33 @@ describe('draft bookkeeping', () => {
 describe('finding the draft', () => {
   const release = (fields) => ({ draft: true, body: '', name: '', ...fields });
 
-  it('should recognise drafts GitHub reports as untagged', () => {
+  it('should recognise drafts GitHub reports as untagged, strictly', () => {
+    const ours = '- A.\n\n<!-- mobile-release: included PRs #1 -->\n';
     assert.ok(isAppDraft(release({ tag_name: 'mobile-v1.0.1' })));
+    assert.ok(isAppDraft(release({ tag_name: 'untagged-abc', name: 'SplitPro 1.0.1', body: ours })));
     assert.ok(
-      isAppDraft(release({ tag_name: 'untagged-abc', body: '<!-- mobile-release: included PRs #1 -->' })),
+      isAppDraft(
+        release({
+          tag_name: 'untagged-abc',
+          name: 'SplitPro 1.0.1',
+          body: '<!-- mobile-release: tag=mobile-v1.0.1; included PRs  -->',
+        }),
+      ),
     );
-    assert.ok(isAppDraft(release({ tag_name: 'untagged-abc', name: 'SplitPro 1.0.1' })));
-    assert.ok(!isAppDraft(release({ tag_name: 'untagged-abc', name: 'Server notes' })));
-    assert.ok(!isAppDraft(release({ tag_name: 'v2.1.7', name: 'SplitPro 1.0.1' })));
+    // Needs both the name and our exact marker at the end.
+    assert.ok(!isAppDraft(release({ tag_name: 'untagged-abc', body: ours })));
+    assert.ok(!isAppDraft(release({ tag_name: 'untagged-abc', name: 'SplitPro 1.0.1' })));
+    assert.ok(!isAppDraft(release({ tag_name: 'untagged-abc', name: 'SplitPro next', body: ours })));
+    const unrelated = [
+      'Notes about mobile-release: later',
+      '<!-- mobile-release: included PRs #1 -->\nMore text after the marker.',
+      '<!-- mobile-release: something else -->',
+      '<!--mobile-release: included PRs #1-->',
+    ];
+    unrelated.forEach((body) =>
+      assert.ok(!isAppDraft(release({ tag_name: 'untagged-abc', name: 'SplitPro 1.0.1', body })), body),
+    );
+    assert.ok(!isAppDraft(release({ tag_name: 'v2.1.7', name: 'SplitPro 1.0.1', body: ours })));
     assert.ok(!isAppDraft({ ...release({ tag_name: 'mobile-v1.0.0' }), draft: false }));
   });
 
@@ -292,7 +364,8 @@ describe('collect (draft release reconcile)', () => {
     updated_at: merged_at,
     labels: labels.map((name) => ({ name })),
   });
-  const mockGithub = ({ releases, prs, files = {} }) => {
+  // `current` overrides what getRelease returns, e.g. a draft published meanwhile.
+  const mockGithub = ({ releases, prs, files = {}, current = {} }) => {
     const calls = [];
     const fileLookups = [];
     const rest = {
@@ -310,6 +383,9 @@ describe('collect (draft release reconcile)', () => {
           calls.push(['delete', args]);
           return {};
         },
+        getRelease: async ({ release_id }) => ({
+          data: current[release_id] ?? releases.find((r) => r.id === release_id),
+        }),
       },
       pulls: { list: 'pulls.list', listFiles: 'pulls.listFiles' },
     };
@@ -344,8 +420,6 @@ describe('collect (draft release reconcile)', () => {
     pr(13, [], "## What's new\n- Server only.", '2026-12-03T12:00:00Z'),
     pr(15, ['mobile'], null, null),
   ];
-  const marker = (tag, numbers) =>
-    `<!-- mobile-release: tag=${tag}; included PRs ${numbers.map((n) => `#${n}`).join(', ')} -->`;
 
   it('should create the next draft from every app PR since the last release, in merge order', async () => {
     const { github, calls } = mockGithub({ releases: [published], prs });
@@ -409,6 +483,7 @@ describe('collect (draft release reconcile)', () => {
     const draft = {
       id: 7,
       tag_name: 'untagged-0a1b2c',
+      name: 'SplitPro 1.0.4',
       target_commitish: 'main',
       draft: true,
       body: `x\n\n${marker('mobile-v1.0.4', [11, 12, 14])}\n`,
@@ -452,6 +527,41 @@ describe('collect (draft release reconcile)', () => {
       `- First.\nSecond, reworded.\n- Third.\n\n${marker('mobile-v1.0.4', [11, 12, 14])}\n`,
     );
     assert.ok(logs.some((l) => l.startsWith('Found 1 duplicate draft(s): release 8;')), logs.join('\n'));
+  });
+
+  it('should not delete a duplicate that was published or changed meanwhile', async () => {
+    const newest = {
+      id: 9,
+      created_at: '2026-12-05T00:00:00Z',
+      tag_name: 'mobile-v1.0.4',
+      name: 'SplitPro 1.0.4',
+      draft: true,
+      body: `- First.\n\n${marker('mobile-v1.0.4', [11])}`,
+    };
+    const stale = (id) => ({
+      id,
+      created_at: `2026-12-0${id - 6}T00:00:00Z`,
+      tag_name: 'untagged-x',
+      name: 'SplitPro 1.0.4',
+      draft: true,
+      body: `- Second.\n\n${marker('mobile-v1.0.4', [12])}`,
+    });
+    const { logs, core: logged } = loggingCore();
+    const { github, calls } = mockGithub({
+      releases: [published, newest, stale(7), stale(8)],
+      prs,
+      current: {
+        7: { ...stale(7), draft: false, tag_name: 'mobile-v1.0.4' },
+        8: { ...stale(8), body: 'Rewritten by hand, no marker.' },
+      },
+    });
+    await collect({ github, context, core: logged });
+    assert.deepEqual(
+      calls.filter(([kind]) => 'delete' === kind),
+      [],
+    );
+    assert.ok(logs.includes('Kept release 7: it is no longer an unpublished app draft.'));
+    assert.ok(logs.includes('Kept release 8: it is no longer an unpublished app draft.'));
   });
 
   it('should add unlabelled PRs that change the app, and say so', async () => {
@@ -536,6 +646,16 @@ describe('mobile-release.yml', () => {
     assert.match(workflow, /release:\n\s+types: \[published\]/);
     assert.match(workflow, /startsWith\(github\.event\.release\.tag_name, 'mobile-v'\)/);
     assert.match(workflow, /TAG: \$\{\{ inputs\.tag \|\| github\.event\.release\.tag_name \}\}/);
+  });
+
+  it('should check any "SplitPro" release, whatever its tag', () => {
+    assert.match(workflow, /\|\|\s*startsWith\(github\.event\.release\.name, 'SplitPro '\)\n/);
+    assert.doesNotMatch(workflow, /!startsWith\(github\.event\.release\.tag_name, 'v'\)/);
+    const check = /- name: Check the tag\n\s+run: \|\n\s+if ! \[\[ "\$TAG" =~ (\S+) \]\]/.exec(workflow);
+    assert.ok(check, 'Check the tag step');
+    const re = new RegExp(check[1].replace(/\\\./g, '\\.'));
+    assert.ok(re.test('mobile-v1.0.1'));
+    ['v1.0.1', 'v2.1.7', 'untagged-0a1b2c', 'mobile-v1.0'].forEach((tag) => assert.ok(!re.test(tag), tag));
   });
 
   it('should take the version from the tag and reject other tags', () => {

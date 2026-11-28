@@ -5,7 +5,15 @@ export const MAX_NOTES_LENGTH = 500;
 
 export const TAG_PREFIX = 'mobile-v';
 
-const BOOKKEEPING_RE = /<!--\s*mobile-release:([\s\S]*?)-->/;
+/**
+ * The bookkeeping comment, exactly as renderDraft writes it, and only at the very end of the body.
+ * Anything marker-like elsewhere (e.g. text pasted by the owner) is ignored.
+ */
+const MARKER_RE =
+  /<!-- mobile-release: (?:tag=(mobile-v\d+\.\d+\.\d+); )?included PRs ?((?:#\d+(?:, )?)*) -->\s*$/;
+
+/** Text that could open or close an HTML comment, or the marker. */
+const COMMENT_SYNTAX_RE = /<!--|-->|--!>|<!-|mobile-release:/i;
 const NONE_RE = /^(none|n\/?a|no|nothing|-+|—)\.?$/i;
 
 /** Removes HTML comments, including an unclosed one at the end. */
@@ -24,7 +32,8 @@ const cleanLine = (line) =>
 
 /**
  * The user-facing lines from a PR body's "## What's new" section. Empty when the section is
- * missing, empty, or says "none".
+ * missing, empty, or says "none". Lines that could form an HTML comment or the bookkeeping marker
+ * (even after link cleanup, e.g. `<[!--](u) ...`) are dropped, so PR text can't hijack the draft.
  */
 export const extractWhatsNew = (prBody) => {
   const lines = stripHtmlComments(prBody).replace(/\r\n?/g, '\n').split('\n');
@@ -36,6 +45,8 @@ export const extractWhatsNew = (prBody) => {
   const end = rest.findIndex((line) => /^#{1,6}\s/.test(line.trim()));
   return (-1 === end ? rest : rest.slice(0, end))
     .map(cleanLine)
+    .filter((line) => !COMMENT_SYNTAX_RE.test(line))
+    .map((line) => stripHtmlComments(line).trim())
     .filter((line) => '' !== line && !NONE_RE.test(line));
 };
 
@@ -51,11 +62,14 @@ const normalize = (line) =>
  */
 export const parseDraft = (body) => {
   const text = (body ?? '').replace(/\r\n?/g, '\n');
-  const match = BOOKKEEPING_RE.exec(text);
-  const prs = match ? [...match[1].matchAll(/#(\d+)/g)].map((m) => Number(m[1])) : [];
-  const tag = match ? /\btag=(mobile-v\d+\.\d+\.\d+)\b/.exec(match[1])?.[1] : undefined;
+  const match = MARKER_RE.exec(text);
+  const prs = match ? [...match[2].matchAll(/#(\d+)/g)].map((m) => Number(m[1])) : [];
+  const tag = match?.[1];
   return { notes: stripHtmlComments(text).trim(), prs, ...(tag ? { tag } : {}) };
 };
+
+/** Whether the body ends with our bookkeeping comment, in exactly our format. */
+export const hasMarker = (body) => MARKER_RE.test((body ?? '').replace(/\r\n?/g, '\n'));
 
 export const renderDraft = ({ notes, prs, tag }) => {
   const list = [...new Set(prs)].sort((a, b) => a - b);
@@ -77,7 +91,7 @@ export const mergeDraftBodies = (primary, other) => {
   const existing = new Set(into.notes.split('\n').map(normalize).filter(Boolean));
   const extra = from.notes.split('\n').filter((line) => {
     const key = normalize(line);
-    if ('' === key || existing.has(key)) {
+    if ('' === key || existing.has(key) || COMMENT_SYNTAX_RE.test(line)) {
       return false;
     }
     existing.add(key);

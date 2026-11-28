@@ -13,6 +13,7 @@
 import {
   addToDraft,
   extractWhatsNew,
+  hasMarker,
   mergeDraftBodies,
   nextVersion,
   parseDraft,
@@ -42,12 +43,16 @@ export const isAppFile = (path) =>
   !path.startsWith('mobile/scripts/release/') &&
   !/^mobile\/[^/]+\.md$/.test(path);
 
-/** A draft app release, even when GitHub reports its tag as untagged-*. */
+/**
+ * A draft app release: a draft with a mobile-v* tag, or a draft whose tag GitHub reports as
+ * untagged-*, named "SplitPro X.Y.Z", whose body ends with our exact bookkeeping comment.
+ */
 export const isAppDraft = (release) =>
-  Boolean(release.draft) &&
-  (release.tag_name.startsWith(TAG_PREFIX) ||
-    (release.tag_name.startsWith('untagged-') &&
-      ((release.body ?? '').includes('mobile-release:') || NAME_RE.test(release.name ?? ''))));
+  true === release.draft &&
+  ((release.tag_name ?? '').startsWith(TAG_PREFIX) ||
+    ((release.tag_name ?? '').startsWith('untagged-') &&
+      NAME_RE.test(release.name ?? '') &&
+      hasMarker(release.body)));
 
 /**
  * The tag a draft is meant for: its real tag if GitHub still has one (the owner may have changed
@@ -241,12 +246,16 @@ export const collect = async ({ github, context, core, rebuild = false }) => {
     }));
     core.info(`Created draft release ${release.id} (${tag}).`);
   }
-  // Only after the surviving draft holds everything they had.
-  await Promise.all(
-    duplicates.map((dup) => github.rest.repos.deleteRelease({ ...repo, release_id: dup.id })),
-  );
-  if (duplicates.length) {
-    core.info(`Deleted duplicate draft release(s) ${duplicates.map((d) => d.id).join(', ')}.`);
+  // Only after the surviving draft holds everything they had, and only if each one is still an
+  // unpublished app draft when looked up again. Published releases are never deleted.
+  for (const dup of duplicates) {
+    const { data: current } = await github.rest.repos.getRelease({ ...repo, release_id: dup.id });
+    if (!isAppDraft(current)) {
+      core.info(`Kept release ${dup.id}: it is no longer an unpublished app draft.`);
+      continue;
+    }
+    await github.rest.repos.deleteRelease({ ...repo, release_id: dup.id });
+    core.info(`Deleted duplicate draft release ${dup.id}.`);
   }
 
   const notes = parseDraft(body).notes;
