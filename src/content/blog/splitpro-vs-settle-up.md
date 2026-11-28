@@ -40,7 +40,7 @@ _Last checked October 14, 2026, against Settle Up's own website and app store li
 
 ## Where Settle Up is stronger
 
-- Native Android and iPhone apps, with offline entry.
+- Offline entry in its phone apps.
 - Several payers on one expense, and items from a bill.
 - Works out the fewest transfers to settle a group.
 - Converts between currencies with real-time exchange rates.

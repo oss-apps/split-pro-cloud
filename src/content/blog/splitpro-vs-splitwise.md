@@ -8,7 +8,7 @@ tags: Splitwise, Comparisons
 
 SplitPro has no daily limit on expenses, and its core features are free: groups, recurring expenses, receipt photos and a default split per group. It is open source under the MIT license, so you can read the code or run your own copy, and it runs on iPhone, Android and the web.
 
-Splitwise's free plan lets you add up to 4 expenses a day. Both apps split equally, by percentage, by shares or by exact amounts. Splitwise has native phone apps and a few features SplitPro lacks, listed below.
+Splitwise's free plan lets you add up to 4 expenses a day. Both apps split equally, by percentage, by shares or by exact amounts. Splitwise has a few features SplitPro lacks, such as offline entry and several payers on one expense, listed below.
 
 _Last checked October 14, 2026, against Splitwise's own website and app store listings. SplitPro is our app._
 
@@ -39,7 +39,7 @@ _Last checked October 14, 2026, against Splitwise's own website and app store li
 
 ## Where Splitwise is stronger
 
-- Native iPhone and Android apps, with offline entry.
+- Offline entry in its phone apps.
 - Several payers on one expense.
 - Simplify debts in groups.
 - Pro adds receipt scanning, currency conversion and charts.
@@ -48,7 +48,7 @@ _Last checked October 14, 2026, against Splitwise's own website and app store li
 
 **Pick SplitPro if** you add more than a few expenses a day, want the core features free, or want open source software you can run yourself.
 
-**Pick Splitwise if** you need a native app with offline entry, several payers on one expense or simplify debts in groups.
+**Pick Splitwise if** you need to add expenses offline, several payers on one expense or simplify debts in groups.
 
 ## Common questions
 

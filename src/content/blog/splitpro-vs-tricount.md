@@ -43,7 +43,7 @@ _Last checked October 14, 2026, against Tricount's own website and app store lis
 ## Where Tricount is stronger
 
 - You can try it without signing up.
-- Native iPhone and Android apps, with offline entry.
+- Offline entry in its phone apps.
 - Shows a trip's total in one currency.
 - Its Splitwise importer brings over group expenses, not just balances.
 
@@ -51,7 +51,7 @@ _Last checked October 14, 2026, against Tricount's own website and app store lis
 
 **Pick SplitPro if** you split with the same people over time, like rent with roommates, and want every group and friend in one place, or you prefer open source software.
 
-**Pick Tricount if** you want a phone app with offline entry for a trip and people to join without an account.
+**Pick Tricount if** you need to add expenses offline on a trip and want people to join without an account.
 
 ## Common questions
 
