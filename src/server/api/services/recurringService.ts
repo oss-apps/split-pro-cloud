@@ -602,6 +602,8 @@ export async function deleteUserAccount(userId: number) {
         },
       },
     });
+    // No foreign key to cascade from, see UserPlatformDay
+    await tx.userPlatformDay.deleteMany({ where: { userId } });
     const user = await tx.user.delete({ where: { id: userId } });
     return { user, pausedIds, deletedGroups: groups };
   });

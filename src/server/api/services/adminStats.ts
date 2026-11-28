@@ -2,7 +2,11 @@ import { Prisma, type PrismaClient } from '@prisma/client';
 import { z } from 'zod';
 
 import { DATA_VERSION_KEY, USER_CREATED_AT_BACKFILL_VERSION } from '~/migrations';
-import { CREATED_AT_MIGRATION, getCreatedAtExactSince } from '~/server/userCreatedAt';
+import {
+  CREATED_AT_MIGRATION,
+  getCreatedAtExactSince,
+  getMigrationFinishedAt,
+} from '~/server/userCreatedAt';
 
 /**
  * Read-only growth numbers for the internal admin API (GET /api/admin/stats).
@@ -24,9 +28,20 @@ import { CREATED_AT_MIGRATION, getCreatedAtExactSince } from '~/server/userCreat
  *   event in the period, settlements included. `activeCreators` counts only those who added one,
  *   the stricter signal that they opened the app. Weekly and monthly numbers are distinct users in
  *   that ISO week or calendar month, not sums of days.
- * - There's no record of which app an expense was added from, so there is no per-platform split of
- *   expenses (`platforms` is null). Push devices by platform are in the totals.
+ * - *Platform users* (`platforms`) are distinct live users who made a signed-in API call from the iOS
+ *   app, the Android app or the web on a day, told apart by user agent (see `platformActivity.ts`).
+ *   It's a different signal from `activeUsers`: opening the app counts, adding an expense doesn't
+ *   have to. Someone on two platforms counts on each, once in `any`. Recording started when the
+ *   `UserPlatformDay` table was added (`platformsSince`): days before then are zeros, not data.
+ *   There's still no record of which app an expense was added from. Push devices by platform are
+ *   in the totals.
  */
+
+/** The migration that added `UserPlatformDay`: platform activity is recorded from then on. */
+export const PLATFORM_DAY_MIGRATION = '20261128083532_add_user_platform_day';
+export const PLATFORM_KEYS = { IOS: 'ios', ANDROID: 'android', WEB: 'web' } as const;
+const PLATFORM_FIELDS = Object.values(PLATFORM_KEYS);
+const PLATFORM_TOTAL_FIELDS = [...PLATFORM_FIELDS, 'any'] as const;
 
 export const MAX_DAYS = 365;
 export const DEFAULT_DAYS = 90;
@@ -305,6 +320,82 @@ const getActiveUsers = async (
   `;
 };
 
+/**
+ * Distinct users per platform and day since `firstDay`, and over the window and the last 7 days
+ * (with `any` platform), from `UserPlatformDay`. Reads only the window's days from its key.
+ */
+const getPlatformUsers = async (
+  tx: Tx,
+  { firstDay, weekStart, end }: { firstDay: Date; weekStart: Date; end: Date },
+) => {
+  const since = firstDay < weekStart ? firstDay : weekStart;
+
+  return tx.$queryRaw<
+    { unit: 'day' | 'window' | 'week'; key: string; platform: string | null; users: bigint }[]
+  >`
+    WITH "rows" AS MATERIALIZED (
+      SELECT p."day", p."platform", p."userId"
+      FROM "UserPlatformDay" p
+      JOIN "User" u ON u."id" = p."userId"
+      WHERE p."day" >= ${utcDate(since)} AND p."day" < ${utcDate(end)} AND u."deletedAt" IS NULL
+    )
+    SELECT 'day' AS "unit", to_char("day", 'YYYY-MM-DD') AS "key", "platform"::text AS "platform",
+      COUNT(*) AS "users"
+    FROM "rows"
+    WHERE "day" >= ${utcDate(firstDay)}
+    GROUP BY "day", "platform"
+    UNION ALL
+    SELECT 'window', '', "platform"::text, COUNT(DISTINCT "userId")
+    FROM "rows"
+    WHERE "day" >= ${utcDate(firstDay)}
+    GROUP BY GROUPING SETS (("platform"), ())
+    UNION ALL
+    SELECT 'week', '', "platform"::text, COUNT(DISTINCT "userId")
+    FROM "rows"
+    WHERE "day" >= ${utcDate(weekStart)}
+    GROUP BY GROUPING SETS (("platform"), ())
+  `;
+};
+
+type PlatformRow = Awaited<ReturnType<typeof getPlatformUsers>>[number];
+
+const platformKey = (platform: string | null) =>
+  null === platform ? 'any' : PLATFORM_KEYS[platform as keyof typeof PLATFORM_KEYS];
+
+/** Distinct users per platform for one of the totals: `ios`, `android`, `web` and `any`. */
+const platformTotals = (rows: PlatformRow[], unit: 'window' | 'week') => {
+  const totals = Object.fromEntries(PLATFORM_TOTAL_FIELDS.map((field) => [field, 0])) as Record<
+    (typeof PLATFORM_TOTAL_FIELDS)[number],
+    number
+  >;
+  rows
+    .filter((row) => unit === row.unit)
+    .forEach((row) => {
+      const key = platformKey(row.platform);
+      if (key) {
+        totals[key] = Number(row.users);
+      }
+    });
+  return totals;
+};
+
+/** Per-day rows keyed by date, with a column per platform, for `zeroFill`. */
+const platformDays = (rows: PlatformRow[]) => {
+  const byDay = new Map<string, KeyedRow>();
+  rows
+    .filter((row) => 'day' === row.unit)
+    .forEach((row) => {
+      const key = platformKey(row.platform);
+      if (!key) {
+        return;
+      }
+      const day = byDay.get(row.key) ?? { key: row.key };
+      day[key] = row.users;
+      byDay.set(row.key, day);
+    });
+  return [...byDay.values()];
+};
+
 const ACTIVE_FIELDS = ['activeUsers', 'activeCreators'] as const;
 
 const isBackfilled = (dataVersion: string | null) =>
@@ -342,11 +433,25 @@ export const getAdminStats = async (
         firstMonth: periods.monthStarts[0]!,
         end,
       });
+      const platforms = await getPlatformUsers(tx, {
+        firstDay,
+        weekStart: addDays(end, -7),
+        end,
+      });
       const exactSince = await getCreatedAtExactSince(tx);
+      const platformsSince = await getMigrationFinishedAt(tx, PLATFORM_DAY_MIGRATION);
       const [version] = await tx.$queryRaw<{ value: string }[]>`
         SELECT "value" FROM "AppMetadata" WHERE "key" = ${DATA_VERSION_KEY}
       `;
-      return { totals, daily, active, exactSince, dataVersion: version?.value ?? null };
+      return {
+        totals,
+        daily,
+        active,
+        platforms,
+        platformsSince,
+        exactSince,
+        dataVersion: version?.value ?? null,
+      };
     },
     { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead, timeout: 20_000 },
   );
@@ -365,6 +470,7 @@ export const getAdminStats = async (
   const activeWeeks = zeroFill(periods.weekStarts.map(dayKey), activeOf('week'), ACTIVE_FIELDS);
   const monthKeys = periods.monthStarts.map(monthKey);
   const activeMonths = zeroFill(monthKeys, activeOf('month'), ACTIVE_FIELDS);
+  const platformDaily = zeroFill(dayKeys, platformDays(data.platforms), PLATFORM_FIELDS);
 
   return {
     generatedAt: now.toISOString(),
@@ -388,7 +494,17 @@ export const getAdminStats = async (
       ...activeWeeks[i]!,
     })),
     monthly: monthKeys.map((month, i) => ({ month, ...activeMonths[i]! })),
-    platforms: null,
+    /** When platform activity started being recorded; `platforms` is zeros before then */
+    platformsSince: data.platformsSince?.toISOString() ?? null,
+    /** Distinct signed-in users per app, by user agent: `ios`, `android`, `web` */
+    platforms: {
+      /** Over the last `days` days, and how many used any of them */
+      window: platformTotals(data.platforms, 'window'),
+      /** Over the last 7 days, today included */
+      last7Days: platformTotals(data.platforms, 'week'),
+      /** Lines up with `daily` */
+      daily: dayKeys.map((date, i) => ({ date, ...platformDaily[i]! })),
+    },
   };
 };
 

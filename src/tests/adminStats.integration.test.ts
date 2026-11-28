@@ -57,7 +57,7 @@ after(async () => {
 const clearAll = () =>
   db.$executeRawUnsafe(
     `TRUNCATE "User", "Account", "Session", "Group", "Expense", "RecurringExpense",
-      "PushNotification", "Feedback", "AppMetadata" RESTART IDENTITY CASCADE`,
+      "PushNotification", "Feedback", "AppMetadata", "UserPlatformDay" RESTART IDENTITY CASCADE`,
   );
 
 // A Wednesday
@@ -86,7 +86,15 @@ void test('admin stats: an empty database', { skip: !databaseUrl }, async () => 
     ['2026-06', '2026-07', '2026-08', '2026-09', '2026-10', '2026-11'],
   );
   assert.ok(result.weekly.every(({ activeUsers }) => 0 === activeUsers));
-  assert.equal(result.platforms, null);
+  assert.deepEqual(result.platforms.window, { ios: 0, android: 0, web: 0, any: 0 });
+  assert.deepEqual(result.platforms.last7Days, { ios: 0, android: 0, web: 0, any: 0 });
+  assert.deepEqual(
+    result.platforms.daily.map(({ date }) => date),
+    result.daily.map(({ date }) => date),
+  );
+  assert.deepEqual(result.platforms.daily[0], { date: '2026-11-12', ios: 0, android: 0, web: 0 });
+  // Migrated from scratch, so recording started when this schema was made
+  assert.ok(result.platformsSince && Date.parse(result.platformsSince) > Date.now() - 600_000);
   assert.match(result.newUsersMethod, /^createdAt \(estimated before \d{4}-\d{2}-\d{2}\)$/);
   assert.equal(result.newUsersBackfilled, false);
 });
@@ -520,5 +528,253 @@ void test(
       console.error = originalError;
       console.log = originalLog;
     }
+  },
+);
+
+type Platform = 'IOS' | 'ANDROID' | 'WEB';
+
+const platformRows = async () =>
+  (await db.userPlatformDay.findMany({ orderBy: [{ day: 'asc' }, { userId: 'asc' }] })).map(
+    ({ day, platform, userId }) => `${day.toISOString().slice(0, 10)} ${platform} ${userId}`,
+  );
+
+void test(
+  'admin stats: distinct users per platform, from the requests recorded',
+  { skip: !databaseUrl },
+  async () => {
+    await clearAll();
+    const { createPlatformRecorder } = await import('~/server/platformActivity');
+
+    const user = (id: number, data: Record<string, unknown> = {}) =>
+      db.user.create({ data: { id, email: `p${id}@example.com`, emailVerified: NOW, ...data } });
+    await Promise.all([user(1), user(2), user(3), user(4, { deletedAt: NOW, email: null })]);
+
+    const recorder = createPlatformRecorder({});
+    const record = (userId: number, platform: Platform, iso: string) =>
+      recorder.record(userId, platform, at(iso));
+
+    // Alice on iOS three days running (twice on the last), and on the web once
+    record(1, 'IOS', '2026-11-16T08:00:00');
+    record(1, 'IOS', '2026-11-17T23:59:59');
+    record(1, 'IOS', '2026-11-18T00:00:00');
+    record(1, 'IOS', '2026-11-18T11:00:00');
+    record(1, 'WEB', '2026-11-18T09:00:00');
+    // Bob on Android only, ten days ago: in a 14-day window, not in the last 7
+    record(2, 'ANDROID', '2026-11-08T12:00:00');
+    // Carol on the web today
+    record(3, 'WEB', '2026-11-18T10:00:00');
+    // A deleted account isn't written
+    record(4, 'WEB', '2026-11-18T10:00:00');
+    // Nothing is written until the flush, which writes everything in one go, over the flusher's
+    // own connection (left open: it must not keep the test process alive)
+    assert.deepEqual(await platformRows(), []);
+    await recorder.flush();
+    recorder.stop();
+    // Written again by another process: nothing changes
+    const other = createPlatformRecorder({});
+    other.record(3, 'WEB', at('2026-11-18T12:00:00'));
+    await other.flush();
+    other.stop();
+
+    assert.deepEqual(await platformRows(), [
+      '2026-11-08 ANDROID 2',
+      '2026-11-16 IOS 1',
+      '2026-11-17 IOS 1',
+      '2026-11-18 IOS 1',
+      '2026-11-18 WEB 1',
+      '2026-11-18 WEB 3',
+    ]);
+
+    // Rows of accounts gone without cleanup never count: one anonymised, one with no User row
+    await db.user.create({
+      data: { id: 5, email: null, name: 'Deleted user', deletedAt: NOW },
+    });
+    await db.userPlatformDay.createMany({
+      data: [
+        { userId: 5, platform: 'WEB', day: at('2026-11-18T00:00:00') },
+        { userId: 999_999, platform: 'IOS', day: at('2026-11-18T00:00:00') },
+      ],
+    });
+
+    const result = await stats.getAdminStats(db, { days: 14, now: NOW });
+    assert.deepEqual(result.platforms.window, { ios: 1, android: 1, web: 2, any: 3 });
+    assert.deepEqual(result.platforms.last7Days, { ios: 1, android: 0, web: 2, any: 2 });
+    assert.equal(result.platforms.daily.length, result.daily.length);
+    const byDate = Object.fromEntries(
+      result.platforms.daily.map(({ date, ...rest }) => [date, rest]),
+    );
+    assert.deepEqual(byDate['2026-11-08'], { ios: 0, android: 1, web: 0 });
+    assert.deepEqual(byDate['2026-11-17'], { ios: 1, android: 0, web: 0 });
+    assert.deepEqual(byDate['2026-11-18'], { ios: 1, android: 0, web: 2 });
+    assert.deepEqual(byDate['2026-11-10'], { ios: 0, android: 0, web: 0 });
+
+    // A 1-day window only sees today
+    const today = await stats.getAdminStats(db, { days: 1, now: NOW });
+    assert.deepEqual(today.platforms.window, { ios: 1, android: 0, web: 2, any: 2 });
+    assert.deepEqual(today.platforms.last7Days, { ios: 1, android: 0, web: 2, any: 2 });
+  },
+);
+
+void test(
+  'platform activity: a write racing an account deletion leaves no row',
+  { skip: !databaseUrl },
+  async () => {
+    await clearAll();
+    const { writePlatformDays } = await import('~/server/platformActivity');
+    await db.user.createMany({
+      data: [
+        { id: 1, email: 'racer@example.com', emailVerified: NOW },
+        { id: 2, email: 'bystander@example.com', emailVerified: NOW },
+      ],
+    });
+
+    // Connection A deletes the account like anonymiseAccount: locks the row FOR UPDATE, removes
+    // its activity, marks it deleted, and holds the transaction open until told to commit
+    let commitA!: () => void;
+    const mayCommit = new Promise<void>((resolve) => (commitA = resolve));
+    let lockedA!: () => void;
+    const locked = new Promise<void>((resolve) => (lockedA = resolve));
+    const deletion = db.$transaction(
+      async (tx) => {
+        await tx.$queryRaw`SELECT id FROM "User" WHERE id = 1 FOR UPDATE`;
+        await tx.userPlatformDay.deleteMany({ where: { userId: 1 } });
+        await tx.user.update({
+          where: { id: 1 },
+          data: { email: null, emailVerified: null, deletedAt: new Date() },
+        });
+        lockedA();
+        await mayCommit;
+      },
+      { timeout: 10_000 },
+    );
+    await locked;
+
+    // Connection B flushes a batch with the account in it. Its deleteMany above couldn't see this
+    // row, so only the lock stops it surviving
+    const day = '2026-11-18';
+    const writing = writePlatformDays(db, [
+      { day, platform: 'WEB', userId: 1 },
+      { day, platform: 'IOS', userId: 2 },
+    ]).then(
+      () => 'written',
+      (error: unknown) => (error instanceof Error ? error.message : String(error)),
+    );
+
+    // B is waiting on A's row lock (well within its 200ms lock_timeout) before A commits
+    let waiting = false;
+    for (let i = 0; i < 30 && !waiting; i += 1) {
+      const [row] = await db.$queryRaw<{ waiting: bigint }[]>`
+        SELECT COUNT(*) AS "waiting" FROM pg_stat_activity
+        WHERE "wait_event_type" = 'Lock' AND "query" LIKE '%INSERT INTO "UserPlatformDay"%'
+      `;
+      waiting = 0n < (row?.waiting ?? 0n);
+      if (!waiting) {
+        await new Promise((resolve) => setTimeout(resolve, 5));
+      }
+    }
+    assert.ok(waiting, 'the insert should wait for the deletion');
+    commitA();
+    await deletion;
+
+    // B re-checked the row once A committed and skipped the deleted account; the live one stays
+    assert.equal(await writing, 'written');
+    assert.deepEqual(await platformRows(), ['2026-11-18 IOS 2']);
+
+    // Held past the lock timeout instead, B gives up and writes nothing: a lost data point
+    let release!: () => void;
+    const holding = new Promise<void>((resolve) => (release = resolve));
+    let heldA!: () => void;
+    const held = new Promise<void>((resolve) => (heldA = resolve));
+    const blocker = db.$transaction(
+      async (tx) => {
+        await tx.$queryRaw`SELECT id FROM "User" WHERE id = 2 FOR UPDATE`;
+        heldA();
+        await holding;
+      },
+      { timeout: 10_000 },
+    );
+    await held;
+    const started = Date.now();
+    await assert.rejects(
+      writePlatformDays(db, [{ day: '2026-11-19', platform: 'IOS', userId: 2 }]),
+      /lock timeout/i,
+    );
+    assert.ok(Date.now() - started < 1_500);
+    release();
+    await blocker;
+    assert.deepEqual(await platformRows(), ['2026-11-18 IOS 2']);
+  },
+);
+
+void test(
+  "platform activity: a flush stuck on a lock never holds up the requests' pool",
+  { skip: !databaseUrl },
+  async () => {
+    await clearAll();
+    const { PrismaClient } = await import('@prisma/client');
+    const { getFlushDb, writePlatformDays } = await import('~/server/platformActivity');
+    await db.user.create({ data: { id: 1, email: 'locked@example.com', emailVerified: NOW } });
+
+    // The requests' pool, as small as it gets
+    const url = new URL(schemaUrl());
+    url.searchParams.set('connection_limit', '1');
+    const requests = new PrismaClient({ datasources: { db: { url: url.toString() } } });
+    await requests.$queryRaw`SELECT 1`;
+
+    // Something else holds the user row, so a flush waits on it for its whole lock timeout
+    let release!: () => void;
+    const holding = new Promise<void>((resolve) => (release = resolve));
+    let heldUp!: () => void;
+    const held = new Promise<void>((resolve) => (heldUp = resolve));
+    const blocker = db.$transaction(
+      async (tx) => {
+        await tx.$queryRaw`SELECT id FROM "User" WHERE id = 1 FOR UPDATE`;
+        heldUp();
+        await holding;
+      },
+      { timeout: 10_000 },
+    );
+    await held;
+
+    const flushWaiting = async () => {
+      for (let i = 0; i < 30; i += 1) {
+        const [row] = await db.$queryRaw<{ waiting: bigint }[]>`
+          SELECT COUNT(*) AS "waiting" FROM pg_stat_activity
+          WHERE "wait_event_type" = 'Lock' AND "query" LIKE '%INSERT INTO "UserPlatformDay"%'
+        `;
+        if (0n < (row?.waiting ?? 0n)) {
+          return true;
+        }
+        await new Promise((resolve) => setTimeout(resolve, 5));
+      }
+      return false;
+    };
+    const timeQuery = async (client: InstanceType<typeof PrismaClient>) => {
+      const started = performance.now();
+      await client.$queryRaw`SELECT 1`;
+      return performance.now() - started;
+    };
+    const rows = [{ day: '2026-11-18', platform: 'WEB' as const, userId: 1 }];
+
+    try {
+      // On the flusher's own connection: a request query runs straight away
+      const flushing = writePlatformDays(getFlushDb(), rows).catch((error: unknown) => error);
+      assert.ok(await flushWaiting(), 'the flush should be waiting on the lock');
+      const isolated = await timeQuery(requests);
+      assert.ok(isolated < 50, `request query took ${isolated.toFixed(0)}ms`);
+      assert.match(String(await flushing), /lock timeout/i);
+
+      // What it guards against: sharing the requests' one connection, the query waits it out
+      const sharing = writePlatformDays(requests, rows).catch((error: unknown) => error);
+      assert.ok(await flushWaiting(), 'the shared flush should be waiting on the lock');
+      const shared = await timeQuery(requests);
+      assert.ok(shared > 100, `shared request query took only ${shared.toFixed(0)}ms`);
+      await sharing;
+    } finally {
+      release();
+      await blocker;
+      await requests.$disconnect();
+    }
+    assert.equal(await db.userPlatformDay.count(), 0);
   },
 );

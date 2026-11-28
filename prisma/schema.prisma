@@ -442,3 +442,24 @@ model FeedbackReply {
 
     @@index([feedbackId])
 }
+
+/// Which app a user called the API from
+enum ClientPlatform {
+    IOS
+    ANDROID
+    WEB
+}
+
+/// A UTC day a signed-in user called the API from a platform: one row per user, platform and day,
+/// for the admin stats. Nothing else about the request is kept. Deliberately no foreign key to
+/// "User": adding one locks "User" in the migration, and every insert would lock its row. Rows are
+/// deleted with the account (see accountDeletion.ts), and the stats only count live users.
+model UserPlatformDay {
+    day      DateTime       @db.Date
+    platform ClientPlatform
+    userId   Int
+
+    // Day first, so the stats read a range of days straight from the key
+    @@id([day, platform, userId])
+    @@index([userId])
+}
