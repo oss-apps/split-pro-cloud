@@ -14,10 +14,9 @@ import {
   Star,
 } from 'lucide-react';
 import { signOut } from 'next-auth/react';
-import { AppDrawer } from '~/components/ui/drawer';
 import { DeleteAccount } from '~/components/Account/DeleteAccount';
 import { SubmitFeedback } from '~/components/Account/SubmitFeedback';
-import { DownloadAppContent } from '~/components/InstallApp';
+import { DownloadAppLink } from '~/components/AppDownload';
 import { UpdateDetails } from '~/components/Account/UpdateDetails';
 import { api } from '~/utils/api';
 import { type NextPageWithUser } from '~/types';
@@ -136,23 +135,13 @@ const AccountPage: NextPageWithUser = ({ user }) => {
                 <ChevronRight className="h-6 w-6 text-gray-500" />
               </Button>
             </Link>
-            <AppDrawer
-              trigger={
-                <div className="flex w-full justify-between px-0 py-2 text-[16px] font-medium text-gray-300 hover:text-foreground/80">
-                  <div className="flex items-center gap-4">
-                    <Download className="h-5 w-5 text-blue-500" />
-                    Download App
-                  </div>
-                  <ChevronRight className="h-6x w-6 text-gray-500" />
-                </div>
-              }
-              leftAction="Close"
-              title="Download App"
-              className="h-[70vh]"
-              shouldCloseOnAction
-            >
-              <DownloadAppContent />
-            </AppDrawer>
+            <DownloadAppLink className="flex w-full justify-between px-0 py-2 text-[16px] font-medium text-gray-300 hover:text-foreground/80">
+              <div className="flex items-center gap-4">
+                <Download className="h-5 w-5 text-blue-500" />
+                Download App
+              </div>
+              <ChevronRight className="h-6x w-6 text-gray-500" />
+            </DownloadAppLink>
             <Button
               variant="ghost"
               className="text-md w-full justify-between px-0 hover:text-foreground/80"
