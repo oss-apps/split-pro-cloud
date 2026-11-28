@@ -60,3 +60,6 @@ jobs:
 
       - name: Test
         run: pnpm test
+
+      - name: Test mobile release scripts
+        run: node --test mobile/scripts/release/release.test.mjs

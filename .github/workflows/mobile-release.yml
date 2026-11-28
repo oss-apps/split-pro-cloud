@@ -1,0 +1,292 @@
+# Ships the iOS and Android apps when a `mobile-v*` GitHub release is published. See
+# mobile/RELEASING.md. The release description is the store "What's new" text.
+#
+# 1. prepare: checks the tag and the notes (500 characters at most, Google Play's limit).
+# 2. build-and-test-tracks: EAS builds both apps, then sends them to TestFlight and Play internal
+#    testing.
+# 3. production: waits for approval of the `app-stores` environment, then submits iOS for App
+#    Review and starts a 20% Android rollout.
+name: Mobile release
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Published release tag to ship again, e.g. mobile-v1.0.1
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+# One app release at a time; a second one waits. Other releases don't take the slot.
+concurrency:
+  group: ${{ (github.event_name == 'workflow_dispatch' || startsWith(github.event.release.tag_name, 'mobile-v')) && 'mobile-release' || github.run_id }}
+  cancel-in-progress: false
+
+env:
+  TAG: ${{ inputs.tag || github.event.release.tag_name }}
+
+jobs:
+  prepare:
+    if: github.event_name == 'workflow_dispatch' || startsWith(github.event.release.tag_name, 'mobile-v')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      notes: ${{ steps.notes.outputs.notes }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.TAG }}
+          persist-credentials: false
+          sparse-checkout: mobile/scripts/release
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+
+      - name: Version from tag
+        id: version
+        run: |
+          node --input-type=module -e "
+            import { versionFromTag } from './mobile/scripts/release/notes.mjs';
+            console.log('version=' + versionFromTag(process.env.TAG));
+          " >> "$GITHUB_OUTPUT"
+
+      - name: Release notes
+        id: notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ "$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft)" != false ]; then
+            echo "::error::Release $TAG isn't published. Publish it on GitHub first."
+            exit 1
+          fi
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json body --jq .body > "$RUNNER_TEMP/body.md"
+          node mobile/scripts/release/prepare-notes.mjs "$RUNNER_TEMP/body.md" "$RUNNER_TEMP/notes.txt"
+          delimiter="NOTES_$(openssl rand -hex 16)"
+          { echo "notes<<$delimiter"; cat "$RUNNER_TEMP/notes.txt"; echo; echo "$delimiter"; } >> "$GITHUB_OUTPUT"
+
+      - name: Summary
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          {
+            echo "## Releasing SplitPro $VERSION"
+            echo "These notes go to the App Store and Google Play:"
+            echo '```text'
+            cat "$RUNNER_TEMP/notes.txt"
+            echo
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  build-and-test-tracks:
+    needs: prepare
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    outputs:
+      ios-build-number: ${{ steps.build.outputs.ios-build-number }}
+      android-version-code: ${{ steps.play.outputs.version-code }}
+    env:
+      VERSION: ${{ needs.prepare.outputs.version }}
+      NOTES: ${{ needs.prepare.outputs.notes }}
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.TAG }}
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          version: 10.32.1
+          package_json_file: mobile/package.json
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: mobile/pnpm-lock.yaml
+
+      - uses: expo/expo-github-action@5273c2136bd09c2a341fe3340d3e767ce5a13015 # 9.0.2
+        with:
+          eas-version: latest
+          packager: pnpm
+          token: ${{ secrets.EXPO_TOKEN }}
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Notes file
+        run: printf '%s' "$NOTES" > "$RUNNER_TEMP/notes.txt"
+
+      # The profile's env reaches both the local config evaluation and the EAS builder.
+      # Committed locally only, so EAS uploads a clean tree; nothing is pushed.
+      - name: Set app version ${{ env.VERSION }}
+        run: |
+          node -e "
+            const fs = require('node:fs');
+            const eas = JSON.parse(fs.readFileSync('eas.json', 'utf8'));
+            const profile = eas.build.production;
+            profile.env = { ...eas.build.base.env, ...profile.env, APP_VERSION: process.env.VERSION };
+            fs.writeFileSync('eas.json', JSON.stringify(eas, null, 2) + '\n');
+          "
+          git -c user.name=release -c user.email=release@localhost commit -qam "Set app version $VERSION"
+
+      - name: Build iOS and Android on EAS
+        id: build
+        run: |
+          eas build -p all --profile production --non-interactive --wait --json > "$RUNNER_TEMP/builds.json"
+          node -e "
+            const builds = require(process.env.RUNNER_TEMP + '/builds.json');
+            const ios = builds.find((b) => 'IOS' === b.platform);
+            const android = builds.find((b) => 'ANDROID' === b.platform);
+            for (const b of [ios, android]) {
+              if (!b || 'FINISHED' !== b.status || process.env.VERSION !== b.appVersion) {
+                console.error('::error::Unexpected EAS build result: ' + JSON.stringify(b && { platform: b.platform, status: b.status, appVersion: b.appVersion }));
+                process.exit(1);
+              }
+            }
+            const out = [
+              'ios-build-id=' + ios.id,
+              'ios-build-number=' + ios.appBuildVersion,
+              'android-aab-url=' + android.artifacts.buildUrl,
+            ];
+            require('node:fs').appendFileSync(process.env.GITHUB_OUTPUT, out.join('\n') + '\n');
+          "
+
+      - name: Upload Android to Play internal testing
+        id: play
+        env:
+          ANDROID_AAB_URL: ${{ steps.build.outputs.android-aab-url }}
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+        run: |
+          curl -fsSL "$ANDROID_AAB_URL" -o "$RUNNER_TEMP/app.aab"
+          node scripts/release/play.mjs internal --aab "$RUNNER_TEMP/app.aab" \
+            --version "$VERSION" --notes-file "$RUNNER_TEMP/notes.txt"
+
+      - name: App Store Connect key
+        env:
+          ASC_API_KEY_P8: ${{ secrets.ASC_API_KEY_P8 }}
+        run: |
+          umask 077
+          printf '%s\n' "$ASC_API_KEY_P8" > "$RUNNER_TEMP/asc-api-key.p8"
+
+      - name: Submit iOS to TestFlight
+        env:
+          IOS_BUILD_ID: ${{ steps.build.outputs.ios-build-id }}
+          EXPO_ASC_API_KEY_PATH: ${{ runner.temp }}/asc-api-key.p8
+          EXPO_ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          EXPO_ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: eas submit -p ios --id "$IOS_BUILD_ID" --profile production --non-interactive --wait
+
+      - name: Set TestFlight "What to Test"
+        id: testflight
+        continue-on-error: true
+        env:
+          IOS_BUILD_NUMBER: ${{ steps.build.outputs.ios-build-number }}
+          TESTFLIGHT_GROUP_ID: ${{ vars.TESTFLIGHT_GROUP_ID }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_API_KEY_P8: ${{ secrets.ASC_API_KEY_P8 }}
+        run: |
+          node scripts/release/appstore.mjs testflight --version "$VERSION" \
+            --build-number "$IOS_BUILD_NUMBER" --notes-file "$RUNNER_TEMP/notes.txt" \
+            --timeout-minutes 45 ${TESTFLIGHT_GROUP_ID:+--group-id "$TESTFLIGHT_GROUP_ID"}
+
+      - name: Remove key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/asc-api-key.p8"
+
+      - name: Summary
+        if: always()
+        env:
+          IOS_BUILD_NUMBER: ${{ steps.build.outputs.ios-build-number }}
+          ANDROID_VERSION_CODE: ${{ steps.play.outputs.version-code }}
+          TESTFLIGHT: ${{ steps.testflight.outcome }}
+          JOB_STATUS: ${{ job.status }}
+        run: |
+          {
+            echo "## Test builds for SplitPro $VERSION"
+            if [ "$JOB_STATUS" = success ]; then
+              echo "- iOS $VERSION ($IOS_BUILD_NUMBER) is on TestFlight."
+              echo "- Android $VERSION ($ANDROID_VERSION_CODE) is on Play internal testing."
+              if [ "$TESTFLIGHT" != success ]; then
+                echo "- Setting TestFlight's \"What to Test\" didn't finish; the build is still there. Set it in App Store Connect if you want."
+              fi
+              echo
+              echo "**Next:** test both builds, then approve the \`app-stores\` deployment on this run to submit to the stores."
+            else
+              echo "Something failed before both builds reached the test tracks. Check the failed step, fix it, then re-run this job (it builds again)."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  production:
+    needs: [prepare, build-and-test-tracks]
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    environment: app-stores
+    env:
+      VERSION: ${{ needs.prepare.outputs.version }}
+      NOTES: ${{ needs.prepare.outputs.notes }}
+      IOS_BUILD_NUMBER: ${{ needs.build-and-test-tracks.outputs.ios-build-number }}
+      ANDROID_VERSION_CODE: ${{ needs.build-and-test-tracks.outputs.android-version-code }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.TAG }}
+          persist-credentials: false
+          sparse-checkout: mobile/scripts/release
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+
+      - name: Notes file
+        run: printf '%s' "$NOTES" > "$RUNNER_TEMP/notes.txt"
+
+      - name: Submit iOS for App Review
+        id: ios
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_API_KEY_P8: ${{ secrets.ASC_API_KEY_P8 }}
+        run: |
+          node mobile/scripts/release/appstore.mjs submit --version "$VERSION" \
+            --build-number "$IOS_BUILD_NUMBER" --notes-file "$RUNNER_TEMP/notes.txt" --timeout-minutes 60
+
+      - name: Start Android production rollout (20%)
+        id: android
+        if: success() || failure()
+        env:
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+        run: |
+          node mobile/scripts/release/play.mjs production --version "$VERSION" \
+            --version-code "$ANDROID_VERSION_CODE" --notes-file "$RUNNER_TEMP/notes.txt" --fraction 0.2
+
+      - name: Summary
+        if: always()
+        env:
+          IOS: ${{ steps.ios.outcome }}
+          ANDROID: ${{ steps.android.outcome }}
+        run: |
+          {
+            echo "## Store release of SplitPro $VERSION"
+            if [ "$IOS" = success ]; then
+              echo "- iOS $VERSION ($IOS_BUILD_NUMBER) is submitted for App Review. It goes live automatically once Apple approves it (usually within a day)."
+            else
+              echo "- iOS submission failed. Check the \"Submit iOS for App Review\" step, fix it, then re-run this job; finished steps are skipped."
+            fi
+            if [ "$ANDROID" = success ]; then
+              echo "- Android $VERSION ($ANDROID_VERSION_CODE) is rolling out to 20% of users on Google Play, after Google's review."
+              echo
+              echo "**Next:** watch crashes and reviews for a day or two, then run the **Mobile rollout** workflow with fraction 1 to release Android to everyone."
+            else
+              echo "- Android production release failed. Check the step, fix it, then re-run this job."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"

@@ -1,0 +1,56 @@
+# Changes the staged Android production rollout on Google Play. Use 1 to release to everyone.
+# Needs approval of the `app-stores` environment, like a release.
+name: Mobile rollout
+
+on:
+  workflow_dispatch:
+    inputs:
+      fraction:
+        description: Share of Android users, above 0 and up to 1 (e.g. 0.5, or 1 for everyone)
+        required: true
+        default: '1'
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mobile-rollout
+  cancel-in-progress: false
+
+jobs:
+  rollout:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: app-stores
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: mobile/scripts/release
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+
+      - name: Update the rollout
+        id: rollout
+        env:
+          FRACTION: ${{ inputs.fraction }}
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+        shell: bash
+        run: node mobile/scripts/release/play.mjs rollout --fraction "$FRACTION" | tee "$RUNNER_TEMP/out.txt"
+
+      - name: Summary
+        if: always()
+        env:
+          OUTCOME: ${{ steps.rollout.outcome }}
+        run: |
+          {
+            echo "## Android rollout"
+            if [ "$OUTCOME" = success ]; then
+              cat "$RUNNER_TEMP/out.txt"
+            else
+              echo "The rollout didn't change. Check the step's log; usually there is no staged release, or the fraction is invalid."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
