@@ -22,14 +22,14 @@
 
 [splitpro.app](https://splitpro.app) is the online version of SplitPro, an open source way to share expenses with friends. It is designed as a replacement for Splitwise.
 
-There is nothing to install or run. Sign in and start adding expenses, for free.
+There is no server to set up or run. Sign in and start adding expenses, for free.
 
 ## Getting started
 
 1. Open [splitpro.app](https://splitpro.app).
 2. Sign in with Google or with your email (we send you a sign-in link).
 3. Add a friend or create a group, and add your first expense.
-4. Install it on your phone: open splitpro.app in your browser and choose **Add to Home Screen**. It works like a regular app and can send you notifications.
+4. Get the app for [iPhone](https://apps.apple.com/app/id6829118222) or [Android](https://play.google.com/store/apps/details?id=app.splitpro), or keep using splitpro.app in any browser.
 
 ## Features
 
@@ -60,11 +60,11 @@ Groups are the easiest way to use SplitPro. Create a group for a trip, your home
 
 ### Friends
 
-You don't need a group to split with one person. Add a friend by email and split expenses directly. Their balance shows up on your home screen.
+You don't need a group to split with one person. Add a friend by email and split expenses directly. Their balance shows up on your **Balances** page.
 
-### Install as an app
+### Install the app
 
-splitpro.app is a PWA. On iOS, open it in Safari, tap **Share** and then **Add to Home Screen**. On Android and desktop, use the install option in your browser's menu. Turn on notifications from the **Account** page.
+SplitPro is on the [App Store](https://apps.apple.com/app/id6829118222) and [Google Play](https://play.google.com/store/apps/details?id=app.splitpro). splitpro.app also works in any browser.
 
 ### Moving from Splitwise
 

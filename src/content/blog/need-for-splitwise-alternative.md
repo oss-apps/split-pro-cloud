@@ -22,7 +22,7 @@ Splitpro is designed to be an drop in open source replacement for Splitwise with
 - 👥 Overall balances across the groups.
 - 💵 Multiple currency support
 - 📄 Upload expense bills
-- 📱 PWA support
+- 📱 iPhone and Android apps, plus a web app
 - ✂️ Split expenses unequally (share, percentage, exact amounts)
 - 🔔 Push notification
 - ✅ Settle up expenses

@@ -39,7 +39,7 @@ const FAQS: FaqItem[] = [
   {
     question: 'Do I need to install an app?',
     answer:
-      'No. SplitPro runs in your browser. If you prefer an app, get it from the App Store or Google Play.',
+      'No. There are iPhone and Android apps on the App Store and Google Play, and SplitPro also runs in any browser.',
   },
   {
     question: 'Do my friends need an account?',
@@ -81,6 +81,17 @@ const JSON_LD = [
     isAccessibleForFree: true,
     offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
   },
+  ...[
+    { operatingSystem: 'iOS', url: IOS_APP_STORE_URL },
+    { operatingSystem: 'Android', url: ANDROID_PLAY_STORE_URL },
+  ].map((app) => ({
+    '@context': 'https://schema.org',
+    '@type': 'MobileApplication',
+    name: 'SplitPro: Split Expenses',
+    ...app,
+    applicationCategory: 'FinanceApplication',
+    offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+  })),
   faqJsonLd(FAQS),
 ];
 
@@ -193,8 +204,8 @@ const FEATURES = [
   },
   {
     icon: Bell,
-    title: 'Works like an app',
-    description: 'Add it to your home screen and get notified when someone adds an expense.',
+    title: 'iPhone and Android apps',
+    description: 'Get notified on your phone when someone adds an expense.',
   },
   {
     icon: Import,
