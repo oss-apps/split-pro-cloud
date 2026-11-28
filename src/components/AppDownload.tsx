@@ -2,6 +2,7 @@ import { Smartphone, X } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { ANDROID_PLAY_STORE_URL, IOS_APP_STORE_URL } from '~/components/Site/constants';
 import { Button } from '~/components/ui/button';
+import { AppDrawer } from '~/components/ui/drawer';
 import { cn } from '~/lib/utils';
 
 export type DevicePlatform = 'ios' | 'android' | 'desktop';
@@ -141,10 +142,51 @@ export const AppDownloadCard: React.FC<{ className?: string }> = ({ className })
   );
 };
 
-/** Store links for the "Download App" drawer. */
-export const AppDownloadLinks: React.FC = () => (
-  <div className="flex flex-wrap gap-3">
-    <AppStoreButton />
-    <GooglePlayButton />
-  </div>
-);
+/**
+ * "Download App": on a phone, a plain link to that platform's store, which opens the store app.
+ * On desktop there's no single store, so it opens a drawer with both.
+ */
+export const DownloadAppLink: React.FC<{ className?: string; children: React.ReactNode }> = ({
+  className,
+  children,
+}) => {
+  const platform = useDevicePlatform();
+
+  // Nothing until mounted, like AppDrawer, so it never renders the wrong kind of control.
+  if (null === platform) {
+    return null;
+  }
+
+  if ('desktop' !== platform) {
+    return (
+      <a
+        href={'ios' === platform ? IOS_APP_STORE_URL : ANDROID_PLAY_STORE_URL}
+        className={className}
+      >
+        {children}
+      </a>
+    );
+  }
+
+  return (
+    <AppDrawer
+      trigger={
+        <button type="button" className={className}>
+          {children}
+        </button>
+      }
+      leftAction="Close"
+      title="Download App"
+      className="h-[70vh]"
+      shouldCloseOnAction
+    >
+      <div className="flex flex-col gap-4">
+        <p>Get the SplitPro app for iPhone or Android.</p>
+        <div className="flex flex-wrap gap-3">
+          <AppStoreButton />
+          <GooglePlayButton />
+        </div>
+      </div>
+    </AppDrawer>
+  );
+};

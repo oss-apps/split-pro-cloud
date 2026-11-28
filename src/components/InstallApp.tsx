@@ -1,15 +1,7 @@
 import React from 'react';
-import { Button } from './ui/button';
+import { buttonVariants } from './ui/button';
 import { Download } from 'lucide-react';
-import { AppDrawer } from './ui/drawer';
-import { AppDownloadLinks } from './AppDownload';
-
-export const DownloadAppContent: React.FC = () => (
-  <div className="flex flex-col gap-4">
-    <p>Get the SplitPro app for iPhone or Android.</p>
-    <AppDownloadLinks />
-  </div>
-);
+import { DownloadAppLink } from './AppDownload';
 
 const InstallApp: React.FC = () => {
   const [isStandalone, setIsStandalone] = React.useState(false);
@@ -39,20 +31,10 @@ const InstallApp: React.FC = () => {
 
   return (
     <>
-      <AppDrawer
-        trigger={
-          <Button className="w-[250px]">
-            <Download className="mr-2 h-5 w-5 text-black" />
-            Download App
-          </Button>
-        }
-        leftAction="Close"
-        title="Download App"
-        className="h-[70vh]"
-        shouldCloseOnAction
-      >
-        <DownloadAppContent />
-      </AppDrawer>
+      <DownloadAppLink className={buttonVariants({ className: 'w-[250px]' })}>
+        <Download className="mr-2 h-5 w-5 text-black" />
+        Download App
+      </DownloadAppLink>
 
       <p>or</p>
     </>
