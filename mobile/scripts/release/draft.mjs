@@ -9,14 +9,17 @@ import { addToDraft, extractWhatsNew, nextVersion, parseDraft, TAG_PREFIX } from
 const LABEL = 'mobile';
 const BASE = 'main';
 
-/** Where collection starts before the first mobile-v* release: just after 1.0.0 shipped. */
-export const RECONCILE_START = '2026-11-29T00:00:00Z';
+/**
+ * Where collection starts before the first mobile-v* release: the day 1.0.0 went live (UTC).
+ * No mobile PR merged between this and the 1.0.0 build.
+ */
+export const RECONCILE_START = '2026-11-28T00:00:00Z';
 
 const hasLabel = (pr) => pr.labels.some((label) => LABEL === label.name);
 
-/** Merged mobile PRs into main after `since` (ISO date), oldest first. */
-const mergedMobilePrsSince = async (github, repo, since) => {
-  const prs = await github.paginate(
+/** Closed PRs into main, newest update first, down to the first page reaching `since`. */
+const closedPrsSince = (github, repo, since) =>
+  github.paginate(
     github.rest.pulls.list,
     { ...repo, state: 'closed', base: BASE, sort: 'updated', direction: 'desc', per_page: 100 },
     (response, done) => {
@@ -27,9 +30,39 @@ const mergedMobilePrsSince = async (github, repo, since) => {
       return response.data;
     },
   );
-  return prs
-    .filter((pr) => pr.merged_at && pr.merged_at > since && hasLabel(pr))
-    .sort((a, b) => a.merged_at.localeCompare(b.merged_at) || a.number - b.number);
+
+const skipReason = (pr, since, known) => {
+  if (!pr.merged_at) {
+    return 'not merged';
+  }
+  if (!hasLabel(pr)) {
+    return `no "${LABEL}" label`;
+  }
+  if (pr.merged_at <= since) {
+    return `merged ${pr.merged_at}, before ${since}`;
+  }
+  if (known.has(pr.number)) {
+    return 'already in the draft';
+  }
+  return null;
+};
+
+/**
+ * Splits closed PRs into the ones to add (merged mobile PRs after `since` that aren't in
+ * `known`, oldest first) and the skipped ones with a reason each.
+ */
+export const classifyPrs = (prs, since, known) => {
+  const reasons = prs.map((pr) => ({ pr, reason: skipReason(pr, since, known) }));
+  return {
+    add: reasons
+      .filter(({ reason }) => null === reason)
+      .map(({ pr }) => pr)
+      .sort((a, b) => a.merged_at.localeCompare(b.merged_at) || a.number - b.number),
+    skipped: reasons
+      .filter(({ reason }) => null !== reason)
+      .map(({ pr, reason }) => ({ number: pr.number, reason }))
+      .sort((a, b) => a.number - b.number),
+  };
 };
 
 /**
@@ -58,13 +91,22 @@ export const collect = async ({ github, context, core, rebuild = false }) => {
       .sort()
       .at(-1) ?? RECONCILE_START;
 
-  const prs = await mergedMobilePrsSince(github, repo, since);
   const before = rebuild || !draft ? '' : draft.body ?? '';
   const known = new Set(parseDraft(before).prs);
-  const missing = prs.filter((pr) => !known.has(pr.number));
+  const prs = await closedPrsSince(github, repo, since);
+  const { add: missing, skipped } = classifyPrs(prs, since, known);
+
+  core.info(
+    `Collecting mobile PRs merged after ${since} ` +
+      `(${published.length ? 'the last mobile-v* release' : 'no mobile-v* release yet; fallback start'}).`,
+  );
+  core.info(`Draft: ${draft ? `${draft.tag_name}, lists ${[...known].map((n) => `#${n}`).join(', ') || 'no PRs'}` : 'none yet'}.`);
+  core.info(`Considered ${prs.length} closed PR(s).`);
+  core.info(`To add: ${missing.map((pr) => `#${pr.number}`).join(', ') || 'none'}.`);
+  skipped.forEach(({ number, reason }) => core.info(`Skipped #${number}: ${reason}.`));
 
   if (0 === missing.length && !(rebuild && draft)) {
-    core.info(`The draft is up to date (${known.size} mobile PR(s) since ${since}).`);
+    core.info('The draft is up to date; nothing to change.');
     return;
   }
 
