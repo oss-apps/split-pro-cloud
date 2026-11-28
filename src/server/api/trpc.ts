@@ -7,6 +7,7 @@
  * need to use are documented accordingly near the end.
  */
 
+import { type ClientPlatform } from '@prisma/client';
 import { initTRPC, TRPCError } from '@trpc/server';
 import { type CreateNextContextOptions } from '@trpc/server/adapters/next';
 import { type Session } from 'next-auth';
@@ -18,6 +19,7 @@ import { getClientIp } from '~/server/clientIp';
 import { db } from '~/server/db';
 import { findMobileSession } from '~/server/mobileAuth';
 import { getBearerToken, hasBearerAuthorization } from '~/server/mobileAuthTokens';
+import { classifyPlatform, recordPlatformDay } from '~/server/platformActivity';
 import { RateLimitedError } from '~/server/rateLimit';
 
 /**
@@ -33,6 +35,8 @@ interface CreateContextOptions {
   /** The id of the app's Session row, when the request came with a bearer token. */
   mobileSessionId?: string;
   ip?: string;
+  /** The app the request came from, by its user agent, for the platform stats. */
+  platform?: ClientPlatform | null;
 }
 
 /**
@@ -52,6 +56,7 @@ const createInnerTRPCContext = (
     session: opts.session,
     mobileSessionId: opts.mobileSessionId,
     ip: opts.ip ?? 'unknown',
+    platform: opts.platform ?? null,
     db,
   };
 };
@@ -67,6 +72,7 @@ export const createTRPCContext = async (opts: CreateNextContextOptions) => {
 
   // Bearer token for the native app, used exclusively when sent; cookie session for the web
   const { authorization } = req.headers;
+  const platform = classifyPlatform(req.headers['user-agent']);
 
   if (hasBearerAuthorization(authorization)) {
     const mobileSession = await findMobileSession(getBearerToken(authorization));
@@ -75,12 +81,14 @@ export const createTRPCContext = async (opts: CreateNextContextOptions) => {
       session: mobileSession?.session ?? null,
       mobileSessionId: mobileSession?.id,
       ip: getClientIp(req),
+      platform,
     });
   }
 
   return createInnerTRPCContext({
     session: await getServerAuthSession({ req, res }),
     ip: getClientIp(req),
+    platform,
   });
 };
 
@@ -142,6 +150,9 @@ export const protectedProcedure = t.procedure.use(({ ctx, next }) => {
   if (!ctx.session || !ctx.session.user) {
     throw new TRPCError({ code: 'UNAUTHORIZED' });
   }
+
+  // Fire and forget: written at most once a day per user and platform, never fails the request
+  void recordPlatformDay(ctx.db, ctx.session.user.id, ctx.platform);
 
   return next({
     ctx: {

@@ -86,7 +86,15 @@ void test('admin stats: an empty database', { skip: !databaseUrl }, async () => 
     ['2026-06', '2026-07', '2026-08', '2026-09', '2026-10', '2026-11'],
   );
   assert.ok(result.weekly.every(({ activeUsers }) => 0 === activeUsers));
-  assert.equal(result.platforms, null);
+  assert.deepEqual(result.platforms.window, { ios: 0, android: 0, web: 0, any: 0 });
+  assert.deepEqual(result.platforms.last7Days, { ios: 0, android: 0, web: 0, any: 0 });
+  assert.deepEqual(
+    result.platforms.daily.map(({ date }) => date),
+    result.daily.map(({ date }) => date),
+  );
+  assert.deepEqual(result.platforms.daily[0], { date: '2026-11-12', ios: 0, android: 0, web: 0 });
+  // Migrated from scratch, so recording started when this schema was made
+  assert.ok(result.platformsSince && Date.parse(result.platformsSince) > Date.now() - 600_000);
   assert.match(result.newUsersMethod, /^createdAt \(estimated before \d{4}-\d{2}-\d{2}\)$/);
   assert.equal(result.newUsersBackfilled, false);
 });
@@ -520,5 +528,75 @@ void test(
       console.error = originalError;
       console.log = originalLog;
     }
+  },
+);
+
+void test(
+  'admin stats: distinct users per platform, from the requests recorded',
+  { skip: !databaseUrl },
+  async () => {
+    await clearAll();
+    const { recordPlatformDay, createPlatformDayDedup } = await import('~/server/platformActivity');
+
+    const user = (id: number, data: Record<string, unknown> = {}) =>
+      db.user.create({ data: { id, email: `p${id}@example.com`, emailVerified: NOW, ...data } });
+    await Promise.all([user(1), user(2), user(3), user(4, { deletedAt: NOW, email: null })]);
+
+    const seen = createPlatformDayDedup();
+    const record = (userId: number, platform: 'IOS' | 'ANDROID' | 'WEB', iso: string) =>
+      recordPlatformDay(db, userId, platform, { now: at(iso), seen });
+
+    // Alice on iOS three days running (twice on the last), and on the web once
+    await record(1, 'IOS', '2026-11-16T08:00:00');
+    await record(1, 'IOS', '2026-11-17T23:59:59');
+    await record(1, 'IOS', '2026-11-18T00:00:00');
+    await record(1, 'IOS', '2026-11-18T11:00:00');
+    await record(1, 'WEB', '2026-11-18T09:00:00');
+    // Bob on Android only, ten days ago: in a 14-day window, not in the last 7
+    await record(2, 'ANDROID', '2026-11-08T12:00:00');
+    // Carol on the web today
+    await record(3, 'WEB', '2026-11-18T10:00:00');
+    // A deleted account isn't recorded
+    await record(4, 'WEB', '2026-11-18T10:00:00');
+    // Recording the same day again, from another process, changes nothing
+    await recordPlatformDay(db, 3, 'WEB', { now: at('2026-11-18T12:00:00') });
+
+    const rows = await db.userPlatformDay.findMany({
+      orderBy: [{ day: 'asc' }, { userId: 'asc' }],
+    });
+    assert.deepEqual(
+      rows.map(
+        ({ day, platform, userId }) => `${day.toISOString().slice(0, 10)} ${platform} ${userId}`,
+      ),
+      [
+        '2026-11-08 ANDROID 2',
+        '2026-11-16 IOS 1',
+        '2026-11-17 IOS 1',
+        '2026-11-18 IOS 1',
+        '2026-11-18 WEB 1',
+        '2026-11-18 WEB 3',
+      ],
+    );
+
+    const result = await stats.getAdminStats(db, { days: 14, now: NOW });
+    assert.deepEqual(result.platforms.window, { ios: 1, android: 1, web: 2, any: 3 });
+    assert.deepEqual(result.platforms.last7Days, { ios: 1, android: 0, web: 2, any: 2 });
+    assert.equal(result.platforms.daily.length, result.daily.length);
+    const byDate = Object.fromEntries(
+      result.platforms.daily.map(({ date, ...rest }) => [date, rest]),
+    );
+    assert.deepEqual(byDate['2026-11-08'], { ios: 0, android: 1, web: 0 });
+    assert.deepEqual(byDate['2026-11-17'], { ios: 1, android: 0, web: 0 });
+    assert.deepEqual(byDate['2026-11-18'], { ios: 1, android: 0, web: 2 });
+    assert.deepEqual(byDate['2026-11-10'], { ios: 0, android: 0, web: 0 });
+
+    // A 1-day window only sees today
+    const today = await stats.getAdminStats(db, { days: 1, now: NOW });
+    assert.deepEqual(today.platforms.window, { ios: 1, android: 0, web: 2, any: 2 });
+    assert.deepEqual(today.platforms.last7Days, { ios: 1, android: 0, web: 2, any: 2 });
+
+    // Deleting the user row removes its activity
+    await db.user.delete({ where: { id: 2 } });
+    assert.equal(await db.userPlatformDay.count({ where: { userId: 2 } }), 0);
   },
 );

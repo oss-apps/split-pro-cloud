@@ -367,6 +367,12 @@ void test(
         },
       });
       await t.db.pushNotification.create({ data: { userId: alice.id, subscription: '{}' } });
+      await t.db.userPlatformDay.createMany({
+        data: [
+          { userId: alice.id, platform: 'IOS', day: new Date('2026-11-27T00:00:00Z') },
+          { userId: alice.id, platform: 'WEB', day: new Date('2026-11-28T00:00:00Z') },
+        ],
+      });
       const appleSub = `alice-apple-${alice.id}`;
       await t.db.account.createMany({
         data: [
@@ -426,17 +432,19 @@ void test(
       assert.equal(deleted.image, null);
       assert.ok(deleted.deletedAt);
       assert.equal(await t.getMobileSession(appSession.token), null);
-      const [sessions, accounts, pushTokens, webPush, friendships, tokens] = await Promise.all([
-        t.db.session.count({ where: { userId: alice.id } }),
-        t.db.account.count({ where: { userId: alice.id } }),
-        t.db.devicePushToken.count({ where: { userId: alice.id } }),
-        t.db.pushNotification.count({ where: { userId: alice.id } }),
-        t.db.friendship.count({ where: { OR: [{ userId: alice.id }, { friendId: alice.id }] } }),
-        t.db.verificationToken.count({ where: { identifier: alice.email! } }),
-      ]);
+      const [sessions, accounts, pushTokens, webPush, friendships, tokens, platformDays] =
+        await Promise.all([
+          t.db.session.count({ where: { userId: alice.id } }),
+          t.db.account.count({ where: { userId: alice.id } }),
+          t.db.devicePushToken.count({ where: { userId: alice.id } }),
+          t.db.pushNotification.count({ where: { userId: alice.id } }),
+          t.db.friendship.count({ where: { OR: [{ userId: alice.id }, { friendId: alice.id }] } }),
+          t.db.verificationToken.count({ where: { identifier: alice.email! } }),
+          t.db.userPlatformDay.count({ where: { userId: alice.id } }),
+        ]);
       assert.deepEqual(
-        [sessions, accounts, pushTokens, webPush, friendships, tokens],
-        [0, 0, 0, 0, 0, 0],
+        [sessions, accounts, pushTokens, webPush, friendships, tokens, platformDays],
+        [0, 0, 0, 0, 0, 0, 0],
       );
 
       // Her friends' balances, and the expenses behind them, are untouched

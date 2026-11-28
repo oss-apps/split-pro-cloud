@@ -350,7 +350,7 @@ const leaveSettledGroups = async (tx: Prisma.TransactionClient, userId: number) 
 
 /**
  * Removes the person, not what they share: their name, email, sign-in methods, sessions, devices,
- * friendships and feedback go. Expenses, balances and notes stay for the people they share them with,
+ * friendships, feedback and platform activity go. Expenses, balances and notes stay for the people they share them with,
  * against an anonymous user row.
  */
 const anonymiseAccount = async (
@@ -373,6 +373,7 @@ const anonymiseAccount = async (
   await tx.pushNotification.deleteMany({ where: { userId } });
   // The row stays, so its cascade doesn't remove these
   await tx.feedback.deleteMany({ where: { userId } });
+  await tx.userPlatformDay.deleteMany({ where: { userId } });
   await tx.verificationToken.deleteMany({
     where: {
       OR: [

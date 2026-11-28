@@ -76,6 +76,7 @@ model User {
     recurringExpenses   RecurringExpense[]
     devicePushTokens    DevicePushToken[]
     feedback            Feedback[]
+    platformDays        UserPlatformDay[]
 }
 
 model VerificationToken {
@@ -441,4 +442,24 @@ model FeedbackReply {
     feedback         Feedback            @relation(fields: [feedbackId], references: [id], onDelete: Cascade)
 
     @@index([feedbackId])
+}
+
+/// Which app a user called the API from
+enum ClientPlatform {
+    IOS
+    ANDROID
+    WEB
+}
+
+/// A UTC day a signed-in user called the API from a platform: one row per user, platform and day,
+/// for the admin stats. Nothing else about the request is kept.
+model UserPlatformDay {
+    day      DateTime       @db.Date
+    platform ClientPlatform
+    userId   Int
+    user     User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+    // Day first, so the stats read a range of days straight from the key
+    @@id([day, platform, userId])
+    @@index([userId])
 }
