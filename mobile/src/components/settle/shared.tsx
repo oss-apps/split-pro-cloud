@@ -29,7 +29,7 @@ export interface SettleHeaderProps {
   /** Goes to the previous step; without it the left button closes the sheet. */
   onBack?: () => void;
   /** Shows Save (✓) on the right: the amount step. */
-  save?: { onPress: () => void; disabled: boolean; loading: boolean };
+  save?: { onPress: () => void; loading: boolean };
 }
 
 /**

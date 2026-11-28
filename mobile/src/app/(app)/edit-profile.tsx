@@ -1,10 +1,11 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, type TextInputInstance, View } from 'react-native';
 
 import { useCurrentUser } from '@/components/expense';
 import { Avatar, Input, ModalHeader, Section, Text, icons, toast } from '@/components/ui';
 import { api } from '@/lib/api';
+import { showMessage } from '@/lib/dialogs';
 import { goBackOr, useConfirmDiscard } from '@/lib/navigation';
 import { colors, spacing } from '@/theme/tokens';
 
@@ -16,12 +17,26 @@ const EditProfile = () => {
   const updateDetails = api.user.updateUserDetail.useMutation();
   const savedName = user?.name ?? '';
   const [name, setName] = useState(savedName);
+  const nameRef = useRef<TextInputInstance>(null);
   const trimmed = name.trim();
   const isDirty = trimmed !== savedName.trim();
   const allowClose = useConfirmDiscard(isDirty && !updateDetails.isLoading);
 
   const save = async () => {
-    if (!trimmed || !isDirty) {
+    if (updateDetails.isLoading) {
+      return;
+    }
+
+    if (!trimmed) {
+      showMessage(t('account.name_missing'), undefined, t('common.ok'), () =>
+        nameRef.current?.focus(),
+      );
+      return;
+    }
+
+    // Nothing changed: Save just closes, like Done.
+    if (!isDirty) {
+      goBackOr('/account');
       return;
     }
 
@@ -59,6 +74,7 @@ const EditProfile = () => {
         </View>
         <Section header={t('account.name_label')}>
           <Input
+            ref={nameRef}
             inline
             placeholder={t('account.name_placeholder')}
             value={name}
@@ -80,7 +96,6 @@ const EditProfile = () => {
         confirm={{
           label: t('account.save'),
           icon: icons.check,
-          disabled: !trimmed || !isDirty,
           loading: updateDetails.isLoading,
           onPress: () => void save(),
         }}

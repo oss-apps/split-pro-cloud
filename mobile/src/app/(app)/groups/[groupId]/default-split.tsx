@@ -32,6 +32,7 @@ import {
   toast,
 } from '@/components/ui';
 import { type RouterOutputs, api } from '@/lib/api';
+import { showMessage } from '@/lib/dialogs';
 import { haptics } from '@/lib/haptics';
 import { useConfirmDiscard } from '@/lib/navigation';
 import { colors, layout, spacing, typography } from '@/theme/tokens';
@@ -100,9 +101,16 @@ const DefaultSplitEditor: React.FC<{ group: GroupDetails }> = ({ group }) => {
         onCancel={close}
         confirm={{
           label: t('groups.save'),
-          disabled: !!error || isSaving,
+          disabled: isSaving,
           loading: isSaving && !removing,
-          onPress: () => save(split),
+          onPress: () => {
+            if (error) {
+              showMessage(error, undefined, t('common.ok'));
+              return;
+            }
+
+            save(split);
+          },
         }}
       />
 

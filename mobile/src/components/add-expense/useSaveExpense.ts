@@ -1,27 +1,35 @@
 import { useTranslation } from 'react-i18next';
 
-import { isAmountWithinLimit } from '~/utils/numbers';
+import { MAX_AMOUNT_CENTS, isAmountWithinLimit, toUIString } from '~/utils/numbers';
 
 import { toast } from '@/components/ui';
 import { api } from '@/lib/api';
+import { showMessage } from '@/lib/dialogs';
 import { goBackOr } from '@/lib/navigation';
 import {
   getParticipantsToSave,
   getRecurrenceToSave,
-  hasUnresolvedInvite,
   useAddExpenseStore,
 } from '@/store/addExpenseStore';
 import { useRecentCurrencies } from '@/store/recentCurrencies';
 
 import { offerPushAfterExpense } from './offerPush';
+import { type SaveProblem, getSaveProblem } from './saveValidation';
 import { getDeviceTimeZone } from './timeZone';
+
+type FocusableField = Extract<SaveProblem, { field: string }>['field'];
 
 /**
  * Saves the form with `group.addOrEditExpense` or `user.addOrEditExpense`, like the web's
  * `addExpense`, then refreshes what shows expenses and balances and closes the form, calling
- * `beforeClose` first.
+ * `beforeClose` first. Save is always tappable: when something is missing it explains what in an
+ * alert, then calls `onFocusField` with the field to fix.
  */
-export const useSaveExpense = (expenseId: string | undefined, beforeClose?: () => void) => {
+export const useSaveExpense = (
+  expenseId: string | undefined,
+  beforeClose?: () => void,
+  onFocusField?: (field: FocusableField) => void,
+) => {
   const { t } = useTranslation();
   const utils = api.useUtils();
   const userMutation = api.user.addOrEditExpense.useMutation();
@@ -29,19 +37,46 @@ export const useSaveExpense = (expenseId: string | undefined, beforeClose?: () =
   const rememberCurrency = useRecentCurrencies((s) => s.remember);
 
   const amount = useAddExpenseStore((s) => s.amount);
-  const description = useAddExpenseStore((s) => s.description);
-  const isFileUploading = useAddExpenseStore((s) => s.isFileUploading);
-  const hasPendingInvite = useAddExpenseStore(hasUnresolvedInvite);
 
   const isSaving = userMutation.isLoading || groupMutation.isLoading;
   const isAmountTooLarge = !isAmountWithinLimit(amount);
-  const isSaveDisabled =
-    isSaving ||
-    !amount ||
-    isAmountTooLarge ||
-    hasPendingInvite ||
-    '' === description ||
-    isFileUploading;
+
+  const getProblemMessage = (problem: SaveProblem) => {
+    switch (problem.reason) {
+      case 'no_participants':
+        return t('expense.validation.no_participants');
+      case 'no_amount':
+        return t('expense.validation.no_amount');
+      case 'amount_too_large':
+        return t('expense.amount_too_large', { max: toUIString(MAX_AMOUNT_CENTS) });
+      case 'no_description':
+        return t('expense.validation.no_description');
+      case 'receipt_uploading':
+        return t('expense.validation.receipt_uploading');
+      case 'invite_pending':
+        return t('expense.validation.invite_pending');
+      case 'nobody_in_split':
+        return t('expense.validation.nobody_in_split');
+      case 'split_mismatch':
+        return t('expense.validation.split_mismatch');
+    }
+  };
+
+  const showProblem = (problem: SaveProblem) => {
+    const field = 'field' in problem ? problem.field : undefined;
+    showMessage(getProblemMessage(problem), undefined, t('common.ok'), () => {
+      if (!field) {
+        return;
+      }
+
+      if ('split' === field) {
+        useAddExpenseStore.getState().actions.setSplitScreenOpen(true);
+        return;
+      }
+
+      onFocusField?.(field);
+    });
+  };
 
   const onSuccess = () => {
     Promise.all([
@@ -62,13 +97,18 @@ export const useSaveExpense = (expenseId: string | undefined, beforeClose?: () =
 
   const save = () => {
     const state = useAddExpenseStore.getState();
-    const { group, paidBy, splitType, fileKey, canSplitScreenClosed, currency } = state;
-    if (!paidBy || isSaveDisabled || hasUnresolvedInvite(state)) {
+    const { group, paidBy, splitType, fileKey, currency } = state;
+    if (isSaving) {
       return;
     }
 
-    if (!canSplitScreenClosed) {
-      state.actions.setSplitScreenOpen(true);
+    const problem = getSaveProblem(state);
+    if (problem) {
+      showProblem(problem);
+      return;
+    }
+
+    if (!paidBy) {
       return;
     }
 
@@ -99,5 +139,5 @@ export const useSaveExpense = (expenseId: string | undefined, beforeClose?: () =
     userMutation.mutate(input, { onSuccess, onError });
   };
 
-  return { save, isSaving, isSaveDisabled, isAmountTooLarge };
+  return { save, isSaving, isAmountTooLarge };
 };

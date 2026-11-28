@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, type TextInputInstance, View } from 'react-native';
 
 import { parseDateInput } from '~/utils/dates';
 import {
@@ -25,6 +25,7 @@ import {
   rowInset,
 } from '@/components/ui';
 import { api } from '@/lib/api';
+import { showMessage } from '@/lib/dialogs';
 import { haptics } from '@/lib/haptics';
 import { formatMoney } from '@/lib/money';
 import { spacing } from '@/theme/tokens';
@@ -53,6 +54,7 @@ export const FriendSettleUp: React.FC<{ friendId: number }> = ({ friendId }) => 
   const [amount, setAmount] = useState('');
   const [date, setDate] = useState('');
   const [initialized, setInitialized] = useState(false);
+  const amountRef = useRef<TextInputInstance>(null);
 
   const breakdown = currencies.find((b) => b.currency === currency);
   const destinations = breakdown ? getSettleUpDestinations(breakdown) : [];
@@ -65,7 +67,6 @@ export const FriendSettleUp: React.FC<{ friendId: number }> = ({ friendId }) => 
   const showDestinations = destinations.some((d) => 'all' !== d.id) || !selectedDestination;
   const value = readAmount(amount);
   const isSaving = addExpenseMutation.isLoading || addGroupExpenseMutation.isLoading;
-  const canSave = !!breakdown && !!selectedDestination && null !== value && !isSaving;
 
   const selectDestination = (destination: SettleUpDestination | SettleUpSelection | undefined) => {
     setSelection(destination ? { id: destination.id, amount: destination.amount } : undefined);
@@ -103,7 +104,19 @@ export const FriendSettleUp: React.FC<{ friendId: number }> = ({ friendId }) => 
   };
 
   const save = () => {
-    if (!canSave || !breakdown || !selectedDestination || null === value || !currentUser) {
+    if (isSaving || !breakdown || !currentUser) {
+      return;
+    }
+
+    if (!selectedDestination) {
+      showMessage(t('balances.settle.balances_changed_destination'), undefined, t('common.ok'));
+      return;
+    }
+
+    if (null === value) {
+      showMessage(t('balances.settle.amount_invalid'), undefined, t('common.ok'), () =>
+        amountRef.current?.focus(),
+      );
       return;
     }
 
@@ -274,7 +287,7 @@ export const FriendSettleUp: React.FC<{ friendId: number }> = ({ friendId }) => 
       <SettleHeader
         title={t('balances.friend.settle_up')}
         onBack={1 < currencies.length ? clearCurrency : undefined}
-        save={{ onPress: save, disabled: !canSave, loading: isSaving }}
+        save={{ onPress: save, loading: isSaving }}
       />
       {selectedDestination ? (
         <SettleUpPayment
@@ -284,6 +297,7 @@ export const FriendSettleUp: React.FC<{ friendId: number }> = ({ friendId }) => 
           currency={breakdown.currency}
           amount={amount}
           onAmountChange={setAmount}
+          amountRef={amountRef}
           amountError={'' !== amount && null === value ? t('balances.settle.amount_invalid') : null}
           date={date}
           onDateChange={setDate}

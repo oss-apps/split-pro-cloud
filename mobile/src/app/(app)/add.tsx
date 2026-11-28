@@ -1,8 +1,15 @@
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { useHeaderHeight } from 'expo-router/react-navigation';
-import React, { useEffect, useId } from 'react';
+import React, { useEffect, useId, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import {
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  type TextInputInstance,
+  View,
+} from 'react-native';
 import { create } from 'zustand';
 
 import { AddExpenseForm } from '@/components/add-expense/AddExpenseForm';
@@ -82,6 +89,7 @@ const AddExpense = () => {
       currency: me.currency,
       emailVerified: null,
       deletedAt: null,
+      createdAt: null,
       name: me.name ?? null,
       email: me.email ?? null,
       image: me.image ?? null,
@@ -179,10 +187,15 @@ const AddExpense = () => {
   const isReady = !!currentUser && isFormReady;
   const snapshot = useAddExpenseStore(getFormSnapshot);
   const allowClose = useConfirmDiscard(isReady && snapshot !== form?.seeded);
-  const { save, isSaving, isSaveDisabled, isAmountTooLarge } = useSaveExpense(
-    expenseId,
-    allowClose,
-  );
+  const amountRef = useRef<TextInputInstance>(null);
+  const descriptionRef = useRef<TextInputInstance>(null);
+  const { save, isSaving, isAmountTooLarge } = useSaveExpense(expenseId, allowClose, (field) => {
+    if ('amount' === field) {
+      amountRef.current?.focus();
+    } else if ('description' === field) {
+      descriptionRef.current?.focus();
+    }
+  });
 
   const close = () => goBackOr();
   // Android's header is opaque, so only iOS content starts under it.
@@ -203,7 +216,12 @@ const AddExpense = () => {
       keyboardDismissMode="interactive"
     >
       {isReady ? (
-        <AddExpenseForm expenseId={expenseId} isAmountTooLarge={isAmountTooLarge} />
+        <AddExpenseForm
+          expenseId={expenseId}
+          isAmountTooLarge={isAmountTooLarge}
+          amountRef={amountRef}
+          descriptionRef={descriptionRef}
+        />
       ) : hasSeedError ? (
         <EmptyState
           icon={icons.error}
@@ -241,8 +259,8 @@ const AddExpense = () => {
           isReady
             ? {
                 label: t('expense.save'),
+                // Always tappable: Save explains what's missing instead of greying out.
                 onPress: save,
-                disabled: isSaveDisabled,
                 loading: isSaving,
               }
             : undefined

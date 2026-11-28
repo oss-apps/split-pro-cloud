@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, type TextInputInstance, View } from 'react-native';
 
 import { useCurrentUser } from '@/components/expense';
 import {
@@ -15,6 +15,7 @@ import {
   toast,
 } from '@/components/ui';
 import { api } from '@/lib/api';
+import { showMessage } from '@/lib/dialogs';
 import { getCurrency } from '@/lib/money';
 import { useConfirmDiscard } from '@/lib/navigation';
 import { spacing } from '@/theme/tokens';
@@ -26,7 +27,7 @@ const NewGroup = () => {
   const utils = api.useUtils();
   const createGroup = api.group.create.useMutation();
   const [name, setName] = useState('');
-  const [nameError, setNameError] = useState<string | null>(null);
+  const nameRef = useRef<TextInputInstance>(null);
   const [currency, setCurrency] = useState<string | undefined>();
   const [pickerOpen, setPickerOpen] = useState(false);
   // Every new group starts from the user's own currency.
@@ -37,8 +38,14 @@ const NewGroup = () => {
   const onSubmit = () => {
     const trimmed = name.trim();
 
+    if (createGroup.isLoading) {
+      return;
+    }
+
     if ('' === trimmed) {
-      setNameError(t('groups.name_required'));
+      showMessage(t('groups.name_missing'), undefined, t('common.ok'), () =>
+        nameRef.current?.focus(),
+      );
       return;
     }
 
@@ -63,7 +70,6 @@ const NewGroup = () => {
         onCancel={() => router.back()}
         confirm={{
           label: t('groups.create'),
-          disabled: '' === name.trim(),
           loading: createGroup.isLoading,
           onPress: onSubmit,
         }}
@@ -73,14 +79,12 @@ const NewGroup = () => {
         <Avatar name={name.trim() || '?'} size={72} />
       </View>
 
-      <Section footer={nameError ?? undefined}>
+      <Section>
         <Input
+          ref={nameRef}
           inline
           value={name}
-          onChangeText={(value) => {
-            setName(value);
-            setNameError(null);
-          }}
+          onChangeText={setName}
           placeholder={t('groups.name_placeholder')}
           accessibilityLabel={t('groups.name_placeholder')}
           autoFocus

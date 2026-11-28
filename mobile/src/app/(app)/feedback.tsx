@@ -2,10 +2,11 @@ import Constants from 'expo-constants';
 import * as Crypto from 'expo-crypto';
 import React, { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Platform, ScrollView, StyleSheet } from 'react-native';
+import { Platform, ScrollView, StyleSheet, type TextInputInstance } from 'react-native';
 
 import { Input, ModalHeader, Section, icons, toast } from '@/components/ui';
 import { api } from '@/lib/api';
+import { showMessage } from '@/lib/dialogs';
 import { type DraftKey, keyForDraft } from '@/lib/draftKey';
 import { goBackOr, useConfirmDiscard } from '@/lib/navigation';
 import { colors, spacing } from '@/theme/tokens';
@@ -24,12 +25,23 @@ const Feedback = () => {
   const draftKey = useRef<DraftKey | null>(null);
   // Covers taps before the header re-renders with the spinner
   const submitting = useRef(false);
+  const inputRef = useRef<TextInputInstance>(null);
   const trimmed = feedback.trim();
   const tooLong = MAX_LENGTH < trimmed.length;
   const allowClose = useConfirmDiscard(0 < trimmed.length && !submitFeedback.isLoading);
 
   const submit = async () => {
-    if (MIN_LENGTH > trimmed.length || tooLong || submitting.current) {
+    if (submitting.current) {
+      return;
+    }
+
+    if (MIN_LENGTH > trimmed.length || tooLong) {
+      showMessage(
+        tooLong ? t('account.feedback_too_long') : t('account.feedback_too_short'),
+        undefined,
+        t('common.ok'),
+        () => inputRef.current?.focus(),
+      );
       return;
     }
 
@@ -70,6 +82,7 @@ const Feedback = () => {
           footer={tooLong ? t('account.feedback_too_long') : t('account.feedback_too_short')}
         >
           <Input
+            ref={inputRef}
             inline
             placeholder={t('account.feedback_placeholder')}
             value={feedback}
@@ -88,7 +101,6 @@ const Feedback = () => {
         confirm={{
           label: t('account.feedback_submit'),
           icon: icons.sendFill,
-          disabled: MIN_LENGTH > trimmed.length || tooLong,
           loading: submitFeedback.isLoading,
           onPress: () => void submit(),
         }}

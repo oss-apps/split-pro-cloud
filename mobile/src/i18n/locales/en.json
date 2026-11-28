@@ -12,7 +12,8 @@
     "discard_message": "Your changes haven't been saved.",
     "discard": "Discard",
     "keep_editing": "Keep editing",
-    "more": "More"
+    "more": "More",
+    "ok": "OK"
   },
   "invite": {
     "send": "Send invite",
@@ -117,7 +118,8 @@
     "delete_code_hint_no_email": "We'll email you a code to confirm.",
     "delete_code_sent": "Enter the code we sent to {{email}} to delete your account.",
     "delete_deleting": "Deleting...",
-    "delete_done": "Your account was deleted"
+    "delete_done": "Your account was deleted",
+    "name_missing": "Enter your name."
   },
   "balances": {
     "search_friends": "Search friends",
@@ -328,7 +330,8 @@
     "done": "Done",
     "create": "Create",
     "remaining": "Remaining",
-    "repeating_options": "Options for {{name}}"
+    "repeating_options": "Options for {{name}}",
+    "name_missing": "Enter a group name."
   },
   "activity": {
     "empty": "No activities yet",
@@ -571,6 +574,15 @@
       "stop_title": "Stop repeating?",
       "stop_message": "No more expenses are added. The ones already added stay.",
       "stopped_toast": "Stopped repeating"
+    },
+    "validation": {
+      "no_participants": "Add at least one person to split with.",
+      "no_amount": "Enter an amount.",
+      "no_description": "Enter a description.",
+      "receipt_uploading": "Wait for the receipt to finish uploading.",
+      "invite_pending": "Wait for the invite to finish sending.",
+      "nobody_in_split": "Include at least one person in the split.",
+      "split_mismatch": "The split doesn't add up to the total."
     }
   }
 }

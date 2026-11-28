@@ -27,6 +27,7 @@ const createUser = (id: number): User => ({
   image: null,
   currency: 'USD',
   deletedAt: null,
+  createdAt: null,
 });
 
 const users = [createUser(1), createUser(2), createUser(3)];

@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { type TextInputInstance } from 'react-native';
 
 import { parseDateInput } from '~/utils/dates';
 
@@ -15,6 +16,7 @@ import {
   rowInset,
 } from '@/components/ui';
 import { type RouterOutputs, api } from '@/lib/api';
+import { showMessage } from '@/lib/dialogs';
 import { colors } from '@/theme/tokens';
 
 import { SettleUpPayment } from './SettleUpPayment';
@@ -56,6 +58,7 @@ export const GroupSettleUp: React.FC<{ groupId: number; friendId?: number }> = (
   const [amount, setAmount] = useState('');
   const [date, setDate] = useState('');
   const [initialized, setInitialized] = useState(false);
+  const amountRef = useRef<TextInputInstance>(null);
 
   const currentBalance = selection
     ? balances.find((b) => b.firendId === selection.firendId && b.currency === selection.currency)
@@ -69,8 +72,6 @@ export const GroupSettleUp: React.FC<{ groupId: number; friendId?: number }> = (
   const friend = balanceToSettle ? membersById.get(balanceToSettle.firendId) : undefined;
   const isCurrentUserPaying = 0 > (balanceToSettle?.amount ?? 0);
   const value = readAmount(amount);
-  const canSave =
-    !!balanceToSettle && !!friend && null !== value && !addGroupExpenseMutation.isLoading;
 
   const selectBalance = (balance: GroupBalance | undefined) => {
     setSelection(
@@ -91,7 +92,14 @@ export const GroupSettleUp: React.FC<{ groupId: number; friendId?: number }> = (
   }
 
   const save = () => {
-    if (!canSave || !balanceToSettle || !friend || null === value || !currentUser) {
+    if (addGroupExpenseMutation.isLoading || !balanceToSettle || !friend || !currentUser) {
+      return;
+    }
+
+    if (null === value) {
+      showMessage(t('balances.settle.amount_invalid'), undefined, t('common.ok'), () =>
+        amountRef.current?.focus(),
+      );
       return;
     }
 
@@ -193,7 +201,6 @@ export const GroupSettleUp: React.FC<{ groupId: number; friendId?: number }> = (
         onBack={1 < balances.length ? () => selectBalance(undefined) : undefined}
         save={{
           onPress: save,
-          disabled: !canSave,
           loading: addGroupExpenseMutation.isLoading,
         }}
       />
@@ -204,6 +211,7 @@ export const GroupSettleUp: React.FC<{ groupId: number; friendId?: number }> = (
         currency={balanceToSettle.currency}
         amount={amount}
         onAmountChange={setAmount}
+        amountRef={amountRef}
         amountError={'' !== amount && null === value ? t('balances.settle.amount_invalid') : null}
         date={date}
         onDateChange={setDate}

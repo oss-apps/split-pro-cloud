@@ -87,7 +87,7 @@ const AddMembers = () => {
         onCancel={() => router.back()}
         confirm={{
           label: t('groups.done'),
-          disabled: !selected.size || isSaving,
+          disabled: isSaving,
           loading: addMembersMutation.isLoading,
           onPress: () => save([...selected]),
         }}
