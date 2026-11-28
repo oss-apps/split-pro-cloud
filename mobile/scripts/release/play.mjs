@@ -1,8 +1,8 @@
 // Google Play releases for app.splitpro.
 //
 //   node play.mjs internal   --aab app.aab --version 1.0.1 --notes-file notes.txt
-//   node play.mjs production --version-code 12 --version 1.0.1 --notes-file notes.txt --fraction 0.2
-//   node play.mjs rollout    --fraction 0.5        (1 = everyone)
+//   node play.mjs production --version-code 12 --version 1.0.1 --notes-file notes.txt
+//     Releases to everyone (status completed); there are no staged rollouts.
 //
 // Add --dry-run to print the requests without calling Google. Needs PLAY_SERVICE_ACCOUNT_JSON.
 import { Buffer } from 'node:buffer';
@@ -17,14 +17,6 @@ export const PACKAGE_NAME = 'app.splitpro';
 
 const releaseNotes = (notes) => [{ language: 'en-US', text: notes }];
 
-export const parseFraction = (value) => {
-  const fraction = Number(value);
-  if (!(fraction > 0 && fraction <= 1)) {
-    throw new Error(`Rollout fraction must be above 0 and at most 1, got "${value}".`);
-  }
-  return fraction;
-};
-
 export const internalTrack = ({ version, versionCode, notes }) => ({
   track: 'internal',
   releases: [
@@ -37,40 +29,18 @@ export const internalTrack = ({ version, versionCode, notes }) => ({
   ],
 });
 
-const rolloutStatus = (fraction) =>
-  fraction >= 1 ? { status: 'completed' } : { status: 'inProgress', userFraction: fraction };
-
-export const productionTrack = ({ version, versionCode, notes, fraction }) => ({
+/** A production release to everyone: status completed, no userFraction. */
+export const productionTrack = ({ version, versionCode, notes }) => ({
   track: 'production',
   releases: [
     {
       name: `${version} (${versionCode})`,
       versionCodes: [String(versionCode)],
-      ...rolloutStatus(fraction),
+      status: 'completed',
       releaseNotes: releaseNotes(notes),
     },
   ],
 });
-
-/** The production track with its staged release moved to `fraction`, and that release. */
-export const rolloutTrack = (track, fraction) => {
-  const releases = track.releases ?? [];
-  const staged = releases.find((release) => ['inProgress', 'halted'].includes(release.status));
-  if (!staged) {
-    throw new Error('There is no staged production release to change. Nothing was changed.');
-  }
-  const { userFraction: _old, ...rest } = staged;
-  const updated = { ...rest, ...rolloutStatus(fraction) };
-  return {
-    release: updated,
-    track: {
-      track: 'production',
-      // A completed rollout replaces the release it was staged over.
-      releases:
-        fraction >= 1 ? [updated] : releases.map((release) => (release === staged ? updated : release)),
-    },
-  };
-};
 
 const NO_CHANGES = Symbol('no changes');
 
@@ -114,8 +84,7 @@ const dryRunResponse = (method, url) => {
     return {
       track: 'production',
       releases: [
-        { name: '1.0.0 (4)', versionCodes: ['4'], status: 'completed' },
-        { name: '1.0.1 (9)', versionCodes: ['9'], status: 'inProgress', userFraction: 0.2 },
+        { name: '1.0.1 (9)', versionCodes: ['9'], status: 'completed' },
       ],
     };
   }
@@ -142,36 +111,23 @@ const commands = {
   },
   production: async (play, args) => {
     const notes = readNotes(args['notes-file']);
-    const fraction = parseFraction(args.fraction ?? '0.2');
     const versionCode = String(args['version-code']);
     const result = await withEdit(play, async (edit) => {
       const current = await play.get(`/edits/${edit}/tracks/production`);
-      // A re-run must not reset a rollout the owner already raised.
+      // A re-run must not overwrite a release that is already there (e.g. halted in Play Console).
       if ((current.releases ?? []).some((r) => (r.versionCodes ?? []).includes(versionCode))) {
         return NO_CHANGES;
       }
       return play.put(
         `/edits/${edit}/tracks/production`,
-        productionTrack({ version: args.version, versionCode, notes, fraction }),
+        productionTrack({ version: args.version, versionCode, notes }),
       );
     });
     console.info(
       NO_CHANGES === result
         ? `${args.version} (${versionCode}) is already on production; nothing changed.`
-        : `Released ${args.version} (${versionCode}) to production at ${fraction * 100}%.`,
+        : `Released ${args.version} (${versionCode}) to everyone on Google Play production.`,
     );
-  },
-  rollout: async (play, args) => {
-    const fraction = parseFraction(args.fraction);
-    const release = await withEdit(play, async (edit) => {
-      const { track, release: updated } = rolloutTrack(
-        await play.get(`/edits/${edit}/tracks/production`),
-        fraction,
-      );
-      await play.put(`/edits/${edit}/tracks/production`, track);
-      return updated;
-    });
-    console.info(`Production release ${release.name} is now at ${fraction * 100}%.`);
   },
 };
 
@@ -183,7 +139,6 @@ const main = async () => {
       version: { type: 'string' },
       'version-code': { type: 'string' },
       'notes-file': { type: 'string' },
-      fraction: { type: 'string' },
       'dry-run': { type: 'boolean' },
     },
   });

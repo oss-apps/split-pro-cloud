@@ -6,14 +6,14 @@
 # 2. build-and-test-tracks: EAS builds both apps and sends iOS to TestFlight.
 #    android-internal: sends Android to Play internal testing.
 # 3. production-ios / production-android: wait for approval of the `app-stores` environment,
-#    then submit iOS for App Review and start a 20% Android rollout.
+#    then submit iOS for App Review and release Android to everyone on Google Play.
 #
 # Only one app release runs at a time. There is deliberately no workflow-level concurrency group:
 # GitHub keeps one pending run per group and silently cancels the older one, so instead
 # `prepare` fails a second release with a message saying which run is still going.
 #
-# Every job that writes to Google Play (here and in mobile-rollout.yml) shares the `mobile-play`
-# concurrency group, because Play allows one open edit per app at a time.
+# Both jobs that write to Google Play share the `mobile-play` concurrency group, because Play
+# allows one open edit per app at a time.
 name: Mobile release
 
 on:
@@ -367,13 +367,13 @@ jobs:
         with:
           node-version: 22
 
-      - name: Start Android production rollout (20%)
+      - name: Release Android to everyone on Google Play
         env:
           PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
         run: |
           printf '%s' "$NOTES" > "$RUNNER_TEMP/notes.txt"
           node mobile/scripts/release/play.mjs production --version "$VERSION" \
-            --version-code "$ANDROID_VERSION_CODE" --notes-file "$RUNNER_TEMP/notes.txt" --fraction 0.2
+            --version-code "$ANDROID_VERSION_CODE" --notes-file "$RUNNER_TEMP/notes.txt"
 
       - name: Summary
         if: always()
@@ -383,10 +383,10 @@ jobs:
           {
             echo "## Google Play: SplitPro $VERSION"
             if [ "$JOB_STATUS" = success ]; then
-              echo "- Android $VERSION ($ANDROID_VERSION_CODE) is rolling out to 20% of users on Google Play, after Google's review."
+              echo "- Android $VERSION ($ANDROID_VERSION_CODE) is released to everyone on Google Play. It reaches users once Google's review finishes (usually hours)."
               echo
-              echo "**Next:** watch crashes and reviews for a day or two, then run the **Mobile rollout** workflow with fraction 1 to release Android to everyone."
+              echo "**Next:** watch App Review and Play Console. If something is badly wrong, halt the release in Play Console, then fix it and ship a new release."
             else
-              echo "- The Android production release failed. Check the step, fix it, then re-run this job; it won't reset a rollout that already started."
+              echo "- The Android production release failed. Check the step, fix it, then re-run this job; it won't touch a release that is already on production."
             fi
           } >> "$GITHUB_STEP_SUMMARY"
