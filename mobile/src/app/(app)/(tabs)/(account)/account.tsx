@@ -1,7 +1,7 @@
 import Constants from 'expo-constants';
 import { router } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Linking, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 
@@ -10,6 +10,7 @@ import { XLogo } from '@/components/account/XLogo';
 import { shareDataExport } from '@/components/account/downloadData';
 import {
   Avatar,
+  CurrencySheet,
   ListRow,
   SETTINGS_ICON_SIZE,
   Section,
@@ -24,7 +25,10 @@ import {
 import { api } from '@/lib/api';
 import { API_URL } from '@/lib/config';
 import { confirmAction } from '@/lib/dialogs';
+import { useAddExpenseStore } from '@/store/addExpenseStore';
 import { useAuthStore } from '@/store/authStore';
+import { useRecentCurrencies } from '@/store/recentCurrencies';
+import { isSameSession } from '@/store/userState';
 import { colors, spacing } from '@/theme/tokens';
 
 const GITHUB_URL = 'https://github.com/oss-apps/split-pro';
@@ -49,6 +53,13 @@ const Account = () => {
   const sessionUser = useAuthStore((state) => state.user);
   const meQuery = api.user.me.useQuery();
   const downloadData = api.user.downloadData.useMutation();
+  const utils = api.useUtils();
+  const updateProfile = api.user.updateUserDetail.useMutation();
+  const setPreferredCurrency = useAddExpenseStore((s) => s.actions.setPreferredCurrency);
+  const recentCurrencies = useRecentCurrencies((s) => s.recent);
+  const rememberCurrency = useRecentCurrencies((s) => s.remember);
+  const [currencyOpen, setCurrencyOpen] = useState(false);
+  const savingCurrency = useRef(false);
   const [signingOut, setSigningOut] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const user = meQuery.data ?? sessionUser;
@@ -71,6 +82,36 @@ const Account = () => {
         signOut().catch(console.warn);
       },
     });
+
+  const changeCurrency = async (currency: string) => {
+    if (savingCurrency.current || currency === user?.currency) {
+      return;
+    }
+
+    savingCurrency.current = true;
+    const token = useAuthStore.getState().token;
+
+    try {
+      await updateProfile.mutateAsync({ currency });
+
+      // Signed out or switched accounts while saving: don't touch the next session's state.
+      if (!isSameSession(token, useAuthStore.getState().token)) {
+        return;
+      }
+
+      setPreferredCurrency(currency);
+      rememberCurrency(currency);
+      await utils.user.me.invalidate();
+    } catch (error) {
+      console.warn(error);
+
+      if (isSameSession(token, useAuthStore.getState().token)) {
+        toast.error(t('account.currency_failed'));
+      }
+    } finally {
+      savingCurrency.current = false;
+    }
+  };
 
   const exportData = async () => {
     try {
@@ -128,6 +169,14 @@ const Account = () => {
             left={<SettingsIcon name={icons.currency} color="green" />}
             title={t('account.currency')}
             detail={user.currency}
+            right={updateProfile.isLoading ? <Spinner /> : undefined}
+            accessory={updateProfile.isLoading ? undefined : 'chevron'}
+            disabled={updateProfile.isLoading}
+            onPress={() => {
+              if (!currencyOpen && !updateProfile.isLoading) {
+                setCurrencyOpen(true);
+              }
+            }}
           />
         </Section>
       ) : null}
@@ -223,6 +272,14 @@ const Account = () => {
           accessibilityLabel={t('account.delete_account')}
         />
       </Section>
+
+      <CurrencySheet
+        visible={currencyOpen}
+        value={user?.currency ?? ''}
+        recent={recentCurrencies}
+        onChange={(currency) => void changeCurrency(currency)}
+        onClose={() => setCurrencyOpen(false)}
+      />
     </ScrollView>
   );
 };

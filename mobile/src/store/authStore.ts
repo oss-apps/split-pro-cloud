@@ -3,6 +3,8 @@ import { create } from 'zustand';
 import { type SessionUser, type SignInResult, signOutSession } from '@/lib/authApi';
 import { forgetRegisteredPushToken, getRegisteredPushToken } from '@/lib/push';
 import { storage } from '@/lib/storage';
+import { useRecentCurrencies } from '@/store/recentCurrencies';
+import { clearAddExpenseUser } from '@/store/userState';
 
 const TOKEN_KEY = 'splitpro.sessionToken';
 const USER_KEY = 'splitpro.sessionUser';
@@ -80,6 +82,9 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
   },
 
   clearSession: async () => {
+    // Every sign-out path (sign out, a 401, a deleted account) ends here: forget this user's state.
+    clearAddExpenseUser();
+    useRecentCurrencies.getState().clear();
     set({ status: 'signedOut', token: null, user: null });
     await Promise.all([storage.removeItem(TOKEN_KEY), storage.removeItem(USER_KEY)]).catch(
       console.warn,
