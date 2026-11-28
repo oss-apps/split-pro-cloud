@@ -2,7 +2,7 @@ import React from 'react';
 import { Button } from './ui/button';
 import { Download } from 'lucide-react';
 import { AppDrawer } from './ui/drawer';
-import { AppBetaLinks } from './AppBeta';
+import { AppDownloadLinks } from './AppDownload';
 
 const InstallApp: React.FC = () => {
   const [isStandalone, setIsStandalone] = React.useState(false);
@@ -46,8 +46,8 @@ const InstallApp: React.FC = () => {
       >
         <div className="flex flex-col gap-8">
           <div className="flex flex-col gap-4">
-            <p>The native app is in beta. Try it early and tell me what breaks.</p>
-            <AppBetaLinks />
+            <p>Get the SplitPro app for iPhone or Android.</p>
+            <AppDownloadLinks />
           </div>
 
           <div className="flex flex-col gap-4 border-t pt-6">

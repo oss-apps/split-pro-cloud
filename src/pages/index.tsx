@@ -12,13 +12,13 @@ import {
 import Image from 'next/image';
 import Link from 'next/link';
 import {
-  ANDROID_BETA_GROUP_URL,
-  ANDROID_BETA_OPT_IN_URL,
+  ANDROID_PLAY_STORE_URL,
   GITHUB_URL,
-  IOS_BETA_URL,
+  IOS_APP_STORE_URL,
   QUICK_SPLIT_PATH,
   SITE_URL,
 } from '~/components/Site/constants';
+import { AndroidLogo, AppleLogo } from '~/components/AppDownload';
 import {
   CtaBand,
   Faq,
@@ -27,14 +27,6 @@ import {
   SecondaryLink,
   SectionHeading,
 } from '~/components/Site/blocks';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from '~/components/ui/dialog';
 import { Seo, faqJsonLd } from '~/components/Site/Seo';
 import { SiteLayout } from '~/components/Site/SiteLayout';
 
@@ -46,11 +38,8 @@ const FAQS: FaqItem[] = [
   },
   {
     question: 'Do I need to install an app?',
-    answer: `No. SplitPro runs in your browser, and on your phone you can add it to your home screen. ${
-      null !== ANDROID_BETA_GROUP_URL
-        ? 'Native iPhone and Android apps are in beta too.'
-        : 'A native iPhone app is in beta too, with Android coming soon.'
-    }`,
+    answer:
+      'No. SplitPro runs in your browser. If you prefer an app, get it from the App Store or Google Play.',
   },
   {
     question: 'Do my friends need an account?',
@@ -122,44 +111,6 @@ export default function Home() {
   );
 }
 
-const AppleLogo = ({ className }: { className?: string }) => (
-  <svg viewBox="0 0 384 512" fill="currentColor" aria-hidden="true" className={className}>
-    <path d="M318.7 268.7c-.2-36.7 16.4-64.4 50-84.8-18.8-26.9-47.2-41.7-84.7-44.6-35.5-2.8-74.3 20.7-88.5 20.7-15 0-49.4-19.7-76.4-19.7C63.3 141.2 4 184.8 4 273.5q0 39.3 14.4 81.2c12.8 36.7 59 126.7 107.2 125.2 25.2-.6 43-17.9 75.8-17.9 31.8 0 48.3 17.9 76.4 17.9 48.6-.7 90.4-82.5 102.6-119.3-65.2-30.7-61.7-90-61.7-91.9zm-56.6-164.2c27.3-32.4 24.8-61.9 24-72.5-24.1 1.4-52 16.4-67.9 34.9-17.5 19.8-27.8 44.3-25.6 71.9 26.1 2 49.9-11.4 69.5-34.3z" />
-  </svg>
-);
-
-const AndroidLogo = ({ className }: { className?: string }) => (
-  <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className={className}>
-    <path d="M17.6 9.48l1.84-3.18a.38.38 0 00-.66-.38l-1.86 3.22a11.4 11.4 0 00-9.84 0L5.22 5.92a.38.38 0 00-.66.38L6.4 9.48A10.8 10.8 0 001 18h22a10.8 10.8 0 00-5.4-8.52zM7 15.25a1.25 1.25 0 111.25-1.25A1.25 1.25 0 017 15.25zm10 0A1.25 1.25 0 1118.25 14 1.25 1.25 0 0117 15.25z" />
-  </svg>
-);
-
-const AndroidBetaButton = ({ groupUrl }: { groupUrl: string }) => (
-  <Dialog>
-    <DialogTrigger className="inline-flex h-11 w-44 items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-white/15 px-5 text-sm font-medium text-gray-100 transition-colors hover:bg-white/5">
-      <AndroidLogo className="h-4 w-4" />
-      Android (beta)
-    </DialogTrigger>
-    <DialogContent className="max-w-sm">
-      <DialogHeader>
-        <DialogTitle>Join the Android beta</DialogTitle>
-        <DialogDescription>
-          Two quick steps. Use the same Google account for both.
-        </DialogDescription>
-      </DialogHeader>
-      <div className="mt-2 flex flex-col gap-3">
-        <PrimaryLink href={groupUrl} external className="w-full">
-          1. Join the testers group
-        </PrimaryLink>
-        <SecondaryLink href={ANDROID_BETA_OPT_IN_URL} external className="w-full">
-          2. Become a tester
-        </SecondaryLink>
-      </div>
-      <p className="text-xs text-gray-500">Then install SplitPro from Google Play.</p>
-    </DialogContent>
-  </Dialog>
-);
-
 const Hero = () => (
   <section className="mx-auto grid max-w-6xl items-center gap-12 px-5 pt-14 sm:pt-20 lg:grid-cols-[1.2fr_1fr] lg:px-8">
     <div className="text-center lg:text-left">
@@ -174,13 +125,18 @@ const Hero = () => (
         <PrimaryLink href="/auth/signin" className="w-44 whitespace-nowrap">
           Get started
         </PrimaryLink>
-        <SecondaryLink href={IOS_BETA_URL} external className="w-44 gap-2 whitespace-nowrap">
+        <SecondaryLink href={IOS_APP_STORE_URL} external className="w-44 gap-2 whitespace-nowrap">
           <AppleLogo className="h-4 w-4 -translate-y-px" />
-          iOS (beta)
+          App Store
         </SecondaryLink>
-        {null !== ANDROID_BETA_GROUP_URL ? (
-          <AndroidBetaButton groupUrl={ANDROID_BETA_GROUP_URL} />
-        ) : null}
+        <SecondaryLink
+          href={ANDROID_PLAY_STORE_URL}
+          external
+          className="w-44 gap-2 whitespace-nowrap"
+        >
+          <AndroidLogo className="h-4 w-4" />
+          Google Play
+        </SecondaryLink>
       </div>
       <p className="mt-6 text-sm text-gray-500">
         Free · Open source · Works on any phone or computer
