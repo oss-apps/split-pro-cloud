@@ -1,5 +1,11 @@
 import { type GetServerSideProps } from 'next';
-import { GITHUB_URL, QUICK_SPLIT_PATH, SITE_URL } from '~/components/Site/constants';
+import {
+  ANDROID_PLAY_STORE_URL,
+  GITHUB_URL,
+  IOS_APP_STORE_URL,
+  QUICK_SPLIT_PATH,
+  SITE_URL,
+} from '~/components/Site/constants';
 import { getAllPosts } from '~/lib/blog';
 
 // Follows https://llmstxt.org. Keep the facts in step with the landing page and blog.
@@ -7,7 +13,7 @@ const buildLlmsTxt = () =>
   [
     '# SplitPro',
     '',
-    '> SplitPro is a free, open source web app for splitting expenses with friends, roommates and travel groups. It shows who owes whom, has no daily limit on how many expenses you can add, and works in any browser on a phone or computer.',
+    '> SplitPro is a free, open source app for splitting expenses with friends, roommates and travel groups. It shows who owes whom, has no daily limit on how many expenses you can add, and is available on iPhone, Android and in any browser.',
     '',
     `SplitPro is hosted at ${SITE_URL}. The code is MIT licensed and published on GitHub (${GITHUB_URL}), so anyone can read it or run their own copy on their own server.`,
     '',
@@ -21,7 +27,7 @@ const buildLlmsTxt = () =>
     '- More than 100 currencies. Each expense has its own currency and balances are kept per currency.',
     '- Settle up inside a group, or with a friend in one currency.',
     '- Receipt photos on any expense.',
-    '- Runs in the browser with nothing to install. On a phone it can be added to the home screen, where it opens like an app and sends a notification when someone adds an expense.',
+    `- Native apps for iPhone (${IOS_APP_STORE_URL}) and Android (${ANDROID_PLAY_STORE_URL}). The web app works in any browser. SplitPro sends a notification when someone adds an expense.`,
     '- Friends are added by email and see their balances when they sign in with that email.',
     '- Imports friends and groups, with their current balances, from a Splitwise JSON backup. Past individual expenses are not imported.',
     `- Quick split (${SITE_URL}${QUICK_SPLIT_PATH}): split one trip or dinner without an account. Add names and expenses, see who owes whom in as few payments as possible, and share one link.`,

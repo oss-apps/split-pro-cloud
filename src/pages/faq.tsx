@@ -17,7 +17,7 @@ const FAQS: FaqItem[] = [
   {
     question: 'Does SplitPro work offline?',
     answer:
-      'No. You can add SplitPro to your phone’s home screen, where it opens like an app, but adding, editing or settling up an expense needs an internet connection. Changes are not saved on your device to sync later. If you are somewhere without signal, note the expense and add it when you are back online. You can pick the date it happened when you add it.',
+      'No. The iPhone and Android apps and the web app all need an internet connection to add, edit or settle up an expense. Changes are not saved on your device to sync later. If you are somewhere without signal, note the expense and add it when you are back online. You can pick the date it happened when you add it.',
   },
   {
     question: 'Which currencies does SplitPro support?',
