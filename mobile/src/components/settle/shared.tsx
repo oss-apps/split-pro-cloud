@@ -1,5 +1,5 @@
 import { type Href } from 'expo-router';
-import React, { useCallback } from 'react';
+import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet } from 'react-native';
 
@@ -9,6 +9,7 @@ import { ModalHeader, Text, toast } from '@/components/ui';
 import { api } from '@/lib/api';
 import { parseMoneyInput } from '@/lib/money';
 import { goBackOr } from '@/lib/navigation';
+import { getErrorMessage, runGuarded } from '@/lib/submitGuard';
 import { useSubmitGuard } from '@/lib/useSubmitGuard';
 import { layout, spacing } from '@/theme/tokens';
 
@@ -59,35 +60,34 @@ export const Notice: React.FC<{ children: string }> = ({ children }) => (
 );
 
 /**
- * Callbacks for a settle-up mutation: refresh balances, confirm and close the sheet. `fallback` is
- * shown instead when the sheet was opened without anything to go back to (e.g. from a link).
+ * Runs a settle-up save: `save` validates and records the payment, returning `false` when it
+ * didn't (e.g. after an alert). Then balances refresh and the sheet closes. Guarded so a second
+ * tap before the next render is ignored; any failure, from preparing the payment to closing,
+ * shows the error and makes Save work again. `fallback` is shown instead when the sheet was opened
+ * without anything to go back to (e.g. from a link).
  */
-export const useSettleUpCallbacks = (fallback: Href) => {
+export const useSettleUpSave = (fallback: Href) => {
   const { t } = useTranslation();
   const utils = api.useUtils();
   const submitGuard = useSubmitGuard();
 
-  return {
-    /**
-     * Acquire before validating and saving, so a second tap before the next render is ignored.
-     * `onError` releases it; after success it stays held while the sheet closes.
-     */
-    submitGuard,
-    onSuccess: useCallback(() => {
-      utils.user.invalidate().catch(console.error);
-      utils.group.invalidate().catch(console.error);
-      // Plays the success haptic.
-      toast.success(t('balances.settle.saved'));
-      goBackOr(fallback);
-    }, [fallback, t, utils]),
-    onError: useCallback(
-      (error: { message: string }) => {
-        submitGuard.release();
-        toast.error(error.message || t('balances.settle.save_failed'));
+  return (save: () => Promise<boolean>) =>
+    void runGuarded(
+      submitGuard,
+      async () => {
+        if (!(await save())) {
+          return false;
+        }
+
+        utils.user.invalidate().catch(console.error);
+        utils.group.invalidate().catch(console.error);
+        // Plays the success haptic.
+        toast.success(t('balances.settle.saved'));
+        goBackOr(fallback);
+        return true;
       },
-      [submitGuard, t],
-    ),
-  };
+      (error) => toast.error(getErrorMessage(error, t('balances.settle.save_failed'))),
+    );
 };
 
 const styles = StyleSheet.create({

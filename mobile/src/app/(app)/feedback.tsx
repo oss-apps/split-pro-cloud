@@ -9,6 +9,8 @@ import { api } from '@/lib/api';
 import { showMessage } from '@/lib/dialogs';
 import { type DraftKey, keyForDraft } from '@/lib/draftKey';
 import { goBackOr, useConfirmDiscard } from '@/lib/navigation';
+import { runGuarded } from '@/lib/submitGuard';
+import { useSubmitGuard } from '@/lib/useSubmitGuard';
 import { colors, spacing } from '@/theme/tokens';
 
 /** The server's `submitFeedback` limits. */
@@ -24,17 +26,13 @@ const Feedback = () => {
   // once; edited text gets a new one
   const draftKey = useRef<DraftKey | null>(null);
   // Covers taps before the header re-renders with the spinner
-  const submitting = useRef(false);
+  const submitGuard = useSubmitGuard();
   const inputRef = useRef<TextInputInstance>(null);
   const trimmed = feedback.trim();
   const tooLong = MAX_LENGTH < trimmed.length;
   const allowClose = useConfirmDiscard(0 < trimmed.length && !submitFeedback.isLoading);
 
-  const submit = async () => {
-    if (submitting.current) {
-      return;
-    }
-
+  const send = async () => {
     if (MIN_LENGTH > trimmed.length || tooLong) {
       showMessage(
         t('common.cant_save'),
@@ -42,10 +40,9 @@ const Feedback = () => {
         t('common.ok'),
         () => inputRef.current?.focus(),
       );
-      return;
+      return false;
     }
 
-    submitting.current = true;
     draftKey.current = keyForDraft(draftKey.current, trimmed, () => Crypto.randomUUID());
     try {
       await submitFeedback.mutateAsync({
@@ -57,15 +54,21 @@ const Feedback = () => {
     } catch (error) {
       console.warn(error);
       toast.error(t('account.feedback_failed'));
-      return;
-    } finally {
-      submitting.current = false;
+      return false;
     }
 
     toast.success(t('account.feedback_sent'));
     allowClose();
     goBackOr('/account');
+    return true;
   };
+
+  // Any failure, including preparing the request, makes Submit work again.
+  const submit = () =>
+    void runGuarded(submitGuard, send, (error) => {
+      console.warn(error);
+      toast.error(t('account.feedback_failed'));
+    });
 
   return (
     // The scroll view comes first, so it scrolls under the header.
@@ -102,7 +105,7 @@ const Feedback = () => {
           label: t('account.feedback_submit'),
           icon: icons.sendFill,
           loading: submitFeedback.isLoading,
-          onPress: () => void submit(),
+          onPress: submit,
         }}
       />
     </>

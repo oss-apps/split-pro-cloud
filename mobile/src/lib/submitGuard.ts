@@ -31,3 +31,36 @@ export const createSubmitGuard = (): SubmitGuard => {
     },
   };
 };
+
+/**
+ * Runs one submit under `guard`, e.g. a Save handler. Skipped while another is in progress.
+ * `submit` returns `true` only once it has saved and closed the screen: the guard then stays held,
+ * so a tap during the closing animation can't save twice. Every other outcome releases it:
+ * returning `false` (e.g. after a validation alert), throwing while preparing, a rejected
+ * mutation, or a failed close. Errors go to `onError` instead of being thrown.
+ */
+export const runGuarded = async (
+  guard: SubmitGuard,
+  submit: () => boolean | Promise<boolean>,
+  onError: (error: unknown) => void = console.error,
+): Promise<boolean> => {
+  if (!guard.acquire()) {
+    return false;
+  }
+
+  let completed = false;
+  try {
+    completed = await submit();
+  } catch (error) {
+    onError(error);
+  } finally {
+    if (!completed) {
+      guard.release();
+    }
+  }
+  return completed;
+};
+
+/** The message of a thrown error, e.g. a tRPC error, or `fallback`. */
+export const getErrorMessage = (error: unknown, fallback: string) =>
+  error instanceof Error && error.message ? error.message : fallback;

@@ -20,7 +20,7 @@ import { showMessage } from '@/lib/dialogs';
 import { colors } from '@/theme/tokens';
 
 import { SettleUpPayment } from './SettleUpPayment';
-import { Notice, SettleHeader, readAmount, toAmountInput, useSettleUpCallbacks } from './shared';
+import { Notice, SettleHeader, readAmount, toAmountInput, useSettleUpSave } from './shared';
 
 type GroupBalance = NonNullable<RouterOutputs['group']['getGroupDetails']>['groupBalances'][number];
 type Selection = Pick<GroupBalance, 'firendId' | 'currency' | 'amount'>;
@@ -37,7 +37,7 @@ export const GroupSettleUp: React.FC<{ groupId: number; friendId?: number }> = (
   const currentUser = useCurrentUser();
   const groupQuery = api.group.getGroupDetails.useQuery({ groupId });
   const addGroupExpenseMutation = api.group.addOrEditExpense.useMutation();
-  const { submitGuard, ...callbacks } = useSettleUpCallbacks({
+  const runSave = useSettleUpSave({
     pathname: '/groups/[groupId]',
     params: { groupId: String(groupId) },
   });
@@ -91,21 +91,23 @@ export const GroupSettleUp: React.FC<{ groupId: number; friendId?: number }> = (
     }
   }
 
-  const save = () => {
-    if (!balanceToSettle || !friend || !currentUser || !submitGuard.acquire()) {
-      return;
-    }
+  const save = () =>
+    runSave(async () => {
+      if (!balanceToSettle || !friend || !currentUser) {
+        return false;
+      }
 
-    if (null === value) {
-      submitGuard.release();
-      showMessage(t('common.cant_save'), t('balances.settle.amount_invalid'), t('common.ok'), () =>
-        amountRef.current?.focus(),
-      );
-      return;
-    }
+      if (null === value) {
+        showMessage(
+          t('common.cant_save'),
+          t('balances.settle.amount_invalid'),
+          t('common.ok'),
+          () => amountRef.current?.focus(),
+        );
+        return false;
+      }
 
-    addGroupExpenseMutation.mutate(
-      {
+      await addGroupExpenseMutation.mutateAsync({
         groupId,
         name: 'Settle up',
         currency: balanceToSettle.currency,
@@ -118,10 +120,9 @@ export const GroupSettleUp: React.FC<{ groupId: number; friendId?: number }> = (
         paidBy: isCurrentUserPaying ? currentUser.id : friend.id,
         category: 'general',
         expenseDate: parseDateInput(date),
-      },
-      callbacks,
-    );
-  };
+      });
+      return true;
+    });
 
   const title = t('screens.settle_up');
 

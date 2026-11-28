@@ -18,6 +18,7 @@ import { api } from '@/lib/api';
 import { showMessage } from '@/lib/dialogs';
 import { getCurrency } from '@/lib/money';
 import { useConfirmDiscard } from '@/lib/navigation';
+import { getErrorMessage, runGuarded } from '@/lib/submitGuard';
 import { useSubmitGuard } from '@/lib/useSubmitGuard';
 import { spacing } from '@/theme/tokens';
 
@@ -37,39 +38,29 @@ const NewGroup = () => {
   const currencyName = getCurrency(groupCurrency)?.name;
   const allowClose = useConfirmDiscard('' !== name.trim() || undefined !== currency);
 
-  const onSubmit = () => {
-    // Set synchronously, so a second tap before the next render is ignored. Kept after success:
-    // the screen is closing.
-    if (!submitGuard.acquire()) {
-      return;
-    }
-
+  const create = async () => {
     const trimmed = name.trim();
     if ('' === trimmed) {
-      submitGuard.release();
       showMessage(t('common.cant_save'), t('groups.name_missing'), t('common.ok'), () =>
         nameRef.current?.focus(),
       );
-      return;
+      return false;
     }
 
-    createGroup.mutate(
-      { name: trimmed, currency: groupCurrency },
-      {
-        onSuccess: (group) => {
-          void utils.group.getAllGroupsWithBalances.invalidate();
-          void utils.group.getAllGroups.invalidate();
-          allowClose();
-          router.dismiss();
-          router.push({ pathname: '/groups/[groupId]', params: { groupId: String(group.id) } });
-        },
-        onError: (error) => {
-          submitGuard.release();
-          toast.error(error.message || t('common.something_went_wrong'));
-        },
-      },
-    );
+    const group = await createGroup.mutateAsync({ name: trimmed, currency: groupCurrency });
+    void utils.group.getAllGroupsWithBalances.invalidate();
+    void utils.group.getAllGroups.invalidate();
+    allowClose();
+    router.dismiss();
+    router.push({ pathname: '/groups/[groupId]', params: { groupId: String(group.id) } });
+    return true;
   };
+
+  // Guarded so a second tap before the next render is ignored. Any failure makes Create work again.
+  const onSubmit = () =>
+    void runGuarded(submitGuard, create, (error) =>
+      toast.error(getErrorMessage(error, t('common.something_went_wrong'))),
+    );
 
   return (
     <Screen keyboard scroll edges={[]} background="grouped" padded={false}>

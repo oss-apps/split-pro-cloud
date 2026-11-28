@@ -26,6 +26,7 @@ import {
 import { type RouterOutputs, api } from '@/lib/api';
 import { useAppConfig } from '@/lib/appConfig';
 import { haptics } from '@/lib/haptics';
+import { getErrorMessage, runGuarded } from '@/lib/submitGuard';
 import { useSubmitGuard } from '@/lib/useSubmitGuard';
 import { colors, spacing } from '@/theme/tokens';
 
@@ -52,37 +53,27 @@ const AddMembers = () => {
 
   const isSaving = addMembersMutation.isLoading || inviteFriendMutation.isLoading;
 
-  /** Adds the members. Call after `submitGuard.acquire()`. */
-  const addMembers = (userIds: number[]) => {
+  /** Adds the members and closes. Run inside `runGuarded`. */
+  const addMembers = async (userIds: number[]) => {
     if (!userIds.length) {
       router.back();
-      return;
+      return true;
     }
 
-    addMembersMutation.mutate(
-      { groupId, userIds },
-      {
-        onSuccess: () => {
-          void utils.group.getGroupDetails.invalidate({ groupId });
-          void utils.group.getAllGroups.invalidate();
-          toast.success(t('groups.members_added', { count: userIds.length }));
-          router.back();
-        },
-        onError: (error) => {
-          submitGuard.release();
-          toast.error(error.message || t('common.something_went_wrong'));
-        },
-      },
-    );
+    await addMembersMutation.mutateAsync({ groupId, userIds });
+    void utils.group.getGroupDetails.invalidate({ groupId });
+    void utils.group.getAllGroups.invalidate();
+    toast.success(t('groups.members_added', { count: userIds.length }));
+    router.back();
+    return true;
   };
 
-  const save = (userIds: number[]) => {
-    // Set synchronously, so a second tap before the next render is ignored. Kept after success:
-    // the screen is closing.
-    if (submitGuard.acquire()) {
-      addMembers(userIds);
-    }
-  };
+  const showError = (error: unknown) =>
+    toast.error(getErrorMessage(error, t('common.something_went_wrong')));
+
+  // Guarded so a second tap before the next render is ignored. Any failure makes Done work again.
+  const save = (userIds: number[]) =>
+    void runGuarded(submitGuard, () => addMembers(userIds), showError);
 
   const header = (
     <>
@@ -169,24 +160,25 @@ const AddMembers = () => {
     });
   };
 
+  /** Invites the email, then adds them with the selected people, under the same guard as Done. */
   const addByEmail = (sendInviteEmail: boolean) => {
-    if (!email.success || !submitGuard.acquire()) {
+    if (!email.success) {
       return;
     }
 
-    setSendingInvite(sendInviteEmail);
-    inviteFriendMutation.mutate(
-      { email: email.data, sendInviteEmail },
-      {
-        onSuccess: (user) => {
-          void utils.user.getFriends.invalidate();
-          addMembers([...selected, user.id]);
-        },
-        onError: (error) => {
-          submitGuard.release();
-          toast.error(error.message || t('common.something_went_wrong'));
-        },
+    const inviteEmail = email.data;
+    void runGuarded(
+      submitGuard,
+      async () => {
+        setSendingInvite(sendInviteEmail);
+        const user = await inviteFriendMutation.mutateAsync({
+          email: inviteEmail,
+          sendInviteEmail,
+        });
+        void utils.user.getFriends.invalidate();
+        return addMembers([...selected, user.id]);
       },
+      showError,
     );
   };
 

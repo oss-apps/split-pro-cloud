@@ -31,7 +31,7 @@ import { formatMoney } from '@/lib/money';
 import { spacing } from '@/theme/tokens';
 
 import { SettleUpPayment } from './SettleUpPayment';
-import { Notice, SettleHeader, readAmount, toAmountInput, useSettleUpCallbacks } from './shared';
+import { Notice, SettleHeader, readAmount, toAmountInput, useSettleUpSave } from './shared';
 
 /** Port of the web's src/components/Friend/Settleup.tsx: settle with one friend. */
 export const FriendSettleUp: React.FC<{ friendId: number }> = ({ friendId }) => {
@@ -41,7 +41,7 @@ export const FriendSettleUp: React.FC<{ friendId: number }> = ({ friendId }) => 
   const breakdownQuery = api.user.getBalanceBreakdownWithFriend.useQuery({ friendId });
   const addExpenseMutation = api.user.addOrEditExpense.useMutation();
   const addGroupExpenseMutation = api.group.addOrEditExpense.useMutation();
-  const { submitGuard, ...callbacks } = useSettleUpCallbacks({
+  const runSave = useSettleUpSave({
     pathname: '/balances/[friendId]',
     params: { friendId: String(friendId) },
   });
@@ -103,46 +103,49 @@ export const FriendSettleUp: React.FC<{ friendId: number }> = ({ friendId }) => 
       : t('balances.settle.you_owe_amount', { amount: formatted });
   };
 
-  const save = () => {
-    if (!breakdown || !currentUser || !submitGuard.acquire()) {
-      return;
-    }
+  const save = () =>
+    runSave(async () => {
+      if (!breakdown || !currentUser) {
+        return false;
+      }
 
-    if (!selectedDestination) {
-      submitGuard.release();
-      showMessage(
-        t('common.cant_save'),
-        t('balances.settle.balances_changed_destination'),
-        t('common.ok'),
-      );
-      return;
-    }
+      if (!selectedDestination) {
+        showMessage(
+          t('common.cant_save'),
+          t('balances.settle.balances_changed_destination'),
+          t('common.ok'),
+        );
+        return false;
+      }
 
-    if (null === value) {
-      submitGuard.release();
-      showMessage(t('common.cant_save'), t('balances.settle.amount_invalid'), t('common.ok'), () =>
-        amountRef.current?.focus(),
-      );
-      return;
-    }
+      if (null === value) {
+        showMessage(
+          t('common.cant_save'),
+          t('balances.settle.amount_invalid'),
+          t('common.ok'),
+          () => amountRef.current?.focus(),
+        );
+        return false;
+      }
 
-    // All balances is a personal payment. Paying the whole total also clears every group, which
-    // the server records so the payment can be undone.
-    const settlement = buildSettleUpPayment({
-      destination: selectedDestination,
-      currency: breakdown.currency,
-      value,
-      currentUserId: currentUser.id,
-      friendId,
-      expenseDate: parseDateInput(date),
+      // All balances is a personal payment. Paying the whole total also clears every group, which
+      // the server records so the payment can be undone.
+      const settlement = buildSettleUpPayment({
+        destination: selectedDestination,
+        currency: breakdown.currency,
+        value,
+        currentUserId: currentUser.id,
+        friendId,
+        expenseDate: parseDateInput(date),
+      });
+
+      if ('group' === settlement.kind) {
+        await addGroupExpenseMutation.mutateAsync(settlement.payment);
+      } else {
+        await addExpenseMutation.mutateAsync(settlement.payment);
+      }
+      return true;
     });
-
-    if ('group' === settlement.kind) {
-      addGroupExpenseMutation.mutate(settlement.payment, callbacks);
-    } else {
-      addExpenseMutation.mutate(settlement.payment, callbacks);
-    }
-  };
 
   const title = t('screens.settle_up');
 

@@ -6,6 +6,7 @@ import { toast } from '@/components/ui';
 import { api } from '@/lib/api';
 import { showMessage } from '@/lib/dialogs';
 import { goBackOr } from '@/lib/navigation';
+import { getErrorMessage, runGuarded } from '@/lib/submitGuard';
 import { useSubmitGuard } from '@/lib/useSubmitGuard';
 import {
   getParticipantsToSave,
@@ -80,7 +81,7 @@ export const useSaveExpense = (
     });
   };
 
-  const onSuccess = () => {
+  const close = () => {
     Promise.all([
       utils.user.invalidate(),
       utils.group.invalidate(),
@@ -95,30 +96,17 @@ export const useSaveExpense = (
     }
   };
 
-  const onError = (error: { message: string }) => {
-    submitGuard.release();
-    toast.error(error.message);
-  };
-
-  const save = () => {
-    // Set before anything else, so a second tap before the next render is ignored. Kept after a
-    // successful save: the form is closing.
-    if (!submitGuard.acquire()) {
-      return;
-    }
-
+  const submit = async () => {
     const state = useAddExpenseStore.getState();
     const { group, paidBy, splitType, fileKey, currency } = state;
     const problem = getSaveProblem(state);
     if (problem) {
-      submitGuard.release();
       showProblem(problem);
-      return;
+      return false;
     }
 
     if (!paidBy) {
-      submitGuard.release();
-      return;
+      return false;
     }
 
     rememberCurrency(currency);
@@ -141,12 +129,21 @@ export const useSaveExpense = (
     };
 
     if (group) {
-      groupMutation.mutate({ ...input, groupId: group.id }, { onSuccess, onError });
-      return;
+      await groupMutation.mutateAsync({ ...input, groupId: group.id });
+    } else {
+      await userMutation.mutateAsync(input);
     }
 
-    userMutation.mutate(input, { onSuccess, onError });
+    close();
+    return true;
   };
+
+  // Guarded so a second tap before the next render is ignored. Any failure, from preparing the
+  // input to closing the form, shows the error and makes Save work again.
+  const save = () =>
+    void runGuarded(submitGuard, submit, (error) =>
+      toast.error(getErrorMessage(error, t('common.something_went_wrong'))),
+    );
 
   return { save, isSaving, isAmountTooLarge };
 };

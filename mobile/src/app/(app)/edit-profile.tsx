@@ -7,6 +7,7 @@ import { Avatar, Input, ModalHeader, Section, Text, icons, toast } from '@/compo
 import { api } from '@/lib/api';
 import { showMessage } from '@/lib/dialogs';
 import { goBackOr, useConfirmDiscard } from '@/lib/navigation';
+import { runGuarded } from '@/lib/submitGuard';
 import { useSubmitGuard } from '@/lib/useSubmitGuard';
 import { colors, spacing } from '@/theme/tokens';
 
@@ -24,41 +25,42 @@ const EditProfile = () => {
   const isDirty = trimmed !== savedName.trim();
   const allowClose = useConfirmDiscard(isDirty && !updateDetails.isLoading);
 
-  const save = async () => {
-    // Set synchronously, so a second tap before the next render is ignored. Kept after success:
-    // the screen is closing.
-    if (!submitGuard.acquire()) {
-      return;
-    }
-
+  const submit = async () => {
     if (!trimmed) {
-      submitGuard.release();
       showMessage(t('common.cant_save'), t('account.name_missing'), t('common.ok'), () =>
         nameRef.current?.focus(),
       );
-      return;
+      return false;
     }
 
     // Nothing changed: Save just closes, like Done.
     if (!isDirty) {
       goBackOr('/account');
-      return;
+      return true;
     }
 
     try {
       await updateDetails.mutateAsync({ name: trimmed });
     } catch (error) {
       console.warn(error);
-      submitGuard.release();
       toast.error(t('account.details_failed'));
-      return;
+      return false;
     }
 
-    await utils.user.me.invalidate();
+    // Saved: a failed refresh shouldn't keep the screen open.
+    await utils.user.me.invalidate().catch(console.warn);
     toast.success(t('account.details_updated'));
     allowClose();
     goBackOr('/account');
+    return true;
   };
+
+  // Guarded so a second tap before the next render is ignored. Any failure makes Save work again.
+  const save = () =>
+    void runGuarded(submitGuard, submit, (error) => {
+      console.warn(error);
+      toast.error(t('common.something_went_wrong'));
+    });
 
   return (
     // The scroll view comes first, so it scrolls under the header.
@@ -91,7 +93,7 @@ const EditProfile = () => {
             textContentType="name"
             returnKeyType="done"
             maxLength={100}
-            onSubmitEditing={() => void save()}
+            onSubmitEditing={save}
             accessibilityLabel={t('account.name_label')}
           />
         </Section>
@@ -103,7 +105,7 @@ const EditProfile = () => {
           label: t('account.save'),
           icon: icons.check,
           loading: updateDetails.isLoading,
-          onPress: () => void save(),
+          onPress: save,
         }}
       />
     </>

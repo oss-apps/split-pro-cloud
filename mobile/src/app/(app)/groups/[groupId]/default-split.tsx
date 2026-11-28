@@ -35,6 +35,7 @@ import { type RouterOutputs, api } from '@/lib/api';
 import { showMessage } from '@/lib/dialogs';
 import { haptics } from '@/lib/haptics';
 import { useConfirmDiscard } from '@/lib/navigation';
+import { getErrorMessage, runGuarded } from '@/lib/submitGuard';
 import { useSubmitGuard } from '@/lib/useSubmitGuard';
 import { colors, layout, spacing, typography } from '@/theme/tokens';
 
@@ -81,25 +82,29 @@ const DefaultSplitEditor: React.FC<{ group: GroupDetails }> = ({ group }) => {
       [splitType]: { ...previous[splitType], [memberId]: value },
     }));
 
-  /** Call after `submitGuard.acquire()`. Saving `null` removes the default split. */
-  const save = (splitToSave: DefaultSplit | null) => {
-    setRemoving(null === splitToSave);
-    setDefaultSplitMutation.mutate(
-      { groupId: group.id, split: splitToSave },
-      {
-        onSuccess: () => {
-          void utils.group.getGroupDetails.invalidate({ groupId: group.id });
-          void utils.group.getAllGroups.invalidate();
-          allowClose();
-          router.back();
-        },
-        onError: (mutationError) => {
-          submitGuard.release();
-          toast.error(mutationError.message);
-        },
+  /**
+   * Saves the split, or removes the default with `null`. Guarded so a second tap before the next
+   * render is ignored; any failure makes the buttons work again.
+   */
+  const save = (splitToSave: DefaultSplit | null) =>
+    void runGuarded(
+      submitGuard,
+      async () => {
+        if (splitToSave && error) {
+          showMessage(t('common.cant_save'), error, t('common.ok'));
+          return false;
+        }
+
+        setRemoving(null === splitToSave);
+        await setDefaultSplitMutation.mutateAsync({ groupId: group.id, split: splitToSave });
+        void utils.group.getGroupDetails.invalidate({ groupId: group.id });
+        void utils.group.getAllGroups.invalidate();
+        allowClose();
+        router.back();
+        return true;
       },
+      (saveError) => toast.error(getErrorMessage(saveError, t('common.something_went_wrong'))),
     );
-  };
 
   return (
     <Screen keyboard scroll edges={[]} background="grouped" padded={false}>
@@ -109,20 +114,7 @@ const DefaultSplitEditor: React.FC<{ group: GroupDetails }> = ({ group }) => {
           label: t('groups.save'),
           disabled: isSaving,
           loading: isSaving && !removing,
-          onPress: () => {
-            // Set synchronously, so a second tap before the next render is ignored.
-            if (!submitGuard.acquire()) {
-              return;
-            }
-
-            if (error) {
-              submitGuard.release();
-              showMessage(t('common.cant_save'), error, t('common.ok'));
-              return;
-            }
-
-            save(split);
-          },
+          onPress: () => save(split),
         }}
       />
 
@@ -220,11 +212,7 @@ const DefaultSplitEditor: React.FC<{ group: GroupDetails }> = ({ group }) => {
             destructive
             disabled={isSaving}
             right={isSaving && removing ? <Spinner /> : undefined}
-            onPress={() => {
-              if (submitGuard.acquire()) {
-                save(null);
-              }
-            }}
+            onPress={() => save(null)}
           />
         </Section>
       ) : null}
