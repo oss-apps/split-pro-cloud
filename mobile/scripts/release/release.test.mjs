@@ -5,7 +5,7 @@ import { describe, it } from 'node:test';
 
 import { describeError, redact, signJwt } from './api.mjs';
 import { createVersionBody, planVersion, submit, writeOrVerify } from './appstore.mjs';
-import { collect, RECONCILE_START } from './draft.mjs';
+import { classifyPrs, collect, RECONCILE_START } from './draft.mjs';
 import {
   addToDraft,
   extractWhatsNew,
@@ -305,18 +305,44 @@ describe('collect (draft release reconcile)', () => {
     assert.equal(calls[0][1].body.split('\n\n')[0], '- First.\n- Second.\n- Third.');
   });
 
-  it('should start after 1.0.0 when there is no mobile-v release yet', async () => {
+  it('should start on the day 1.0.0 went live when there is no mobile-v release yet', async () => {
+    const logs = [];
     const { github, calls } = mockGithub({
       releases: [],
       prs: [
-        pr(5, ['mobile'], "## What's new\n- Old.", '2026-11-20T00:00:00Z'),
-        pr(6, ['mobile'], "## What's new\n- New.", '2026-12-02T00:00:00Z'),
+        pr(5, ['mobile'], "## What's new\n- Old.", '2026-11-27T23:00:00Z'),
+        // PR #68 in the real repo: merged late on 1.0.0's launch day, UTC.
+        pr(68, ['mobile'], "## What's new\n- Launch day fix.", '2026-11-28T22:38:32Z'),
+        pr(69, ['mobile'], "## What's new\n- New.", '2026-12-02T00:00:00Z'),
       ],
     });
-    assert.ok(RECONCILE_START < '2026-12-02');
-    await collect({ github, context, core });
+    assert.equal(RECONCILE_START, '2026-11-28T00:00:00Z');
+    await collect({ github, context, core: { ...core, info: (line) => logs.push(line) } });
     assert.equal(calls[0][1].tag_name, 'mobile-v1.0.1');
-    assert.equal(calls[0][1].body, '- New.\n\n<!-- mobile-release: included PRs #6 -->\n');
+    assert.equal(
+      calls[0][1].body,
+      '- Launch day fix.\n- New.\n\n<!-- mobile-release: included PRs #68, #69 -->\n',
+    );
+    assert.ok(logs.includes('To add: #68, #69.'), logs.join('\n'));
+    assert.ok(
+      logs.includes('Skipped #5: merged 2026-11-27T23:00:00Z, before 2026-11-28T00:00:00Z.'),
+      logs.join('\n'),
+    );
+  });
+
+  it('should give a reason for every skipped PR', () => {
+    const since = '2026-12-01T00:00:00Z';
+    const { add, skipped } = classifyPrs(prs, since, new Set([11]));
+    assert.deepEqual(
+      add.map((p) => p.number),
+      [12, 14],
+    );
+    assert.deepEqual(skipped, [
+      { number: 10, reason: 'merged 2026-11-30T00:00:00Z, before 2026-12-01T00:00:00Z' },
+      { number: 11, reason: 'already in the draft' },
+      { number: 13, reason: 'no "mobile" label' },
+      { number: 15, reason: 'not merged' },
+    ]);
   });
 });
 
