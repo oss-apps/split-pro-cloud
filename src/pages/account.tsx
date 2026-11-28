@@ -17,6 +17,7 @@ import { signOut } from 'next-auth/react';
 import { AppDrawer } from '~/components/ui/drawer';
 import { DeleteAccount } from '~/components/Account/DeleteAccount';
 import { SubmitFeedback } from '~/components/Account/SubmitFeedback';
+import { DownloadAppContent } from '~/components/InstallApp';
 import { UpdateDetails } from '~/components/Account/UpdateDetails';
 import { api } from '~/utils/api';
 import { type NextPageWithUser } from '~/types';
@@ -150,31 +151,7 @@ const AccountPage: NextPageWithUser = ({ user }) => {
               className="h-[70vh]"
               shouldCloseOnAction
             >
-              <div className="flex flex-col gap-8">
-                <p>You can download SplitPro as a PWA to your home screen</p>
-
-                <p>
-                  If you are using iOS, checkout this{' '}
-                  <a
-                    className="text-cyan-500 underline"
-                    href="https://youtube.com/shorts/MQHeLOjr350"
-                    target="_blank"
-                  >
-                    video
-                  </a>
-                </p>
-
-                <p>
-                  If you are using Android, checkout this{' '}
-                  <a
-                    className="text-cyan-500 underline"
-                    href="https://youtube.com/shorts/04n7oKGzgOs"
-                    target="_blank"
-                  >
-                    Video
-                  </a>
-                </p>
-              </div>
+              <DownloadAppContent />
             </AppDrawer>
             <Button
               variant="ghost"
