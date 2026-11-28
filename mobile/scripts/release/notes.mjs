@@ -44,18 +44,50 @@ const normalize = (line) =>
     .toLowerCase()
     .replace(/[.!]+$/, '');
 
-/** Splits a draft body into the store text and the PR numbers already collected. */
+/**
+ * Splits a draft body into the store text, the PR numbers already collected and the release tag
+ * the draft is meant for. The bookkeeping comment looks like
+ * `<!-- mobile-release: tag=mobile-v1.0.1; included PRs #12, #15 -->`.
+ */
 export const parseDraft = (body) => {
   const text = (body ?? '').replace(/\r\n?/g, '\n');
   const match = BOOKKEEPING_RE.exec(text);
   const prs = match ? [...match[1].matchAll(/#(\d+)/g)].map((m) => Number(m[1])) : [];
-  return { notes: stripHtmlComments(text).trim(), prs };
+  const tag = match ? /\btag=(mobile-v\d+\.\d+\.\d+)\b/.exec(match[1])?.[1] : undefined;
+  return { notes: stripHtmlComments(text).trim(), prs, ...(tag ? { tag } : {}) };
 };
 
-export const renderDraft = ({ notes, prs }) => {
+export const renderDraft = ({ notes, prs, tag }) => {
   const list = [...new Set(prs)].sort((a, b) => a - b);
-  const comment = `<!-- mobile-release: included PRs ${list.map((n) => `#${n}`).join(', ')} -->`;
+  const fields = [tag && `tag=${tag}`, `included PRs ${list.map((n) => `#${n}`).join(', ')}`];
+  const comment = `<!-- mobile-release: ${fields.filter(Boolean).join('; ')} -->`;
   return `${notes.trim()}\n\n${comment}\n`;
+};
+
+/** The same draft body with its bookkeeping comment pointing at `tag`. */
+export const withTag = (body, tag) => renderDraft({ ...parseDraft(body), tag });
+
+/**
+ * Folds a duplicate draft into `primary`: adds its note lines that `primary` doesn't have yet
+ * and the PRs it listed. Keeps `primary`'s tag.
+ */
+export const mergeDraftBodies = (primary, other) => {
+  const into = parseDraft(primary);
+  const from = parseDraft(other);
+  const existing = new Set(into.notes.split('\n').map(normalize).filter(Boolean));
+  const extra = from.notes.split('\n').filter((line) => {
+    const key = normalize(line);
+    if ('' === key || existing.has(key)) {
+      return false;
+    }
+    existing.add(key);
+    return true;
+  });
+  return renderDraft({
+    ...into,
+    notes: [into.notes, ...extra].filter(Boolean).join('\n'),
+    prs: [...into.prs, ...from.prs],
+  });
 };
 
 /**
@@ -77,7 +109,7 @@ export const addToDraft = (body, prNumber, lines) => {
     return true;
   });
   const notes = [draft.notes, ...added.map((line) => `- ${line}`)].filter(Boolean).join('\n');
-  return { body: renderDraft({ notes, prs: [...draft.prs, prNumber] }), added };
+  return { body: renderDraft({ ...draft, notes, prs: [...draft.prs, prNumber] }), added };
 };
 
 /** The text to send to the stores: the release body without comments, trimmed. */

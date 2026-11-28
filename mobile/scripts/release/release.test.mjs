@@ -1,19 +1,30 @@
 import { Buffer } from 'node:buffer';
 import assert from 'node:assert/strict';
 import { generateKeyPairSync, verify } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
+import { fileURLToPath } from 'node:url';
 
 import { describeError, redact, signJwt } from './api.mjs';
 import { createVersionBody, planVersion, submit, writeOrVerify } from './appstore.mjs';
-import { classifyPrs, collect, RECONCILE_START } from './draft.mjs';
+import {
+  classifyPrs,
+  collect,
+  intendedTag,
+  isAppDraft,
+  isAppFile,
+  RECONCILE_START,
+} from './draft.mjs';
 import {
   addToDraft,
   extractWhatsNew,
+  mergeDraftBodies,
   nextVersion,
   parseDraft,
   storeNotes,
   validateNotes,
   versionFromTag,
+  withTag,
 } from './notes.mjs';
 import { internalTrack, parseFraction, productionTrack, rolloutTrack } from './play.mjs';
 
@@ -212,6 +223,67 @@ describe('signJwt', () => {
 });
 
 
+describe('draft bookkeeping', () => {
+  it('should keep the intended tag in the comment', () => {
+    const body = withTag('- A.\n\n<!-- mobile-release: included PRs #3 -->', 'mobile-v1.0.1');
+    assert.equal(body, '- A.\n\n<!-- mobile-release: tag=mobile-v1.0.1; included PRs #3 -->\n');
+    assert.deepEqual(parseDraft(body), { notes: '- A.', prs: [3], tag: 'mobile-v1.0.1' });
+    // Adding a PR keeps the tag, and the tag's digits aren't read as PR numbers.
+    const next = addToDraft(body, 4, ['B.']).body;
+    assert.deepEqual(parseDraft(next), { notes: '- A.\n- B.', prs: [3, 4], tag: 'mobile-v1.0.1' });
+  });
+
+  it('should merge a duplicate draft into the primary one', () => {
+    const primary = 'Edited A.\n\n<!-- mobile-release: tag=mobile-v1.0.1; included PRs #3 -->';
+    const other = '- edited a\n- C.\n\n<!-- mobile-release: included PRs #3, #5 -->';
+    assert.deepEqual(parseDraft(mergeDraftBodies(primary, other)), {
+      notes: 'Edited A.\n- C.',
+      prs: [3, 5],
+      tag: 'mobile-v1.0.1',
+    });
+  });
+});
+
+describe('finding the draft', () => {
+  const release = (fields) => ({ draft: true, body: '', name: '', ...fields });
+
+  it('should recognise drafts GitHub reports as untagged', () => {
+    assert.ok(isAppDraft(release({ tag_name: 'mobile-v1.0.1' })));
+    assert.ok(
+      isAppDraft(release({ tag_name: 'untagged-abc', body: '<!-- mobile-release: included PRs #1 -->' })),
+    );
+    assert.ok(isAppDraft(release({ tag_name: 'untagged-abc', name: 'SplitPro 1.0.1' })));
+    assert.ok(!isAppDraft(release({ tag_name: 'untagged-abc', name: 'Server notes' })));
+    assert.ok(!isAppDraft(release({ tag_name: 'v2.1.7', name: 'SplitPro 1.0.1' })));
+    assert.ok(!isAppDraft({ ...release({ tag_name: 'mobile-v1.0.0' }), draft: false }));
+  });
+
+  it('should never use an untagged-* value as the tag', () => {
+    assert.equal(intendedTag(release({ tag_name: 'mobile-v1.1.0', name: 'SplitPro 1.0.1' })), 'mobile-v1.1.0');
+    assert.equal(
+      intendedTag(
+        release({
+          tag_name: 'untagged-abc',
+          name: 'SplitPro 1.0.1',
+          body: '<!-- mobile-release: tag=mobile-v1.2.0; included PRs #1 -->',
+        }),
+      ),
+      'mobile-v1.2.0',
+    );
+    assert.equal(intendedTag(release({ tag_name: 'untagged-abc', name: 'SplitPro 1.0.1' })), 'mobile-v1.0.1');
+    assert.equal(intendedTag(release({ tag_name: 'untagged-abc', name: 'Notes' })), null);
+  });
+
+  it('should tell app files from release tooling and docs', () => {
+    assert.ok(isAppFile('mobile/src/app/index.tsx'));
+    assert.ok(isAppFile('mobile/app.config.ts'));
+    assert.ok(isAppFile('mobile/docs/notes.md'));
+    assert.ok(!isAppFile('mobile/scripts/release/play.mjs'));
+    assert.ok(!isAppFile('mobile/RELEASING.md'));
+    assert.ok(!isAppFile('src/server/api.ts'));
+  });
+});
+
 describe('collect (draft release reconcile)', () => {
   const pr = (number, labels, body, merged_at) => ({
     number,
@@ -220,32 +292,50 @@ describe('collect (draft release reconcile)', () => {
     updated_at: merged_at,
     labels: labels.map((name) => ({ name })),
   });
-  const mockGithub = ({ releases, prs }) => {
+  const mockGithub = ({ releases, prs, files = {} }) => {
     const calls = [];
+    const fileLookups = [];
     const rest = {
       repos: {
         listReleases: 'listReleases',
         createRelease: async (args) => {
           calls.push(['create', args]);
-          return { data: { name: args.name, html_url: 'u' } };
+          return { data: { id: 900, name: args.name, html_url: 'u' } };
         },
         updateRelease: async (args) => {
           calls.push(['update', args]);
-          return { data: { name: 'SplitPro x', html_url: 'u' } };
+          return { data: { id: args.release_id, name: 'SplitPro x', html_url: 'u' } };
+        },
+        deleteRelease: async (args) => {
+          calls.push(['delete', args]);
+          return {};
         },
       },
-      pulls: { list: 'pulls.list' },
+      pulls: { list: 'pulls.list', listFiles: 'pulls.listFiles' },
     };
-    const paginate = async (fn, _args, map) =>
-      'listReleases' === fn ? releases : map({ data: prs }, () => {});
-    return { github: { rest, paginate }, calls };
+    const paginate = async (fn, args, map) => {
+      if ('listReleases' === fn) {
+        return releases;
+      }
+      if ('pulls.listFiles' === fn) {
+        fileLookups.push(args.pull_number);
+        return (files[args.pull_number] ?? []).map((filename) => ({ filename }));
+      }
+      return map({ data: prs }, () => {});
+    };
+    return { github: { rest, paginate }, calls, fileLookups };
   };
-  const core = {
+  const quietCore = {
     info: () => {},
     summary: new Proxy({}, { get: (_t, key, proxy) => ('write' === key ? async () => {} : () => proxy) }),
   };
+  const loggingCore = () => {
+    const logs = [];
+    return { logs, core: { ...quietCore, info: (line) => logs.push(line) } };
+  };
+  const core = quietCore;
   const context = { repo: { owner: 'o', repo: 'r' } };
-  const published = { tag_name: 'mobile-v1.0.3', draft: false, published_at: '2026-12-01T00:00:00Z' };
+  const published = { id: 1, tag_name: 'mobile-v1.0.3', draft: false, published_at: '2026-12-01T00:00:00Z' };
   const prs = [
     pr(14, ['mobile'], "## What's new\n- Third.", '2026-12-04T00:00:00Z'),
     pr(12, ['mobile'], "## What's new\n- Second.", '2026-12-03T00:00:00Z'),
@@ -254,59 +344,152 @@ describe('collect (draft release reconcile)', () => {
     pr(13, [], "## What's new\n- Server only.", '2026-12-03T12:00:00Z'),
     pr(15, ['mobile'], null, null),
   ];
+  const marker = (tag, numbers) =>
+    `<!-- mobile-release: tag=${tag}; included PRs ${numbers.map((n) => `#${n}`).join(', ')} -->`;
 
-  it('should create the next draft from every mobile PR since the last release, in merge order', async () => {
+  it('should create the next draft from every app PR since the last release, in merge order', async () => {
     const { github, calls } = mockGithub({ releases: [published], prs });
     await collect({ github, context, core });
-    assert.equal(calls.length, 1);
-    assert.equal(calls[0][0], 'create');
-    assert.equal(calls[0][1].tag_name, 'mobile-v1.0.4');
-    assert.equal(calls[0][1].name, 'SplitPro 1.0.4');
-    assert.equal(calls[0][1].draft, true);
-    assert.equal(
-      calls[0][1].body,
-      '- First.\n- Second.\n- Third.\n\n<!-- mobile-release: included PRs #11, #12, #14 -->\n',
-    );
+    assert.equal(calls.filter(([kind]) => 'create' === kind).length, 1);
+    const [, created] = calls.find(([kind]) => 'create' === kind);
+    assert.equal(created.tag_name, 'mobile-v1.0.4');
+    assert.equal(created.target_commitish, 'main');
+    assert.equal(created.name, 'SplitPro 1.0.4');
+    assert.equal(created.draft, true);
+    assert.equal(created.body, `- First.\n- Second.\n- Third.\n\n${marker('mobile-v1.0.4', [11, 12, 14])}\n`);
   });
 
-  it('should add only PRs the draft is missing and keep edited wording', async () => {
-    // #12 was dropped (e.g. a replaced pending run); #11 and #14 are in, #11 reworded by hand.
+  it('should always send the tag and main when updating, even if GitHub says untagged', async () => {
+    // The live bug: an update without tag_name left the draft as untagged-*.
     const draft = {
-      id: 1,
-      tag_name: 'mobile-v1.1.0',
+      id: 7,
+      tag_name: 'untagged-0a1b2c',
+      name: 'SplitPro 1.0.4',
       draft: true,
       body: 'Opening the app is quicker.\n- Third.\n\n<!-- mobile-release: included PRs #11, #14 -->',
     };
     const { github, calls } = mockGithub({ releases: [published, draft], prs });
     await collect({ github, context, core });
-    assert.equal(calls[0][0], 'update');
-    assert.equal(
-      calls[0][1].body,
-      'Opening the app is quicker.\n- Third.\n- Second.\n\n<!-- mobile-release: included PRs #11, #12, #14 -->\n',
+    assert.deepEqual(
+      calls.map(([kind]) => kind),
+      ['update'],
     );
+    const [, update] = calls[0];
+    assert.equal(update.release_id, 7);
+    assert.equal(update.tag_name, 'mobile-v1.0.4');
+    assert.equal(update.target_commitish, 'main');
+    assert.equal(
+      update.body,
+      `Opening the app is quicker.\n- Third.\n- Second.\n\n${marker('mobile-v1.0.4', [11, 12, 14])}\n`,
+    );
+  });
+
+  it("should keep the owner's tag when it was changed on GitHub", async () => {
+    const draft = { id: 7, tag_name: 'mobile-v1.1.0', name: 'SplitPro 1.1.0', draft: true, body: marker('mobile-v1.0.4', [11]) };
+    const { github, calls } = mockGithub({ releases: [published, draft], prs });
+    await collect({ github, context, core });
+    assert.equal(calls[0][1].tag_name, 'mobile-v1.1.0');
+    assert.match(calls[0][1].body, /tag=mobile-v1\.1\.0;/);
   });
 
   it('should leave an up-to-date draft alone', async () => {
     const draft = {
-      id: 1,
+      id: 7,
       tag_name: 'mobile-v1.0.4',
+      target_commitish: 'main',
       draft: true,
-      body: 'x\n<!-- mobile-release: included PRs #11, #12, #14 -->',
+      body: `x\n\n${marker('mobile-v1.0.4', [11, 12, 14])}\n`,
     };
     const { github, calls } = mockGithub({ releases: [published, draft], prs });
     await collect({ github, context, core });
     assert.equal(calls.length, 0);
   });
 
+  it('should still fix a draft whose tag was lost, even with nothing to add', async () => {
+    const draft = {
+      id: 7,
+      tag_name: 'untagged-0a1b2c',
+      target_commitish: 'main',
+      draft: true,
+      body: `x\n\n${marker('mobile-v1.0.4', [11, 12, 14])}\n`,
+    };
+    const { github, calls } = mockGithub({ releases: [published, draft], prs });
+    await collect({ github, context, core });
+    assert.equal(calls.length, 1);
+    assert.equal(calls[0][1].tag_name, 'mobile-v1.0.4');
+  });
+
+  it('should fold duplicate drafts into the newest and delete the rest', async () => {
+    const newest = {
+      id: 9,
+      created_at: '2026-12-05T00:00:00Z',
+      tag_name: 'untagged-new',
+      name: 'SplitPro 1.0.4',
+      draft: true,
+      body: `- First.\n\n<!-- mobile-release: included PRs #11 -->`,
+    };
+    const stale = {
+      id: 8,
+      created_at: '2026-12-02T00:00:00Z',
+      tag_name: 'mobile-v1.0.4',
+      name: 'SplitPro 1.0.4',
+      draft: true,
+      body: `Second, reworded.\n\n${marker('mobile-v1.0.4', [12])}`,
+    };
+    const { logs, core: logged } = loggingCore();
+    const { github, calls } = mockGithub({ releases: [published, stale, newest], prs });
+    await collect({ github, context, core: logged });
+    assert.deepEqual(
+      calls.map(([kind, args]) => [kind, args.release_id]),
+      [
+        ['update', 9],
+        ['delete', 8],
+      ],
+    );
+    assert.equal(calls[0][1].tag_name, 'mobile-v1.0.4');
+    assert.equal(
+      calls[0][1].body,
+      `- First.\nSecond, reworded.\n- Third.\n\n${marker('mobile-v1.0.4', [11, 12, 14])}\n`,
+    );
+    assert.ok(logs.some((l) => l.startsWith('Found 1 duplicate draft(s): release 8;')), logs.join('\n'));
+  });
+
+  it('should add unlabelled PRs that change the app, and say so', async () => {
+    const { logs, core: logged } = loggingCore();
+    const { github, calls, fileLookups } = mockGithub({
+      releases: [published],
+      prs: [
+        pr(20, [], "## What's new\n- Save explains what's missing.", '2026-12-02T00:00:00Z'),
+        pr(21, [], "## What's new\n- Tooling.", '2026-12-02T01:00:00Z'),
+        pr(22, [], "## What's new\n- Docs.", '2026-12-02T02:00:00Z'),
+        pr(23, [], "## What's new\n- Web.", '2026-12-02T03:00:00Z'),
+        pr(24, ['mobile'], "## What's new\n- Labelled.", '2026-12-02T04:00:00Z'),
+      ],
+      files: {
+        20: ['mobile/src/app/expense.tsx', 'src/server/x.ts'],
+        21: ['mobile/scripts/release/draft.mjs', '.github/workflows/mobile-release.yml'],
+        22: ['mobile/RELEASING.md'],
+        23: ['src/pages/index.tsx'],
+      },
+    });
+    await collect({ github, context, core: logged });
+    const [, created] = calls.find(([kind]) => 'create' === kind);
+    assert.equal(created.body, `- Save explains what's missing.\n- Labelled.\n\n${marker('mobile-v1.0.4', [20, 24])}\n`);
+    assert.ok(logs.includes('Added #20: touches mobile/ but had no "mobile" label.'), logs.join('\n'));
+    assert.ok(logs.includes('Skipped #21, #22, #23: no "mobile" label and no app changes under mobile/.'));
+    // The files API is only asked about unlabelled candidates.
+    assert.deepEqual(fileLookups.sort(), [20, 21, 22, 23]);
+  });
+
   it('should rebuild from scratch on request', async () => {
-    const draft = { id: 1, tag_name: 'mobile-v1.0.4', draft: true, body: 'Edited.\n<!-- mobile-release: included PRs #11 -->' };
+    const draft = { id: 7, tag_name: 'mobile-v1.0.4', draft: true, body: 'Edited.\n<!-- mobile-release: included PRs #11 -->' };
     const { github, calls } = mockGithub({ releases: [published, draft], prs });
     await collect({ github, context, core, rebuild: true });
     assert.equal(calls[0][1].body.split('\n\n')[0], '- First.\n- Second.\n- Third.');
   });
 
   it('should start on the day 1.0.0 went live when there is no mobile-v release yet', async () => {
-    const logs = [];
+    const { logs, core: logged } = loggingCore();
     const { github, calls } = mockGithub({
       releases: [],
       prs: [
@@ -317,32 +500,49 @@ describe('collect (draft release reconcile)', () => {
       ],
     });
     assert.equal(RECONCILE_START, '2026-11-28T00:00:00Z');
-    await collect({ github, context, core: { ...core, info: (line) => logs.push(line) } });
+    await collect({ github, context, core: logged });
     assert.equal(calls[0][1].tag_name, 'mobile-v1.0.1');
-    assert.equal(
-      calls[0][1].body,
-      '- Launch day fix.\n- New.\n\n<!-- mobile-release: included PRs #68, #69 -->\n',
-    );
-    assert.ok(logs.includes('To add: #68, #69.'), logs.join('\n'));
-    assert.ok(
-      logs.includes('Skipped #5: merged 2026-11-27T23:00:00Z, before 2026-11-28T00:00:00Z.'),
-      logs.join('\n'),
-    );
+    assert.equal(calls[0][1].body, `- Launch day fix.\n- New.\n\n${marker('mobile-v1.0.1', [68, 69])}\n`);
+    assert.ok(logs.includes('Added #68: labelled "mobile".'), logs.join('\n'));
+    assert.ok(logs.includes('Skipped #5: merged before 2026-11-28T00:00:00Z.'));
   });
 
-  it('should give a reason for every skipped PR', () => {
+  it('should give a reason for every skipped PR', async () => {
     const since = '2026-12-01T00:00:00Z';
-    const { add, skipped } = classifyPrs(prs, since, new Set([11]));
+    const { add, skipped } = await classifyPrs(prs, since, new Set([11]), async () => ['src/a.ts']);
     assert.deepEqual(
-      add.map((p) => p.number),
-      [12, 14],
+      add.map((p) => [p.number, p.via]),
+      [
+        [12, 'label'],
+        [14, 'label'],
+      ],
     );
     assert.deepEqual(skipped, [
-      { number: 10, reason: 'merged 2026-11-30T00:00:00Z, before 2026-12-01T00:00:00Z' },
+      { number: 10, reason: 'merged before 2026-12-01T00:00:00Z' },
       { number: 11, reason: 'already in the draft' },
-      { number: 13, reason: 'no "mobile" label' },
+      { number: 13, reason: 'no "mobile" label and no app changes under mobile/' },
       { number: 15, reason: 'not merged' },
     ]);
+  });
+});
+
+describe('mobile-release.yml', () => {
+  const workflow = readFileSync(
+    fileURLToPath(new URL('../../../.github/workflows/mobile-release.yml', import.meta.url)),
+    'utf8',
+  );
+
+  it('should run when a mobile-v* release is published', () => {
+    assert.match(workflow, /release:\n\s+types: \[published\]/);
+    assert.match(workflow, /startsWith\(github\.event\.release\.tag_name, 'mobile-v'\)/);
+    assert.match(workflow, /TAG: \$\{\{ inputs\.tag \|\| github\.event\.release\.tag_name \}\}/);
+  });
+
+  it('should take the version from the tag and reject other tags', () => {
+    assert.match(workflow, /versionFromTag\(process\.env\.TAG\)/);
+    assert.match(workflow, /\^mobile-v\[0-9\]\+/);
+    assert.equal(versionFromTag('mobile-v1.0.1'), '1.0.1');
+    assert.throws(() => versionFromTag('untagged-0a1b2c'), /not a mobile release tag/);
   });
 });
 

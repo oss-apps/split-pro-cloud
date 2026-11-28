@@ -1,13 +1,29 @@
 // Keeps one draft GitHub release ("SplitPro <next>") holding the store notes for the next app
 // release. Run from actions/github-script; see .github/workflows/mobile-release-draft.yml.
 //
-// Each run reconciles: it lists every PR labelled `mobile` merged into main since the last
-// published app release and adds any the draft doesn't list yet (in merge order), keeping the
-// draft's existing wording. So a skipped or replaced run loses nothing; the next one catches up.
-import { addToDraft, extractWhatsNew, nextVersion, parseDraft, TAG_PREFIX } from './notes.mjs';
+// Each run reconciles: it lists every PR merged into main since the last published app release
+// that is labelled `mobile` or changes the app under mobile/, and adds any the draft doesn't list
+// yet (in merge order), keeping the draft's existing wording. So a skipped or replaced run loses
+// nothing; the next one catches up.
+//
+// GitHub reports a draft's tag as `untagged-<hash>` once an update leaves out tag_name, because
+// the tag doesn't exist until the release is published. So the intended tag is also kept in the
+// draft's bookkeeping comment, every update sends it again, and drafts are recognised by that
+// comment or by their "SplitPro <version>" name too.
+import {
+  addToDraft,
+  extractWhatsNew,
+  mergeDraftBodies,
+  nextVersion,
+  parseDraft,
+  TAG_PREFIX,
+  withTag,
+} from './notes.mjs';
 
 const LABEL = 'mobile';
 const BASE = 'main';
+const NAME_RE = /^SplitPro (\d+\.\d+\.\d+)$/;
+const TAG_RE = /^mobile-v\d+\.\d+\.\d+$/;
 
 /**
  * Where collection starts before the first mobile-v* release: the day 1.0.0 went live (UTC).
@@ -16,6 +32,38 @@ const BASE = 'main';
 export const RECONCILE_START = '2026-11-28T00:00:00Z';
 
 const hasLabel = (pr) => pr.labels.some((label) => LABEL === label.name);
+
+/**
+ * Whether a changed file is part of the app. The release scripts and the docs directly under
+ * mobile/ (README, RELEASING, AGENTS) don't ship to phones.
+ */
+export const isAppFile = (path) =>
+  path.startsWith('mobile/') &&
+  !path.startsWith('mobile/scripts/release/') &&
+  !/^mobile\/[^/]+\.md$/.test(path);
+
+/** A draft app release, even when GitHub reports its tag as untagged-*. */
+export const isAppDraft = (release) =>
+  Boolean(release.draft) &&
+  (release.tag_name.startsWith(TAG_PREFIX) ||
+    (release.tag_name.startsWith('untagged-') &&
+      ((release.body ?? '').includes('mobile-release:') || NAME_RE.test(release.name ?? ''))));
+
+/**
+ * The tag a draft is meant for: its real tag if GitHub still has one (the owner may have changed
+ * it), else the one in its bookkeeping comment, else the one in its name. Never untagged-*.
+ */
+export const intendedTag = (release) => {
+  if (TAG_RE.test(release.tag_name)) {
+    return release.tag_name;
+  }
+  const fromBody = parseDraft(release.body).tag;
+  if (fromBody) {
+    return fromBody;
+  }
+  const fromName = NAME_RE.exec(release.name ?? '')?.[1];
+  return fromName ? `${TAG_PREFIX}${fromName}` : null;
+};
 
 /** Closed PRs into main, newest update first, down to the first page reaching `since`. */
 const closedPrsSince = (github, repo, since) =>
@@ -31,35 +79,40 @@ const closedPrsSince = (github, repo, since) =>
     },
   );
 
-const skipReason = (pr, since, known) => {
-  if (!pr.merged_at) {
-    return 'not merged';
-  }
-  if (!hasLabel(pr)) {
-    return `no "${LABEL}" label`;
-  }
-  if (pr.merged_at <= since) {
-    return `merged ${pr.merged_at}, before ${since}`;
-  }
-  if (known.has(pr.number)) {
-    return 'already in the draft';
-  }
-  return null;
-};
-
 /**
- * Splits closed PRs into the ones to add (merged mobile PRs after `since` that aren't in
- * `known`, oldest first) and the skipped ones with a reason each.
+ * Splits closed PRs into the ones to add (merged after `since`, not in `known`, and labelled
+ * `mobile` or changing app files under mobile/), oldest first, and the skipped ones with a
+ * reason each. `filesFor(number)` lists a PR's changed paths; it's only called for merged,
+ * unlabelled PRs that are otherwise candidates.
  */
-export const classifyPrs = (prs, since, known) => {
-  const reasons = prs.map((pr) => ({ pr, reason: skipReason(pr, since, known) }));
+export const classifyPrs = async (prs, since, known, filesFor) => {
+  const results = await Promise.all(
+    prs.map(async (pr) => {
+      if (!pr.merged_at) {
+        return { pr, reason: 'not merged' };
+      }
+      if (pr.merged_at <= since) {
+        return { pr, reason: `merged before ${since}` };
+      }
+      if (known.has(pr.number)) {
+        return { pr, reason: 'already in the draft' };
+      }
+      if (hasLabel(pr)) {
+        return { pr, via: 'label' };
+      }
+      const files = await filesFor(pr.number);
+      return files.some(isAppFile)
+        ? { pr, via: 'files' }
+        : { pr, reason: `no "${LABEL}" label and no app changes under mobile/` };
+    }),
+  );
   return {
-    add: reasons
-      .filter(({ reason }) => null === reason)
-      .map(({ pr }) => pr)
+    add: results
+      .filter(({ via }) => via)
+      .map(({ pr, via }) => ({ ...pr, via }))
       .sort((a, b) => a.merged_at.localeCompare(b.merged_at) || a.number - b.number),
-    skipped: reasons
-      .filter(({ reason }) => null !== reason)
+    skipped: results
+      .filter(({ reason }) => reason)
       .map(({ pr, reason }) => ({ number: pr.number, reason }))
       .sort((a, b) => a.number - b.number),
   };
@@ -73,66 +126,134 @@ export const reconcileDraft = (body, prs) =>
   prs.reduce(
     (acc, pr) => {
       const result = addToDraft(acc.body, pr.number, extractWhatsNew(pr.body));
-      return { body: result.body, added: [...acc.added, ...result.added.map((line) => ({ pr: pr.number, line }))] };
+      return {
+        body: result.body,
+        added: [...acc.added, ...result.added.map((line) => ({ pr: pr.number, line }))],
+      };
     },
     { body, added: [] },
   );
 
+const prList = (numbers) => numbers.map((n) => `#${n}`).join(', ') || 'none';
+
 export const collect = async ({ github, context, core, rebuild = false }) => {
   const repo = { owner: context.repo.owner, repo: context.repo.repo };
-  const releases = (await github.paginate(github.rest.repos.listReleases, { ...repo, per_page: 100 }))
-    .filter((release) => release.tag_name.startsWith(TAG_PREFIX));
-  const draft = releases.find((release) => release.draft) ?? null;
-  const published = releases.filter((release) => !release.draft);
+  const all = await github.paginate(github.rest.repos.listReleases, { ...repo, per_page: 100 });
+  const published = all.filter((r) => !r.draft && r.tag_name.startsWith(TAG_PREFIX));
+  // Newest first, so duplicates fold into the most recent draft.
+  const drafts = all
+    .filter(isAppDraft)
+    .sort((a, b) => (b.created_at ?? '').localeCompare(a.created_at ?? '') || b.id - a.id);
+  const draft = drafts[0] ?? null;
+  const duplicates = drafts.slice(1);
   const since =
     published
       .map((release) => release.published_at)
       .filter(Boolean)
       .sort()
       .at(-1) ?? RECONCILE_START;
+  const tag =
+    (draft && intendedTag(draft)) ??
+    duplicates.map(intendedTag).find(Boolean) ??
+    `${TAG_PREFIX}${nextVersion(published.map((r) => r.tag_name))}`;
 
-  const before = rebuild || !draft ? '' : draft.body ?? '';
+  let before = rebuild || !draft ? '' : draft.body ?? '';
+  if (!rebuild) {
+    before = duplicates.reduce((body, dup) => mergeDraftBodies(body, dup.body), before);
+  }
   const known = new Set(parseDraft(before).prs);
   const prs = await closedPrsSince(github, repo, since);
-  const { add: missing, skipped } = classifyPrs(prs, since, known);
+  const filesFor = async (number) =>
+    (
+      await github.paginate(github.rest.pulls.listFiles, {
+        ...repo,
+        pull_number: number,
+        per_page: 100,
+      })
+    ).map((file) => file.filename);
+  const { add: missing, skipped } = await classifyPrs(prs, since, known, filesFor);
 
   core.info(
-    `Collecting mobile PRs merged after ${since} ` +
+    `Collecting app PRs merged after ${since} ` +
       `(${published.length ? 'the last mobile-v* release' : 'no mobile-v* release yet; fallback start'}).`,
   );
-  core.info(`Draft: ${draft ? `${draft.tag_name}, lists ${[...known].map((n) => `#${n}`).join(', ') || 'no PRs'}` : 'none yet'}.`);
+  core.info(
+    draft
+      ? `Draft: release ${draft.id}, GitHub tag ${draft.tag_name}, intended tag ${tag}, lists ${prList([...known])}.`
+      : `Draft: none yet; would be ${tag}.`,
+  );
+  if (duplicates.length) {
+    core.info(
+      `Found ${duplicates.length} duplicate draft(s): release ${duplicates.map((d) => d.id).join(', ')}; ` +
+        `folding them into release ${draft.id}.`,
+    );
+  }
   core.info(`Considered ${prs.length} closed PR(s).`);
-  core.info(`To add: ${missing.map((pr) => `#${pr.number}`).join(', ') || 'none'}.`);
-  skipped.forEach(({ number, reason }) => core.info(`Skipped #${number}: ${reason}.`));
+  missing.forEach((pr) =>
+    core.info(
+      'files' === pr.via
+        ? `Added #${pr.number}: touches mobile/ but had no "${LABEL}" label.`
+        : `Added #${pr.number}: labelled "${LABEL}".`,
+    ),
+  );
+  // One line per reason, so old PRs before the cutoff don't flood the log.
+  Object.entries(Object.groupBy(skipped, ({ reason }) => reason)).forEach(([reason, list]) =>
+    core.info(`Skipped ${prList(list.map(({ number }) => number))}: ${reason}.`),
+  );
 
-  if (0 === missing.length && !(rebuild && draft)) {
+  const { body: reconciled, added } = reconcileDraft(before, missing);
+  const body = withTag(reconciled, tag);
+
+  if (!draft && 0 === missing.length) {
+    core.info('No app PRs since the last release; no draft needed.');
+    return;
+  }
+  const unchanged =
+    draft &&
+    0 === duplicates.length &&
+    body === draft.body &&
+    tag === draft.tag_name &&
+    BASE === draft.target_commitish;
+  if (unchanged) {
     core.info('The draft is up to date; nothing to change.');
     return;
   }
 
-  const { body, added } = reconcileDraft(before, missing);
-
   let release;
   if (draft) {
-    ({ data: release } = await github.rest.repos.updateRelease({ ...repo, release_id: draft.id, body }));
+    // Always send tag_name; leaving it out turns the draft's tag into untagged-*.
+    ({ data: release } = await github.rest.repos.updateRelease({
+      ...repo,
+      release_id: draft.id,
+      tag_name: tag,
+      target_commitish: BASE,
+      body,
+    }));
+    core.info(`Updated draft release ${draft.id} (${tag}).`);
   } else {
-    const version = nextVersion(published.map((r) => r.tag_name));
     ({ data: release } = await github.rest.repos.createRelease({
       ...repo,
-      tag_name: `${TAG_PREFIX}${version}`,
+      tag_name: tag,
       target_commitish: BASE,
-      name: `SplitPro ${version}`,
+      name: `SplitPro ${tag.slice(TAG_PREFIX.length)}`,
       body,
       draft: true,
     }));
+    core.info(`Created draft release ${release.id} (${tag}).`);
+  }
+  // Only after the surviving draft holds everything they had.
+  await Promise.all(
+    duplicates.map((dup) => github.rest.repos.deleteRelease({ ...repo, release_id: dup.id })),
+  );
+  if (duplicates.length) {
+    core.info(`Deleted duplicate draft release(s) ${duplicates.map((d) => d.id).join(', ')}.`);
   }
 
   const notes = parseDraft(body).notes;
   await core.summary
     .addHeading(`Draft app release: ${release.name}`)
     .addRaw(
-      `<p>Added ${missing.map((pr) => `#${pr.number}`).join(', ') || 'no PRs'}` +
-        ` with ${added.length} new line(s).</p>`,
+      `<p>Added ${prList(missing.map((pr) => pr.number))} with ${added.length} new line(s).</p>`,
       true,
     )
     .addRaw(`<p>Notes are ${[...notes].length}/500 characters.</p>`, true)
