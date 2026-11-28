@@ -5,8 +5,9 @@
 #    if another app release run is still going.
 # 2. build-and-test-tracks: EAS builds both apps and sends iOS to TestFlight.
 #    android-internal: sends Android to Play internal testing.
-# 3. production-ios / production-android: wait for approval of the `app-stores` environment,
-#    then submit iOS for App Review and release Android to everyone on Google Play.
+# 3. production-ios / production-android: submit iOS for App Review and release Android to
+#    everyone on Google Play. There is no approval step: publishing the release ships it. The
+#    `app-stores` environment only restricts these jobs to main and mobile-v* tags.
 #
 # Only one app release runs at a time. There is deliberately no workflow-level concurrency group:
 # GitHub keeps one pending run per group and silently cancels the older one, so instead
@@ -68,10 +69,10 @@ jobs:
           if [ -n "$others" ]; then
             {
               echo "## Not started: another app release is still running"
-              echo "Finish it (approve or reject its \`app-stores\` deployment) or cancel it, then run **Mobile release** by hand with tag \`$TAG\`."
+              echo "Let it finish or cancel it, then run **Mobile release** by hand with tag \`$TAG\`."
               echo "$others"
             } >> "$GITHUB_STEP_SUMMARY"
-            echo "::error::Another Mobile release run is still running or waiting for approval. See the summary; then re-run with tag $TAG."
+            echo "::error::Another Mobile release run is still running. See the summary; then re-run with tag $TAG."
             exit 1
           fi
 
@@ -84,6 +85,10 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22
+          # No dependency cache: these runs are rare, and setup-node resolved the pnpm store from
+          # the repo root (pnpm 8) while mobile/ installs with pnpm 10, so its post-step cache
+          # save failed the job after the builds had finished.
+          package-manager-cache: false
 
       - name: Version from tag
         id: version
@@ -147,8 +152,10 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22
-          cache: pnpm
-          cache-dependency-path: mobile/pnpm-lock.yaml
+          # No dependency cache: these runs are rare, and setup-node resolved the pnpm store from
+          # the repo root (pnpm 8) while mobile/ installs with pnpm 10, so its post-step cache
+          # save failed the job after the builds had finished.
+          package-manager-cache: false
 
       - uses: expo/expo-github-action@5273c2136bd09c2a341fe3340d3e767ce5a13015 # 9.0.2
         with:
@@ -245,7 +252,11 @@ jobs:
                 echo "- Setting TestFlight's \"What to Test\" didn't finish; the build is still there. Set it in App Store Connect if you want."
               fi
             else
-              echo "The build or the TestFlight upload failed. Check the failed step, fix it, then re-run this job (it builds again)."
+              if [ -n "$IOS_BUILD_NUMBER" ]; then
+                echo "Something failed after the EAS builds finished (iOS build $IOS_BUILD_NUMBER). Re-running this job builds again; to reuse these builds instead, finish by hand as described in \"If a run fails after the builds\" in mobile/RELEASING.md."
+              else
+                echo "The EAS build failed. Check the failed step, fix it, then re-run this job."
+              fi
             fi
           } >> "$GITHUB_STEP_SUMMARY"
 
@@ -271,6 +282,10 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22
+          # No dependency cache: these runs are rare, and setup-node resolved the pnpm store from
+          # the repo root (pnpm 8) while mobile/ installs with pnpm 10, so its post-step cache
+          # save failed the job after the builds had finished.
+          package-manager-cache: false
 
       - name: Upload Android to Play internal testing
         id: play
@@ -294,7 +309,7 @@ jobs:
             if [ "$JOB_STATUS" = success ]; then
               echo "- Android $VERSION ($VERSION_CODE) is on Play internal testing."
               echo
-              echo "**Next:** test the TestFlight and internal testing builds, then approve the \`app-stores\` deployment on this run to submit to the stores."
+              echo "**Next:** the production jobs submit iOS for App Review and release Android to everyone; no action needed."
             else
               echo "The upload to Play failed. Check the step, fix it, then re-run this job."
             fi
@@ -319,6 +334,10 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22
+          # No dependency cache: these runs are rare, and setup-node resolved the pnpm store from
+          # the repo root (pnpm 8) while mobile/ installs with pnpm 10, so its post-step cache
+          # save failed the job after the builds had finished.
+          package-manager-cache: false
 
       - name: Submit iOS for App Review
         env:
@@ -366,6 +385,10 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22
+          # No dependency cache: these runs are rare, and setup-node resolved the pnpm store from
+          # the repo root (pnpm 8) while mobile/ installs with pnpm 10, so its post-step cache
+          # save failed the job after the builds had finished.
+          package-manager-cache: false
 
       - name: Release Android to everyone on Google Play
         env:

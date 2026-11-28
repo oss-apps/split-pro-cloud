@@ -75,14 +75,13 @@ The server and web app still deploy on every merge.
    "What's new", so keep it to plain sentences, at most 500 characters (Google Play's limit). The
    HTML comment at the end only tracks the included PRs and is removed. For a minor or major
    version, change the tag (e.g. `mobile-v1.1.0`) and the title.
-4. **Publish the release.** The _Mobile release_ workflow builds both apps on EAS with that version,
-   then puts them on TestFlight and Play internal testing with the notes.
-5. **Test** the TestFlight and internal testing builds.
-6. **Approve the `app-stores` deployment** on the workflow run. iOS is submitted for App Review and
-   releases automatically once approved. Android is released to everyone on Google Play and
-   reaches users once Google's review finishes. There are no staged rollouts: the test tracks and
-   your approval are the check.
-7. **Watch** App Review and Play Console. If an Android release turns out badly broken, halt it in
+4. **Test before you publish.** Publishing ships: there is no approval step after it. Check the
+   changes on `main` first, e.g. with a `preview` build or a local run.
+5. **Publish the release.** The _Mobile release_ workflow builds both apps on EAS with that version,
+   puts them on TestFlight and Play internal testing with the notes, then submits iOS for App
+   Review (released automatically once Apple approves) and releases Android to everyone on Google
+   Play (live once Google's review finishes). There are no staged rollouts.
+6. **Watch** App Review and Play Console. If an Android release turns out badly broken, halt it in
    Play Console (Test and release > Production), fix the problem and ship a new release.
 
 If a job fails, its summary says what happened. Fix the cause and re-run the failed job, or run
@@ -90,10 +89,47 @@ _Mobile release_ by hand with the tag. Re-running a production job is safe: iOS 
 review submission and stops if the version was already sent; Android leaves a release that is
 already on production alone.
 
-Only one app release runs at a time. Publishing another while one is still running or waiting
-for approval fails at once and links the run in the way; finish or cancel that run, then run
+Only one app release runs at a time. Publishing another while one is still running fails at once
+and links the run in the way; finish or cancel that run, then run
 _Mobile release_ by hand with the new tag. The two jobs that write to Google Play (the internal
 upload and the production release) run one at a time, because Play allows one open edit per app.
+
+### If a run fails after the builds
+
+Re-running _Build and test tracks_ builds again with new build numbers. To ship the builds that
+already finished instead, do the remaining steps by hand from the repo root. Skip what the run
+already did; its job summaries say what that was.
+
+```sh
+# The notes, exactly as the workflow sends them.
+gh release view mobile-v<version> --json body --jq .body > /tmp/body.md
+node mobile/scripts/release/prepare-notes.mjs /tmp/body.md /tmp/notes.txt
+
+# The finished builds for that version. appBuildVersion is the iOS build number / Android
+# versionCode; artifacts.buildUrl is the file. Run from mobile/.
+npx eas-cli@latest build:list --build-profile production --status finished \
+  --app-version <version> --limit 2 --json
+
+# iOS, if the build isn't on TestFlight yet (EAS uses its stored ASC key, or EXPO_ASC_API_KEY_PATH,
+# EXPO_ASC_KEY_ID and EXPO_ASC_ISSUER_ID). Run from mobile/.
+npx eas-cli@latest submit -p ios --id <iOS EAS build id> --profile production --non-interactive
+
+# Android. Needs PLAY_SERVICE_ACCOUNT_JSON (the key file's contents). Skip `internal` if that
+# versionCode is already uploaded; Play rejects the same versionCode twice.
+curl -fsSL "<Android buildUrl>" -o /tmp/app.aab
+node mobile/scripts/release/play.mjs internal --aab /tmp/app.aab --version <version> \
+  --notes-file /tmp/notes.txt
+node mobile/scripts/release/play.mjs production --version <version> \
+  --version-code <versionCode> --notes-file /tmp/notes.txt
+
+# iOS App Review. Needs ASC_KEY_ID, ASC_ISSUER_ID and ASC_API_KEY_P8 (the .p8 file's contents).
+node mobile/scripts/release/appstore.mjs submit --version <version> \
+  --build-number <build number> --notes-file /tmp/notes.txt
+```
+
+Add `--dry-run` to any `play.mjs` / `appstore.mjs` command to see the requests first. All of them
+are safe to repeat: `production` leaves a release that's already there alone, and `submit`
+resumes or skips a submission.
 
 The scripts the workflows use live in `mobile/scripts/release/` and run with plain Node (no
 install). Add `--dry-run` to print the API requests without sending them. Their tests run with
@@ -102,10 +138,10 @@ install). Add `--dry-run` to print the API requests without sending them. Their 
 ### Setup for the workflows
 
 - Label `mobile` on the repo.
-- Environment `app-stores` with the owner as required reviewer, limited to the `main` branch and
-  tags `mobile-v*`. It gates only the production jobs.
+- Environment `app-stores`, used by the production jobs. It has no required reviewers; it only
+  restricts those jobs to the `main` branch and `mobile-v*` tags.
 - **Repository** secrets (not environment secrets: the build and test-track jobs don't use the
-  `app-stores` environment, so they can't see its secrets):
+  `app-stores` environment, so they couldn't see its secrets):
   - `EXPO_TOKEN`: an Expo access token for `koushikdotdev`;
   - `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_API_KEY_P8` (the `.p8` file's contents): an App Store
     Connect API key with the App Manager role;
