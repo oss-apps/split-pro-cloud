@@ -48,7 +48,7 @@ What it doesn't do yet: the Splitwise import brings over balances, not every pas
 
 ### Tricount, Settle Up and other mobile apps
 
-Tricount and Settle Up are popular mobile apps with free plans. Both are built around groups and work offline. Check what each free plan includes today, because plans change over time, and that is exactly the problem we are trying to avoid.
+Tricount and Settle Up are popular mobile apps with free plans. Both are built around groups. Check what each free plan includes today, because plans change over time, and that is exactly the problem we are trying to avoid.
 
 ### A shared spreadsheet
 
