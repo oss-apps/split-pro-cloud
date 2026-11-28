@@ -6,6 +6,7 @@ import { toast } from '@/components/ui';
 import { api } from '@/lib/api';
 import { showMessage } from '@/lib/dialogs';
 import { goBackOr } from '@/lib/navigation';
+import { useSubmitGuard } from '@/lib/useSubmitGuard';
 import {
   getParticipantsToSave,
   getRecurrenceToSave,
@@ -35,6 +36,7 @@ export const useSaveExpense = (
   const userMutation = api.user.addOrEditExpense.useMutation();
   const groupMutation = api.group.addOrEditExpense.useMutation();
   const rememberCurrency = useRecentCurrencies((s) => s.remember);
+  const submitGuard = useSubmitGuard();
 
   const amount = useAddExpenseStore((s) => s.amount);
 
@@ -93,22 +95,29 @@ export const useSaveExpense = (
     }
   };
 
-  const onError = (error: { message: string }) => toast.error(error.message);
+  const onError = (error: { message: string }) => {
+    submitGuard.release();
+    toast.error(error.message);
+  };
 
   const save = () => {
-    const state = useAddExpenseStore.getState();
-    const { group, paidBy, splitType, fileKey, currency } = state;
-    if (isSaving) {
+    // Set before anything else, so a second tap before the next render is ignored. Kept after a
+    // successful save: the form is closing.
+    if (!submitGuard.acquire()) {
       return;
     }
 
+    const state = useAddExpenseStore.getState();
+    const { group, paidBy, splitType, fileKey, currency } = state;
     const problem = getSaveProblem(state);
     if (problem) {
+      submitGuard.release();
       showProblem(problem);
       return;
     }
 
     if (!paidBy) {
+      submitGuard.release();
       return;
     }
 

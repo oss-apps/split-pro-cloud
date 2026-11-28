@@ -18,6 +18,7 @@ import { api } from '@/lib/api';
 import { showMessage } from '@/lib/dialogs';
 import { getCurrency } from '@/lib/money';
 import { useConfirmDiscard } from '@/lib/navigation';
+import { useSubmitGuard } from '@/lib/useSubmitGuard';
 import { spacing } from '@/theme/tokens';
 
 /** Create a group, like the web's src/components/group/CreateGroup.tsx drawer. */
@@ -28,6 +29,7 @@ const NewGroup = () => {
   const createGroup = api.group.create.useMutation();
   const [name, setName] = useState('');
   const nameRef = useRef<TextInputInstance>(null);
+  const submitGuard = useSubmitGuard();
   const [currency, setCurrency] = useState<string | undefined>();
   const [pickerOpen, setPickerOpen] = useState(false);
   // Every new group starts from the user's own currency.
@@ -36,13 +38,15 @@ const NewGroup = () => {
   const allowClose = useConfirmDiscard('' !== name.trim() || undefined !== currency);
 
   const onSubmit = () => {
-    const trimmed = name.trim();
-
-    if (createGroup.isLoading) {
+    // Set synchronously, so a second tap before the next render is ignored. Kept after success:
+    // the screen is closing.
+    if (!submitGuard.acquire()) {
       return;
     }
 
+    const trimmed = name.trim();
     if ('' === trimmed) {
+      submitGuard.release();
       showMessage(t('groups.name_missing'), undefined, t('common.ok'), () =>
         nameRef.current?.focus(),
       );
@@ -59,7 +63,10 @@ const NewGroup = () => {
           router.dismiss();
           router.push({ pathname: '/groups/[groupId]', params: { groupId: String(group.id) } });
         },
-        onError: (error) => toast.error(error.message || t('common.something_went_wrong')),
+        onError: (error) => {
+          submitGuard.release();
+          toast.error(error.message || t('common.something_went_wrong'));
+        },
       },
     );
   };

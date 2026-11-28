@@ -26,6 +26,7 @@ import {
 import { type RouterOutputs, api } from '@/lib/api';
 import { useAppConfig } from '@/lib/appConfig';
 import { haptics } from '@/lib/haptics';
+import { useSubmitGuard } from '@/lib/useSubmitGuard';
 import { colors, spacing } from '@/theme/tokens';
 
 const emailSchema = z.string().trim().toLowerCase().email();
@@ -47,10 +48,12 @@ const AddMembers = () => {
   const [sendingInvite, setSendingInvite] = useState(false);
   const [selected, setSelected] = useState<Set<number>>(() => new Set());
   const [query, setQuery] = useState('');
+  const submitGuard = useSubmitGuard();
 
   const isSaving = addMembersMutation.isLoading || inviteFriendMutation.isLoading;
 
-  const save = (userIds: number[]) => {
+  /** Adds the members. Call after `submitGuard.acquire()`. */
+  const addMembers = (userIds: number[]) => {
     if (!userIds.length) {
       router.back();
       return;
@@ -65,9 +68,20 @@ const AddMembers = () => {
           toast.success(t('groups.members_added', { count: userIds.length }));
           router.back();
         },
-        onError: (error) => toast.error(error.message || t('common.something_went_wrong')),
+        onError: (error) => {
+          submitGuard.release();
+          toast.error(error.message || t('common.something_went_wrong'));
+        },
       },
     );
+  };
+
+  const save = (userIds: number[]) => {
+    // Set synchronously, so a second tap before the next render is ignored. Kept after success:
+    // the screen is closing.
+    if (submitGuard.acquire()) {
+      addMembers(userIds);
+    }
   };
 
   const header = (
@@ -156,7 +170,7 @@ const AddMembers = () => {
   };
 
   const addByEmail = (sendInviteEmail: boolean) => {
-    if (!email.success) {
+    if (!email.success || !submitGuard.acquire()) {
       return;
     }
 
@@ -166,9 +180,12 @@ const AddMembers = () => {
       {
         onSuccess: (user) => {
           void utils.user.getFriends.invalidate();
-          save([...selected, user.id]);
+          addMembers([...selected, user.id]);
         },
-        onError: (error) => toast.error(error.message || t('common.something_went_wrong')),
+        onError: (error) => {
+          submitGuard.release();
+          toast.error(error.message || t('common.something_went_wrong'));
+        },
       },
     );
   };

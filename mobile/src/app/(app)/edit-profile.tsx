@@ -7,6 +7,7 @@ import { Avatar, Input, ModalHeader, Section, Text, icons, toast } from '@/compo
 import { api } from '@/lib/api';
 import { showMessage } from '@/lib/dialogs';
 import { goBackOr, useConfirmDiscard } from '@/lib/navigation';
+import { useSubmitGuard } from '@/lib/useSubmitGuard';
 import { colors, spacing } from '@/theme/tokens';
 
 /** Port of the web's src/components/Account/UpdateDetails.tsx, as a modal form like Contacts' edit. */
@@ -18,16 +19,20 @@ const EditProfile = () => {
   const savedName = user?.name ?? '';
   const [name, setName] = useState(savedName);
   const nameRef = useRef<TextInputInstance>(null);
+  const submitGuard = useSubmitGuard();
   const trimmed = name.trim();
   const isDirty = trimmed !== savedName.trim();
   const allowClose = useConfirmDiscard(isDirty && !updateDetails.isLoading);
 
   const save = async () => {
-    if (updateDetails.isLoading) {
+    // Set synchronously, so a second tap before the next render is ignored. Kept after success:
+    // the screen is closing.
+    if (!submitGuard.acquire()) {
       return;
     }
 
     if (!trimmed) {
+      submitGuard.release();
       showMessage(t('account.name_missing'), undefined, t('common.ok'), () =>
         nameRef.current?.focus(),
       );
@@ -44,6 +49,7 @@ const EditProfile = () => {
       await updateDetails.mutateAsync({ name: trimmed });
     } catch (error) {
       console.warn(error);
+      submitGuard.release();
       toast.error(t('account.details_failed'));
       return;
     }

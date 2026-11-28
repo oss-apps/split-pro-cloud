@@ -35,6 +35,7 @@ import { type RouterOutputs, api } from '@/lib/api';
 import { showMessage } from '@/lib/dialogs';
 import { haptics } from '@/lib/haptics';
 import { useConfirmDiscard } from '@/lib/navigation';
+import { useSubmitGuard } from '@/lib/useSubmitGuard';
 import { colors, layout, spacing, typography } from '@/theme/tokens';
 
 type GroupDetails = NonNullable<RouterOutputs['group']['getGroupDetails']>;
@@ -64,6 +65,7 @@ const DefaultSplitEditor: React.FC<{ group: GroupDetails }> = ({ group }) => {
   const [splitType, setSplitType] = useState<DefaultSplitType>(initial.splitType);
   const [values, setValues] = useState(initial.values);
   const [removing, setRemoving] = useState(false);
+  const submitGuard = useSubmitGuard();
   const allowClose = useConfirmDiscard(
     splitType !== initial.splitType || JSON.stringify(values) !== JSON.stringify(initial.values),
   );
@@ -79,6 +81,7 @@ const DefaultSplitEditor: React.FC<{ group: GroupDetails }> = ({ group }) => {
       [splitType]: { ...previous[splitType], [memberId]: value },
     }));
 
+  /** Call after `submitGuard.acquire()`. Saving `null` removes the default split. */
   const save = (splitToSave: DefaultSplit | null) => {
     setRemoving(null === splitToSave);
     setDefaultSplitMutation.mutate(
@@ -90,7 +93,10 @@ const DefaultSplitEditor: React.FC<{ group: GroupDetails }> = ({ group }) => {
           allowClose();
           router.back();
         },
-        onError: (mutationError) => toast.error(mutationError.message),
+        onError: (mutationError) => {
+          submitGuard.release();
+          toast.error(mutationError.message);
+        },
       },
     );
   };
@@ -104,7 +110,13 @@ const DefaultSplitEditor: React.FC<{ group: GroupDetails }> = ({ group }) => {
           disabled: isSaving,
           loading: isSaving && !removing,
           onPress: () => {
+            // Set synchronously, so a second tap before the next render is ignored.
+            if (!submitGuard.acquire()) {
+              return;
+            }
+
             if (error) {
+              submitGuard.release();
               showMessage(error, undefined, t('common.ok'));
               return;
             }
@@ -208,7 +220,11 @@ const DefaultSplitEditor: React.FC<{ group: GroupDetails }> = ({ group }) => {
             destructive
             disabled={isSaving}
             right={isSaving && removing ? <Spinner /> : undefined}
-            onPress={() => save(null)}
+            onPress={() => {
+              if (submitGuard.acquire()) {
+                save(null);
+              }
+            }}
           />
         </Section>
       ) : null}

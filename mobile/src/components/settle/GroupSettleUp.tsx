@@ -37,7 +37,7 @@ export const GroupSettleUp: React.FC<{ groupId: number; friendId?: number }> = (
   const currentUser = useCurrentUser();
   const groupQuery = api.group.getGroupDetails.useQuery({ groupId });
   const addGroupExpenseMutation = api.group.addOrEditExpense.useMutation();
-  const callbacks = useSettleUpCallbacks({
+  const { submitGuard, ...callbacks } = useSettleUpCallbacks({
     pathname: '/groups/[groupId]',
     params: { groupId: String(groupId) },
   });
@@ -92,11 +92,12 @@ export const GroupSettleUp: React.FC<{ groupId: number; friendId?: number }> = (
   }
 
   const save = () => {
-    if (addGroupExpenseMutation.isLoading || !balanceToSettle || !friend || !currentUser) {
+    if (!balanceToSettle || !friend || !currentUser || !submitGuard.acquire()) {
       return;
     }
 
     if (null === value) {
+      submitGuard.release();
       showMessage(t('balances.settle.amount_invalid'), undefined, t('common.ok'), () =>
         amountRef.current?.focus(),
       );

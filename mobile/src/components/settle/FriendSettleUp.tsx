@@ -41,7 +41,7 @@ export const FriendSettleUp: React.FC<{ friendId: number }> = ({ friendId }) => 
   const breakdownQuery = api.user.getBalanceBreakdownWithFriend.useQuery({ friendId });
   const addExpenseMutation = api.user.addOrEditExpense.useMutation();
   const addGroupExpenseMutation = api.group.addOrEditExpense.useMutation();
-  const callbacks = useSettleUpCallbacks({
+  const { submitGuard, ...callbacks } = useSettleUpCallbacks({
     pathname: '/balances/[friendId]',
     params: { friendId: String(friendId) },
   });
@@ -104,16 +104,18 @@ export const FriendSettleUp: React.FC<{ friendId: number }> = ({ friendId }) => 
   };
 
   const save = () => {
-    if (isSaving || !breakdown || !currentUser) {
+    if (!breakdown || !currentUser || !submitGuard.acquire()) {
       return;
     }
 
     if (!selectedDestination) {
+      submitGuard.release();
       showMessage(t('balances.settle.balances_changed_destination'), undefined, t('common.ok'));
       return;
     }
 
     if (null === value) {
+      submitGuard.release();
       showMessage(t('balances.settle.amount_invalid'), undefined, t('common.ok'), () =>
         amountRef.current?.focus(),
       );

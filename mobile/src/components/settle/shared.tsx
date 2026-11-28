@@ -9,6 +9,7 @@ import { ModalHeader, Text, toast } from '@/components/ui';
 import { api } from '@/lib/api';
 import { parseMoneyInput } from '@/lib/money';
 import { goBackOr } from '@/lib/navigation';
+import { useSubmitGuard } from '@/lib/useSubmitGuard';
 import { layout, spacing } from '@/theme/tokens';
 
 /** The amount field's text for a balance in cents, e.g. `1250` → `12.5`. */
@@ -64,8 +65,14 @@ export const Notice: React.FC<{ children: string }> = ({ children }) => (
 export const useSettleUpCallbacks = (fallback: Href) => {
   const { t } = useTranslation();
   const utils = api.useUtils();
+  const submitGuard = useSubmitGuard();
 
   return {
+    /**
+     * Acquire before validating and saving, so a second tap before the next render is ignored.
+     * `onError` releases it; after success it stays held while the sheet closes.
+     */
+    submitGuard,
     onSuccess: useCallback(() => {
       utils.user.invalidate().catch(console.error);
       utils.group.invalidate().catch(console.error);
@@ -75,9 +82,10 @@ export const useSettleUpCallbacks = (fallback: Href) => {
     }, [fallback, t, utils]),
     onError: useCallback(
       (error: { message: string }) => {
+        submitGuard.release();
         toast.error(error.message || t('balances.settle.save_failed'));
       },
-      [t],
+      [submitGuard, t],
     ),
   };
 };
