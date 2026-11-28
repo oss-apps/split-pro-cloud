@@ -1,8 +1,12 @@
-import { type ClientPlatform, type PrismaClient } from '@prisma/client';
+import { type ClientPlatform, Prisma, type PrismaClient } from '@prisma/client';
 
 /**
  * Which platforms signed-in users call the API from, one `UserPlatformDay` row per user, platform
  * and UTC day, for the admin stats. Only the user id is kept: no user agent, IP or anything else.
+ *
+ * Requests never touch the database for this: they only add to an in-memory set, which a
+ * background flusher writes in one short, capped transaction every 30 seconds. Each pair is tried
+ * at most once a day per process, so a lost write is a lost data point, never a retry storm.
  */
 
 /**
@@ -38,26 +42,24 @@ export const classifyPlatform = (
 const utcDayKey = (date: Date) => date.toISOString().slice(0, 10);
 
 /**
- * Remembers which (user, platform) pairs were already written today, so each is written at most
- * once a day per process. Only today's pairs are kept: they're dropped when the UTC day changes,
- * and all at once if there are ever more than `maxEntries`, which only costs some repeat writes
- * that the database ignores.
+ * Remembers which (user, platform) pairs were already claimed today, so each is tried at most once
+ * a day per process. Only today's pairs are kept: they're dropped when the UTC day changes, and
+ * all at once if there are ever more than `maxEntries`, which only costs some repeat writes that
+ * the database ignores.
  */
 export const createPlatformDayDedup = (maxEntries = 100_000) => {
   let day = '';
   const seen = new Set<string>();
 
-  const keyOf = (userId: number, platform: ClientPlatform) => `${platform}:${userId}`;
-
   return {
-    /** True the first time a pair is seen on its UTC day: write it then. */
+    /** True the first time a pair is seen on its UTC day. A claim is never given back. */
     claim: (userId: number, platform: ClientPlatform, now: Date) => {
       const today = utcDayKey(now);
       if (today !== day) {
         day = today;
         seen.clear();
       }
-      const key = keyOf(userId, platform);
+      const key = `${platform}:${userId}`;
       if (seen.has(key)) {
         return false;
       }
@@ -67,51 +69,154 @@ export const createPlatformDayDedup = (maxEntries = 100_000) => {
       seen.add(key);
       return true;
     },
-    /** Forget a pair, so a failed write is tried again on the next request. */
-    release: (userId: number, platform: ClientPlatform, now: Date) => {
-      if (utcDayKey(now) === day) {
-        seen.delete(keyOf(userId, platform));
-      }
-    },
     get size() {
       return seen.size;
     },
   };
 };
 
-const dedup = createPlatformDayDedup();
+export interface PlatformDay {
+  day: string;
+  platform: ClientPlatform;
+  userId: number;
+}
 
-type Db = Pick<PrismaClient, '$executeRaw'>;
+type Db = Pick<PrismaClient, '$transaction'>;
+
+export const FLUSH_INTERVAL_MS = 30_000;
+const MAX_PENDING = 50_000;
+const MAX_BATCH = 5_000;
 
 /**
- * Notes that the user called the API from this platform today (UTC). Never waits for the database
- * and never throws: errors are only logged. Accounts that have been deleted are skipped.
+ * Writes the rows in one short transaction that gives up rather than wait: at most 2 seconds per
+ * statement and 200ms for a lock. Each row is written only while its user is live: the user row is
+ * locked FOR SHARE, so a write racing an account deletion (which locks the row FOR UPDATE first)
+ * waits for it, then sees `deletedAt` set and skips that user. Or it times out, losing the batch.
  */
+export const writePlatformDays = async (db: Db, rows: PlatformDay[]) => {
+  if (0 === rows.length) {
+    return;
+  }
+  const values = Prisma.join(
+    rows.map(
+      ({ day, platform, userId }) =>
+        Prisma.sql`(${day}::date, ${platform}::"ClientPlatform", ${userId}::int)`,
+    ),
+  );
+  await db.$transaction(
+    async (tx) => {
+      await tx.$executeRawUnsafe(`SET LOCAL statement_timeout = '2s'`);
+      await tx.$executeRawUnsafe(`SET LOCAL lock_timeout = '200ms'`);
+      await tx.$executeRaw`
+        INSERT INTO "UserPlatformDay" ("day", "platform", "userId")
+        SELECT v."day", v."platform", u."id"
+        FROM (VALUES ${values}) AS v("day", "platform", "userId")
+        JOIN "User" u ON u."id" = v."userId"
+        WHERE u."deletedAt" IS NULL
+        ORDER BY u."id"
+        FOR SHARE OF u
+        ON CONFLICT DO NOTHING
+      `;
+    },
+    { maxWait: 2_000, timeout: 5_000 },
+  );
+};
+
+/**
+ * Collects (user, platform, day) triples from requests and writes them in the background. The
+ * timer starts with the first triple, so builds, scripts and tests that never record one don't
+ * get one, and it's unref'd so it never keeps a process alive. At most one flush runs at a time;
+ * a tick while one is still running is skipped.
+ */
+export const createPlatformRecorder = ({
+  db,
+  maxPending = MAX_PENDING,
+  intervalMs = FLUSH_INTERVAL_MS,
+  dedup = createPlatformDayDedup(),
+  write = writePlatformDays,
+}: {
+  db: Db;
+  maxPending?: number;
+  intervalMs?: number;
+  dedup?: ReturnType<typeof createPlatformDayDedup>;
+  write?: typeof writePlatformDays;
+}) => {
+  let pending = new Map<string, PlatformDay>();
+  let flushing: Promise<void> | null = null;
+  let timer: ReturnType<typeof setInterval> | null = null;
+
+  const flush = (): Promise<void> => {
+    if (null !== flushing || 0 === pending.size) {
+      return flushing ?? Promise.resolve();
+    }
+    const batch = [...pending.values()];
+    pending = new Map();
+    flushing = (async () => {
+      try {
+        for (let i = 0; i < batch.length; i += MAX_BATCH) {
+          await write(db, batch.slice(i, i + MAX_BATCH));
+        }
+      } catch (error) {
+        // Dropped: claims are kept, so the pairs aren't tried again today
+        console.debug(
+          'Could not record platform activity:',
+          error instanceof Error ? error.message : error,
+        );
+      } finally {
+        flushing = null;
+      }
+    })();
+    return flushing;
+  };
+
+  const start = () => {
+    if (null !== timer || 'phase-production-build' === process.env.NEXT_PHASE) {
+      return;
+    }
+    timer = setInterval(() => void flush(), intervalMs);
+    timer.unref?.();
+  };
+
+  return {
+    /** Notes the pair for today (UTC). Synchronous and never throws; nothing waits on it. */
+    record: (userId: number, platform: ClientPlatform | null | undefined, now = new Date()) => {
+      // Full: dropped without claiming, so a later request can add it once a flush made room
+      if (!platform || pending.size >= maxPending || !dedup.claim(userId, platform, now)) {
+        return;
+      }
+      const day = utcDayKey(now);
+      pending.set(`${day}:${platform}:${userId}`, { day, platform, userId });
+      start();
+    },
+    flush,
+    stop: () => {
+      if (timer) {
+        clearInterval(timer);
+        timer = null;
+      }
+    },
+    get pendingSize() {
+      return pending.size;
+    },
+    get running() {
+      return null !== timer;
+    },
+  };
+};
+
+type Recorder = ReturnType<typeof createPlatformRecorder>;
+// On globalThis, so dev reloads don't each start a timer
+const globalForRecorder = globalThis as unknown as { platformRecorder?: Recorder };
+
+/** Notes that the user called the API from this platform today. Never waits or throws. */
 export const recordPlatformDay = (
   db: Db,
   userId: number,
   platform: ClientPlatform | null | undefined,
-  { now = new Date(), seen = dedup }: { now?: Date; seen?: typeof dedup } = {},
-): Promise<void> => {
-  if (!platform || !seen.claim(userId, platform, now)) {
-    return Promise.resolve();
+) => {
+  if (!platform) {
+    return;
   }
-
-  const day = utcDayKey(now);
-  return db.$executeRaw`
-    INSERT INTO "UserPlatformDay" ("day", "platform", "userId")
-    SELECT ${day}::date, ${platform}::"ClientPlatform", u."id"
-    FROM "User" u
-    WHERE u."id" = ${userId} AND u."deletedAt" IS NULL
-    ON CONFLICT DO NOTHING
-  `.then(
-    () => undefined,
-    (error: unknown) => {
-      seen.release(userId, platform, now);
-      console.debug(
-        'Could not record platform activity:',
-        error instanceof Error ? error.message : error,
-      );
-    },
-  );
+  globalForRecorder.platformRecorder ??= createPlatformRecorder({ db });
+  globalForRecorder.platformRecorder.record(userId, platform);
 };

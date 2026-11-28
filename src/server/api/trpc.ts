@@ -151,8 +151,8 @@ export const protectedProcedure = t.procedure.use(({ ctx, next }) => {
     throw new TRPCError({ code: 'UNAUTHORIZED' });
   }
 
-  // Fire and forget: written at most once a day per user and platform, never fails the request
-  void recordPlatformDay(ctx.db, ctx.session.user.id, ctx.platform);
+  // Only noted in memory; written in the background, see platformActivity.ts
+  recordPlatformDay(ctx.db, ctx.session.user.id, ctx.platform);
 
   return next({
     ctx: {

@@ -373,6 +373,8 @@ const anonymiseAccount = async (
   await tx.pushNotification.deleteMany({ where: { userId } });
   // The row stays, so its cascade doesn't remove these
   await tx.feedback.deleteMany({ where: { userId } });
+  // No foreign key, see UserPlatformDay. A write racing this one waits for the account's lock and
+  // then skips it, see platformActivity.ts
   await tx.userPlatformDay.deleteMany({ where: { userId } });
   await tx.verificationToken.deleteMany({
     where: {

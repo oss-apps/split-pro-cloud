@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
-import { describe, it } from 'node:test';
+import { describe, it, mock } from 'node:test';
 
 import {
+  type PlatformDay,
   classifyPlatform,
   createPlatformDayDedup,
-  recordPlatformDay,
+  createPlatformRecorder,
 } from '~/server/platformActivity';
 
 void describe('classifyPlatform', () => {
@@ -72,15 +73,11 @@ void describe('createPlatformDayDedup', () => {
     assert.equal(dedup.size, 1);
   });
 
-  void it('can claim a released pair again', () => {
+  void it('never gives a claim back', () => {
     const dedup = createPlatformDayDedup();
     assert.equal(dedup.claim(1, 'ANDROID', day1), true);
-    dedup.release(1, 'ANDROID', day1);
-    assert.equal(dedup.claim(1, 'ANDROID', day1), true);
-    // Releasing yesterday's pair doesn't touch today's
-    dedup.claim(3, 'WEB', day2);
-    dedup.release(3, 'WEB', day1);
-    assert.equal(dedup.claim(3, 'WEB', day2), false);
+    assert.equal(dedup.claim(1, 'ANDROID', day1Late), false);
+    assert.equal('release' in dedup, false);
   });
 
   void it('stays bounded', () => {
@@ -90,47 +87,161 @@ void describe('createPlatformDayDedup', () => {
   });
 });
 
-void describe('recordPlatformDay', () => {
+void describe('createPlatformRecorder', () => {
   const now = new Date('2026-11-28T10:00:00Z');
+  const db = {} as never;
 
-  const fakeDb = (fail = false) => {
-    const calls: unknown[][] = [];
+  /** A write that records its batches and finishes when told to. */
+  const controlledWrite = () => {
+    const batches: PlatformDay[][] = [];
+    let finish: (error?: Error) => void = () => undefined;
+    const write = (_db: unknown, rows: PlatformDay[]) => {
+      batches.push(rows);
+      return new Promise<void>((resolve, reject) => {
+        finish = (error) => (error ? reject(error) : resolve());
+      });
+    };
+    return { batches, write, finish: (error?: Error) => finish(error) };
+  };
+
+  const instantWrite = () => {
+    const batches: PlatformDay[][] = [];
     return {
-      calls,
-      db: {
-        $executeRaw: (strings: TemplateStringsArray, ...values: unknown[]) => {
-          calls.push(values);
-          return (fail ? Promise.reject(new Error('down')) : Promise.resolve(1)) as never;
-        },
+      batches,
+      write: async (_db: unknown, rows: PlatformDay[]) => {
+        batches.push(rows);
       },
     };
   };
 
-  void it('writes the UTC day, platform and user once', async () => {
-    const { db, calls } = fakeDb();
-    const seen = createPlatformDayDedup();
-    await recordPlatformDay(db, 7, 'IOS', { now, seen });
-    await recordPlatformDay(db, 7, 'IOS', { now, seen });
-    await recordPlatformDay(db, 7, null, { now, seen });
-    await recordPlatformDay(db, 7, undefined, { now, seen });
-    assert.deepEqual(calls, [['2026-11-28', 'IOS', 7]]);
+  void it('only notes requests in memory, once per user, platform and day', async () => {
+    const { batches, write } = instantWrite();
+    const recorder = createPlatformRecorder({ db, write });
+    assert.equal(recorder.running, false);
+
+    recorder.record(7, 'IOS', now);
+    recorder.record(7, 'IOS', now);
+    recorder.record(7, 'WEB', now);
+    recorder.record(8, null, now);
+    recorder.record(8, undefined, now);
+    assert.equal(recorder.pendingSize, 2);
+    assert.deepEqual(batches, []);
+    assert.equal(recorder.running, true);
+
+    await recorder.flush();
+    recorder.stop();
+    assert.deepEqual(batches, [
+      [
+        { day: '2026-11-28', platform: 'IOS', userId: 7 },
+        { day: '2026-11-28', platform: 'WEB', userId: 7 },
+      ],
+    ]);
+    assert.equal(recorder.pendingSize, 0);
+    // Nothing pending: no write
+    await recorder.flush();
+    assert.equal(batches.length, 1);
   });
 
-  void it('never throws, and tries again after a failed write', async () => {
-    const failing = fakeDb(true);
-    const seen = createPlatformDayDedup();
-    const originalDebug = console.debug;
+  void it('runs one flush at a time, and later requests go in the next one', async () => {
+    const pending = controlledWrite();
+    const recorder = createPlatformRecorder({ db, write: pending.write });
+    recorder.record(1, 'WEB', now);
+    const first = recorder.flush();
+    recorder.record(2, 'WEB', now);
+    // Skipped while the first is running
+    const second = recorder.flush();
+    assert.equal(pending.batches.length, 1);
+    pending.finish();
+    await Promise.all([first, second]);
+    recorder.stop();
+    assert.equal(recorder.pendingSize, 1);
+
+    const next = instantWrite();
+    const recorder2 = createPlatformRecorder({ db, write: next.write });
+    recorder2.record(2, 'WEB', now);
+    await recorder2.flush();
+    recorder2.stop();
+    assert.deepEqual(next.batches, [[{ day: '2026-11-28', platform: 'WEB', userId: 2 }]]);
+  });
+
+  void it('drops a failed batch and never tries those pairs again that day', async () => {
+    const failing = controlledWrite();
+    const recorder = createPlatformRecorder({ db, write: failing.write });
     const logged: unknown[] = [];
-    console.debug = (...args: unknown[]) => logged.push(args);
+    const debug = mock.method(console, 'debug', (...args: unknown[]) => logged.push(args));
     try {
-      await recordPlatformDay(failing.db, 7, 'WEB', { now, seen });
+      recorder.record(1, 'ANDROID', now);
+      const flushing = recorder.flush();
+      failing.finish(new Error('canceling statement due to lock timeout'));
+      // Never throws
+      await flushing;
       assert.equal(logged.length, 1);
     } finally {
-      console.debug = originalDebug;
+      debug.mock.restore();
     }
 
-    const working = fakeDb();
-    await recordPlatformDay(working.db, 7, 'WEB', { now, seen });
-    assert.equal(working.calls.length, 1);
+    recorder.record(1, 'ANDROID', now);
+    assert.equal(recorder.pendingSize, 0);
+    await recorder.flush();
+    recorder.stop();
+    assert.equal(failing.batches.length, 1);
+  });
+
+  void it('drops new pairs past the cap, unclaimed, so they fit in after a flush', async () => {
+    const { batches, write } = instantWrite();
+    const recorder = createPlatformRecorder({ db, write, maxPending: 2 });
+    recorder.record(1, 'WEB', now);
+    recorder.record(2, 'WEB', now);
+    recorder.record(3, 'WEB', now);
+    assert.equal(recorder.pendingSize, 2);
+    await recorder.flush();
+    recorder.record(3, 'WEB', now);
+    await recorder.flush();
+    recorder.stop();
+    assert.deepEqual(
+      batches.map((batch) => batch.map(({ userId }) => userId)),
+      [[1, 2], [3]],
+    );
+  });
+
+  void it("flushes on its interval, with an unref'd timer", async () => {
+    mock.timers.enable(['setInterval']);
+    try {
+      const { batches, write } = instantWrite();
+      const recorder = createPlatformRecorder({ db, write, intervalMs: 30_000 });
+      recorder.record(1, 'IOS', now);
+      mock.timers.tick(29_999);
+      assert.equal(batches.length, 0);
+      mock.timers.tick(1);
+      // The tick started the flush: this waits for it rather than starting another
+      assert.equal(recorder.pendingSize, 0);
+      await recorder.flush();
+      assert.equal(batches.length, 1);
+      recorder.stop();
+      assert.equal(recorder.running, false);
+    } finally {
+      mock.timers.reset();
+    }
+
+    // A real timer that's left running doesn't keep this test process alive
+    const unstopped = createPlatformRecorder({ db, write: instantWrite().write });
+    unstopped.record(1, 'IOS', now);
+    assert.equal(unstopped.running, true);
+  });
+
+  void it('starts no timer during a Next build', () => {
+    const phase = process.env.NEXT_PHASE;
+    process.env.NEXT_PHASE = 'phase-production-build';
+    try {
+      const recorder = createPlatformRecorder({ db, write: instantWrite().write });
+      recorder.record(1, 'WEB', now);
+      assert.equal(recorder.running, false);
+    } finally {
+      if (undefined === phase) {
+        delete process.env.NEXT_PHASE;
+      } else {
+        process.env.NEXT_PHASE = phase;
+      }
+    }
   });
 });
