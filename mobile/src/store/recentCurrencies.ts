@@ -9,6 +9,8 @@ interface RecentCurrenciesState {
   /** Currencies used on this device, newest first. */
   recent: string[];
   remember: (code: string) => void;
+  /** Forgets them, e.g. on sign-out. */
+  clear: () => void;
 }
 
 /** Known codes only, without duplicates, newest first, like the web's localStorage reader. */
@@ -25,6 +27,7 @@ export const useRecentCurrencies = create<RecentCurrenciesState>()(
     (set) => ({
       recent: [],
       remember: (code) => set((state) => ({ recent: addRecentCurrency(state.recent, code) })),
+      clear: () => set({ recent: [] }),
     }),
     {
       name: 'splitpro.recentCurrencies',

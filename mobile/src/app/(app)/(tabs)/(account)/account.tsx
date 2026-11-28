@@ -1,7 +1,7 @@
 import Constants from 'expo-constants';
 import { router } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Linking, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 
@@ -28,6 +28,7 @@ import { confirmAction } from '@/lib/dialogs';
 import { useAddExpenseStore } from '@/store/addExpenseStore';
 import { useAuthStore } from '@/store/authStore';
 import { useRecentCurrencies } from '@/store/recentCurrencies';
+import { isSameSession } from '@/store/userState';
 import { colors, spacing } from '@/theme/tokens';
 
 const GITHUB_URL = 'https://github.com/oss-apps/split-pro';
@@ -58,6 +59,7 @@ const Account = () => {
   const recentCurrencies = useRecentCurrencies((s) => s.recent);
   const rememberCurrency = useRecentCurrencies((s) => s.remember);
   const [currencyOpen, setCurrencyOpen] = useState(false);
+  const savingCurrency = useRef(false);
   const [signingOut, setSigningOut] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const user = meQuery.data ?? sessionUser;
@@ -82,18 +84,32 @@ const Account = () => {
     });
 
   const changeCurrency = async (currency: string) => {
-    if (currency === user?.currency) {
+    if (savingCurrency.current || currency === user?.currency) {
       return;
     }
 
+    savingCurrency.current = true;
+    const token = useAuthStore.getState().token;
+
     try {
       await updateProfile.mutateAsync({ currency });
+
+      // Signed out or switched accounts while saving: don't touch the next session's state.
+      if (!isSameSession(token, useAuthStore.getState().token)) {
+        return;
+      }
+
       setPreferredCurrency(currency);
       rememberCurrency(currency);
       await utils.user.me.invalidate();
     } catch (error) {
       console.warn(error);
-      toast.error(t('account.currency_failed'));
+
+      if (isSameSession(token, useAuthStore.getState().token)) {
+        toast.error(t('account.currency_failed'));
+      }
+    } finally {
+      savingCurrency.current = false;
     }
   };
 
@@ -156,7 +172,11 @@ const Account = () => {
             right={updateProfile.isLoading ? <Spinner /> : undefined}
             accessory={updateProfile.isLoading ? undefined : 'chevron'}
             disabled={updateProfile.isLoading}
-            onPress={() => setCurrencyOpen(true)}
+            onPress={() => {
+              if (!currencyOpen && !updateProfile.isLoading) {
+                setCurrencyOpen(true);
+              }
+            }}
           />
         </Section>
       ) : null}
