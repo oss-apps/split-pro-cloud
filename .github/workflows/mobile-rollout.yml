@@ -1,5 +1,6 @@
 # Changes the staged Android production rollout on Google Play. Use 1 to release to everyone.
-# Needs approval of the `app-stores` environment, like a release.
+# Needs approval of the `app-stores` environment, like a release. Shares the `mobile-play`
+# concurrency group with the Play jobs in mobile-release.yml (Play allows one open edit per app).
 name: Mobile rollout
 
 on:
@@ -14,15 +15,14 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: mobile-rollout
-  cancel-in-progress: false
-
 jobs:
   rollout:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     environment: app-stores
+    concurrency:
+      group: mobile-play
+      cancel-in-progress: false
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

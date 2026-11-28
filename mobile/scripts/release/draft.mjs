@@ -1,37 +1,49 @@
 // Keeps one draft GitHub release ("SplitPro <next>") holding the store notes for the next app
 // release. Run from actions/github-script; see .github/workflows/mobile-release-draft.yml.
-import { addToDraft, nextVersion, parseDraft, TAG_PREFIX, extractWhatsNew } from './notes.mjs';
+//
+// Each run reconciles: it lists every PR labelled `mobile` merged into main since the last
+// published app release and adds any the draft doesn't list yet (in merge order), keeping the
+// draft's existing wording. So a skipped or replaced run loses nothing; the next one catches up.
+import { addToDraft, extractWhatsNew, nextVersion, parseDraft, TAG_PREFIX } from './notes.mjs';
 
 const LABEL = 'mobile';
 const BASE = 'main';
 
+/** Where collection starts before the first mobile-v* release: just after 1.0.0 shipped. */
+export const RECONCILE_START = '2026-11-29T00:00:00Z';
+
 const hasLabel = (pr) => pr.labels.some((label) => LABEL === label.name);
 
-/** Merged mobile PRs into main after `since` (ISO date, or null for all), oldest first. */
+/** Merged mobile PRs into main after `since` (ISO date), oldest first. */
 const mergedMobilePrsSince = async (github, repo, since) => {
   const prs = await github.paginate(
     github.rest.pulls.list,
     { ...repo, state: 'closed', base: BASE, sort: 'updated', direction: 'desc', per_page: 100 },
     (response, done) => {
-      if (since && response.data.some((pr) => pr.updated_at < since)) {
+      // Sorted by last update, and a PR is updated when merged, so older pages can't matter.
+      if (response.data.some((pr) => pr.updated_at < since)) {
         done();
       }
       return response.data;
     },
   );
   return prs
-    .filter((pr) => pr.merged_at && (!since || pr.merged_at > since) && hasLabel(pr))
-    .sort((a, b) => a.merged_at.localeCompare(b.merged_at));
+    .filter((pr) => pr.merged_at && pr.merged_at > since && hasLabel(pr))
+    .sort((a, b) => a.merged_at.localeCompare(b.merged_at) || a.number - b.number);
 };
 
-/** The PR whose merge produced `sha`, if any. */
-const prForCommit = async (github, repo, sha) => {
-  const { data } = await github.rest.repos.listPullRequestsAssociatedWithCommit({
-    ...repo,
-    commit_sha: sha,
-  });
-  return data.find((pr) => pr.merged_at && BASE === pr.base.ref) ?? null;
-};
+/**
+ * Adds every PR to the body that it doesn't list yet. Returns the new body and the lines added
+ * per PR.
+ */
+export const reconcileDraft = (body, prs) =>
+  prs.reduce(
+    (acc, pr) => {
+      const result = addToDraft(acc.body, pr.number, extractWhatsNew(pr.body));
+      return { body: result.body, added: [...acc.added, ...result.added.map((line) => ({ pr: pr.number, line }))] };
+    },
+    { body, added: [] },
+  );
 
 export const collect = async ({ github, context, core, rebuild = false }) => {
   const repo = { owner: context.repo.owner, repo: context.repo.repo };
@@ -39,39 +51,24 @@ export const collect = async ({ github, context, core, rebuild = false }) => {
     .filter((release) => release.tag_name.startsWith(TAG_PREFIX));
   const draft = releases.find((release) => release.draft) ?? null;
   const published = releases.filter((release) => !release.draft);
-
-  let prs;
-  if (rebuild) {
-    const since = published
+  const since =
+    published
       .map((release) => release.published_at)
       .filter(Boolean)
       .sort()
-      .at(-1);
-    prs = await mergedMobilePrsSince(github, repo, since ?? null);
-  } else {
-    const pr = await prForCommit(github, repo, context.sha);
-    if (!pr || !hasLabel(pr)) {
-      core.info(pr ? `PR #${pr.number} has no "${LABEL}" label; nothing to do.` : 'No merged PR for this commit.');
-      return;
-    }
-    prs = [pr];
-  }
+      .at(-1) ?? RECONCILE_START;
 
-  if (0 === prs.length && !draft) {
-    core.info('No mobile PRs since the last app release; no draft needed.');
+  const prs = await mergedMobilePrsSince(github, repo, since);
+  const before = rebuild || !draft ? '' : draft.body ?? '';
+  const known = new Set(parseDraft(before).prs);
+  const missing = prs.filter((pr) => !known.has(pr.number));
+
+  if (0 === missing.length && !(rebuild && draft)) {
+    core.info(`The draft is up to date (${known.size} mobile PR(s) since ${since}).`);
     return;
   }
 
-  let body = rebuild || !draft ? '' : draft.body ?? '';
-  const lines = [];
-  prs.forEach((pr) => {
-    const result = addToDraft(body, pr.number, extractWhatsNew(pr.body));
-    body = result.body;
-    lines.push(...result.added.map((line) => `#${pr.number}: ${line}`));
-    if (0 === result.added.length) {
-      core.info(`PR #${pr.number}: no new user-facing lines.`);
-    }
-  });
+  const { body, added } = reconcileDraft(before, missing);
 
   let release;
   if (draft) {
@@ -92,9 +89,8 @@ export const collect = async ({ github, context, core, rebuild = false }) => {
   await core.summary
     .addHeading(`Draft app release: ${release.name}`)
     .addRaw(
-      lines.length
-        ? `Added ${lines.length} line(s) from ${prs.map((pr) => `#${pr.number}`).join(', ')}.`
-        : 'Nothing new to add to the notes.',
+      `<p>Added ${missing.map((pr) => `#${pr.number}`).join(', ') || 'no PRs'}` +
+        ` with ${added.length} new line(s).</p>`,
       true,
     )
     .addRaw(`<p>Notes are ${[...notes].length}/500 characters.</p>`, true)

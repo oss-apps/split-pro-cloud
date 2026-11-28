@@ -16,6 +16,47 @@ export const signJwt = ({ alg, header = {}, claims, privateKey }) => {
   return `${unsigned}.${base64url(signature)}`;
 };
 
+const SECRET_PATTERNS = [
+  /-----BEGIN[\s\S]*?(-----END[^-]*-----|$)/g, // PEM keys
+  /eyJ[\w-]{8,}\.[\w-]{8,}\.[\w-]*/g, // JWTs
+  /ya29\.[\w.-]+/g, // Google access tokens
+  /[A-Za-z0-9+/_=-]{40,}/g, // anything else long and key-like
+];
+
+/** Replaces anything that looks like a token, JWT or key with [redacted]. */
+export const redact = (text) =>
+  SECRET_PATTERNS.reduce((out, pattern) => out.replace(pattern, '[redacted]'), String(text ?? ''));
+
+const short = (text) => redact(text).replace(/\s+/g, ' ').trim().slice(0, 200);
+
+/**
+ * A short, safe description of a failed response: only the error code, status and message
+ * fields Apple and Google document, trimmed and redacted. Never the raw body or headers.
+ */
+export const describeError = (text) => {
+  let json;
+  try {
+    json = JSON.parse(text);
+  } catch {
+    return '';
+  }
+  const apple = Array.isArray(json?.errors) ? json.errors : null;
+  if (apple) {
+    return apple
+      .slice(0, 3)
+      .map((e) => [e.code, e.title, e.detail].filter(Boolean).map(short).join(': '))
+      .join('; ');
+  }
+  const google = json?.error;
+  if (google && 'object' === typeof google) {
+    return [google.status, google.message].filter(Boolean).map(short).join(': ');
+  }
+  if ('string' === typeof google) {
+    return [google, json.error_description].filter(Boolean).map(short).join(': ');
+  }
+  return '';
+};
+
 const now = () => Math.floor(Date.now() / 1000);
 
 export const requireEnv = (name) => {
@@ -49,9 +90,11 @@ const makeClient = ({ baseUrl, getToken, dryRun, dryRunResponse }) => {
     const res = await fetch(url, { method, headers, body: raw ?? (body && JSON.stringify(body)) });
     const text = await res.text();
     if (!res.ok) {
-      const error = new Error(`${method} ${url.split('?')[0]} failed: ${res.status} ${text.slice(0, 1000)}`);
+      const detail = describeError(text);
+      const error = new Error(
+        `${method} ${url.split('?')[0]} failed: HTTP ${res.status}${detail ? ` (${detail})` : ''}`,
+      );
       error.status = res.status;
-      error.body = text;
       throw error;
     }
     return text ? JSON.parse(text) : {};
@@ -117,9 +160,11 @@ export const playClient = ({ packageName, dryRun = false, dryRunResponse = () =>
         assertion,
       }),
     });
-    const json = await res.json();
+    const text = await res.text();
+    const json = res.ok ? JSON.parse(text) : {};
     if (!res.ok || !json.access_token) {
-      throw new Error(`Google sign-in failed: ${res.status} ${json.error ?? ''} ${json.error_description ?? ''}`);
+      const detail = describeError(text);
+      throw new Error(`Google sign-in failed: HTTP ${res.status}${detail ? ` (${detail})` : ''}`);
     }
     cached = { token: json.access_token, expires: Date.now() + (json.expires_in ?? 3600) * 1000 };
     return cached.token;

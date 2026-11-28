@@ -1,11 +1,19 @@
 # Ships the iOS and Android apps when a `mobile-v*` GitHub release is published. See
 # mobile/RELEASING.md. The release description is the store "What's new" text.
 #
-# 1. prepare: checks the tag and the notes (500 characters at most, Google Play's limit).
-# 2. build-and-test-tracks: EAS builds both apps, then sends them to TestFlight and Play internal
-#    testing.
-# 3. production: waits for approval of the `app-stores` environment, then submits iOS for App
-#    Review and starts a 20% Android rollout.
+# 1. prepare: checks the tag and notes (500 characters at most, Google Play's limit), and stops
+#    if another app release run is still going.
+# 2. build-and-test-tracks: EAS builds both apps and sends iOS to TestFlight.
+#    android-internal: sends Android to Play internal testing.
+# 3. production-ios / production-android: wait for approval of the `app-stores` environment,
+#    then submit iOS for App Review and start a 20% Android rollout.
+#
+# Only one app release runs at a time. There is deliberately no workflow-level concurrency group:
+# GitHub keeps one pending run per group and silently cancels the older one, so instead
+# `prepare` fails a second release with a message saying which run is still going.
+#
+# Every job that writes to Google Play (here and in mobile-rollout.yml) shares the `mobile-play`
+# concurrency group, because Play allows one open edit per app at a time.
 name: Mobile release
 
 on:
@@ -21,11 +29,6 @@ on:
 permissions:
   contents: read
 
-# One app release at a time; a second one waits. Other releases don't take the slot.
-concurrency:
-  group: ${{ (github.event_name == 'workflow_dispatch' || startsWith(github.event.release.tag_name, 'mobile-v')) && 'mobile-release' || github.run_id }}
-  cancel-in-progress: false
-
 env:
   TAG: ${{ inputs.tag || github.event.release.tag_name }}
 
@@ -34,10 +37,31 @@ jobs:
     if: github.event_name == 'workflow_dispatch' || startsWith(github.event.release.tag_name, 'mobile-v')
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
     outputs:
       version: ${{ steps.version.outputs.version }}
       notes: ${{ steps.notes.outputs.notes }}
     steps:
+      - name: Make sure no other app release is running
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          others=$(for status in requested queued pending waiting in_progress; do
+            gh api "repos/$GITHUB_REPOSITORY/actions/workflows/mobile-release.yml/runs?status=$status&per_page=100" \
+              --jq ".workflow_runs[] | select(.id != $GITHUB_RUN_ID) | \"- \\(.display_title): \\(.html_url)\""
+          done)
+          if [ -n "$others" ]; then
+            {
+              echo "## Not started: another app release is still running"
+              echo "Finish it (approve or reject its \`app-stores\` deployment) or cancel it, then run **Mobile release** by hand with tag \`$TAG\`."
+              echo "$others"
+            } >> "$GITHUB_STEP_SUMMARY"
+            echo "::error::Another Mobile release run is still running or waiting for approval. See the summary; then re-run with tag $TAG."
+            exit 1
+          fi
+
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ env.TAG }}
@@ -89,7 +113,7 @@ jobs:
     timeout-minutes: 150
     outputs:
       ios-build-number: ${{ steps.build.outputs.ios-build-number }}
-      android-version-code: ${{ steps.play.outputs.version-code }}
+      android-aab-url: ${{ steps.build.outputs.android-aab-url }}
     env:
       VERSION: ${{ needs.prepare.outputs.version }}
       NOTES: ${{ needs.prepare.outputs.notes }}
@@ -160,16 +184,6 @@ jobs:
             require('node:fs').appendFileSync(process.env.GITHUB_OUTPUT, out.join('\n') + '\n');
           "
 
-      - name: Upload Android to Play internal testing
-        id: play
-        env:
-          ANDROID_AAB_URL: ${{ steps.build.outputs.android-aab-url }}
-          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
-        run: |
-          curl -fsSL "$ANDROID_AAB_URL" -o "$RUNNER_TEMP/app.aab"
-          node scripts/release/play.mjs internal --aab "$RUNNER_TEMP/app.aab" \
-            --version "$VERSION" --notes-file "$RUNNER_TEMP/notes.txt"
-
       - name: App Store Connect key
         env:
           ASC_API_KEY_P8: ${{ secrets.ASC_API_KEY_P8 }}
@@ -207,35 +221,33 @@ jobs:
         if: always()
         env:
           IOS_BUILD_NUMBER: ${{ steps.build.outputs.ios-build-number }}
-          ANDROID_VERSION_CODE: ${{ steps.play.outputs.version-code }}
           TESTFLIGHT: ${{ steps.testflight.outcome }}
           JOB_STATUS: ${{ job.status }}
         run: |
           {
-            echo "## Test builds for SplitPro $VERSION"
+            echo "## Builds and TestFlight for SplitPro $VERSION"
             if [ "$JOB_STATUS" = success ]; then
-              echo "- iOS $VERSION ($IOS_BUILD_NUMBER) is on TestFlight."
-              echo "- Android $VERSION ($ANDROID_VERSION_CODE) is on Play internal testing."
+              echo "- Both apps are built. iOS $VERSION ($IOS_BUILD_NUMBER) is on TestFlight."
               if [ "$TESTFLIGHT" != success ]; then
                 echo "- Setting TestFlight's \"What to Test\" didn't finish; the build is still there. Set it in App Store Connect if you want."
               fi
-              echo
-              echo "**Next:** test both builds, then approve the \`app-stores\` deployment on this run to submit to the stores."
             else
-              echo "Something failed before both builds reached the test tracks. Check the failed step, fix it, then re-run this job (it builds again)."
+              echo "The build or the TestFlight upload failed. Check the failed step, fix it, then re-run this job (it builds again)."
             fi
           } >> "$GITHUB_STEP_SUMMARY"
 
-  production:
+  android-internal:
     needs: [prepare, build-and-test-tracks]
     runs-on: ubuntu-latest
-    timeout-minutes: 90
-    environment: app-stores
+    timeout-minutes: 30
+    concurrency:
+      group: mobile-play
+      cancel-in-progress: false
+    outputs:
+      version-code: ${{ steps.play.outputs.version-code }}
     env:
       VERSION: ${{ needs.prepare.outputs.version }}
       NOTES: ${{ needs.prepare.outputs.notes }}
-      IOS_BUILD_NUMBER: ${{ needs.build-and-test-tracks.outputs.ios-build-number }}
-      ANDROID_VERSION_CODE: ${{ needs.build-and-test-tracks.outputs.android-version-code }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -247,46 +259,121 @@ jobs:
         with:
           node-version: 22
 
-      - name: Notes file
-        run: printf '%s' "$NOTES" > "$RUNNER_TEMP/notes.txt"
+      - name: Upload Android to Play internal testing
+        id: play
+        env:
+          ANDROID_AAB_URL: ${{ needs.build-and-test-tracks.outputs.android-aab-url }}
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+        run: |
+          printf '%s' "$NOTES" > "$RUNNER_TEMP/notes.txt"
+          curl -fsSL "$ANDROID_AAB_URL" -o "$RUNNER_TEMP/app.aab"
+          node mobile/scripts/release/play.mjs internal --aab "$RUNNER_TEMP/app.aab" \
+            --version "$VERSION" --notes-file "$RUNNER_TEMP/notes.txt"
+
+      - name: Summary
+        if: always()
+        env:
+          VERSION_CODE: ${{ steps.play.outputs.version-code }}
+          JOB_STATUS: ${{ job.status }}
+        run: |
+          {
+            echo "## Play internal testing for SplitPro $VERSION"
+            if [ "$JOB_STATUS" = success ]; then
+              echo "- Android $VERSION ($VERSION_CODE) is on Play internal testing."
+              echo
+              echo "**Next:** test the TestFlight and internal testing builds, then approve the \`app-stores\` deployment on this run to submit to the stores."
+            else
+              echo "The upload to Play failed. Check the step, fix it, then re-run this job."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  production-ios:
+    needs: [prepare, build-and-test-tracks, android-internal]
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    environment: app-stores
+    env:
+      VERSION: ${{ needs.prepare.outputs.version }}
+      NOTES: ${{ needs.prepare.outputs.notes }}
+      IOS_BUILD_NUMBER: ${{ needs.build-and-test-tracks.outputs.ios-build-number }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.TAG }}
+          persist-credentials: false
+          sparse-checkout: mobile/scripts/release
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
 
       - name: Submit iOS for App Review
-        id: ios
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           ASC_API_KEY_P8: ${{ secrets.ASC_API_KEY_P8 }}
         run: |
+          printf '%s' "$NOTES" > "$RUNNER_TEMP/notes.txt"
           node mobile/scripts/release/appstore.mjs submit --version "$VERSION" \
             --build-number "$IOS_BUILD_NUMBER" --notes-file "$RUNNER_TEMP/notes.txt" --timeout-minutes 60
 
+      - name: Summary
+        if: always()
+        env:
+          JOB_STATUS: ${{ job.status }}
+        run: |
+          {
+            echo "## App Store: SplitPro $VERSION"
+            if [ "$JOB_STATUS" = success ]; then
+              echo "- iOS $VERSION ($IOS_BUILD_NUMBER) is submitted for App Review. It goes live automatically once Apple approves it (usually within a day)."
+            else
+              echo "- The iOS submission failed. Check the step, fix it, then re-run this job; it resumes where it stopped."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  production-android:
+    needs: [prepare, build-and-test-tracks, android-internal]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: app-stores
+    concurrency:
+      group: mobile-play
+      cancel-in-progress: false
+    env:
+      VERSION: ${{ needs.prepare.outputs.version }}
+      NOTES: ${{ needs.prepare.outputs.notes }}
+      ANDROID_VERSION_CODE: ${{ needs.android-internal.outputs.version-code }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.TAG }}
+          persist-credentials: false
+          sparse-checkout: mobile/scripts/release
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+
       - name: Start Android production rollout (20%)
-        id: android
-        if: success() || failure()
         env:
           PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
         run: |
+          printf '%s' "$NOTES" > "$RUNNER_TEMP/notes.txt"
           node mobile/scripts/release/play.mjs production --version "$VERSION" \
             --version-code "$ANDROID_VERSION_CODE" --notes-file "$RUNNER_TEMP/notes.txt" --fraction 0.2
 
       - name: Summary
         if: always()
         env:
-          IOS: ${{ steps.ios.outcome }}
-          ANDROID: ${{ steps.android.outcome }}
+          JOB_STATUS: ${{ job.status }}
         run: |
           {
-            echo "## Store release of SplitPro $VERSION"
-            if [ "$IOS" = success ]; then
-              echo "- iOS $VERSION ($IOS_BUILD_NUMBER) is submitted for App Review. It goes live automatically once Apple approves it (usually within a day)."
-            else
-              echo "- iOS submission failed. Check the \"Submit iOS for App Review\" step, fix it, then re-run this job; finished steps are skipped."
-            fi
-            if [ "$ANDROID" = success ]; then
+            echo "## Google Play: SplitPro $VERSION"
+            if [ "$JOB_STATUS" = success ]; then
               echo "- Android $VERSION ($ANDROID_VERSION_CODE) is rolling out to 20% of users on Google Play, after Google's review."
               echo
               echo "**Next:** watch crashes and reviews for a day or two, then run the **Mobile rollout** workflow with fraction 1 to release Android to everyone."
             else
-              echo "- Android production release failed. Check the step, fix it, then re-run this job."
+              echo "- The Android production release failed. Check the step, fix it, then re-run this job; it won't reset a rollout that already started."
             fi
           } >> "$GITHUB_STEP_SUMMARY"

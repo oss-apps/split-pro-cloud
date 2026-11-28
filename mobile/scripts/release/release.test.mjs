@@ -3,8 +3,9 @@ import assert from 'node:assert/strict';
 import { generateKeyPairSync, verify } from 'node:crypto';
 import { describe, it } from 'node:test';
 
-import { signJwt } from './api.mjs';
-import { createVersionBody, planVersion } from './appstore.mjs';
+import { describeError, redact, signJwt } from './api.mjs';
+import { createVersionBody, planVersion, submit, writeOrVerify } from './appstore.mjs';
+import { collect, RECONCILE_START } from './draft.mjs';
 import {
   addToDraft,
   extractWhatsNew,
@@ -210,13 +211,20 @@ describe('signJwt', () => {
   });
 });
 
-describe('collect (draft release)', () => {
-  const mockGithub = ({ releases, prs, commitPrs = [] }) => {
+
+describe('collect (draft release reconcile)', () => {
+  const pr = (number, labels, body, merged_at) => ({
+    number,
+    body,
+    merged_at,
+    updated_at: merged_at,
+    labels: labels.map((name) => ({ name })),
+  });
+  const mockGithub = ({ releases, prs }) => {
     const calls = [];
     const rest = {
       repos: {
         listReleases: 'listReleases',
-        listPullRequestsAssociatedWithCommit: async () => ({ data: commitPrs }),
         createRelease: async (args) => {
           calls.push(['create', args]);
           return { data: { name: args.name, html_url: 'u' } };
@@ -229,67 +237,233 @@ describe('collect (draft release)', () => {
       pulls: { list: 'pulls.list' },
     };
     const paginate = async (fn, _args, map) =>
-      'listReleases' === fn ? releases : map ? map({ data: prs }, () => {}) : prs;
+      'listReleases' === fn ? releases : map({ data: prs }, () => {});
     return { github: { rest, paginate }, calls };
   };
   const core = {
     info: () => {},
     summary: new Proxy({}, { get: (_t, key, proxy) => ('write' === key ? async () => {} : () => proxy) }),
   };
-  const context = { repo: { owner: 'o', repo: 'r' }, sha: 'abc' };
-  const pr = (number, labels, body, merged_at = '2026-11-29T00:00:00Z') => ({
-    number,
-    body,
-    merged_at,
-    updated_at: merged_at,
-    base: { ref: 'main' },
-    labels: labels.map((name) => ({ name })),
-  });
-  const published = { tag_name: 'mobile-v1.0.3', draft: false, published_at: '2026-11-01T00:00:00Z' };
+  const context = { repo: { owner: 'o', repo: 'r' } };
+  const published = { tag_name: 'mobile-v1.0.3', draft: false, published_at: '2026-12-01T00:00:00Z' };
+  const prs = [
+    pr(14, ['mobile'], "## What's new\n- Third.", '2026-12-04T00:00:00Z'),
+    pr(12, ['mobile'], "## What's new\n- Second.", '2026-12-03T00:00:00Z'),
+    pr(11, ['mobile'], "## What's new\n- First.", '2026-12-02T00:00:00Z'),
+    pr(10, ['mobile'], "## What's new\n- Already shipped.", '2026-11-30T00:00:00Z'),
+    pr(13, [], "## What's new\n- Server only.", '2026-12-03T12:00:00Z'),
+    pr(15, ['mobile'], null, null),
+  ];
 
-  it('should create the next draft for a merged mobile PR', async () => {
-    const { collect } = await import('./draft.mjs');
-    const { github, calls } = mockGithub({
-      releases: [published],
-      commitPrs: [pr(7, ['mobile'], "## What's new\n- Faster sync.")],
-    });
+  it('should create the next draft from every mobile PR since the last release, in merge order', async () => {
+    const { github, calls } = mockGithub({ releases: [published], prs });
     await collect({ github, context, core });
+    assert.equal(calls.length, 1);
     assert.equal(calls[0][0], 'create');
     assert.equal(calls[0][1].tag_name, 'mobile-v1.0.4');
     assert.equal(calls[0][1].name, 'SplitPro 1.0.4');
     assert.equal(calls[0][1].draft, true);
-    assert.equal(calls[0][1].body, '- Faster sync.\n\n<!-- mobile-release: included PRs #7 -->\n');
+    assert.equal(
+      calls[0][1].body,
+      '- First.\n- Second.\n- Third.\n\n<!-- mobile-release: included PRs #11, #12, #14 -->\n',
+    );
   });
 
-  it('should append to the existing draft and ignore unlabelled PRs', async () => {
-    const { collect } = await import('./draft.mjs');
-    const draft = { id: 1, tag_name: 'mobile-v1.1.0', draft: true, body: '- A.\n\n<!-- mobile-release: included PRs #1 -->' };
-    const labelled = mockGithub({
-      releases: [published, draft],
-      commitPrs: [pr(8, ['mobile'], "## What's new\n- B.")],
-    });
-    await collect({ github: labelled.github, context, core });
-    assert.deepEqual(labelled.calls[0][1].body, '- A.\n- B.\n\n<!-- mobile-release: included PRs #1, #8 -->\n');
-
-    const unlabelled = mockGithub({ releases: [draft], commitPrs: [pr(9, [], "## What's new\n- C.")] });
-    await collect({ github: unlabelled.github, context, core });
-    assert.equal(unlabelled.calls.length, 0);
+  it('should add only PRs the draft is missing and keep edited wording', async () => {
+    // #12 was dropped (e.g. a replaced pending run); #11 and #14 are in, #11 reworded by hand.
+    const draft = {
+      id: 1,
+      tag_name: 'mobile-v1.1.0',
+      draft: true,
+      body: 'Opening the app is quicker.\n- Third.\n\n<!-- mobile-release: included PRs #11, #14 -->',
+    };
+    const { github, calls } = mockGithub({ releases: [published, draft], prs });
+    await collect({ github, context, core });
+    assert.equal(calls[0][0], 'update');
+    assert.equal(
+      calls[0][1].body,
+      'Opening the app is quicker.\n- Third.\n- Second.\n\n<!-- mobile-release: included PRs #11, #12, #14 -->\n',
+    );
   });
 
-  it('should rebuild from mobile PRs merged since the last release', async () => {
-    const { collect } = await import('./draft.mjs');
-    const draft = { id: 1, tag_name: 'mobile-v1.0.4', draft: true, body: '- Stale.' };
+  it('should leave an up-to-date draft alone', async () => {
+    const draft = {
+      id: 1,
+      tag_name: 'mobile-v1.0.4',
+      draft: true,
+      body: 'x\n<!-- mobile-release: included PRs #11, #12, #14 -->',
+    };
+    const { github, calls } = mockGithub({ releases: [published, draft], prs });
+    await collect({ github, context, core });
+    assert.equal(calls.length, 0);
+  });
+
+  it('should rebuild from scratch on request', async () => {
+    const draft = { id: 1, tag_name: 'mobile-v1.0.4', draft: true, body: 'Edited.\n<!-- mobile-release: included PRs #11 -->' };
+    const { github, calls } = mockGithub({ releases: [published, draft], prs });
+    await collect({ github, context, core, rebuild: true });
+    assert.equal(calls[0][1].body.split('\n\n')[0], '- First.\n- Second.\n- Third.');
+  });
+
+  it('should start after 1.0.0 when there is no mobile-v release yet', async () => {
     const { github, calls } = mockGithub({
-      releases: [published, draft],
+      releases: [],
       prs: [
-        pr(12, ['mobile'], "## What's new\n- Second.", '2026-11-20T00:00:00Z'),
-        pr(11, ['mobile'], "## What's new\n- First.", '2026-11-10T00:00:00Z'),
-        pr(10, ['mobile'], "## What's new\n- Already shipped.", '2026-10-10T00:00:00Z'),
-        pr(13, [], "## What's new\n- Server only.", '2026-11-21T00:00:00Z'),
+        pr(5, ['mobile'], "## What's new\n- Old.", '2026-11-20T00:00:00Z'),
+        pr(6, ['mobile'], "## What's new\n- New.", '2026-12-02T00:00:00Z'),
       ],
     });
-    await collect({ github, context, core, rebuild: true });
-    assert.equal(calls[0][0], 'update');
-    assert.equal(calls[0][1].body, '- First.\n- Second.\n\n<!-- mobile-release: included PRs #11, #12 -->\n');
+    assert.ok(RECONCILE_START < '2026-12-02');
+    await collect({ github, context, core });
+    assert.equal(calls[0][1].tag_name, 'mobile-v1.0.1');
+    assert.equal(calls[0][1].body, '- New.\n\n<!-- mobile-release: included PRs #6 -->\n');
+  });
+});
+
+/** A fake App Store Connect client: routes are `METHOD path-prefix` -> handler(body). */
+const fakeAsc = (routes) => {
+  const calls = [];
+  const handle = (method) => async (path, body) => {
+    calls.push(`${method} ${path}`);
+    const key = Object.keys(routes)
+      .filter((k) => k.startsWith(`${method} `) && path.startsWith(k.slice(method.length + 1)))
+      .sort((a, b) => b.length - a.length)[0];
+    if (!key) {
+      return 'GET' === method ? { data: [] } : { data: { id: 'new' } };
+    }
+    return routes[key](body);
+  };
+  return {
+    calls,
+    asc: { get: handle('GET'), post: handle('POST'), patch: handle('PATCH'), delete: handle('DELETE') },
+  };
+};
+
+const conflict = () => {
+  const error = new Error('HTTP 409');
+  error.status = 409;
+  throw error;
+};
+
+describe('App Store submit', () => {
+  const version = (id, versionString, appVersionState) => ({
+    id,
+    attributes: { versionString, appVersionState },
+  });
+  const args = { version: '1.0.1', buildNumber: '9', notes: 'n', timeoutMinutes: 1, dryRun: true };
+  const base = (versions, extra = {}) => ({
+    'GET /v1/apps/': () => ({ data: versions }),
+    'GET /v1/builds?': () => ({ data: [{ id: 'b9', attributes: { processingState: 'VALID' } }] }),
+    ...extra,
+  });
+
+  it('should resume a version waiting in an unsent review submission', async () => {
+    const { asc, calls } = fakeAsc(
+      base([version('v1', '1.0.1', 'READY_FOR_REVIEW')], {
+        'GET /v1/appStoreVersions/v1/relationships/build': () => ({ data: { id: 'b9' } }),
+        'GET /v1/reviewSubmissions?': () => ({ data: [{ id: 's1' }] }),
+        'GET /v1/reviewSubmissions/s1/items': () => ({ data: [] }),
+      }),
+    );
+    assert.equal(await submit(asc, args), 'submitted');
+    assert.ok(!calls.some((c) => c.startsWith('POST /v1/appStoreVersions')), 'no new version');
+    assert.ok(!calls.includes('PATCH /v1/appStoreVersions/v1/relationships/build'), 'build already attached');
+    assert.ok(!calls.includes('POST /v1/reviewSubmissions'), 'reuses the open submission');
+    assert.ok(calls.includes('POST /v1/reviewSubmissionItems'));
+    assert.equal(calls.at(-1), 'PATCH /v1/reviewSubmissions/s1');
+  });
+
+  it('should not add the version twice to the open submission', async () => {
+    const { asc, calls } = fakeAsc(
+      base([version('v1', '1.0.1', 'READY_FOR_REVIEW')], {
+        'GET /v1/reviewSubmissions?': () => ({ data: [{ id: 's1' }] }),
+        'GET /v1/reviewSubmissions/s1/items': () => ({
+          data: [{ relationships: { appStoreVersion: { data: { id: 'v1' } } } }],
+        }),
+      }),
+    );
+    await submit(asc, args);
+    assert.ok(!calls.includes('POST /v1/reviewSubmissionItems'));
+  });
+
+  it('should skip versions already sent to Apple', async () => {
+    for (const state of ['WAITING_FOR_REVIEW', 'IN_REVIEW', 'PENDING_DEVELOPER_RELEASE', 'READY_FOR_SALE']) {
+      const { asc, calls } = fakeAsc(base([version('v1', '1.0.1', state)]));
+      assert.equal(await submit(asc, args), 'done');
+      assert.equal(calls.length, 1);
+    }
+  });
+
+  it('should fail on states it does not know', () => {
+    assert.throws(
+      () => planVersion([version('v1', '1.0.1', 'WAITING_FOR_EXPORT_COMPLIANCE')], '1.0.1'),
+      /doesn't handle/,
+    );
+    assert.throws(
+      () => planVersion([version('v0', '1.0.0', 'READY_FOR_REVIEW')], '1.0.1'),
+      /unsent review submission/,
+    );
+  });
+
+  it('should accept a 409 only when the re-read confirms it', async () => {
+    const sent = fakeAsc(
+      base([version('v1', '1.0.1', 'PREPARE_FOR_SUBMISSION')], {
+        'GET /v1/reviewSubmissions?': () => ({ data: [{ id: 's1' }] }),
+        'GET /v1/reviewSubmissions/s1/items': () => ({ data: [] }),
+        'PATCH /v1/reviewSubmissions/s1': conflict,
+        'GET /v1/reviewSubmissions/s1': () => ({ data: { attributes: { state: 'WAITING_FOR_REVIEW' } } }),
+      }),
+    );
+    assert.equal(await submit(sent.asc, args), 'submitted');
+
+    const notSent = fakeAsc(
+      base([version('v1', '1.0.1', 'PREPARE_FOR_SUBMISSION')], {
+        'GET /v1/reviewSubmissions?': () => ({ data: [{ id: 's1' }] }),
+        'GET /v1/reviewSubmissions/s1/items': () => ({ data: [] }),
+        'PATCH /v1/reviewSubmissions/s1': conflict,
+        'GET /v1/reviewSubmissions/s1': () => ({ data: { attributes: { state: 'READY_FOR_REVIEW' } } }),
+      }),
+    );
+    await assert.rejects(submit(notSent.asc, args), /conflict and isn't done/);
+
+    const itemMissing = fakeAsc(
+      base([version('v1', '1.0.1', 'PREPARE_FOR_SUBMISSION')], {
+        'GET /v1/reviewSubmissions?': () => ({ data: [{ id: 's1' }] }),
+        'POST /v1/reviewSubmissionItems': conflict,
+      }),
+    );
+    await assert.rejects(submit(itemMissing.asc, args), /Adding the version.*isn't done/);
+  });
+
+  it('should rethrow errors other than 409', async () => {
+    const error = Object.assign(new Error('boom'), { status: 500 });
+    await assert.rejects(
+      writeOrVerify(() => Promise.reject(error), async () => true, 'x'),
+      /boom/,
+    );
+  });
+});
+
+describe('error logging', () => {
+  it('should keep only documented error fields', () => {
+    assert.equal(
+      describeError(JSON.stringify({ errors: [{ code: 'ENTITY_ERROR', title: 'Bad', detail: 'Nope', meta: { x: 1 } }] })),
+      'ENTITY_ERROR: Bad: Nope',
+    );
+    assert.equal(
+      describeError(JSON.stringify({ error: { code: 403, status: 'PERMISSION_DENIED', message: 'No.', details: [1] } })),
+      'PERMISSION_DENIED: No.',
+    );
+    assert.equal(describeError('<html>raw</html>'), '');
+  });
+
+  it('should redact tokens and keys', () => {
+    const jwt = 'eyJhbGciOiJFUzI1NiJ9.eyJpc3MiOiJ4eHh4eHgifQ.c2lnbmF0dXJlc2lnbmF0dXJl';
+    const out = redact(`bad ${jwt} ya29.a0AfB_token -----BEGIN PRIVATE KEY-----\nabc\n-----END PRIVATE KEY----- ${'A'.repeat(50)}`);
+    assert.ok(!/eyJ|ya29|BEGIN|AAAAAAAAAA/.test(out), out);
+    assert.equal(
+      describeError(JSON.stringify({ error: { status: 'UNAUTHENTICATED', message: `token ${jwt} expired` } })),
+      'UNAUTHENTICATED: token [redacted] expired',
+    );
   });
 });

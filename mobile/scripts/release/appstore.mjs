@@ -5,7 +5,8 @@
 //     --group-id it also adds the build to that external group and submits it for beta review.
 //   node appstore.mjs submit --version 1.0.1 --build-number 12 --notes-file notes.txt
 //     Creates (or reuses) the App Store version, sets "What's New", attaches the build and
-//     submits it for review, released automatically after approval.
+//     submits it for review, released automatically after approval. Safe to re-run: it resumes
+//     an unsent review submission and stops if the version was already sent.
 //
 // Add --dry-run to print the requests without calling Apple. Needs ASC_KEY_ID, ASC_ISSUER_ID and
 // ASC_API_KEY_P8.
@@ -20,8 +21,8 @@ import { validateNotes } from './notes.mjs';
 export const APP_ID = '6829118222';
 const LOCALE = 'en-US';
 
-/** Version states in which the version and its metadata can still be edited. */
-const EDITABLE_STATES = [
+/** Version states in which the version and its metadata can still be edited and submitted. */
+export const EDITABLE_STATES = [
   'PREPARE_FOR_SUBMISSION',
   'DEVELOPER_REJECTED',
   'REJECTED',
@@ -29,19 +30,60 @@ const EDITABLE_STATES = [
   'INVALID_BINARY',
 ];
 
+/** In a review submission that hasn't been sent yet: finish and send it. */
+export const RESUMABLE_STATES = ['READY_FOR_REVIEW'];
+
+/** Sent to Apple or further along: nothing left to do. */
+export const SUBMITTED_STATES = [
+  'WAITING_FOR_REVIEW',
+  'IN_REVIEW',
+  'ACCEPTED',
+  'PENDING_APPLE_RELEASE',
+  'PENDING_DEVELOPER_RELEASE',
+  'PROCESSING_FOR_DISTRIBUTION',
+  'READY_FOR_DISTRIBUTION',
+  'READY_FOR_SALE',
+];
+
+/** Review submission states that mean it was sent. */
+const SENT_SUBMISSION_STATES = ['WAITING_FOR_REVIEW', 'IN_REVIEW', 'COMPLETING', 'COMPLETE'];
+
 const stateOf = (version) =>
   version.attributes.appVersionState ?? version.attributes.appStoreState ?? 'UNKNOWN';
 
 /**
- * What to do with the App Store version: reuse the one with this number, rename the editable one
- * Apple allows at a time, create a new one, or stop because this version is already past review.
+ * What to do with the App Store version:
+ * - reuse: this version exists and is editable;
+ * - resume: this version is in a review submission that wasn't sent yet;
+ * - done: this version was already sent to Apple;
+ * - rename: another editable version exists (Apple allows one), so renumber it;
+ * - create: make a new version.
+ * Throws for any other state rather than guessing.
  */
 export const planVersion = (versions, versionString) => {
   const match = versions.find((v) => versionString === v.attributes.versionString);
   if (match) {
-    return EDITABLE_STATES.includes(stateOf(match))
-      ? { action: 'reuse', id: match.id }
-      : { action: 'done', id: match.id, state: stateOf(match) };
+    const state = stateOf(match);
+    if (EDITABLE_STATES.includes(state)) {
+      return { action: 'reuse', id: match.id };
+    }
+    if (RESUMABLE_STATES.includes(state)) {
+      return { action: 'resume', id: match.id };
+    }
+    if (SUBMITTED_STATES.includes(state)) {
+      return { action: 'done', id: match.id, state };
+    }
+    throw new Error(
+      `App Store version ${versionString} is in state ${state}, which this script doesn't handle. ` +
+        'Finish it in App Store Connect, then re-run.',
+    );
+  }
+  const pending = versions.find((v) => RESUMABLE_STATES.includes(stateOf(v)));
+  if (pending) {
+    throw new Error(
+      `App Store version ${pending.attributes.versionString} is waiting in an unsent review ` +
+        `submission. Remove it from that submission in App Store Connect, then re-run.`,
+    );
   }
   const editable = versions.find((v) => EDITABLE_STATES.includes(stateOf(v)));
   return editable
@@ -70,7 +112,7 @@ const buildsPath = (version, buildNumber) =>
   `&filter[preReleaseVersion.version]=${encodeURIComponent(version)}&limit=1`;
 
 /** Waits until Apple has processed the build, then returns it. */
-const waitForBuild = async (asc, { version, buildNumber, timeoutMinutes, dryRun }) => {
+const waitForBuild = async (asc, { version, buildNumber, timeoutMinutes = 60, dryRun }) => {
   const deadline = Date.now() + timeoutMinutes * 60_000;
   for (;;) {
     const build = (await asc.get(buildsPath(version, buildNumber))).data?.[0];
@@ -92,27 +134,38 @@ const waitForBuild = async (asc, { version, buildNumber, timeoutMinutes, dryRun 
   }
 };
 
-const tolerate = (statuses) => (error) => {
-  if (!statuses.includes(error.status)) {
-    throw error;
+/**
+ * Runs `write`. On a 409 (conflict), runs `verify` and only carries on if it confirms the
+ * expected result is there; otherwise rethrows.
+ */
+export const writeOrVerify = async (write, verify, what) => {
+  try {
+    return await write();
+  } catch (error) {
+    if (409 !== error.status) {
+      throw error;
+    }
+    if (await verify()) {
+      console.info(`${what}: already done.`);
+      return null;
+    }
+    throw new Error(`${what} failed with a conflict and isn't done: ${error.message}`);
   }
-  console.info(`Already done (${error.status}).`);
 };
 
 const testflight = async (asc, args) => {
-  const notes = validateNotes(readFileSync(args['notes-file'], 'utf8').trim());
   const build = await waitForBuild(asc, args);
   const localizations = (await asc.get(`/v1/builds/${build.id}/betaBuildLocalizations`)).data ?? [];
   const existing = localizations.find((l) => LOCALE === l.attributes.locale);
   if (existing) {
     await asc.patch(`/v1/betaBuildLocalizations/${existing.id}`, {
-      data: { type: 'betaBuildLocalizations', id: existing.id, attributes: { whatsNew: notes } },
+      data: { type: 'betaBuildLocalizations', id: existing.id, attributes: { whatsNew: args.notes } },
     });
   } else {
     await asc.post('/v1/betaBuildLocalizations', {
       data: {
         type: 'betaBuildLocalizations',
-        attributes: { locale: LOCALE, whatsNew: notes },
+        attributes: { locale: LOCALE, whatsNew: args.notes },
         relationships: { build: { data: { type: 'builds', id: build.id } } },
       },
     });
@@ -124,63 +177,27 @@ const testflight = async (asc, args) => {
   await asc.post(`/v1/betaGroups/${args.groupId}/relationships/builds`, {
     data: [{ type: 'builds', id: build.id }],
   });
-  await asc
-    .post('/v1/betaAppReviewSubmissions', {
-      data: {
-        type: 'betaAppReviewSubmissions',
-        relationships: { build: { data: { type: 'builds', id: build.id } } },
-      },
-    })
-    .catch(tolerate([409]));
+  await writeOrVerify(
+    () =>
+      asc.post('/v1/betaAppReviewSubmissions', {
+        data: {
+          type: 'betaAppReviewSubmissions',
+          relationships: { build: { data: { type: 'builds', id: build.id } } },
+        },
+      }),
+    async () => Boolean((await asc.get(`/v1/builds/${build.id}/betaAppReviewSubmission`)).data?.id),
+    'Beta review submission',
+  );
   console.info('Added the build to the external TestFlight group and submitted it for beta review.');
 };
 
-const submit = async (asc, args) => {
-  const notes = validateNotes(readFileSync(args['notes-file'], 'utf8').trim());
-  const versions =
-    (await asc.get(`/v1/apps/${APP_ID}/appStoreVersions?filter[platform]=IOS&limit=50`)).data ?? [];
-  const plan = planVersion(versions, args.version);
-  if ('done' === plan.action) {
-    console.info(`App Store version ${args.version} is already ${plan.state}; nothing to submit.`);
-    return;
-  }
-  let versionId = plan.id;
-  if ('create' === plan.action) {
-    versionId = (await asc.post('/v1/appStoreVersions', createVersionBody(args.version))).data.id;
-    console.info(`Created App Store version ${args.version}.`);
-  } else {
-    await asc.patch(`/v1/appStoreVersions/${versionId}`, updateVersionBody(versionId, args.version));
-    console.info(
-      'rename' === plan.action
-        ? `Renamed the editable App Store version ${plan.from} to ${args.version}.`
-        : `Reusing App Store version ${args.version}.`,
-    );
-  }
+const versionItemIds = async (asc, submissionId) =>
+  ((await asc.get(`/v1/reviewSubmissions/${submissionId}/items?limit=50`)).data ?? [])
+    .map((item) => item.relationships?.appStoreVersion?.data?.id)
+    .filter(Boolean);
 
-  const localizations =
-    (await asc.get(`/v1/appStoreVersions/${versionId}/appStoreVersionLocalizations`)).data ?? [];
-  const localization = localizations.find((l) => LOCALE === l.attributes.locale);
-  if (localization) {
-    await asc.patch(`/v1/appStoreVersionLocalizations/${localization.id}`, {
-      data: { type: 'appStoreVersionLocalizations', id: localization.id, attributes: { whatsNew: notes } },
-    });
-  } else {
-    await asc.post('/v1/appStoreVersionLocalizations', {
-      data: {
-        type: 'appStoreVersionLocalizations',
-        attributes: { locale: LOCALE, whatsNew: notes },
-        relationships: { appStoreVersion: { data: { type: 'appStoreVersions', id: versionId } } },
-      },
-    });
-  }
-  console.info(`Set "What's New" (${LOCALE}).`);
-
-  const build = await waitForBuild(asc, args);
-  await asc.patch(`/v1/appStoreVersions/${versionId}/relationships/build`, {
-    data: { type: 'builds', id: build.id },
-  });
-  console.info(`Attached build ${args.buildNumber}.`);
-
+/** Finds the app's unsent review submission or creates one, adds the version, and sends it. */
+export const sendForReview = async (asc, versionId) => {
   const open =
     (
       await asc.get(
@@ -198,21 +215,96 @@ const submit = async (asc, args) => {
         },
       })
     ).data.id;
-  await asc
-    .post('/v1/reviewSubmissionItems', {
+
+  if (!(await versionItemIds(asc, submissionId)).includes(versionId)) {
+    await writeOrVerify(
+      () =>
+        asc.post('/v1/reviewSubmissionItems', {
+          data: {
+            type: 'reviewSubmissionItems',
+            relationships: {
+              reviewSubmission: { data: { type: 'reviewSubmissions', id: submissionId } },
+              appStoreVersion: { data: { type: 'appStoreVersions', id: versionId } },
+            },
+          },
+        }),
+      async () => (await versionItemIds(asc, submissionId)).includes(versionId),
+      'Adding the version to the review submission',
+    );
+  }
+
+  await writeOrVerify(
+    () =>
+      asc.patch(`/v1/reviewSubmissions/${submissionId}`, {
+        data: { type: 'reviewSubmissions', id: submissionId, attributes: { submitted: true } },
+      }),
+    async () =>
+      SENT_SUBMISSION_STATES.includes(
+        (await asc.get(`/v1/reviewSubmissions/${submissionId}`)).data?.attributes?.state,
+      ),
+    'Sending the review submission',
+  );
+  return submissionId;
+};
+
+const setWhatsNew = async (asc, versionId, notes) => {
+  const localizations =
+    (await asc.get(`/v1/appStoreVersions/${versionId}/appStoreVersionLocalizations`)).data ?? [];
+  const localization = localizations.find((l) => LOCALE === l.attributes.locale);
+  if (localization) {
+    await asc.patch(`/v1/appStoreVersionLocalizations/${localization.id}`, {
+      data: { type: 'appStoreVersionLocalizations', id: localization.id, attributes: { whatsNew: notes } },
+    });
+  } else {
+    await asc.post('/v1/appStoreVersionLocalizations', {
       data: {
-        type: 'reviewSubmissionItems',
-        relationships: {
-          reviewSubmission: { data: { type: 'reviewSubmissions', id: submissionId } },
-          appStoreVersion: { data: { type: 'appStoreVersions', id: versionId } },
-        },
+        type: 'appStoreVersionLocalizations',
+        attributes: { locale: LOCALE, whatsNew: notes },
+        relationships: { appStoreVersion: { data: { type: 'appStoreVersions', id: versionId } } },
       },
-    })
-    .catch(tolerate([409]));
-  await asc.patch(`/v1/reviewSubmissions/${submissionId}`, {
-    data: { type: 'reviewSubmissions', id: submissionId, attributes: { submitted: true } },
-  });
+    });
+  }
+  console.info(`Set "What's New" (${LOCALE}).`);
+};
+
+/** Returns 'done' when the version was already sent, else 'submitted'. */
+export const submit = async (asc, args) => {
+  const versions =
+    (await asc.get(`/v1/apps/${APP_ID}/appStoreVersions?filter[platform]=IOS&limit=50`)).data ?? [];
+  const plan = planVersion(versions, args.version);
+  if ('done' === plan.action) {
+    console.info(`App Store version ${args.version} is already ${plan.state}; nothing to submit.`);
+    return 'done';
+  }
+  let versionId = plan.id;
+  if ('create' === plan.action) {
+    versionId = (await asc.post('/v1/appStoreVersions', createVersionBody(args.version))).data.id;
+    console.info(`Created App Store version ${args.version}.`);
+  } else if ('resume' === plan.action) {
+    console.info(`App Store version ${args.version} is waiting in an unsent review submission; resuming.`);
+  } else {
+    await asc.patch(`/v1/appStoreVersions/${versionId}`, updateVersionBody(versionId, args.version));
+    console.info(
+      'rename' === plan.action
+        ? `Renamed the editable App Store version ${plan.from} to ${args.version}.`
+        : `Reusing App Store version ${args.version}.`,
+    );
+  }
+
+  await setWhatsNew(asc, versionId, args.notes);
+
+  const build = await waitForBuild(asc, args);
+  const attached = (await asc.get(`/v1/appStoreVersions/${versionId}/relationships/build`)).data?.id;
+  if (build.id !== attached) {
+    await asc.patch(`/v1/appStoreVersions/${versionId}/relationships/build`, {
+      data: { type: 'builds', id: build.id },
+    });
+  }
+  console.info(`Build ${args.buildNumber} is attached.`);
+
+  await sendForReview(asc, versionId);
   console.info(`Submitted ${args.version} (${args.buildNumber}) for App Review; it releases after approval.`);
+  return 'submitted';
 };
 
 const dryRunResponse = (method, url) => {
@@ -246,8 +338,9 @@ const main = async () => {
   }
   const dryRun = Boolean(values['dry-run']);
   await command(ascClient({ dryRun, dryRunResponse }), {
-    ...values,
+    version: values.version,
     buildNumber: values['build-number'],
+    notes: validateNotes(readFileSync(values['notes-file'], 'utf8').trim()),
     groupId: values['group-id'],
     timeoutMinutes: Number(values['timeout-minutes'] ?? 60),
     dryRun,

@@ -61,10 +61,12 @@ The server and web app still deploy on every merge.
 
 1. **Merge app PRs with the `mobile` label.** Fill in the PR's "What's new" section with one short
    line per change, written for app users, or leave it empty or "none".
-2. **The draft fills itself.** On each merge, the _Mobile release draft_ workflow adds those lines
-   to a draft GitHub release named "SplitPro &lt;next&gt;" (tag `mobile-v<next>`, the last app
-   release's patch + 1). To redo it from every mobile PR since the last release, run that workflow
-   by hand; this overwrites manual edits.
+2. **The draft fills itself.** After each merge, the _Mobile release draft_ workflow adds the
+   lines of every `mobile` PR merged since the last app release that the draft doesn't list yet,
+   in merge order, to a draft GitHub release named "SplitPro &lt;next&gt;" (tag `mobile-v<next>`,
+   the last app release's patch + 1). It keeps your edits, and a skipped run is caught up by the
+   next one. Labelled a PR late? Run the workflow by hand. Its "rebuild" option starts the draft
+   over and discards edits.
 3. **Edit the draft.** Its description is exactly what the App Store and Google Play show under
    "What's new", so keep it to plain sentences, at most 500 characters (Google Play's limit). The
    HTML comment at the end only tracks the included PRs and is removed. For a minor or major
@@ -79,7 +81,16 @@ The server and web app still deploy on every merge.
    approval.
 
 If a job fails, its summary says what happened. Fix the cause and re-run the failed job, or run
-_Mobile release_ by hand with the tag. Re-running the production job skips what's already done.
+_Mobile release_ by hand with the tag. Re-running a production job is safe: iOS resumes an unsent
+review submission and stops if the version was already sent; Android won't reset a rollout that
+already started.
+
+Only one app release runs at a time. Publishing another while one is still running or waiting
+for approval fails at once and links the run in the way; finish or cancel that run, then run
+_Mobile release_ by hand with the new tag. Every job that writes to Google Play (the internal
+upload, the production release and _Mobile rollout_) runs one at a time, because Play allows one
+open edit per app; a rollout started meanwhile waits its turn. GitHub keeps only one job waiting,
+so if a third arrives it cancels the older waiting one (shown as cancelled); start that again.
 
 The scripts the workflows use live in `mobile/scripts/release/` and run with plain Node (no
 install). Add `--dry-run` to print the API requests without sending them. Their tests run with
@@ -89,8 +100,9 @@ install). Add `--dry-run` to print the API requests without sending them. Their 
 
 - Label `mobile` on the repo.
 - Environment `app-stores` with the owner as required reviewer, limited to the `main` branch and
-  tags `mobile-v*`.
-- Repository (or `app-stores` environment) secrets:
+  tags `mobile-v*`. It gates only the production jobs and _Mobile rollout_.
+- **Repository** secrets (not environment secrets: the build and test-track jobs don't use the
+  `app-stores` environment, so they can't see its secrets):
   - `EXPO_TOKEN`: an Expo access token for `koushikdotdev`;
   - `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_API_KEY_P8` (the `.p8` file's contents): an App Store
     Connect API key with the App Manager role;
