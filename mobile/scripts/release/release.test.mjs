@@ -1,7 +1,7 @@
 import { Buffer } from 'node:buffer';
 import assert from 'node:assert/strict';
 import { generateKeyPairSync, verify } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
@@ -26,7 +26,7 @@ import {
   versionFromTag,
   withTag,
 } from './notes.mjs';
-import { internalTrack, parseFraction, productionTrack, rolloutTrack } from './play.mjs';
+import { internalTrack, productionTrack } from './play.mjs';
 
 const PR_BODY = `Fixes the save button.
 
@@ -122,7 +122,7 @@ describe('versions', () => {
 });
 
 describe('Play tracks', () => {
-  it('should build the internal and staged production releases', () => {
+  it('should build the internal and production releases', () => {
     assert.deepEqual(internalTrack({ version: '1.0.1', versionCode: 9, notes: 'n' }), {
       track: 'internal',
       releases: [
@@ -134,36 +134,18 @@ describe('Play tracks', () => {
         },
       ],
     });
-    const prod = productionTrack({ version: '1.0.1', versionCode: '9', notes: 'n', fraction: 0.2 });
-    assert.equal(prod.releases[0].status, 'inProgress');
-    assert.equal(prod.releases[0].userFraction, 0.2);
-  });
-
-  it('should raise or complete a staged rollout', () => {
-    const track = {
+    // Production goes to everyone: completed, never a staged userFraction.
+    assert.deepEqual(productionTrack({ version: '1.0.1', versionCode: 9, notes: 'n' }), {
       track: 'production',
       releases: [
-        { name: '1.0.0 (4)', versionCodes: ['4'], status: 'completed' },
-        { name: '1.0.1 (9)', versionCodes: ['9'], status: 'inProgress', userFraction: 0.2 },
+        {
+          name: '1.0.1 (9)',
+          versionCodes: ['9'],
+          status: 'completed',
+          releaseNotes: [{ language: 'en-US', text: 'n' }],
+        },
       ],
-    };
-    assert.deepEqual(rolloutTrack(track, 0.5).track.releases[1], {
-      name: '1.0.1 (9)',
-      versionCodes: ['9'],
-      status: 'inProgress',
-      userFraction: 0.5,
     });
-    assert.deepEqual(rolloutTrack(track, 1).track.releases, [
-      { name: '1.0.1 (9)', versionCodes: ['9'], status: 'completed' },
-    ]);
-    assert.throws(() => rolloutTrack({ releases: [track.releases[0]] }, 1), /no staged/);
-  });
-
-  it('should validate fractions', () => {
-    assert.equal(parseFraction('0.5'), 0.5);
-    assert.throws(() => parseFraction('0'));
-    assert.throws(() => parseFraction('1.5'));
-    assert.throws(() => parseFraction('abc'));
   });
 });
 
@@ -656,6 +638,15 @@ describe('mobile-release.yml', () => {
     const re = new RegExp(check[1].replace(/\\\./g, '\\.'));
     assert.ok(re.test('mobile-v1.0.1'));
     ['v1.0.1', 'v2.1.7', 'untagged-0a1b2c', 'mobile-v1.0'].forEach((tag) => assert.ok(!re.test(tag), tag));
+  });
+
+  it('should release Android to everyone, with no staged rollout', () => {
+    const job = workflow.slice(workflow.indexOf('  production-android:'));
+    assert.match(job, /play\.mjs production --version "\$VERSION"/);
+    assert.doesNotMatch(workflow, /--fraction|userFraction|20%|[Rr]ollout workflow/);
+    assert.ok(
+      !existsSync(fileURLToPath(new URL('../../../.github/workflows/mobile-rollout.yml', import.meta.url))),
+    );
   });
 
   it('should take the version from the tag and reject other tags', () => {

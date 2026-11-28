@@ -23,7 +23,7 @@ both. The links live in `src/components/Site/constants.ts`.
 - 1.0.0 (4) went live on Google Play on 2026-11-28:
   https://play.google.com/store/apps/details?id=app.splitpro
 - It adds Firebase push via the `GOOGLE_SERVICES_JSON` EAS file env. Push works.
-- The first release on a Play track can't be staged; later updates can.
+- Production releases go to everyone at once; we don't use staged rollouts.
 - The closed track stays for testing future builds. It uses the Google Group
   `splitpro-beta@googlegroups.com` (https://groups.google.com/g/splitpro-beta, open to anyone).
 - To join:
@@ -79,22 +79,21 @@ The server and web app still deploy on every merge.
    then puts them on TestFlight and Play internal testing with the notes.
 5. **Test** the TestFlight and internal testing builds.
 6. **Approve the `app-stores` deployment** on the workflow run. iOS is submitted for App Review and
-   releases automatically once approved. Android starts a 20% staged rollout.
-7. **Watch** App Review and Play Console. When Android looks healthy, run the _Mobile rollout_
-   workflow with fraction `1` to release it to everyone (or e.g. `0.5` for half). It needs the same
-   approval.
+   releases automatically once approved. Android is released to everyone on Google Play and
+   reaches users once Google's review finishes. There are no staged rollouts: the test tracks and
+   your approval are the check.
+7. **Watch** App Review and Play Console. If an Android release turns out badly broken, halt it in
+   Play Console (Test and release > Production), fix the problem and ship a new release.
 
 If a job fails, its summary says what happened. Fix the cause and re-run the failed job, or run
 _Mobile release_ by hand with the tag. Re-running a production job is safe: iOS resumes an unsent
-review submission and stops if the version was already sent; Android won't reset a rollout that
-already started.
+review submission and stops if the version was already sent; Android leaves a release that is
+already on production alone.
 
 Only one app release runs at a time. Publishing another while one is still running or waiting
 for approval fails at once and links the run in the way; finish or cancel that run, then run
-_Mobile release_ by hand with the new tag. Every job that writes to Google Play (the internal
-upload, the production release and _Mobile rollout_) runs one at a time, because Play allows one
-open edit per app; a rollout started meanwhile waits its turn. GitHub keeps only one job waiting,
-so if a third arrives it cancels the older waiting one (shown as cancelled); start that again.
+_Mobile release_ by hand with the new tag. The two jobs that write to Google Play (the internal
+upload and the production release) run one at a time, because Play allows one open edit per app.
 
 The scripts the workflows use live in `mobile/scripts/release/` and run with plain Node (no
 install). Add `--dry-run` to print the API requests without sending them. Their tests run with
@@ -104,7 +103,7 @@ install). Add `--dry-run` to print the API requests without sending them. Their 
 
 - Label `mobile` on the repo.
 - Environment `app-stores` with the owner as required reviewer, limited to the `main` branch and
-  tags `mobile-v*`. It gates only the production jobs and _Mobile rollout_.
+  tags `mobile-v*`. It gates only the production jobs.
 - **Repository** secrets (not environment secrets: the build and test-track jobs don't use the
   `app-stores` environment, so they can't see its secrets):
   - `EXPO_TOKEN`: an Expo access token for `koushikdotdev`;
@@ -145,9 +144,9 @@ node ~/.appstore/scripts/asc/play-release.mjs <file.aab> "<release notes>"
 ```
 
 - `play-release.mjs` uploads the bundle once and releases it to internal and closed testing.
-- `node ~/.appstore/scripts/asc/play-prod-release.mjs <fraction>` releases to production. A
-  fraction below 1 is a staged (`inProgress`) rollout; 1 is a full (`completed`) one. It hardcodes
-  versionCode 4 and the release name and notes, so edit those for the next release.
+- `node ~/.appstore/scripts/asc/play-prod-release.mjs 1` releases to production for everyone
+  (`completed`); we don't use staged rollouts. It hardcodes versionCode 4 and the release name and
+  notes, so edit those for the next release.
 - Production countries are set in Play Console (Test and release > Production > Countries /
   regions). The API refuses a release with no countries.
 - versionCode is incremented remotely by EAS.
