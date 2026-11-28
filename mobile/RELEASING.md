@@ -62,10 +62,14 @@ The server and web app still deploy on every merge.
 1. **Merge app PRs with the `mobile` label.** Fill in the PR's "What's new" section with one short
    line per change, written for app users, or leave it empty or "none".
 2. **The draft fills itself.** After each merge, the _Mobile release draft_ workflow adds the
-   lines of every `mobile` PR merged since the last app release that the draft doesn't list yet,
-   in merge order, to a draft GitHub release named "SplitPro &lt;next&gt;" (tag `mobile-v<next>`,
-   the last app release's patch + 1). It keeps your edits, and a skipped run is caught up by the
-   next one. Labelled a PR late? Run the workflow by hand. Its "rebuild" option starts the draft
+   lines of every app PR merged since the last app release that the draft doesn't list yet, in
+   merge order, to a draft GitHub release named "SplitPro &lt;next&gt;" (tag `mobile-v<next>`, the
+   last app release's patch + 1). An app PR is one labelled `mobile` or one that changes files
+   under `mobile/` (not counting `mobile/scripts/release/` and the docs directly in `mobile/`);
+   the run log says "touches mobile/ but had no label" for the latter. It keeps your edits, and a
+   skipped run is caught up by the next one. The draft's tag is also kept in its HTML comment, so
+   it survives GitHub showing a draft as `untagged-…`; if duplicate drafts appear, the next run
+   folds them into the newest one and deletes the rest. Its "rebuild" option starts the draft
    over and discards edits.
 3. **Edit the draft.** Its description is exactly what the App Store and Google Play show under
    "What's new", so keep it to plain sentences, at most 500 characters (Google Play's limit). The

@@ -1,8 +1,9 @@
-# Collects the "What's new" lines of merged PRs labelled `mobile` into one draft GitHub release
+# Collects the "What's new" lines of merged app PRs (labelled `mobile`, or changing files under
+# mobile/) into one draft GitHub release
 # ("SplitPro <next>", tag mobile-v<next>). Publishing that release ships the apps
 # (mobile-release.yml).
 #
-# Every run reconciles: it adds each mobile PR merged since the last app release that the draft
+# Every run reconciles: it adds each app PR merged since the last app release that the draft
 # doesn't list yet, keeping the draft's wording. So when quick merges make GitHub drop a pending
 # run, the next run still picks those PRs up. Run it by hand to catch up (e.g. after labelling a
 # PR late), or with "rebuild" to start the draft over, which discards manual edits.

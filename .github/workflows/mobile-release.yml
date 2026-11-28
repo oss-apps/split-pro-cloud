@@ -34,7 +34,13 @@ env:
 
 jobs:
   prepare:
-    if: github.event_name == 'workflow_dispatch' || startsWith(github.event.release.tag_name, 'mobile-v')
+    # Also runs for any release named "SplitPro ..." whatever its tag (server releases are named
+    # v2.1.x, never "SplitPro"), so an app release published with a wrong tag, including v*, fails
+    # "Check the tag" with a message instead of being skipped silently.
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      startsWith(github.event.release.tag_name, 'mobile-v') ||
+      startsWith(github.event.release.name, 'SplitPro ')
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -44,6 +50,13 @@ jobs:
       version: ${{ steps.version.outputs.version }}
       notes: ${{ steps.notes.outputs.notes }}
     steps:
+      - name: Check the tag
+        run: |
+          if ! [[ "$TAG" =~ ^mobile-v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::App releases need a tag like mobile-v1.0.1, but this one is \"$TAG\". Set the tag on the GitHub release, then run Mobile release by hand with it."
+            exit 1
+          fi
+
       - name: Make sure no other app release is running
         env:
           GH_TOKEN: ${{ github.token }}
