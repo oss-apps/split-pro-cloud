@@ -6,28 +6,28 @@ author: KM Koushik
 tags: Splitwise, Comparisons
 ---
 
-SplitPro has no daily limit on expenses, and its core features are free: groups, recurring expenses, receipt photos and a default split per group. It is open source under the MIT license, so you can read the code or run your own copy, and it works in any browser.
+SplitPro has no daily limit on expenses, and its core features are free: groups, recurring expenses, receipt photos and a default split per group. It is open source under the MIT license, so you can read the code or run your own copy, and it runs on iPhone, Android and the web.
 
-Splitwise's free plan lets you add up to 4 expenses a day. Both apps split equally, by percentage, by shares or by exact amounts. Splitwise has native phone apps and a few features SplitPro lacks, listed below.
+Splitwise's free plan lets you add up to 4 expenses a day. Both apps split equally, by percentage, by shares or by exact amounts. Splitwise has a few features SplitPro lacks, such as offline entry and several payers on one expense, listed below.
 
 _Last checked October 14, 2026, against Splitwise's own website and app store listings. SplitPro is our app._
 
 ## Side by side
 
-|                                            | SplitPro                                      | Splitwise                               |
-| ------------------------------------------ | --------------------------------------------- | --------------------------------------- |
-| Expenses you can add per day               | Unlimited                                     | Up to 4 on free                         |
-| Equal, percentage, shares and exact splits | Yes                                           | Yes                                     |
-| Default split per group                    | Free                                          | Pro                                     |
-| Recurring expenses                         | Free                                          | Yes                                     |
-| Currencies                                 | 100+, balances kept per currency              | 100+, converting to one currency is Pro |
-| Receipts                                   | Attach a photo                                | Scanning and itemizing are Pro          |
-| Simplify debts in a group                  | Only in quick split                           | Yes                                     |
-| Several payers on one expense              | No                                            | Yes                                     |
-| Add expenses offline                       | No                                            | Yes                                     |
-| Where it runs                              | Any browser, can be added to your home screen | iPhone, Android and web                 |
-| Export your data                           | CSV per friend, full JSON download            | CSV                                     |
-| Open source, can run your own copy         | Yes                                           | No                                      |
+|                                            | SplitPro                           | Splitwise                               |
+| ------------------------------------------ | ---------------------------------- | --------------------------------------- |
+| Expenses you can add per day               | Unlimited                          | Up to 4 on free                         |
+| Equal, percentage, shares and exact splits | Yes                                | Yes                                     |
+| Default split per group                    | Free                               | Pro                                     |
+| Recurring expenses                         | Free                               | Yes                                     |
+| Currencies                                 | 100+, balances kept per currency   | 100+, converting to one currency is Pro |
+| Receipts                                   | Attach a photo                     | Scanning and itemizing are Pro          |
+| Simplify debts in a group                  | Only in quick split                | Yes                                     |
+| Several payers on one expense              | No                                 | Yes                                     |
+| Add expenses offline                       | No                                 | Yes                                     |
+| Where it runs                              | iPhone, Android and web            | iPhone, Android and web                 |
+| Export your data                           | CSV per friend, full JSON download | CSV                                     |
+| Open source, can run your own copy         | Yes                                | No                                      |
 
 ## Where SplitPro is stronger
 
@@ -39,7 +39,7 @@ _Last checked October 14, 2026, against Splitwise's own website and app store li
 
 ## Where Splitwise is stronger
 
-- Native iPhone and Android apps, with offline entry.
+- Offline entry in its phone apps.
 - Several payers on one expense.
 - Simplify debts in groups.
 - Pro adds receipt scanning, currency conversion and charts.
@@ -48,7 +48,7 @@ _Last checked October 14, 2026, against Splitwise's own website and app store li
 
 **Pick SplitPro if** you add more than a few expenses a day, want the core features free, or want open source software you can run yourself.
 
-**Pick Splitwise if** you need a native app with offline entry, several payers on one expense or simplify debts in groups.
+**Pick Splitwise if** you need to add expenses offline, several payers on one expense or simplify debts in groups.
 
 ## Common questions
 
@@ -62,7 +62,7 @@ Yes, your friends and groups with their current balances, from a Splitwise JSON 
 
 ### Does SplitPro have a mobile app?
 
-It runs in your browser. On your phone you can add it to your home screen, where it opens like an app and can send notifications.
+Yes. There are iPhone and Android apps, and the web app runs in any browser.
 
 ### Does SplitPro simplify debts like Splitwise?
 

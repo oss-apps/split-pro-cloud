@@ -48,7 +48,7 @@ Send your friends a short message with the link. Something like:
 
 > We're moving our expenses to SplitPro (splitpro.app). It's free and has no daily limit. Sign in with the same email you use for Splitwise and our balances will be there.
 
-Anyone who signs in with that email sees their balances straight away. People who would rather not install anything can use it in the browser. Those who want an app icon can add it to their home screen.
+Anyone who signs in with that email sees their balances straight away. They can install the app from the App Store or Google Play, or use the web app in any browser.
 
 ## Common questions
 

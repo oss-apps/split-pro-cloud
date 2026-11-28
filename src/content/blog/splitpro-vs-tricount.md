@@ -6,7 +6,7 @@ author: KM Koushik
 tags: Tricount, Comparisons
 ---
 
-SplitPro gives you one account that ties together all your groups and one-to-one balances with friends. It has more ways to split, recurring expenses, and it works in any browser. It is open source under the MIT license, so you can read the code or host it yourself.
+SplitPro gives you one account that ties together all your groups and one-to-one balances with friends. It has more ways to split, recurring expenses, and it runs on iPhone, Android and the web. It is open source under the MIT license, so you can read the code or host it yourself.
 
 Both apps are free with no daily limit on expenses. Tricount keeps one shared list per trip or household, in iPhone and Android apps.
 
@@ -24,7 +24,7 @@ _Last checked October 14, 2026, against Tricount's own website and app store lis
 | Recurring expenses                   | Yes                                           | Not listed                                   |
 | Currencies                           | 100+, balances kept per currency              | Several, with the trip total in one currency |
 | Add expenses offline                 | No                                            | Yes                                          |
-| Where it runs                        | Any browser, can be added to your home screen | iPhone and Android                           |
+| Where it runs                        | iPhone, Android and web                       | iPhone and Android                           |
 | Import from Splitwise                | Friends and groups, with balances             | Group expenses                               |
 | Payments                             | Record payments                               | Payment requests                             |
 | Open source, can run your own copy   | Yes                                           | No                                           |
@@ -36,14 +36,14 @@ _Last checked October 14, 2026, against Tricount's own website and app store lis
 - One account for all your groups, plus one-to-one balances with friends outside any group.
 - More ways to split: percentage, shares and adjustments as well as equal and exact amounts.
 - Recurring expenses for rent and subscriptions, and a default split for each group.
-- Works in any browser, on a phone or a computer.
+- Works on iPhone and Android, and in any browser on a computer.
 - Open source under the MIT license, and you can host it yourself.
 - Quick split covers a one-off trip with no accounts at all.
 
 ## Where Tricount is stronger
 
 - You can try it without signing up.
-- Native iPhone and Android apps, with offline entry.
+- Offline entry in its phone apps.
 - Shows a trip's total in one currency.
 - Its Splitwise importer brings over group expenses, not just balances.
 
@@ -51,7 +51,7 @@ _Last checked October 14, 2026, against Tricount's own website and app store lis
 
 **Pick SplitPro if** you split with the same people over time, like rent with roommates, and want every group and friend in one place, or you prefer open source software.
 
-**Pick Tricount if** you want a phone app with offline entry for a trip and people to join without an account.
+**Pick Tricount if** you need to add expenses offline on a trip and want people to join without an account.
 
 ## Common questions
 

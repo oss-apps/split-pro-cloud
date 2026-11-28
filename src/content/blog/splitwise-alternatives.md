@@ -22,7 +22,7 @@ Before comparing apps, it helps to know what actually matters when you split mon
 
 **Multiple currencies.** If you travel, each expense should keep the currency it was paid in. Mixing a trip in euros with rent in dollars makes balances hard to trust.
 
-**Something everyone can use.** In every group there is someone who will not install a new app. A web app that works in any browser, and can be added to the home screen by those who want it, removes that argument.
+**Something everyone can use.** In every group there is someone who will not install a new app. A web app that works in any browser removes that argument, and phone apps are there for those who want them.
 
 **Your data, exportable.** You should be able to download what you've entered, and leave without losing years of history.
 
@@ -36,7 +36,7 @@ Before comparing apps, it helps to know what actually matters when you split mon
 
 - Groups, one-to-one balances, and every common split type: equal, percentage, shares, exact amounts and adjustments.
 - More than 100 currencies, with balances kept per currency.
-- Receipt photos, push notifications, and it installs on your phone from the browser.
+- Receipt photos, push notifications, iPhone and Android apps, and a web app.
 - Imports your friends and groups from Splitwise, with their balances.
 - You can use the hosted version at splitpro.app, or [run it yourself](https://github.com/oss-apps/split-pro).
 
@@ -48,7 +48,7 @@ What it doesn't do yet: the Splitwise import brings over balances, not every pas
 
 ### Tricount, Settle Up and other mobile apps
 
-Tricount and Settle Up are popular mobile apps with free plans. Both are built around groups, and both are worth trying if you prefer a native app. Check what each free plan includes today, because plans change over time, and that is exactly the problem we are trying to avoid.
+Tricount and Settle Up are popular mobile apps with free plans. Both are built around groups. Check what each free plan includes today, because plans change over time, and that is exactly the problem we are trying to avoid.
 
 ### A shared spreadsheet
 
