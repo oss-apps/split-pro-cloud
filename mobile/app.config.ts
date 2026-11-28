@@ -6,13 +6,16 @@ const ICON_BACKGROUND = '#030711';
 // @koushikdotdev/splitpro on expo.dev. Push tokens and EAS builds are tied to it.
 const EAS_PROJECT_ID = '82694b46-ca71-4652-a8cf-2674a5ced9e4';
 
+// The release workflow sets APP_VERSION from the release tag (see RELEASING.md).
+const APP_VERSION = process.env.APP_VERSION || '1.0.0';
+
 export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
   name: 'SplitPro',
   slug: 'splitpro',
   owner: 'koushikdotdev',
   scheme: 'splitpro',
-  version: '1.0.0',
+  version: APP_VERSION,
   orientation: 'portrait',
   icon: './assets/icon.png',
   // Follows the system appearance; colors come from semantic tokens (src/theme/tokens.ts).

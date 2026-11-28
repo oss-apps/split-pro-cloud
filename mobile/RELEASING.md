@@ -54,9 +54,72 @@ both. The links live in `src/components/Site/constants.ts`.
 - Store reviewers sign in as `review@splitpro.app` with a fixed code. The server reads it from
   `REVIEW_LOGIN_EMAIL` / `REVIEW_LOGIN_CODE`, and no email is sent.
 
-## Building and shipping
+## Releasing an update
+
+App changes merge to `main` whenever they're ready, but they only reach phones when you release.
+The server and web app still deploy on every merge.
+
+1. **Merge app PRs with the `mobile` label.** Fill in the PR's "What's new" section with one short
+   line per change, written for app users, or leave it empty or "none".
+2. **The draft fills itself.** After each merge, the _Mobile release draft_ workflow adds the
+   lines of every `mobile` PR merged since the last app release that the draft doesn't list yet,
+   in merge order, to a draft GitHub release named "SplitPro &lt;next&gt;" (tag `mobile-v<next>`,
+   the last app release's patch + 1). It keeps your edits, and a skipped run is caught up by the
+   next one. Labelled a PR late? Run the workflow by hand. Its "rebuild" option starts the draft
+   over and discards edits.
+3. **Edit the draft.** Its description is exactly what the App Store and Google Play show under
+   "What's new", so keep it to plain sentences, at most 500 characters (Google Play's limit). The
+   HTML comment at the end only tracks the included PRs and is removed. For a minor or major
+   version, change the tag (e.g. `mobile-v1.1.0`) and the title.
+4. **Publish the release.** The _Mobile release_ workflow builds both apps on EAS with that version,
+   then puts them on TestFlight and Play internal testing with the notes.
+5. **Test** the TestFlight and internal testing builds.
+6. **Approve the `app-stores` deployment** on the workflow run. iOS is submitted for App Review and
+   releases automatically once approved. Android starts a 20% staged rollout.
+7. **Watch** App Review and Play Console. When Android looks healthy, run the _Mobile rollout_
+   workflow with fraction `1` to release it to everyone (or e.g. `0.5` for half). It needs the same
+   approval.
+
+If a job fails, its summary says what happened. Fix the cause and re-run the failed job, or run
+_Mobile release_ by hand with the tag. Re-running a production job is safe: iOS resumes an unsent
+review submission and stops if the version was already sent; Android won't reset a rollout that
+already started.
+
+Only one app release runs at a time. Publishing another while one is still running or waiting
+for approval fails at once and links the run in the way; finish or cancel that run, then run
+_Mobile release_ by hand with the new tag. Every job that writes to Google Play (the internal
+upload, the production release and _Mobile rollout_) runs one at a time, because Play allows one
+open edit per app; a rollout started meanwhile waits its turn. GitHub keeps only one job waiting,
+so if a third arrives it cancels the older waiting one (shown as cancelled); start that again.
+
+The scripts the workflows use live in `mobile/scripts/release/` and run with plain Node (no
+install). Add `--dry-run` to print the API requests without sending them. Their tests run with
+`node --test mobile/scripts/release/release.test.mjs`.
+
+### Setup for the workflows
+
+- Label `mobile` on the repo.
+- Environment `app-stores` with the owner as required reviewer, limited to the `main` branch and
+  tags `mobile-v*`. It gates only the production jobs and _Mobile rollout_.
+- **Repository** secrets (not environment secrets: the build and test-track jobs don't use the
+  `app-stores` environment, so they can't see its secrets):
+  - `EXPO_TOKEN`: an Expo access token for `koushikdotdev`;
+  - `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_API_KEY_P8` (the `.p8` file's contents): an App Store
+    Connect API key with the App Manager role;
+  - `PLAY_SERVICE_ACCOUNT_JSON`: the Play service account's JSON key.
+- Optional variable `TESTFLIGHT_GROUP_ID`: also adds each build to that external TestFlight group
+  and submits it for beta review.
+- `GOOGLE_SERVICES_JSON` stays in EAS; the `production` profile uses the `production` EAS
+  environment.
+
+The app version comes from the tag: the workflow sets `APP_VERSION`, which `app.config.ts` reads
+(falling back to `1.0.0` for local builds). EAS still increments build numbers remotely.
+
+## Building and shipping by hand
 
 Run from `mobile/`, with the EAS env vars loaded (`set -a; . ~/.appstore/splitpro.env; set +a`).
+For a version other than 1.0.0, add `APP_VERSION` to the `production` profile's `env` in `eas.json`
+for that build; a shell variable doesn't reach the EAS builder.
 
 **iOS**
 

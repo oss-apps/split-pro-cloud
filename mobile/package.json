@@ -8,7 +8,7 @@
     "ios": "expo run:ios",
     "android": "expo run:android",
     "typecheck": "tsc --noEmit",
-    "test": "../node_modules/.bin/tsx --tsconfig tsconfig.json --test 'src/**/*.test.ts' && node --test src/lib/pkce.test.mjs",
+    "test": "../node_modules/.bin/tsx --tsconfig tsconfig.json --test 'src/**/*.test.ts' && node --test src/lib/pkce.test.mjs scripts/release/release.test.mjs",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check ."

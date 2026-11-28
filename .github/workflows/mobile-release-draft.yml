@@ -1,0 +1,51 @@
+# Collects the "What's new" lines of merged PRs labelled `mobile` into one draft GitHub release
+# ("SplitPro <next>", tag mobile-v<next>). Publishing that release ships the apps
+# (mobile-release.yml).
+#
+# Every run reconciles: it adds each mobile PR merged since the last app release that the draft
+# doesn't list yet, keeping the draft's wording. So when quick merges make GitHub drop a pending
+# run, the next run still picks those PRs up. Run it by hand to catch up (e.g. after labelling a
+# PR late), or with "rebuild" to start the draft over, which discards manual edits.
+#
+# It runs on push to main rather than on pull_request "closed": a PR from a fork only gets a
+# read-only token, and this needs to write the draft release.
+name: Mobile release draft
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      rebuild:
+        description: Start the draft over from the PRs (discards manual edits)
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  pull-requests: read
+
+concurrency:
+  group: mobile-release-draft
+  cancel-in-progress: false
+
+jobs:
+  draft:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: mobile/scripts/release
+
+      - name: Update the draft release
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        env:
+          REBUILD: ${{ inputs.rebuild || false }}
+        with:
+          script: |
+            const { collect } = await import(
+              `${process.env.GITHUB_WORKSPACE}/mobile/scripts/release/draft.mjs`
+            );
+            await collect({ github, context, core, rebuild: 'true' === process.env.REBUILD });
