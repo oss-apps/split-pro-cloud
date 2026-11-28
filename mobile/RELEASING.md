@@ -8,28 +8,24 @@ machine in `~/.appstore/` (see `~/.appstore/README.md` there).
 
 ## Status (2026-11-28)
 
-Both apps are submitted for store release and still in public beta. The web app links to both
-betas: the landing hero has "iOS (beta)" and "Android (beta)" buttons, the Balances page has a
-dismissible card, and the "Download App" drawer lists both. The links live in
-`src/components/Site/constants.ts`.
+Both apps are live in the stores. The web app links to them: the landing hero has App Store and
+Google Play buttons, the Balances page has a dismissible card, and the "Download App" drawer lists
+both. The links live in `src/components/Site/constants.ts`.
 
 **iOS**
 
-- 1.0.0 (9) was submitted to App Store review on 2026-11-16 and is still "Waiting for Review".
-  Release is set to automatic after approval.
-- Build 9 is in the public TestFlight beta: https://testflight.apple.com/join/FURvpmbH (no cap).
-  64 testers, 0 crashes.
+- 1.0.0 (9) was approved on 2026-11-28 and released automatically:
+  https://apps.apple.com/app/id6829118222
+- TestFlight stays for testing future builds: https://testflight.apple.com/join/FURvpmbH (no cap).
 
 **Android**
 
-- versionCode 4 (1.0.0) adds Firebase push via the `GOOGLE_SERVICES_JSON` EAS file env. It is on
-  internal and closed testing. Push works: 11 devices registered, no Expo errors.
-- The 14-day / 12-tester closed test is done. Production access was granted on 2026-11-28
-  (applied 2026-11-25).
-- 1.0.0 (4) was submitted on 2026-11-28 as a full production rollout to 178 countries and is in
-  Google's review. The first release on a Play track can't be staged; later updates can.
-- The closed test uses the Google Group `splitpro-beta@googlegroups.com`
-  (https://groups.google.com/g/splitpro-beta, open to anyone).
+- 1.0.0 (4) went live on Google Play on 2026-11-28:
+  https://play.google.com/store/apps/details?id=app.splitpro
+- It adds Firebase push via the `GOOGLE_SERVICES_JSON` EAS file env. Push works.
+- The first release on a Play track can't be staged; later updates can.
+- The closed track stays for testing future builds. It uses the Google Group
+  `splitpro-beta@googlegroups.com` (https://groups.google.com/g/splitpro-beta, open to anyone).
 - To join:
   1. Join the group.
   2. Open https://play.google.com/apps/testing/app.splitpro and tap "Become a tester", with the
@@ -38,14 +34,12 @@ dismissible card, and the "Download App" drawer lists both. The links live in
 
 ## Next
 
-1. When iOS is approved, swap the website's iOS beta links for the App Store link.
-2. When the Play review passes, swap the web app's "Android (beta)" links for the Play listing.
-3. Play trader status declaration, due Feb 2027. The owner needs to decide.
-4. Polish for a later update:
+1. Play trader status declaration, due Feb 2027. The owner needs to decide.
+2. Polish for a later update:
    - retake the store screenshots with realistic demo data;
    - use native Android confirm dialogs;
    - fix the split selector wrapping at font scale 1.3.
-5. Later: in-app purchases. This needs a Play merchant profile and Apple's Paid Apps agreement,
+3. Later: in-app purchases. This needs a Play merchant profile and Apple's Paid Apps agreement,
    with billing through something like RevenueCat.
 
 ## Accounts

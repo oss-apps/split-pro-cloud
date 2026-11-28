@@ -50,31 +50,26 @@ const InstallApp: React.FC = () => {
             <AppDownloadLinks />
           </div>
 
-          <div className="flex flex-col gap-4 border-t pt-6">
-            <p>Or add SplitPro to your home screen from the browser.</p>
-
-            <p>
-              If you are using iOS, checkout this{' '}
-              <a
-                className="text-cyan-500 underline"
-                href="https://youtube.com/shorts/MQHeLOjr350"
-                target="_blank"
-              >
-                video
-              </a>
-            </p>
-
-            <p>
-              If you are using Android, checkout this{' '}
-              <a
-                className="text-cyan-500 underline"
-                href="https://youtube.com/shorts/04n7oKGzgOs"
-                target="_blank"
-              >
-                Video
-              </a>
-            </p>
-          </div>
+          <p className="border-t pt-6 text-sm text-gray-400">
+            Or add SplitPro to your home screen from your browser:{' '}
+            <a
+              className="text-cyan-500 underline"
+              href="https://youtube.com/shorts/MQHeLOjr350"
+              target="_blank"
+              rel="noreferrer"
+            >
+              iPhone guide
+            </a>{' '}
+            ·{' '}
+            <a
+              className="text-cyan-500 underline"
+              href="https://youtube.com/shorts/04n7oKGzgOs"
+              target="_blank"
+              rel="noreferrer"
+            >
+              Android guide
+            </a>
+          </p>
         </div>
       </AppDrawer>
 

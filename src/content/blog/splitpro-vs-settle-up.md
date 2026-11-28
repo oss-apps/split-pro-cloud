@@ -6,7 +6,7 @@ author: KM Koushik
 tags: Settle Up, Comparisons
 ---
 
-SplitPro is free with no daily limit on expenses. Receipt photos, categories, recurring expenses and a default split per group are included, with no paid tier. It is open source under the MIT license and works in any browser.
+SplitPro is free with no daily limit on expenses. Receipt photos, categories, recurring expenses and a default split per group are included, with no paid tier. It is open source under the MIT license and runs on iPhone, Android and the web.
 
 Settle Up has a free version and a paid Premium upgrade, which is where its receipt photos, categories, recurring transactions, Excel export and charts are. It runs on Android, iPhone and the web.
 
@@ -27,7 +27,7 @@ _Last checked October 14, 2026, against Settle Up's own website and app store li
 | Add expenses offline               | No                                            | Yes                                |
 | Export your data                   | CSV per friend, full JSON download            | CSV; Excel is Premium              |
 | Charts                             | No                                            | Premium                            |
-| Where it runs                      | Any browser, can be added to your home screen | Android, iPhone and web            |
+| Where it runs                      | iPhone, Android and web                       | Android, iPhone and web            |
 | Open source, can run your own copy | Yes                                           | No                                 |
 
 ## Where SplitPro is stronger

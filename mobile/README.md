@@ -3,7 +3,10 @@
 The iOS and Android app for [SplitPro](https://splitpro.app), built with Expo (SDK 58) and Expo Router. It
 talks to the same tRPC API as the web app and reuses the web's pure logic from `../src`.
 
-Releasing, store accounts and beta status: see [RELEASING.md](RELEASING.md).
+Both apps are live: [App Store](https://apps.apple.com/app/id6829118222) and
+[Google Play](https://play.google.com/store/apps/details?id=app.splitpro).
+
+Releasing, store accounts, TestFlight and the Play testing track: see [RELEASING.md](RELEASING.md).
 
 ## Run it
 
