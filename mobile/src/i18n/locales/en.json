@@ -13,7 +13,8 @@
     "discard": "Discard",
     "keep_editing": "Keep editing",
     "more": "More",
-    "ok": "OK"
+    "ok": "OK",
+    "cant_save": "Can't save yet"
   },
   "invite": {
     "send": "Send invite",

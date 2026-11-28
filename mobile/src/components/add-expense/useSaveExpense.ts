@@ -66,7 +66,7 @@ export const useSaveExpense = (
 
   const showProblem = (problem: SaveProblem) => {
     const field = 'field' in problem ? problem.field : undefined;
-    showMessage(getProblemMessage(problem), undefined, t('common.ok'), () => {
+    showMessage(t('common.cant_save'), getProblemMessage(problem), t('common.ok'), () => {
       if (!field) {
         return;
       }

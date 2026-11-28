@@ -117,7 +117,7 @@ const DefaultSplitEditor: React.FC<{ group: GroupDetails }> = ({ group }) => {
 
             if (error) {
               submitGuard.release();
-              showMessage(error, undefined, t('common.ok'));
+              showMessage(t('common.cant_save'), error, t('common.ok'));
               return;
             }
 

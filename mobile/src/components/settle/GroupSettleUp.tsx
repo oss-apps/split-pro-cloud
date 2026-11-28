@@ -98,7 +98,7 @@ export const GroupSettleUp: React.FC<{ groupId: number; friendId?: number }> = (
 
     if (null === value) {
       submitGuard.release();
-      showMessage(t('balances.settle.amount_invalid'), undefined, t('common.ok'), () =>
+      showMessage(t('common.cant_save'), t('balances.settle.amount_invalid'), t('common.ok'), () =>
         amountRef.current?.focus(),
       );
       return;

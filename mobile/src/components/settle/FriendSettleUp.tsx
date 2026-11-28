@@ -110,13 +110,17 @@ export const FriendSettleUp: React.FC<{ friendId: number }> = ({ friendId }) => 
 
     if (!selectedDestination) {
       submitGuard.release();
-      showMessage(t('balances.settle.balances_changed_destination'), undefined, t('common.ok'));
+      showMessage(
+        t('common.cant_save'),
+        t('balances.settle.balances_changed_destination'),
+        t('common.ok'),
+      );
       return;
     }
 
     if (null === value) {
       submitGuard.release();
-      showMessage(t('balances.settle.amount_invalid'), undefined, t('common.ok'), () =>
+      showMessage(t('common.cant_save'), t('balances.settle.amount_invalid'), t('common.ok'), () =>
         amountRef.current?.focus(),
       );
       return;

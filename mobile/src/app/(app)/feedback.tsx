@@ -37,8 +37,8 @@ const Feedback = () => {
 
     if (MIN_LENGTH > trimmed.length || tooLong) {
       showMessage(
+        t('common.cant_save'),
         tooLong ? t('account.feedback_too_long') : t('account.feedback_too_short'),
-        undefined,
         t('common.ok'),
         () => inputRef.current?.focus(),
       );

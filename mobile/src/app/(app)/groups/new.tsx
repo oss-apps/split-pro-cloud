@@ -47,7 +47,7 @@ const NewGroup = () => {
     const trimmed = name.trim();
     if ('' === trimmed) {
       submitGuard.release();
-      showMessage(t('groups.name_missing'), undefined, t('common.ok'), () =>
+      showMessage(t('common.cant_save'), t('groups.name_missing'), t('common.ok'), () =>
         nameRef.current?.focus(),
       );
       return;
