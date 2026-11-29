@@ -16,26 +16,11 @@ export const DEFAULT_LANGUAGE = 'en';
  * scripts/i18n/sync-upstream.mjs. Strings only the cloud has live under `cloud.*` in
  * src/locales/en/cloud.json and show in English in every language.
  */
-const LANGUAGE_NAMES: Record<string, string> = {
-  en: 'English',
-  cs: 'Čeština',
-  de: 'Deutsch',
-  es: 'Español',
-  'es-AR': 'Español (Argentina)',
-  'es-MX': 'Español (México)',
-  fr: 'Français',
-  hu: 'Magyar',
-  id: 'Bahasa Indonesia',
-  it: 'Italiano',
-  nl: 'Nederlands',
-  pl: 'Polski',
-  'pt-BR': 'Português (Brasil)',
-  'pt-PT': 'Português (Portugal)',
-  sv: 'Svenska',
-};
-
 export const SUPPORTED_LANGUAGES = upstreamConfig.languages
-  .map((code) => ({ code, name: LANGUAGE_NAMES[code] ?? code }))
+  .map((code) => ({
+    code,
+    name: (upstreamConfig.languageNames as Record<string, string>)[code] ?? code,
+  }))
   .sort((a, b) => a.name.localeCompare(b.name));
 
 /** English: the upstream catalog plus the strings only the cloud has. */

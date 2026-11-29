@@ -19,5 +19,22 @@
     "pt-BR",
     "pt-PT",
     "sv"
-  ]
+  ],
+  "languageNames": {
+    "en": "English",
+    "cs": "Čeština",
+    "de": "Deutsch",
+    "es": "Español",
+    "es-AR": "Español (Argentina)",
+    "es-MX": "Español (México)",
+    "fr": "Français",
+    "hu": "Magyar",
+    "id": "Bahasa Indonesia",
+    "it": "Italiano",
+    "nl": "Nederlands",
+    "pl": "Polski",
+    "pt-BR": "Português (Brasil)",
+    "pt-PT": "Português (Portugal)",
+    "sv": "Svenska"
+  }
 }
