@@ -1,0 +1,36 @@
+{
+  "app_download": {
+    "dismiss": "Dismiss",
+    "get_app": "Get the app",
+    "get_phone_app": "Get the phone app:",
+    "drawer_description": "Get the SplitPro app for iPhone or Android."
+  },
+  "delete_account": {
+    "balances": "Outstanding balances",
+    "balances_footer": "These stay with your friends. You may want to settle up first.",
+    "code_hint": "We'll email a code to {email} to confirm.",
+    "code_hint_no_email": "We'll email you a code to confirm.",
+    "code_resent": "We sent you a new code",
+    "code_sent": "Enter the code we sent to {email} to delete your account.",
+    "code_title": "Check your email",
+    "enter_code": "Enter the {length}-character code",
+    "group_deleted": "Will be deleted",
+    "group_next_owner": "Goes to {name}",
+    "groups": "Groups you created",
+    "groups_footer": "Groups pass to another member, and ones only you are in are deleted. You stay in groups where you still have a balance, so it can be settled.",
+    "permanent": "This can't be undone.",
+    "removed": "Your name and email are removed, and you're signed out on every device.",
+    "resend_code": "Resend code",
+    "resend_code_in": "Resend code in {time}",
+    "shared": "Expenses you share stay for the others, under \"Deleted user\".",
+    "title": "Delete your SplitPro account?",
+    "too_many_attempts": "Too many attempts. Try again in {time}."
+  },
+  "errors": {
+    "feedback_max_length": "Feedback should be at most 5000 characters",
+    "something_went_wrong": "Something went wrong. Please try again."
+  },
+  "feedback": {
+    "submit_error_retry": "Failed to submit feedback, please try again"
+  }
+}

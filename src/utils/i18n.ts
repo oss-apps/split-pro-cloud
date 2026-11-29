@@ -6,27 +6,40 @@ import ICUModule from 'i18next-icu/cjs';
 import { useEffect, useState } from 'react';
 import { initReactI18next } from 'react-i18next';
 import enCommon from '../../public/locales/en/common.json';
+import enCloud from '../locales/en/cloud.json';
+import upstreamConfig from '../../scripts/i18n/upstream.json';
 
 export const DEFAULT_LANGUAGE = 'en';
 
-// Catalogs in public/locales come unchanged from the self-hosted app's Weblate project.
-export const SUPPORTED_LANGUAGES = [
-  { code: 'en', name: 'English' },
-  { code: 'fr', name: 'Français' },
-  { code: 'de', name: 'Deutsch' },
-  { code: 'it', name: 'Italiano' },
-  { code: 'cs', name: 'Čeština' },
-  { code: 'pl', name: 'Polski' },
-  { code: 'nl', name: 'Nederlands' },
-  { code: 'pt-BR', name: 'Português (Brasil)' },
-  { code: 'pt-PT', name: 'Português (Portugal)' },
-  { code: 'es', name: 'Español' },
-  { code: 'es-MX', name: 'Español (Mexico)' },
-  { code: 'es-AR', name: 'Español (Argentina)' },
-  { code: 'id', name: 'Bahasa Indonesia' },
-  { code: 'sv', name: 'Svenska' },
-  { code: 'hu', name: 'Magyar' },
-].sort((a, b) => a.name.localeCompare(b.name));
+/**
+ * Catalogs in public/locales come unchanged from the self-hosted app's Weblate project, copied by
+ * scripts/i18n/sync-upstream.mjs. Strings only the cloud has live under `cloud.*` in
+ * src/locales/en/cloud.json and show in English in every language.
+ */
+const LANGUAGE_NAMES: Record<string, string> = {
+  en: 'English',
+  cs: 'Čeština',
+  de: 'Deutsch',
+  es: 'Español',
+  'es-AR': 'Español (Argentina)',
+  'es-MX': 'Español (México)',
+  fr: 'Français',
+  hu: 'Magyar',
+  id: 'Bahasa Indonesia',
+  it: 'Italiano',
+  nl: 'Nederlands',
+  pl: 'Polski',
+  'pt-BR': 'Português (Brasil)',
+  'pt-PT': 'Português (Portugal)',
+  sv: 'Svenska',
+};
+
+export const SUPPORTED_LANGUAGES = upstreamConfig.languages
+  .map((code) => ({ code, name: LANGUAGE_NAMES[code] ?? code }))
+  .sort((a, b) => a.name.localeCompare(b.name));
+
+/** English: the upstream catalog plus the strings only the cloud has. */
+export const englishResources = { ...enCommon, cloud: enCloud };
 
 const ICU = ((ICUModule as { default?: unknown }).default ?? ICUModule) as typeof ICUType;
 
@@ -84,7 +97,7 @@ if (!i18n.isInitialized) {
       load: 'currentOnly',
       ns: ['common'],
       defaultNS: 'common',
-      resources: { [DEFAULT_LANGUAGE]: { common: enCommon } },
+      resources: { [DEFAULT_LANGUAGE]: { common: englishResources } },
       partialBundledLanguages: true,
       initAsync: false,
       // Weblate keeps untranslated strings empty; show English instead of a blank.
