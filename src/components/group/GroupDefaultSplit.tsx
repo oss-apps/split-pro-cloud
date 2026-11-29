@@ -14,13 +14,14 @@ import {
   type DefaultSplit,
   type DefaultSplitType,
   getDefaultSplitError,
-  getDefaultSplitNote,
   getEditorSplit,
   getEditorValues,
   getGroupDefaultSplit,
-  joinNames,
   resolveDefaultSplit,
 } from '~/utils/defaultSplit';
+import { type TFunction } from 'i18next';
+import { useTranslation } from 'react-i18next';
+import { formatNames, translateDefaultSplitNote, translateMessage } from '~/utils/i18nMessages';
 
 type Member = Pick<User, 'id' | 'name' | 'email' | 'image'>;
 
@@ -33,10 +34,12 @@ const TYPE_ICONS = {
 const memberName = (member: Pick<User, 'name' | 'email'>) => member.name ?? member.email ?? '';
 
 /** E.g. "Alex 60% · Sam 40%", for the members of the group now. */
-const describeSplit = (split: DefaultSplit, members: Member[]) => {
+const describeSplit = (t: TFunction, language: string, split: DefaultSplit, members: Member[]) => {
   if (SplitType.EQUAL === split.splitType) {
     const included = members.filter((member) => 0 !== (split.shares[member.id] ?? 1));
-    return `Equally between ${joinNames(included.map(memberName))}`;
+    return t('group.default_split_equally', {
+      names: formatNames(included.map(memberName), language),
+    });
   }
 
   return members
@@ -45,7 +48,7 @@ const describeSplit = (split: DefaultSplit, members: Member[]) => {
       const value = split.shares[member.id] ?? 0;
       return SplitType.PERCENTAGE === split.splitType
         ? `${memberName(member)} ${value}%`
-        : `${memberName(member)} ${value} ${1 === value ? 'share' : 'shares'}`;
+        : `${memberName(member)} ${t('group.share_count', { count: value })}`;
     })
     .join(' · ');
 };
@@ -59,6 +62,7 @@ export const GroupDefaultSplit: React.FC<{
     defaultSplitBy: Pick<User, 'id' | 'name' | 'email'> | null;
   };
 }> = ({ group }) => {
+  const { t, i18n } = useTranslation();
   const members = group.groupUsers.map((groupUser) => groupUser.user);
   const memberIds = members.map((member) => member.id);
   const current = getGroupDefaultSplit(group);
@@ -75,7 +79,9 @@ export const GroupDefaultSplit: React.FC<{
   const resolved = current ? resolveDefaultSplit(current, memberIds) : undefined;
   const note =
     current && resolved
-      ? getDefaultSplitNote(
+      ? translateDefaultSplitNote(
+          t,
+          i18n.language,
           current,
           members.filter((member) => resolved.addedIds.includes(member.id)).map(memberName),
           resolved.outdated,
@@ -111,31 +117,34 @@ export const GroupDefaultSplit: React.FC<{
 
   return (
     <div className="mt-8">
-      <p className="font-semibold">Default split</p>
+      <p className="font-semibold">{t('group.default_split')}</p>
       <p className="mt-2 text-sm text-gray-300">
-        {current ? describeSplit(current, members) : 'None, new expenses are split equally'}
+        {current
+          ? describeSplit(t, i18n.language, current, members)
+          : t('group.default_split_none')}
       </p>
       {current && group.defaultSplitBy ? (
-        <p className="mt-1 text-xs text-gray-500">Set by {memberName(group.defaultSplitBy)}</p>
+        <p className="mt-1 text-xs text-gray-500">
+          {t('group.default_split_set_by', { name: memberName(group.defaultSplitBy) })}
+        </p>
       ) : null}
       {note ? <p className="mt-1 text-xs text-amber-500">{note}</p> : null}
       <AppDrawer
         trigger={
           <Button variant="ghost" className="mt-1 justify-start p-0 text-left text-cyan-500">
-            {current ? 'Change default split' : 'Set default split'}
+            {current ? t('group.change_default_split') : t('group.set_default_split')}
           </Button>
         }
-        title="Default split"
+        title={t('group.default_split')}
         className="h-[85vh] lg:h-[70vh]"
         open={open}
         onOpenChange={onOpenChange}
-        actionTitle="Save"
+        actionTitle={t('common.save')}
         actionDisabled={!!error || setDefaultSplitMutation.isLoading}
         actionOnClick={() => save(split)}
       >
         <p className="text-sm text-gray-400">
-          New expenses in {group.name} start with this split. It can still be changed on each
-          expense.
+          {t('group.default_split_description', { name: group.name })}
         </p>
         <Tabs
           value={splitType}
@@ -148,7 +157,7 @@ export const GroupDefaultSplit: React.FC<{
               return (
                 <TabsTrigger key={type} className="flex-1 gap-1 text-xs" value={type}>
                   <Icon className="h-4 w-4" />
-                  {type.charAt(0) + type.slice(1).toLowerCase()}
+                  {t(`split.type.${type}`)}
                 </TabsTrigger>
               );
             })}
@@ -159,7 +168,7 @@ export const GroupDefaultSplit: React.FC<{
             <p
               className={`text-center ${0 === remainingPercentage ? 'text-gray-300' : 'text-red-500'}`}
             >
-              Remaining {remainingPercentage}%
+              {t('split.remaining_percentage', { percentage: remainingPercentage })}
             </p>
           ) : null}
           {members.map((member) => (
@@ -170,7 +179,7 @@ export const GroupDefaultSplit: React.FC<{
               </div>
               {SplitType.EQUAL === splitType ? (
                 <button
-                  aria-label={`Include ${memberName(member)}`}
+                  aria-label={t('group.include_member', { name: memberName(member) })}
                   aria-pressed={'0' !== values[splitType][member.id]}
                   className="flex h-8 w-8 items-center justify-center"
                   onClick={() =>
@@ -187,18 +196,27 @@ export const GroupDefaultSplit: React.FC<{
                     type="number"
                     inputMode="decimal"
                     className="w-20 text-lg"
-                    aria-label={`${memberName(member)} ${SplitType.PERCENTAGE === splitType ? 'percentage' : 'shares'}`}
+                    aria-label={t(
+                      SplitType.PERCENTAGE === splitType
+                        ? 'group.member_percentage'
+                        : 'group.member_shares',
+                      { name: memberName(member) },
+                    )}
                     value={values[splitType][member.id] ?? ''}
                     onChange={(e) => setValue(member.id, e.target.value)}
                   />
                   <p className="w-12 text-xs">
-                    {SplitType.PERCENTAGE === splitType ? '%' : 'Share(s)'}
+                    {SplitType.PERCENTAGE === splitType ? '%' : t('split.shares')}
                   </p>
                 </div>
               )}
             </div>
           ))}
-          {error ? <p className="text-center text-sm text-red-500">{error}</p> : null}
+          {error ? (
+            <p className="text-center text-sm text-red-500">
+              {translateMessage(t, error, i18n.language)}
+            </p>
+          ) : null}
           {current ? (
             <Button
               variant="ghost"
@@ -206,7 +224,7 @@ export const GroupDefaultSplit: React.FC<{
               disabled={setDefaultSplitMutation.isLoading}
               onClick={() => save(null)}
             >
-              Remove default split
+              {t('group.remove_default_split')}
             </Button>
           ) : null}
         </div>

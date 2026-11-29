@@ -1,0 +1,168 @@
+{
+  "activity": {
+    "deleted_expense": "<name/> ha eliminato la spesa <expense/>",
+    "paid_for": "<name/> ha pagato <expense/>",
+    "settled_up": "<name/> ha regolato",
+    "settled_up_in": "<name/> ha regolato in <group/>"
+  },
+  "add": {
+    "add_more_friends": "Aggiungi altri amici",
+    "add_to_splitpro": "Aggiungi a Split Pro",
+    "all_currencies": "Tutte le valute",
+    "default_split_added_equal": "{count, plural, one {{names} non è ancora nella divisione predefinita ed è incluso equamente.} other {{names} non sono ancora nella divisione predefinita e sono inclusi equamente.}}",
+    "default_split_added_share": "{count, plural, one {{names} non è ancora nella divisione predefinita e riceve 1 condivisione.} other {{names} non sono ancora nella divisione predefinita e ricevono 1 condivisione ciascuno.}}",
+    "default_split_outdated": "La divisione predefinita va aggiornata per i membri attuali, quindi per ora la spesa è divisa equamente.",
+    "default_split_used": "Viene usata la divisione predefinita del gruppo.",
+    "empty_image_alt": "immagine senza utenti",
+    "form_error": "Impossibile caricare questo modulo di spesa.",
+    "invite_disabled": "Nota: l'invio di inviti è disattivato per ora a causa dello spam",
+    "invite_failed": "Impossibile invitare l'amico",
+    "invite_warning": "Attenzione: non usare \"invia invito\" se l'email non è valida, usa \"Aggiungi a Split Pro\". Il tuo account verrà bloccato in caso di abuso di questa funzione",
+    "no_currency": "Nessuna valuta trovata.",
+    "recent": "Recenti",
+    "search_currency": "Cerca valuta",
+    "send_invite": "Invia invito all'utente",
+    "split_waiting": "Un invito è ancora in sospeso. Controlla la divisione quando è completato."
+  },
+  "ads": {
+    "keeps_free": "Mantiene SplitPro gratuito",
+    "sponsored": "Sponsorizzato"
+  },
+  "app_download": {
+    "dismiss": "Chiudi",
+    "drawer_description": "Scarica l'app SplitPro per iPhone o Android.",
+    "get_app": "Scarica l'app",
+    "get_phone_app": "Scarica l'app per il telefono:"
+  },
+  "auth": {
+    "account_deleted": "Il tuo account è stato eliminato.",
+    "code_invalid": "Il codice non è valido o è scaduto. Richiedine uno nuovo.",
+    "otp_sent": "Ti abbiamo inviato un'email con il codice. Controlla la posta in arrivo",
+    "rate_limited": "Troppi tentativi, riprova tra {count, plural, one {# minuto} other {# minuti}}."
+  },
+  "delete_account": {
+    "balances_footer": "Questi saldi restano ai tuoi amici. Potresti voler regolare prima.",
+    "code_hint": "Invieremo un codice a {email} per confermare.",
+    "code_hint_no_email": "Ti invieremo un codice via email per confermare.",
+    "code_resent": "Ti abbiamo inviato un nuovo codice",
+    "code_sent": "Inserisci il codice che abbiamo inviato a {email} per eliminare il tuo account.",
+    "code_title": "Controlla la tua email",
+    "enter_code": "Inserisci il codice di {length} caratteri",
+    "group_deleted": "Verrà eliminato",
+    "group_next_owner": "Passa a {name}",
+    "groups": "Gruppi che hai creato",
+    "groups_footer": "I gruppi passano a un altro membro e quelli in cui ci sei solo tu vengono eliminati. Resti nei gruppi in cui hai ancora un saldo, così può essere regolato.",
+    "permanent": "Questa azione è irreversibile.",
+    "removed": "Il tuo nome e la tua email vengono rimossi e vieni disconnesso da tutti i dispositivi.",
+    "resend_code": "Invia di nuovo il codice",
+    "resend_code_in": "Invia di nuovo il codice tra {time}",
+    "shared": "Le spese condivise restano per gli altri, come \"Utente eliminato\".",
+    "too_many_attempts": "Troppi tentativi. Riprova tra {time}."
+  },
+  "errors": {
+    "amount_too_large": "Questo importo è troppo alto. Importi e saldi possono arrivare al massimo a {max}.",
+    "decimals": "Usa al massimo 2 decimali.",
+    "give_one_share": "Assegna una condivisione ad almeno un membro.",
+    "include_one_member": "Includi almeno un membro.",
+    "include_or_leave_out": "Includi o escludi ogni membro.",
+    "members_changed": "I membri del gruppo sono cambiati. Ricarica e riprova.",
+    "percentage_sum": "Le percentuali devono sommare 100%.",
+    "share_range": "Usa un valore da 0 a 1.000.000."
+  },
+  "expense": {
+    "delete_failed": "Impossibile eliminare la spesa",
+    "nothing": "Niente",
+    "user_gets_back": "{name} riceve indietro {amount}",
+    "you_get_back": "Ricevi indietro {amount}"
+  },
+  "feedback": {
+    "too_long": "Il feedback deve avere al massimo 5000 caratteri"
+  },
+  "friend": {
+    "in_group": "in {group}"
+  },
+  "group": {
+    "change_default_split": "Cambia divisione predefinita",
+    "default_split_description": "Le nuove spese in {name} partono con questa divisione. Si può comunque cambiare per ogni spesa.",
+    "default_split_equally": "Equamente tra {names}",
+    "default_split_none": "Nessuna, le nuove spese sono divise equamente",
+    "default_split_set_by": "Impostata da {name}",
+    "empty_alt": "Vuoto",
+    "include_member": "Includi {name}",
+    "invite_title": "Unisciti a {name} su SplitPro",
+    "member_percentage": "Percentuale di {name}",
+    "member_shares": "Condivisioni di {name}",
+    "remove_default_split": "Rimuovi divisione predefinita",
+    "set_default_split": "Imposta divisione predefinita",
+    "share_count": "{count, plural, one {# condivisione} other {# condivisioni}}"
+  },
+  "groups": {
+    "currency": "Valuta",
+    "currency_hint": "Le nuove spese di questo gruppo la usano come predefinita."
+  },
+  "import": {
+    "friends": "Amici ({count})",
+    "groups": "Gruppi ({count})",
+    "members": "{count, plural, one {# membro} other {# membri}}"
+  },
+  "language": {
+    "browser": "Lingua del browser",
+    "search": "Cerca lingue"
+  },
+  "recurrence": {
+    "dont_repeat": "Non ripetere",
+    "every_day": "Ogni giorno",
+    "every_month_on": "Ogni mese il giorno {day}",
+    "every_week_on": "Ogni settimana di {weekday}",
+    "every_year_on": "Ogni anno il {date}",
+    "group_none": "Nessuna. Usa Ripeti quando aggiungi una spesa.",
+    "group_title": "Spese ricorrenti",
+    "last_day_of_month": "L'ultimo giorno di ogni mese",
+    "next_on": "Prossima il {date}",
+    "pause": "Metti in pausa",
+    "paused": "In pausa",
+    "repeat": "Ripeti",
+    "repeats": "Si ripete",
+    "resume": "Riprendi",
+    "resumed": "Ripresa",
+    "short": {
+      "LAST_DAY_OF_MONTH": "Fine mese"
+    },
+    "status_reason": "{status}: {reason}",
+    "stop_description": "Non verranno aggiunte altre spese. Quelle già aggiunte restano.",
+    "stop_repeating": "Interrompi ripetizione",
+    "stop_title": "Interrompere la ripetizione?",
+    "stopped": "Interrotta",
+    "stopped_repeating": "Ripetizione interrotta"
+  },
+  "settle": {
+    "all_balances": "Tutti i saldi",
+    "all_balances_hint": "Pagare tutto regola anche tutti i gruppi",
+    "changed_currency": "I saldi sono cambiati. Scegli di nuovo cosa regolare.",
+    "changed_destination": "I saldi sono cambiati. Scegli di nuovo a cosa si riferisce questo pagamento.",
+    "changed_member": "I saldi sono cambiati. Scegli di nuovo con chi regolare.",
+    "destination_title": "A cosa si riferisce questo pagamento?",
+    "group_settled": "È tutto regolato in questo gruppo",
+    "group_title": "Regola in questo gruppo",
+    "group_you_left": "Un gruppo che hai lasciato",
+    "left_group_hint": "Non è più in questo gruppo",
+    "left_member": "Qualcuno che ha lasciato il gruppo",
+    "left_member_hint": "Regola con questa persona dalla sua pagina",
+    "outside_groups": "Fuori dai gruppi: {amount}",
+    "payment_date": "Data del pagamento",
+    "settled": "regolato",
+    "settled_in_groups": "Regolato in totale, aperto nei gruppi"
+  },
+  "share": {
+    "no_balance": "Nessun saldo"
+  },
+  "split": {
+    "invite_pending": "Invito in sospeso",
+    "per_person": "{amount} a persona",
+    "remaining_amount": "Rimanente {amount}",
+    "remaining_percentage": "Rimanente {percentage}%",
+    "remaining_to_split_equally": "Rimanente da dividere equamente {amount}",
+    "total_shares": "Condivisioni totali {shares}",
+    "you": "te"
+  }
+}

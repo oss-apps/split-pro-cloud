@@ -113,7 +113,7 @@ export const AppDownloadCard: React.FC<{ className?: string }> = ({ className })
     <button
       type="button"
       onClick={dismiss}
-      aria-label={t('cloud.app_download.dismiss')}
+      aria-label={t('app_download.dismiss')}
       className="-m-1 shrink-0 p-1 text-muted-foreground hover:text-foreground"
     >
       <X className="h-4 w-4" />
@@ -126,7 +126,7 @@ export const AppDownloadCard: React.FC<{ className?: string }> = ({ className })
         className={cn('flex items-center justify-between gap-3 text-sm text-gray-400', className)}
       >
         <p>
-          {t('cloud.app_download.get_phone_app')}{' '}
+          {t('app_download.get_phone_app')}{' '}
           <StoreLink href={IOS_APP_STORE_URL}>App Store</StoreLink> ·{' '}
           <StoreLink href={ANDROID_PLAY_STORE_URL}>Google Play</StoreLink>
         </p>
@@ -138,7 +138,7 @@ export const AppDownloadCard: React.FC<{ className?: string }> = ({ className })
   return (
     <div className={cn('flex items-center gap-3 rounded-2xl border px-4 py-3', className)}>
       <Smartphone className="h-5 w-5 shrink-0 text-primary" />
-      <p className="min-w-0 flex-1 text-sm font-medium">{t('cloud.app_download.get_app')}</p>
+      <p className="min-w-0 flex-1 text-sm font-medium">{t('app_download.get_app')}</p>
       {'ios' === platform ? <AppStoreButton /> : <GooglePlayButton />}
       {closeButton}
     </div>
@@ -179,13 +179,13 @@ export const DownloadAppLink: React.FC<{ className?: string; children: React.Rea
           {children}
         </button>
       }
-      leftAction={t('actions.close')}
-      title={t('account.download_app_details.title')}
+      leftAction={t('common.close')}
+      title={t('app_download.download_app')}
       className="h-[70vh]"
       shouldCloseOnAction
     >
       <div className="flex flex-col gap-4">
-        <p>{t('cloud.app_download.drawer_description')}</p>
+        <p>{t('app_download.drawer_description')}</p>
         <div className="flex flex-wrap gap-3">
           <AppStoreButton />
           <GooglePlayButton />

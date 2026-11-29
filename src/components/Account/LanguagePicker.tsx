@@ -5,21 +5,32 @@ import { toast } from 'sonner';
 import { AppDrawer } from '../ui/drawer';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem } from '../ui/command';
 import { cn } from '~/lib/utils';
-import { SUPPORTED_LANGUAGES, changeLanguage } from '~/utils/i18n';
+import {
+  SUPPORTED_LANGUAGES,
+  getBrowserLanguage,
+  getSavedLanguage,
+  setLanguageSetting,
+} from '~/utils/i18n';
 
+const BROWSER = 'browser';
+
+const languageName = (code: string) => SUPPORTED_LANGUAGES.find((l) => l.code === code)?.name;
+
+/** Picks the language, or follows the browser's (the default). Saved on this device. */
 export const LanguagePicker: React.FC = () => {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const [open, setOpen] = useState(false);
+  // Read when rendered: the picker only shows on signed-in pages, after the language is applied.
+  const [setting, setSetting] = useState(() => getSavedLanguage() ?? BROWSER);
 
-  const currentLanguage = SUPPORTED_LANGUAGES.find((l) => l.code === i18n.language);
-
-  async function onSelect(code: string) {
+  async function onSelect(next: string) {
     setOpen(false);
+    setSetting(next);
     try {
-      await changeLanguage(code);
+      await setLanguageSetting(next);
     } catch (error) {
       console.error(error);
-      toast.error(t('errors.language_change_failed'));
+      toast.error(t('language.change_failed'));
     }
   }
 
@@ -29,10 +40,12 @@ export const LanguagePicker: React.FC = () => {
         <div className="flex w-full justify-between px-0 py-2 text-[16px] font-medium text-gray-300 hover:text-foreground/80">
           <div className="flex items-center gap-4">
             <Languages className="h-5 w-5 text-sky-500" />
-            {t('account.change_language')}
+            {t('language.title')}
           </div>
           <div className="flex items-center gap-2">
-            <span className="text-sm text-gray-500">{currentLanguage?.name}</span>
+            <span className="text-sm text-gray-500">
+              {BROWSER === setting ? t('language.browser') : languageName(setting)}
+            </span>
             <ChevronRight className="h-6 w-6 text-gray-500" />
           </div>
         </div>
@@ -42,18 +55,27 @@ export const LanguagePicker: React.FC = () => {
       onOpenChange={(openVal) => {
         if (openVal !== open) setOpen(openVal);
       }}
-      leftAction={t('actions.close')}
-      title={t('account.change_language_details.title')}
+      leftAction={t('common.close')}
+      title={t('language.title')}
       className="h-[70vh]"
       shouldCloseOnAction
     >
       <Command className="h-[50vh]">
-        <CommandInput
-          className="text-lg"
-          placeholder={t('account.change_language_details.placeholder')}
-        />
-        <CommandEmpty>{t('account.change_language_details.no_language_found')}</CommandEmpty>
+        <CommandInput className="text-lg" placeholder={t('language.search')} />
+        <CommandEmpty>{t('language.none_found')}</CommandEmpty>
         <CommandGroup className="h-full overflow-auto">
+          <CommandItem
+            value={`${BROWSER} ${t('language.browser')}`}
+            onSelect={() => void onSelect(BROWSER)}
+          >
+            <Check
+              className={cn('mr-2 h-4 w-4', BROWSER === setting ? 'opacity-100' : 'opacity-0')}
+            />
+            <div className="flex flex-col">
+              <span>{t('language.browser')}</span>
+              <span className="text-xs text-gray-500">{languageName(getBrowserLanguage())}</span>
+            </div>
+          </CommandItem>
           {SUPPORTED_LANGUAGES.map((language) => (
             <CommandItem
               key={language.code}
@@ -63,7 +85,7 @@ export const LanguagePicker: React.FC = () => {
               <Check
                 className={cn(
                   'mr-2 h-4 w-4',
-                  language.code === i18n.language ? 'opacity-100' : 'opacity-0',
+                  language.code === setting ? 'opacity-100' : 'opacity-0',
                 )}
               />
               {language.name}

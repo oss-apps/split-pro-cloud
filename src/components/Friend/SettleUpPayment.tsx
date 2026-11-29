@@ -3,6 +3,7 @@ import { ArrowRightIcon, CalendarIcon } from 'lucide-react';
 import { UserAvatar } from '../ui/avatar';
 import { Input } from '../ui/input';
 import { toDateInputValue } from '~/utils/dates';
+import { useTranslation } from 'react-i18next';
 
 type PaymentUser = { name?: string | null; email?: string | null; image?: string | null };
 
@@ -29,6 +30,7 @@ export const SettleUpPayment: React.FC<{
   date,
   onDateChange,
 }) => {
+  const { t } = useTranslation();
   const today = toDateInputValue(new Date());
 
   return (
@@ -41,8 +43,8 @@ export const SettleUpPayment: React.FC<{
         </div>
         <p className="mt-2 text-center text-sm text-gray-400">
           {isCurrentUserPaying
-            ? `You're paying ${friend.name ?? friend.email}`
-            : `${friend.name ?? friend.email} is paying you`}
+            ? t('settle.you_are_paying', { name: friend.name ?? friend.email })
+            : t('settle.is_paying_you', { name: friend.name ?? friend.email })}
         </p>
       </div>
       <div className="mt-3 flex  items-center gap-2">
@@ -57,7 +59,7 @@ export const SettleUpPayment: React.FC<{
       </div>
       <label className="flex items-center gap-2 text-sm text-gray-400">
         <CalendarIcon className="h-5 w-5 text-cyan-500" />
-        <span className="sr-only">Payment date</span>
+        <span className="sr-only">{t('settle.payment_date')}</span>
         <input
           type="date"
           value={date || today}

@@ -1,0 +1,168 @@
+{
+  "activity": {
+    "deleted_expense": "<name/> smazal(a) výdaj <expense/>",
+    "paid_for": "<name/> zaplatil(a) <expense/>",
+    "settled_up": "<name/> se vyrovnal(a)",
+    "settled_up_in": "<name/> se vyrovnal(a) ve skupině <group/>"
+  },
+  "add": {
+    "add_more_friends": "Přidat další přátele",
+    "add_to_splitpro": "Přidat do Split Pro",
+    "all_currencies": "Všechny měny",
+    "default_split_added_equal": "{count, plural, one {{names} zatím není ve výchozím rozdělení a je zahrnut(a) rovnoměrně.} other {{names} zatím nejsou ve výchozím rozdělení a jsou zahrnuti rovnoměrně.}}",
+    "default_split_added_share": "{count, plural, one {{names} zatím není ve výchozím rozdělení a dostává 1 podíl.} other {{names} zatím nejsou ve výchozím rozdělení a každý dostává 1 podíl.}}",
+    "default_split_outdated": "Výchozí rozdělení je potřeba aktualizovat pro současné členy, proto se zatím dělí rovnoměrně.",
+    "default_split_used": "Používá se výchozí rozdělení skupiny.",
+    "empty_image_alt": "prázdný obrázek",
+    "form_error": "Tento formulář výdaje se nepodařilo načíst.",
+    "invite_disabled": "Poznámka: posílání pozvánek je kvůli spamu zatím vypnuté",
+    "invite_failed": "Přítele se nepodařilo pozvat",
+    "invite_warning": "Upozornění: nepoužívejte „odeslat pozvánku“ u neplatného e-mailu, místo toho použijte „Přidat do Split Pro“. Při zneužití této funkce bude váš účet zablokován",
+    "no_currency": "Žádná měna nenalezena.",
+    "recent": "Nedávné",
+    "search_currency": "Hledat měnu",
+    "send_invite": "Poslat pozvánku uživateli",
+    "split_waiting": "Pozvánka ještě čeká na vyřízení. Po dokončení rozdělení zkontrolujte."
+  },
+  "ads": {
+    "keeps_free": "Díky tomu je SplitPro zdarma",
+    "sponsored": "Sponzorováno"
+  },
+  "app_download": {
+    "dismiss": "Zavřít",
+    "drawer_description": "Stáhněte si aplikaci SplitPro pro iPhone nebo Android.",
+    "get_app": "Stáhnout aplikaci",
+    "get_phone_app": "Stáhněte si aplikaci do telefonu:"
+  },
+  "auth": {
+    "account_deleted": "Váš účet byl smazán.",
+    "code_invalid": "Tento kód je neplatný nebo vypršel. Vyžádejte si nový.",
+    "otp_sent": "Poslali jsme vám e-mail s kódem. Zkontrolujte svou schránku",
+    "rate_limited": "Příliš mnoho pokusů, zkuste to znovu za {count, plural, one {# minutu} few {# minuty} many {# minuty} other {# minut}}."
+  },
+  "delete_account": {
+    "balances_footer": "Tyto zůstatky zůstanou vašim přátelům. Možná se budete chtít nejdřív vyrovnat.",
+    "code_hint": "Pro potvrzení pošleme kód na {email}.",
+    "code_hint_no_email": "Pro potvrzení vám pošleme kód e-mailem.",
+    "code_resent": "Poslali jsme vám nový kód",
+    "code_sent": "Zadejte kód, který jsme poslali na {email}, a smažte tak svůj účet.",
+    "code_title": "Zkontrolujte e-mail",
+    "enter_code": "Zadejte {length}místný kód",
+    "group_deleted": "Bude smazána",
+    "group_next_owner": "Přejde na: {name}",
+    "groups": "Skupiny, které jste vytvořili",
+    "groups_footer": "Skupiny přejdou na jiného člena a ty, ve kterých jste sami, budou smazány. Ve skupinách, kde ještě máte zůstatek, zůstanete, aby se dal vyrovnat.",
+    "permanent": "Tuto akci nelze vrátit zpět.",
+    "removed": "Vaše jméno a e-mail budou odstraněny a budete odhlášeni na všech zařízeních.",
+    "resend_code": "Znovu poslat kód",
+    "resend_code_in": "Znovu poslat kód za {time}",
+    "shared": "Sdílené výdaje zůstanou ostatním pod označením „Smazaný uživatel“.",
+    "too_many_attempts": "Příliš mnoho pokusů. Zkuste to znovu za {time}."
+  },
+  "errors": {
+    "amount_too_large": "Tato částka je příliš vysoká. Částky a zůstatky mohou být nejvýše {max}.",
+    "decimals": "Použijte nejvýše 2 desetinná místa.",
+    "give_one_share": "Dejte podíl alespoň jednomu členovi.",
+    "include_one_member": "Zahrňte alespoň jednoho člena.",
+    "include_or_leave_out": "Každého člena zahrňte, nebo vynechte.",
+    "members_changed": "Členové skupiny se změnili. Načtěte stránku znovu a zkuste to znovu.",
+    "percentage_sum": "Procenta musí dát dohromady 100 %.",
+    "share_range": "Použijte hodnotu od 0 do 1 000 000."
+  },
+  "expense": {
+    "delete_failed": "Výdaj se nepodařilo smazat",
+    "nothing": "Nic",
+    "user_gets_back": "{name} dostane zpět {amount}",
+    "you_get_back": "Dostanete zpět {amount}"
+  },
+  "feedback": {
+    "too_long": "Zpětná vazba může mít nejvýše 5000 znaků"
+  },
+  "friend": {
+    "in_group": "ve skupině {group}"
+  },
+  "group": {
+    "change_default_split": "Změnit výchozí rozdělení",
+    "default_split_description": "Nové výdaje ve skupině {name} začínají s tímto rozdělením. U každého výdaje ho lze ještě změnit.",
+    "default_split_equally": "Rovnoměrně mezi: {names}",
+    "default_split_none": "Žádné, nové výdaje se dělí rovnoměrně",
+    "default_split_set_by": "Nastavil(a): {name}",
+    "empty_alt": "Prázdné",
+    "include_member": "Zahrnout: {name}",
+    "invite_title": "Připojte se ke skupině {name} ve SplitPro",
+    "member_percentage": "Procenta: {name}",
+    "member_shares": "Podíly: {name}",
+    "remove_default_split": "Odebrat výchozí rozdělení",
+    "set_default_split": "Nastavit výchozí rozdělení",
+    "share_count": "{count, plural, one {# podíl} few {# podíly} many {# podílu} other {# podílů}}"
+  },
+  "groups": {
+    "currency": "Měna",
+    "currency_hint": "Nové výdaje v této skupině ji používají jako výchozí."
+  },
+  "import": {
+    "friends": "Přátelé ({count})",
+    "groups": "Skupiny ({count})",
+    "members": "{count, plural, one {# člen} few {# členové} many {# člena} other {# členů}}"
+  },
+  "language": {
+    "browser": "Jazyk prohlížeče",
+    "search": "Hledat jazyky"
+  },
+  "recurrence": {
+    "dont_repeat": "Neopakovat",
+    "every_day": "Každý den",
+    "every_month_on": "Každý měsíc {day}. dne",
+    "every_week_on": "Každý týden: {weekday}",
+    "every_year_on": "Každý rok: {date}",
+    "group_none": "Žádné. Při přidávání výdaje použijte Opakovat.",
+    "group_title": "Opakované výdaje",
+    "last_day_of_month": "Poslední den každého měsíce",
+    "next_on": "Další: {date}",
+    "pause": "Pozastavit",
+    "paused": "Pozastaveno",
+    "repeat": "Opakovat",
+    "repeats": "Opakuje se",
+    "resume": "Obnovit",
+    "resumed": "Obnoveno",
+    "short": {
+      "LAST_DAY_OF_MONTH": "Konec měsíce"
+    },
+    "status_reason": "{status}: {reason}",
+    "stop_description": "Žádné další výdaje se nepřidají. Ty už přidané zůstanou.",
+    "stop_repeating": "Ukončit opakování",
+    "stop_title": "Ukončit opakování?",
+    "stopped": "Ukončeno",
+    "stopped_repeating": "Opakování ukončeno"
+  },
+  "settle": {
+    "all_balances": "Všechny zůstatky",
+    "all_balances_hint": "Zaplacením všeho se vyrovnají i všechny skupiny",
+    "changed_currency": "Zůstatky se změnily. Znovu vyberte, co vyrovnat.",
+    "changed_destination": "Zůstatky se změnily. Znovu vyberte, kam tato platba patří.",
+    "changed_member": "Zůstatky se změnily. Znovu vyberte, s kým se vyrovnat.",
+    "destination_title": "Kam tato platba patří?",
+    "group_settled": "V této skupině je vše vyrovnáno",
+    "group_title": "Vyrovnat se v této skupině",
+    "group_you_left": "Skupina, kterou jste opustili",
+    "left_group_hint": "Už není v této skupině",
+    "left_member": "Někdo, kdo skupinu opustil",
+    "left_member_hint": "Vyrovnejte se s ním na jeho stránce přítele",
+    "outside_groups": "Mimo skupiny: {amount}",
+    "payment_date": "Datum platby",
+    "settled": "vyrovnáno",
+    "settled_in_groups": "Celkově vyrovnáno, ve skupinách otevřeno"
+  },
+  "share": {
+    "no_balance": "Bez zůstatku"
+  },
+  "split": {
+    "invite_pending": "Pozvánka čeká",
+    "per_person": "{amount} na osobu",
+    "remaining_amount": "Zbývá {amount}",
+    "remaining_percentage": "Zbývá {percentage} %",
+    "remaining_to_split_equally": "Zbývá rozdělit rovnoměrně {amount}",
+    "total_shares": "Celkem podílů {shares}",
+    "you": "vámi"
+  }
+}

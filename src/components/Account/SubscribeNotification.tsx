@@ -48,11 +48,11 @@ export const SubscribeNotification: React.FC = () => {
     try {
       const result = await Notification.requestPermission();
       if (result === 'granted') {
-        toast.success(t('account.notifications.messages.notification_granted'));
+        toast.success(t('notifications.granted'));
         navigator.serviceWorker.ready
           .then(async (reg) => {
             if (!webPushPublicKey) {
-              toast.error(t('errors.notification_not_supported'));
+              toast.error(t('notifications.not_supported'));
               return;
             }
 
@@ -65,11 +65,11 @@ export const SubscribeNotification: React.FC = () => {
             updatePushSubscription.mutate({ subscription: JSON.stringify(sub) });
           })
           .catch((e) => {
-            toast.error(t('errors.subscribe_error'));
+            toast.error(t('notifications.subscribe_failed'));
           });
       }
     } catch (e) {
-      toast.error(t('errors.request_error'));
+      toast.error(t('notifications.request_failed'));
     }
   }
 
@@ -82,7 +82,7 @@ export const SubscribeNotification: React.FC = () => {
         setIsSubscribed(false);
       }
     } catch (e) {
-      toast.error(t('errors.unsubscribe_error'));
+      toast.error(t('notifications.unsubscribe_failed'));
     }
   }
 
@@ -101,12 +101,12 @@ export const SubscribeNotification: React.FC = () => {
           {!isSubscribed ? (
             <>
               <Bell className="h-5 w-5 text-red-400" />
-              {t('account.notifications.enable_notification')}
+              {t('notifications.enable')}
             </>
           ) : (
             <>
               <BellOff className="h-5 w-5 text-red-400" />
-              {t('account.notifications.disable_notification')}
+              {t('notifications.disable')}
             </>
           )}
         </div>

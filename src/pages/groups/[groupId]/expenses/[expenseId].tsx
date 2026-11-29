@@ -9,6 +9,7 @@ import { ChevronLeftIcon, PencilIcon } from 'lucide-react';
 import ExpenseDetails from '~/components/Expense/ExpensePage';
 import { DeleteExpense } from '~/components/Expense/DeleteExpense';
 import { type NextPageWithUser } from '~/types';
+import { useTranslation } from 'react-i18next';
 import { env } from 'process';
 import { Button } from '~/components/ui/button';
 
@@ -16,6 +17,7 @@ const ExpensesPage: NextPageWithUser<{ storagePublicUrl?: string }> = ({
   user,
   storagePublicUrl,
 }) => {
+  const { t } = useTranslation();
   const router = useRouter();
   const expenseId = router.query.expenseId as string;
   const groupId = parseInt(router.query.groupId as string);
@@ -25,7 +27,7 @@ const ExpensesPage: NextPageWithUser<{ storagePublicUrl?: string }> = ({
   return (
     <>
       <Head>
-        <title>Outstanding balances</title>
+        <title>{t('balances.page_title')}</title>
         <link rel="icon" href="/favicon.ico" />
       </Head>
       <MainLayout
@@ -34,7 +36,9 @@ const ExpensesPage: NextPageWithUser<{ storagePublicUrl?: string }> = ({
             <Link href={`/groups/${groupId}`}>
               <ChevronLeftIcon className="mr-1 h-6 w-6" />
             </Link>
-            <p className=" w-full text-center text-[16px] font-normal">Expense details</p>
+            <p className=" w-full text-center text-[16px] font-normal">
+              {t('expense.details_title')}
+            </p>
             <div></div>
           </div>
         }

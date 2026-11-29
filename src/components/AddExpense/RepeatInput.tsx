@@ -2,14 +2,9 @@ import { Check, Repeat } from 'lucide-react';
 import React from 'react';
 
 import { useAddExpenseStore } from '~/store/addStore';
-import {
-  RECURRING_FREQUENCIES,
-  SHORT_FREQUENCY_LABELS,
-  describeSchedule,
-  formatScheduleDate,
-  getLocalDate,
-  getNextOccurrence,
-} from '~/utils/recurrence';
+import { RECURRING_FREQUENCIES, getLocalDate, getNextOccurrence } from '~/utils/recurrence';
+import { translateSchedule, translateScheduleDate } from '~/utils/i18nMessages';
+import { useTranslation } from 'react-i18next';
 import { Button } from '../ui/button';
 import { AppDrawer, DrawerClose } from '../ui/drawer';
 
@@ -17,6 +12,7 @@ import { AppDrawer, DrawerClose } from '../ui/drawer';
 export const getDeviceTimeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
 
 export const RepeatInput: React.FC = () => {
+  const { t, i18n } = useTranslation();
   const recurrence = useAddExpenseStore((s) => s.recurrence);
   const loadedRecurrence = useAddExpenseStore((s) => s.loadedRecurrence);
   const expenseDate = useAddExpenseStore((s) => s.expenseDate);
@@ -31,10 +27,10 @@ export const RepeatInput: React.FC = () => {
       trigger={
         <Button variant="ghost" className="justify-start px-0 font-normal">
           <Repeat className="mr-2 h-5 w-5 text-cyan-500" />
-          {recurrence ? SHORT_FREQUENCY_LABELS[recurrence] : 'Repeat'}
+          {recurrence ? t(`recurrence.short.${recurrence}`) : t('recurrence.repeat')}
         </Button>
       }
-      title="Repeat"
+      title={t('recurrence.repeat')}
       className="h-[70vh]"
     >
       <div className="flex flex-col">
@@ -45,11 +41,20 @@ export const RepeatInput: React.FC = () => {
             onClick={() => setRecurrence(option)}
           >
             <div>
-              <p>{option ? describeSchedule(option, start) : "Don't repeat"}</p>
+              <p>
+                {option
+                  ? translateSchedule(t, i18n.language, option, start)
+                  : t('recurrence.dont_repeat')}
+              </p>
               {/* An expense that already repeats keeps its series' dates, so there's no preview. */}
               {option && !loadedRecurrence ? (
                 <p className="text-xs text-gray-500">
-                  Next on {formatScheduleDate(getNextOccurrence(option, start, start, today))}
+                  {t('recurrence.next_on', {
+                    date: translateScheduleDate(
+                      i18n.language,
+                      getNextOccurrence(option, start, start, today),
+                    ),
+                  })}
                 </p>
               ) : null}
             </div>

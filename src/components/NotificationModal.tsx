@@ -67,7 +67,7 @@ export const NotificationModal: React.FC = () => {
     try {
       const result = await Notification.requestPermission();
       if (result === 'granted') {
-        toast.success(t('notifications.permission_granted'));
+        toast.success(t('notifications.granted'));
         navigator.serviceWorker.ready
           .then(async (reg) => {
             if (!webPushPublicKey) {
@@ -81,12 +81,12 @@ export const NotificationModal: React.FC = () => {
             updatePushSubscription.mutate({ subscription: JSON.stringify(sub) });
           })
           .catch((e) => {
-            toast.error(t('errors.notification_subscribe_failed'));
+            toast.error(t('notifications.subscribe_failed'));
           });
         setModalOpen(false);
       }
     } catch (e) {
-      toast.error(t('errors.notification_request_failed'));
+      toast.error(t('notifications.request_failed'));
     }
   }
 
@@ -103,11 +103,13 @@ export const NotificationModal: React.FC = () => {
     <AlertDialog open={modalOpen}>
       <AlertDialogContent className=" rounded-lg">
         <AlertDialogHeader>
-          <AlertDialogTitle>{t('notifications.enable_title')}</AlertDialogTitle>
-          <AlertDialogDescription>{t('notifications.enable_description')}</AlertDialogDescription>
+          <AlertDialogTitle>{t('notifications.prompt_title')}</AlertDialogTitle>
+          <AlertDialogDescription>{t('notifications.prompt_description')}</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel onClick={remindLater}>{t('actions.remind_later')}</AlertDialogCancel>
+          <AlertDialogCancel onClick={remindLater}>
+            {t('notifications.remind_later')}
+          </AlertDialogCancel>
           <AlertDialogAction onClick={onRequestNotification}>
             <Bell className="mr-1 h-4" />
             {t('notifications.subscribe')}

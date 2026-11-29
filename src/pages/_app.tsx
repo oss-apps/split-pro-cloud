@@ -9,12 +9,12 @@ import Head from 'next/head';
 import { Toaster } from 'sonner';
 
 import '~/styles/globals.css';
-import { type NextPageWithUser } from '~/types';
+import { type NextPageWithUser, type TranslatedPage } from '~/types';
 import { LoadingSpinner } from '~/components/ui/spinner';
 import { useEffect, useState } from 'react';
 import { useAddExpenseStore } from '~/store/addStore';
 import { useAppStore } from '~/store/appStore';
-import { useStoredLanguage } from '~/utils/i18n';
+import { useAppLanguage, useEnglishOnly } from '~/utils/i18n';
 
 const poppins = Poppins({ weight: ['200', '300', '400', '500', '600', '700'], subsets: ['latin'] });
 
@@ -85,8 +85,14 @@ const MyApp: AppType<{ session: Session | null }> = ({
           <Toaster toastOptions={{ duration: 1500 }} />
           {(Component as NextPageWithUser).auth ? (
             <Auth pageProps={pageProps} Page={Component as NextPageWithUser}></Auth>
+          ) : (Component as TranslatedPage).translated ? (
+            <Translated>
+              <Component {...pageProps} />
+            </Translated>
           ) : (
-            <Component {...pageProps} />
+            <EnglishOnly>
+              <Component {...pageProps} />
+            </EnglishOnly>
           )}{' '}
         </ThemeProvider>
       </SessionProvider>
@@ -94,10 +100,22 @@ const MyApp: AppType<{ session: Session | null }> = ({
   );
 };
 
+/** Waits for the user's language, like signed-in pages do. */
+const Translated: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const languageReady = useAppLanguage();
+  return languageReady ? <>{children}</> : null;
+};
+
+/** The public site and blog stay English. */
+const EnglishOnly: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  useEnglishOnly();
+  return <>{children}</>;
+};
+
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const Auth: React.FC<{ Page: NextPageWithUser; pageProps: any }> = ({ Page, pageProps }) => {
   const { status, data } = useSession({ required: true });
-  const languageReady = useStoredLanguage();
+  const languageReady = useAppLanguage();
   const [showSpinner, setShowSpinner] = useState(false);
 
   const { setPreferredCurrency } = useAddExpenseStore((s) => s.actions);

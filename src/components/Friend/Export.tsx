@@ -4,6 +4,7 @@ import { format } from 'date-fns';
 import { SplitType } from '@prisma/client';
 import { Download } from 'lucide-react';
 import { toUIString } from '~/utils/numbers';
+import { useTranslation } from 'react-i18next';
 
 interface ExpenseParticipant {
   expenseId: string;
@@ -47,6 +48,8 @@ export const Export: React.FC<ExportCSVProps> = ({
   friendId,
   disabled = false,
 }) => {
+  const { t } = useTranslation();
+  // The file's columns stay English, like the rest of the data export.
   const headers = [
     'Paid By',
     'Name',
@@ -114,7 +117,7 @@ export const Export: React.FC<ExportCSVProps> = ({
       onClick={exportToCSV}
       disabled={disabled}
     >
-      <Download className="h-4 w-4 text-white" size={20} /> Export
+      <Download className="h-4 w-4 text-white" size={20} /> {t('friend.export')}
     </Button>
   );
 };

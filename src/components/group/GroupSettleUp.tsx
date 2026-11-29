@@ -9,6 +9,7 @@ import { SettleUpPayment } from '../Friend/SettleUpPayment';
 import { api } from '~/utils/api';
 import { toFixedNumber } from '~/utils/numbers';
 import { parseDateInput } from '~/utils/dates';
+import { useTranslation } from 'react-i18next';
 
 /**
  * Records a payment between the current user and one member, inside this group only.
@@ -19,6 +20,7 @@ export const GroupSettleUp: React.FC<{
   groupBalances: GroupBalance[];
   members: User[];
 }> = ({ groupId, currentUser, groupBalances, members }) => {
+  const { t } = useTranslation();
   const membersById = new Map(members.map((member) => [member.id, member]));
   const balances = groupBalances
     .filter((b) => b.userId === currentUser.id && 0 !== b.amount)
@@ -102,7 +104,7 @@ export const GroupSettleUp: React.FC<{
           utils.user.invalidate().catch(console.error);
         },
         onError: (error) => {
-          toast.error(error.message || 'Error while saving expense');
+          toast.error(error.message || t('settle.save_failed'));
         },
       },
     );
@@ -116,12 +118,12 @@ export const GroupSettleUp: React.FC<{
         className={className}
         onClick={() => setBalanceToSettle(undefined)}
       >
-        Back
+        {t('common.back')}
       </Button>
     ) : (
       <DrawerClose>
         <Button size="sm" variant={variant} className={className}>
-          Back
+          {t('common.back')}
         </Button>
       </DrawerClose>
     );
@@ -130,7 +132,7 @@ export const GroupSettleUp: React.FC<{
     <AppDrawer
       trigger={
         <Button size="sm" className="gap-1 text-sm lg:w-[180px]" variant="secondary">
-          Settle up
+          {t('settle.settle_up')}
         </Button>
       }
       onTriggerClick={onOpen}
@@ -146,7 +148,7 @@ export const GroupSettleUp: React.FC<{
             {balanceToSettle && friend ? backButton('text-cyan-500 lg:hidden', 'ghost') : null}
           </div>
           <div className="mb-2 mt-4 text-center">
-            {balanceToSettle ? 'Settle up' : 'Settle up in this group'}
+            {balanceToSettle ? t('settle.settle_up') : t('settle.group_title')}
           </div>
           {balanceToSettle && friend ? (
             <DrawerClose>
@@ -156,7 +158,7 @@ export const GroupSettleUp: React.FC<{
                 className=" mx-auto text-cyan-500 lg:hidden"
                 onClick={() => saveExpense()}
               >
-                Save
+                {t('common.save')}
               </Button>
             </DrawerClose>
           ) : (
@@ -167,9 +169,7 @@ export const GroupSettleUp: React.FC<{
           balances.length ? (
             <div>
               {selectionChanged ? (
-                <p className="px-4 py-2 text-sm text-orange-600">
-                  Balances changed. Choose who to settle up with again.
-                </p>
+                <p className="px-4 py-2 text-sm text-orange-600">{t('settle.changed_member')}</p>
               ) : null}
               {balances.map((b) => {
                 const member = membersById.get(b.firendId);
@@ -184,18 +184,14 @@ export const GroupSettleUp: React.FC<{
                   </div>
                 ) : (
                   <div key={`${b.firendId}-${b.currency}`} className="px-4 py-2 opacity-50">
-                    <p className="text-sm">Someone who left the group</p>
-                    <p className="text-xs text-gray-500">
-                      Settle up with them from their friend page
-                    </p>
+                    <p className="text-sm">{t('settle.left_member')}</p>
+                    <p className="text-xs text-gray-500">{t('settle.left_member_hint')}</p>
                   </div>
                 );
               })}
             </div>
           ) : (
-            <p className="mt-10 text-center text-gray-400">
-              You&apos;re all settled up in this group
-            </p>
+            <p className="mt-10 text-center text-gray-400">{t('settle.group_settled')}</p>
           )
         ) : (
           <div className="mt-10">
@@ -216,7 +212,7 @@ export const GroupSettleUp: React.FC<{
           {balanceToSettle && friend ? (
             <DrawerClose>
               <Button size="sm" className=" mx-auto " onClick={() => saveExpense()}>
-                Save
+                {t('common.save')}
               </Button>
             </DrawerClose>
           ) : null}

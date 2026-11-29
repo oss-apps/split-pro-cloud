@@ -23,8 +23,8 @@ interface MainLayoutProps {
 
 const MainLayout: React.FC<MainLayoutProps> = ({ children, actions, hideAppBar, title }) => {
   const router = useRouter();
-  const { t } = useTranslation();
   const currentPath = router.pathname;
+  const { t } = useTranslation();
 
   return (
     <div className=" h-full w-full bg-background">
@@ -40,31 +40,31 @@ const MainLayout: React.FC<MainLayoutProps> = ({ children, actions, hideAppBar, 
             <span className="text-xl font-medium  ">SplitPro</span>
           </Link>
           <NavItemDesktop
-            title={t('navigation.balances')}
+            title={t('nav.balances')}
             Icon={SolidScaleIcon}
             link="/balances"
             currentPath={currentPath}
           />
           <NavItemDesktop
-            title={t('navigation.groups')}
+            title={t('nav.groups')}
             Icon={SolidUserGroupIcon}
             link="/groups"
             currentPath={currentPath}
           />
           <NavItemDesktop
-            title={t('navigation.add_expense')}
+            title={t('nav.add_expense')}
             Icon={SolidPlusCircleIcon}
             link="/add"
             currentPath={currentPath}
           />
           <NavItemDesktop
-            title={t('navigation.activity')}
+            title={t('nav.activity')}
             Icon={SolidListBulletIcon}
             link="/activity"
             currentPath={currentPath}
           />
           <NavItemDesktop
-            title={t('navigation.account')}
+            title={t('nav.account')}
             Icon={SolidUserCircleIcon}
             link="/account"
             currentPath={currentPath}
@@ -84,31 +84,31 @@ const MainLayout: React.FC<MainLayoutProps> = ({ children, actions, hideAppBar, 
 
       <nav className="fixed bottom-0 flex w-full justify-between border-t  bg-opacity-80 px-2 pb-4 shadow-sm backdrop-blur-lg lg:hidden">
         <NavItem
-          title={t('navigation.balances')}
+          title={t('nav.balances')}
           Icon={SolidScaleIcon}
           link="/balances"
           currentPath={currentPath}
         />
         <NavItem
-          title={t('navigation.groups')}
+          title={t('nav.groups')}
           Icon={SolidUserGroupIcon}
           link="/groups"
           currentPath={currentPath}
         />
         <NavItem
-          title={t('navigation.add')}
+          title={t('nav.add')}
           Icon={SolidPlusCircleIcon}
           link="/add"
           currentPath={currentPath}
         />
         <NavItem
-          title={t('navigation.activity')}
+          title={t('nav.activity')}
           Icon={SolidListBulletIcon}
           link="/activity"
           currentPath={currentPath}
         />
         <NavItem
-          title={t('navigation.account')}
+          title={t('nav.account')}
           Icon={SolidUserCircleIcon}
           link="/account"
           currentPath={currentPath}

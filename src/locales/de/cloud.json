@@ -1,0 +1,168 @@
+{
+  "activity": {
+    "deleted_expense": "<name/> hat die Ausgabe <expense/> gelöscht",
+    "paid_for": "<name/> hat <expense/> bezahlt",
+    "settled_up": "<name/> hat ausgeglichen",
+    "settled_up_in": "<name/> hat in <group/> ausgeglichen"
+  },
+  "add": {
+    "add_more_friends": "Weitere Freunde hinzufügen",
+    "add_to_splitpro": "Zu Split Pro hinzufügen",
+    "all_currencies": "Alle Währungen",
+    "default_split_added_equal": "{count, plural, one {{names} ist noch nicht in der Standardaufteilung und wird gleichmäßig einbezogen.} other {{names} sind noch nicht in der Standardaufteilung und werden gleichmäßig einbezogen.}}",
+    "default_split_added_share": "{count, plural, one {{names} ist noch nicht in der Standardaufteilung und bekommt 1 Anteil.} other {{names} sind noch nicht in der Standardaufteilung und bekommen je 1 Anteil.}}",
+    "default_split_outdated": "Die Standardaufteilung muss für die aktuellen Mitglieder angepasst werden, daher wird vorerst gleichmäßig aufgeteilt.",
+    "default_split_used": "Die Standardaufteilung der Gruppe wird verwendet.",
+    "empty_image_alt": "Bild ohne Nutzer",
+    "form_error": "Dieses Ausgabenformular konnte nicht geladen werden.",
+    "invite_disabled": "Hinweis: Einladungen sind wegen Spam vorerst deaktiviert",
+    "invite_failed": "Freund konnte nicht eingeladen werden",
+    "invite_warning": "Achtung: Verwende „Einladung senden“ nicht bei ungültigen E-Mail-Adressen, sondern „Zu Split Pro hinzufügen“. Dein Account wird gesperrt, wenn diese Funktion missbraucht wird",
+    "no_currency": "Keine Währung gefunden.",
+    "recent": "Zuletzt verwendet",
+    "search_currency": "Währung suchen",
+    "send_invite": "Einladung an Nutzer senden",
+    "split_waiting": "Eine Einladung ist noch ausstehend. Prüf die Aufteilung, sobald sie fertig ist."
+  },
+  "ads": {
+    "keeps_free": "Hält SplitPro kostenlos",
+    "sponsored": "Gesponsert"
+  },
+  "app_download": {
+    "dismiss": "Schließen",
+    "drawer_description": "Hol dir die SplitPro-App für iPhone oder Android.",
+    "get_app": "App holen",
+    "get_phone_app": "Hol dir die App fürs Handy:"
+  },
+  "auth": {
+    "account_deleted": "Dein Account wurde gelöscht.",
+    "code_invalid": "Der Code ist ungültig oder abgelaufen. Bitte fordere einen neuen an.",
+    "otp_sent": "Wir haben dir eine E-Mail mit dem Code geschickt. Bitte schau in dein Postfach",
+    "rate_limited": "Zu viele Versuche. Versuch es in {count, plural, one {# Minute} other {# Minuten}} noch einmal."
+  },
+  "delete_account": {
+    "balances_footer": "Diese bleiben bei deinen Freunden bestehen. Du solltest vielleicht vorher ausgleichen.",
+    "code_hint": "Wir schicken dir zur Bestätigung einen Code an {email}.",
+    "code_hint_no_email": "Wir schicken dir zur Bestätigung einen Code per E-Mail.",
+    "code_resent": "Wir haben dir einen neuen Code geschickt",
+    "code_sent": "Gib den Code ein, den wir an {email} geschickt haben, um deinen Account zu löschen.",
+    "code_title": "Schau in deine E-Mails",
+    "enter_code": "Gib den {length}-stelligen Code ein",
+    "group_deleted": "Wird gelöscht",
+    "group_next_owner": "Geht an {name}",
+    "groups": "Von dir erstellte Gruppen",
+    "groups_footer": "Gruppen gehen an ein anderes Mitglied über, Gruppen nur mit dir werden gelöscht. In Gruppen, in denen du noch einen Saldo hast, bleibst du, damit er ausgeglichen werden kann.",
+    "permanent": "Das kann nicht rückgängig gemacht werden.",
+    "removed": "Dein Name und deine E-Mail-Adresse werden entfernt und du wirst auf allen Geräten abgemeldet.",
+    "resend_code": "Code erneut senden",
+    "resend_code_in": "Code erneut senden in {time}",
+    "shared": "Gemeinsame Ausgaben bleiben für die anderen erhalten, als „Gelöschter Nutzer“.",
+    "too_many_attempts": "Zu viele Versuche. Versuch es in {time} noch einmal."
+  },
+  "errors": {
+    "amount_too_large": "Dieser Betrag ist zu hoch. Beträge und Salden dürfen höchstens {max} betragen.",
+    "decimals": "Verwende höchstens 2 Nachkommastellen.",
+    "give_one_share": "Gib mindestens einem Mitglied einen Anteil.",
+    "include_one_member": "Nimm mindestens ein Mitglied auf.",
+    "include_or_leave_out": "Nimm jedes Mitglied auf oder lass es weg.",
+    "members_changed": "Die Gruppenmitglieder haben sich geändert. Lade neu und versuch es noch einmal.",
+    "percentage_sum": "Die Prozente müssen zusammen 100 % ergeben.",
+    "share_range": "Verwende einen Wert von 0 bis 1.000.000."
+  },
+  "expense": {
+    "delete_failed": "Ausgabe konnte nicht gelöscht werden",
+    "nothing": "Nichts",
+    "user_gets_back": "{name} bekommt {amount} zurück",
+    "you_get_back": "Du bekommst {amount} zurück"
+  },
+  "feedback": {
+    "too_long": "Feedback darf höchstens 5000 Zeichen lang sein"
+  },
+  "friend": {
+    "in_group": "in {group}"
+  },
+  "group": {
+    "change_default_split": "Standardaufteilung ändern",
+    "default_split_description": "Neue Ausgaben in {name} beginnen mit dieser Aufteilung. Sie lässt sich bei jeder Ausgabe noch ändern.",
+    "default_split_equally": "Gleichmäßig zwischen {names}",
+    "default_split_none": "Keine, neue Ausgaben werden gleichmäßig aufgeteilt",
+    "default_split_set_by": "Festgelegt von {name}",
+    "empty_alt": "Leer",
+    "include_member": "{name} einbeziehen",
+    "invite_title": "Tritt {name} in SplitPro bei",
+    "member_percentage": "Prozent für {name}",
+    "member_shares": "Anteile für {name}",
+    "remove_default_split": "Standardaufteilung entfernen",
+    "set_default_split": "Standardaufteilung festlegen",
+    "share_count": "{count, plural, one {# Anteil} other {# Anteile}}"
+  },
+  "groups": {
+    "currency": "Währung",
+    "currency_hint": "Neue Ausgaben in dieser Gruppe verwenden sie standardmäßig."
+  },
+  "import": {
+    "friends": "Freunde ({count})",
+    "groups": "Gruppen ({count})",
+    "members": "{count, plural, one {# Mitglied} other {# Mitglieder}}"
+  },
+  "language": {
+    "browser": "Browsersprache",
+    "search": "Sprachen suchen"
+  },
+  "recurrence": {
+    "dont_repeat": "Nicht wiederholen",
+    "every_day": "Jeden Tag",
+    "every_month_on": "Jeden Monat am {day}.",
+    "every_week_on": "Jede Woche am {weekday}",
+    "every_year_on": "Jedes Jahr am {date}",
+    "group_none": "Keine. Nutze „Wiederholen“ beim Hinzufügen einer Ausgabe.",
+    "group_title": "Wiederkehrende Ausgaben",
+    "last_day_of_month": "Am letzten Tag jedes Monats",
+    "next_on": "Nächste am {date}",
+    "pause": "Pausieren",
+    "paused": "Pausiert",
+    "repeat": "Wiederholen",
+    "repeats": "Wiederholt sich",
+    "resume": "Fortsetzen",
+    "resumed": "Fortgesetzt",
+    "short": {
+      "LAST_DAY_OF_MONTH": "Monatsende"
+    },
+    "status_reason": "{status}: {reason}",
+    "stop_description": "Es werden keine weiteren Ausgaben hinzugefügt. Die bereits hinzugefügten bleiben.",
+    "stop_repeating": "Wiederholung beenden",
+    "stop_title": "Wiederholung beenden?",
+    "stopped": "Beendet",
+    "stopped_repeating": "Wiederholung beendet"
+  },
+  "settle": {
+    "all_balances": "Alle Salden",
+    "all_balances_hint": "Wenn du alles bezahlst, werden auch alle Gruppen ausgeglichen",
+    "changed_currency": "Die Salden haben sich geändert. Wähl noch einmal, was du ausgleichen willst.",
+    "changed_destination": "Die Salden haben sich geändert. Wähl noch einmal, wofür diese Zahlung ist.",
+    "changed_member": "Die Salden haben sich geändert. Wähl noch einmal, mit wem du ausgleichen willst.",
+    "destination_title": "Wofür ist diese Zahlung?",
+    "group_settled": "In dieser Gruppe ist alles ausgeglichen",
+    "group_title": "In dieser Gruppe ausgleichen",
+    "group_you_left": "Eine Gruppe, die du verlassen hast",
+    "left_group_hint": "Nicht mehr in dieser Gruppe",
+    "left_member": "Jemand, der die Gruppe verlassen hat",
+    "left_member_hint": "Gleiche mit dieser Person über ihre Freundesseite aus",
+    "outside_groups": "Außerhalb von Gruppen: {amount}",
+    "payment_date": "Zahlungsdatum",
+    "settled": "ausgeglichen",
+    "settled_in_groups": "Insgesamt ausgeglichen, in Gruppen offen"
+  },
+  "share": {
+    "no_balance": "Kein Saldo"
+  },
+  "split": {
+    "invite_pending": "Einladung ausstehend",
+    "per_person": "{amount} pro Person",
+    "remaining_amount": "Verbleibend {amount}",
+    "remaining_percentage": "Verbleibend {percentage} %",
+    "remaining_to_split_equally": "Noch gleichmäßig aufzuteilen: {amount}",
+    "total_shares": "Anteile gesamt {shares}",
+    "you": "dir"
+  }
+}

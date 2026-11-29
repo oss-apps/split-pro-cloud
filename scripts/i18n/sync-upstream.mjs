@@ -7,12 +7,11 @@
  *   node scripts/i18n/sync-upstream.mjs --commit <sha>  # move the pin, then copy
  *   node scripts/i18n/sync-upstream.mjs --report        # coverage of every upstream language, writes nothing
  *
- * Files are copied byte for byte; we never edit them here. Cloud-only English strings live in
- * src/locales/en/cloud.json instead. Coverage is the share of the upstream keys the cloud uses
- * (`t('...')` calls in src/, plus the app's mapping in mobile/scripts/i18n/upstream-map.json)
- * that have a translation. A language ships when it reaches `minCoverage`.
+ * Files are copied byte for byte; we never edit them here. Our own strings and translations live
+ * elsewhere (see README.md). Coverage is the share of the upstream keys we reuse (the web's and
+ * the app's maps) that have a translation. After syncing, run generate.mjs.
  */
-import { readFile, readdir, mkdir, writeFile } from 'node:fs/promises';
+import { readFile, mkdir, writeFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -20,6 +19,7 @@ import { fileURLToPath } from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const CONFIG_PATH = path.join(ROOT, 'scripts/i18n/upstream.json');
 const LOCALES_DIR = path.join(ROOT, 'public/locales');
+const WEB_MAP = path.join(ROOT, 'src/locales/upstream-map.json');
 const MOBILE_MAP = path.join(ROOT, 'mobile/scripts/i18n/upstream-map.json');
 
 const args = process.argv.slice(2);
@@ -62,30 +62,12 @@ const flatten = (obj, prefix = '', out = {}) => {
   return out;
 };
 
-const walk = async (dir) => {
-  const entries = await readdir(dir, { withFileTypes: true });
-  const files = await Promise.all(
-    entries.map((e) => (e.isDirectory() ? walk(path.join(dir, e.name)) : [path.join(dir, e.name)])),
-  );
-  return files.flat();
-};
-
-/** Upstream keys the cloud uses, as `ns:key` (`common:` for the default namespace). */
+/** Upstream keys the cloud reuses (the web's and the app's maps), as `ns:key`. */
 const usedKeys = async () => {
   const keys = new Set();
-  const files = (await walk(path.join(ROOT, 'src'))).filter((f) => /\.(ts|tsx)$/.test(f));
-  await Promise.all(
-    files.map(async (file) => {
-      const source = await readFile(file, 'utf8');
-      [...source.matchAll(/\bt\(\s*'([a-z0-9_.:]+)'/gi)].forEach(([, key]) => {
-        if (!key.startsWith('cloud.')) {
-          keys.add(key.includes(':') ? key : `common:${key}`);
-        }
-      });
-    }),
-  );
-  if (existsSync(MOBILE_MAP)) {
-    const map = JSON.parse(await readFile(MOBILE_MAP, 'utf8'));
+  for (const file of [WEB_MAP, MOBILE_MAP]) {
+    if (!existsSync(file)) continue;
+    const map = JSON.parse(await readFile(file, 'utf8'));
     Object.values(map).forEach((entry) => {
       const key = 'string' === typeof entry ? entry : entry.key;
       keys.add(key.includes(':') ? key : `common:${key}`);

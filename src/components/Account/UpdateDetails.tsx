@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useState } from 'react';
 import { AppDrawer } from '../ui/drawer';
 import { ChevronRight, MessageSquare, Pencil } from 'lucide-react';
 import { api } from '~/utils/api';
@@ -9,25 +9,20 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { Form, FormControl, FormField, FormItem, FormMessage } from '../ui/form';
 import { Input } from '../ui/input';
 import { toast } from 'sonner';
-import { type TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 
-const getDetailsSchema = (t: TFunction) =>
-  z.object({
-    name: z
-      .string({ required_error: t('errors.name_required') })
-      .min(1, { message: t('errors.name_required') }),
-  });
-
-type DetailsValues = z.infer<ReturnType<typeof getDetailsSchema>>;
+const detailsSchema = z.object({
+  name: z
+    .string({ required_error: 'account.name_required' })
+    .min(1, { message: 'account.name_required' }),
+});
 
 export const UpdateDetails: React.FC<{ defaultName: string }> = ({ defaultName }) => {
   const { t } = useTranslation();
-  const detailsSchema = useMemo(() => getDetailsSchema(t), [t]);
   const updateDetailsMutation = api.user.updateUserDetail.useMutation();
   const [updateDetailsOpen, setUpdateDetailsOpen] = useState(false);
 
-  const detailForm = useForm<DetailsValues>({
+  const detailForm = useForm<z.infer<typeof detailsSchema>>({
     resolver: zodResolver(detailsSchema),
     defaultValues: {
       name: defaultName,
@@ -36,13 +31,13 @@ export const UpdateDetails: React.FC<{ defaultName: string }> = ({ defaultName }
 
   const utils = api.useUtils();
 
-  async function onGroupSubmit(values: DetailsValues) {
+  async function onGroupSubmit(values: z.infer<typeof detailsSchema>) {
     try {
       await updateDetailsMutation.mutateAsync({ name: values.name });
-      toast.success(t('account.messages.submit_success'), { duration: 1500 });
+      toast.success(t('account.details_updated'), { duration: 1500 });
       utils.user.me.refetch().catch(console.error);
     } catch (error) {
-      toast.error(t('account.messages.submit_error'));
+      toast.error(t('account.details_failed'));
 
       console.error(error);
     }
@@ -56,10 +51,10 @@ export const UpdateDetails: React.FC<{ defaultName: string }> = ({ defaultName }
       open={updateDetailsOpen}
       onClose={() => setUpdateDetailsOpen(false)}
       onOpenChange={(open) => setUpdateDetailsOpen(open)}
-      leftAction={t('actions.close')}
-      title={t('account.edit_name.title')}
+      leftAction={t('common.close')}
+      title={t('account.edit_details')}
       className="h-[80vh]"
-      actionTitle={t('actions.save')}
+      actionTitle={t('common.save')}
       actionOnClick={async () => {
         await detailForm.handleSubmit(onGroupSubmit)();
       }}
@@ -78,7 +73,7 @@ export const UpdateDetails: React.FC<{ defaultName: string }> = ({ defaultName }
                   <FormControl>
                     <Input
                       className="text-lg"
-                      placeholder={t('account.edit_name.placeholder')}
+                      placeholder={t('account.name_placeholder')}
                       {...field}
                     />
                   </FormControl>

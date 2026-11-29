@@ -1,0 +1,373 @@
+{
+  "account.details_failed": {
+    "key": "account.messages.submit_error",
+    "approx": true
+  },
+  "account.details_updated": {
+    "key": "account.messages.submit_success",
+    "approx": true
+  },
+  "account.download_data": "account.download_splitpro_data",
+  "account.edit_details": "account.edit_name.title",
+  "account.follow_x": "account.follow_on_x",
+  "account.import_splitwise": "account.import_from_splitwise",
+  "account.logout": "account.logout",
+  "account.name_placeholder": {
+    "key": "account.edit_name.placeholder",
+    "approx": true
+  },
+  "account.name_required": "errors.name_required",
+  "account.sponsor": "account.support_us",
+  "account.star_github": "account.star_on_github",
+  "account.write_review": "account.write_review",
+  "activity.empty": "ui.no_activity",
+  "activity.you": "ui.expense.payer.current_user",
+  "activity.you_paid": "activity.you_paid_amount",
+  "activity.you_received": "activity.you_received_amount",
+  "add.add_new": {
+    "key": "expense_details.add_expense_details.add_new_expense",
+    "approx": true
+  },
+  "add.add_new_expense": "expense_details.add_expense_details.add_new_expense",
+  "add.amount_placeholder": "expense_details.add_expense_details.amount_placeholder",
+  "add.cannot_change_group": "expense_details.add_expense_details.user_input.cannot_change_group",
+  "add.categories": "categories:title",
+  "add.description_placeholder": "expense_details.add_expense_details.description_placeholder",
+  "add.edit_expense": "actions.edit_expense",
+  "add.file_too_large": "errors.less_than",
+  "add.file_upload_error": "errors.uploading_error",
+  "add.file_upload_failed": "errors.upload_failed",
+  "add.file_uploaded": "expense_details.add_expense_details.upload_file.messages.upload_success",
+  "add.friends": "actors.friends",
+  "add.groups": "navigation.groups",
+  "add.one_group_only": "expense_details.add_expense_details.select_user_or_group.only_one_group_time",
+  "add.press_delete_group": "expense_details.add_expense_details.user_input.remove_group",
+  "add.search_people": "expense_details.add_expense_details.user_input.add_more_friends",
+  "add.select_currency": "ui.select_currency",
+  "add.today": "ui.today",
+  "app_download.download_app": "account.download_app",
+  "auth.continue_with": "auth.continue_with",
+  "auth.email_invalid": {
+    "key": "errors.valid_email",
+    "approx": true
+  },
+  "auth.email_placeholder": "auth.email_placeholder",
+  "auth.email_required": "errors.email_required",
+  "auth.otp_invalid": "errors.otp_invalid",
+  "auth.otp_required": "errors.otp_required",
+  "auth.send_magic_link": "auth.send_magic_link",
+  "auth.sending": "auth.sending",
+  "auth.sign_in_failed": {
+    "key": "errors.signin_failed",
+    "approx": true
+  },
+  "auth.trouble": "auth.trouble_logging_in",
+  "balances.page_title": "ui.outstanding_balances",
+  "balances.settled_up": "ui.settled_up",
+  "balances.share_text": "ui.share_text",
+  "balances.you_get": {
+    "key": "ui.expense.statements.you_lent",
+    "approx": true
+  },
+  "balances.you_get_short": {
+    "key": "ui.expense.statements.you_lent",
+    "approx": true
+  },
+  "balances.you_owe": "ui.expense.statements.you_owe",
+  "balances.you_owe_short": "ui.expense.statements.you_owe",
+  "categories.bus": "categories:categories_list.travel.items.bus",
+  "categories.car": "categories:categories_list.travel.items.car",
+  "categories.childcare": "categories:categories_list.life.items.childcare",
+  "categories.cleaning": "categories:categories_list.utilities.items.cleaning",
+  "categories.clothing": "categories:categories_list.life.items.clothing",
+  "categories.diningOut": "categories:categories_list.food.items.diningOut",
+  "categories.education": "categories:categories_list.life.items.education",
+  "categories.electricity": "categories:categories_list.utilities.items.electricity",
+  "categories.electronics": "categories:categories_list.home.items.electronics",
+  "categories.entertainment": "categories:categories_list.entertainment.name",
+  "categories.food": "categories:categories_list.food.name",
+  "categories.fuel": "categories:categories_list.travel.items.fuel",
+  "categories.furniture": "categories:categories_list.home.items.furniture",
+  "categories.games": "categories:categories_list.entertainment.items.games",
+  "categories.gas": "categories:categories_list.utilities.items.gas",
+  "categories.gifts": "categories:categories_list.life.items.gifts",
+  "categories.groceries": "categories:categories_list.food.items.groceries",
+  "categories.home": "categories:categories_list.home.name",
+  "categories.internet": "categories:categories_list.utilities.items.internet",
+  "categories.life": "categories:categories_list.life.name",
+  "categories.liquor": "categories:categories_list.food.items.liquor",
+  "categories.maintenance": "categories:categories_list.home.items.maintenance",
+  "categories.medical": "categories:categories_list.life.items.medical",
+  "categories.mortgage": "categories:categories_list.home.items.mortgage",
+  "categories.movies": "categories:categories_list.entertainment.items.movies",
+  "categories.music": "categories:categories_list.entertainment.items.music",
+  "categories.parking": "categories:categories_list.travel.items.parking",
+  "categories.pets": "categories:categories_list.home.items.pets",
+  "categories.phone": "categories:categories_list.utilities.items.phone",
+  "categories.plane": "categories:categories_list.travel.items.plane",
+  "categories.rent": "categories:categories_list.home.items.rent",
+  "categories.services": "categories:categories_list.home.items.services",
+  "categories.sports": "categories:categories_list.entertainment.items.sports",
+  "categories.supplies": "categories:categories_list.home.items.supplies",
+  "categories.taxes": "categories:categories_list.life.items.taxes",
+  "categories.taxi": "categories:categories_list.travel.items.taxi",
+  "categories.train": "categories:categories_list.travel.items.train",
+  "categories.trash": "categories:categories_list.utilities.items.trash",
+  "categories.travel": "categories:categories_list.travel.name",
+  "categories.utilities": "categories:categories_list.utilities.name",
+  "categories.water": "categories:categories_list.utilities.items.water",
+  "common.are_you_sure": "group_details.group_info.delete_group_details.title",
+  "common.back": "actions.back",
+  "common.cancel": "actions.cancel",
+  "common.close": "actions.close",
+  "common.delete": "ui.delete",
+  "common.or": "ui.or",
+  "common.save": "actions.save",
+  "common.something_went_wrong": {
+    "key": "errors.something_went_wrong",
+    "approx": true
+  },
+  "common.something_went_wrong_short": "errors.something_went_wrong",
+  "common.submit": "actions.submit",
+  "common.try_again": "actions.retry",
+  "delete_account.action": "account.deletion.action",
+  "delete_account.balances": "ui.outstanding_balances",
+  "delete_account.title": {
+    "key": "account.deletion.title",
+    "approx": true
+  },
+  "expense.added_by": {
+    "key": "expense_metadata.added_by",
+    "select": {
+      "actor": "other"
+    },
+    "vars": {
+      "user": "name"
+    }
+  },
+  "expense.delete_description": "expense_details.delete_expense_details.text",
+  "expense.deleted_by": {
+    "key": "expense_metadata.deleted_by",
+    "select": {
+      "actor": "other"
+    },
+    "vars": {
+      "user": "name"
+    }
+  },
+  "expense.details_title": "ui.expense_details",
+  "expense.edited_by": {
+    "key": "expense_metadata.edited_by",
+    "select": {
+      "actor": "other"
+    },
+    "vars": {
+      "user": "name"
+    }
+  },
+  "expense.list_title": "group_details.tabs.expenses",
+  "expense.receipt_alt": "expense_details.receipt.title",
+  "expense.receipt_title": "expense_details.receipt.title",
+  "expense.user_owes": {
+    "key": "expense_details.balance_list.owes_amount",
+    "select": {
+      "actor": "other"
+    },
+    "vars": {
+      "person": "name"
+    }
+  },
+  "expense.user_paid": {
+    "key": "expense_list.user_paid",
+    "select": {
+      "actor": "other"
+    },
+    "vars": {
+      "user": "name"
+    }
+  },
+  "expense.user_received": {
+    "key": "expense_list.user_received",
+    "select": {
+      "actor": "other"
+    },
+    "vars": {
+      "user": "name"
+    }
+  },
+  "expense.you_owe": "ui.expense.statements.you_owe_amount",
+  "expense.you_paid": "activity.you_paid_amount",
+  "expense.you_received": "activity.you_received_amount",
+  "feedback.drawer_title": {
+    "key": "account.submit_feedback_details.title",
+    "approx": true
+  },
+  "feedback.failed": {
+    "key": "account.submit_feedback_details.messages.submit_error",
+    "approx": true
+  },
+  "feedback.placeholder": "account.submit_feedback_details.placeholder",
+  "feedback.required": "errors.feedback_required",
+  "feedback.submitted": {
+    "key": "account.submit_feedback_details.messages.submit_success",
+    "approx": true
+  },
+  "feedback.title": "account.submit_feedback",
+  "feedback.too_short": "errors.feedback_min_length",
+  "friend.cannot_delete": {
+    "key": "friend.delete_confirmation.outstanding_balance",
+    "approx": true
+  },
+  "friend.delete_confirm": {
+    "key": "friend.delete_confirmation.description",
+    "approx": true
+  },
+  "friend.delete_failed": {
+    "key": "errors.friend_deletion_failed",
+    "approx": true
+  },
+  "friend.export": "actions.export",
+  "friend.you_lent": "ui.expense.statements.you_lent",
+  "group.actions": "group_details.group_info.actions",
+  "group.add_members": "group_details.add_members",
+  "group.add_members_button": "group_details.add_members",
+  "group.cannot_be_reversed": "group_details.group_info.delete_group_details.can_delete",
+  "group.cannot_delete": "group_details.group_info.delete_group_details.cant_delete",
+  "group.cannot_leave": "group_details.group_info.leave_group_details.cant_leave",
+  "group.copied": "group_details.copied",
+  "group.created": "group_details.group_info.group_created",
+  "group.default_split": "group_details.group_info.default_split",
+  "group.delete_group": "group_details.group_info.delete_group",
+  "group.enter_valid_email": "errors.valid_email",
+  "group.first_expense": "group_details.group_statistics.first_expense",
+  "group.info": "group_details.group_info.title",
+  "group.invite": "actions.invite",
+  "group.invite_text": "invite_message.text",
+  "group.leave": "actions.leave",
+  "group.leave_group": "group_details.group_info.leave_group",
+  "group.members": "group_details.group_info.members",
+  "group.name_or_email": "group_details.no_members.add_members_details.placeholder",
+  "group.no_members": "group_details.no_members.no_members",
+  "group.page_title": "group_details.title",
+  "group.share_invite_link": "group_details.share_invite_link",
+  "group.statistics": "group_details.group_statistics.title",
+  "group.total_expenses": "group_details.group_statistics.total_expenses",
+  "group.user_paid_to": {
+    "key": "expense_list.settlement",
+    "approx": true,
+    "select": {
+      "payerRole": "other",
+      "receiverRole": "other"
+    },
+    "vars": {
+      "payer": "name"
+    }
+  },
+  "group.user_paid_you": {
+    "key": "expense_list.settlement",
+    "select": {
+      "payerRole": "other",
+      "receiverRole": "you"
+    },
+    "vars": {
+      "payer": "name"
+    }
+  },
+  "group.you_paid_to": {
+    "key": "expense_list.settlement",
+    "approx": true,
+    "select": {
+      "payerRole": "you"
+    }
+  },
+  "groups.create_group": {
+    "key": "group_details.create_group.title",
+    "approx": true
+  },
+  "groups.create_title": "group_details.create_group.title",
+  "groups.name_placeholder": "group_details.create_group.group_name_placeholder",
+  "groups.settled_up": "ui.settled_up",
+  "groups.you_lent": "ui.expense.statements.you_lent",
+  "groups.you_owe": "ui.expense.statements.you_owe",
+  "import.choose_file": "account.import_from_splitwise_details.choose_file",
+  "import.error": "errors.import_failed",
+  "import.export_data": "account.import_from_splitwise_details.export_splitwise_data_button",
+  "import.follow_link": "account.import_from_splitwise_details.follow_to_export_splitwise_data",
+  "import.import": "actions.import",
+  "import.no_file": "account.import_from_splitwise_details.no_file_chosen",
+  "import.note": "account.import_from_splitwise_details.note",
+  "import.success": "account.import_from_splitwise_details.messages.import_success",
+  "import.title": "account.import_from_splitwise",
+  "language.change_failed": {
+    "key": "errors.language_change_failed",
+    "approx": true
+  },
+  "language.none_found": "account.change_language_details.no_language_found",
+  "language.title": {
+    "key": "account.change_language",
+    "approx": true
+  },
+  "nav.account": "navigation.account",
+  "nav.activity": "navigation.activity",
+  "nav.add": "navigation.add",
+  "nav.add_expense": "navigation.add_expense",
+  "nav.balances": "navigation.balances",
+  "nav.groups": "navigation.groups",
+  "notifications.disable": "account.notifications.disable_notification",
+  "notifications.enable": "account.notifications.enable_notification",
+  "notifications.granted": "account.notifications.messages.notification_granted",
+  "notifications.not_supported": "errors.notification_not_supported",
+  "notifications.prompt_description": {
+    "key": "notifications.enable_description",
+    "approx": true
+  },
+  "notifications.prompt_title": "notifications.enable_title",
+  "notifications.remind_later": {
+    "key": "actions.remind_later",
+    "approx": true
+  },
+  "notifications.request_failed": "errors.request_error",
+  "notifications.subscribe": "notifications.subscribe",
+  "notifications.subscribe_failed": "errors.subscribe_error",
+  "notifications.unsubscribe_failed": "errors.unsubscribe_error",
+  "recurrence.short.DAILY": "recurrence.schedule_type.day",
+  "recurrence.short.MONTHLY": "recurrence.schedule_type.month",
+  "recurrence.short.WEEKLY": "recurrence.schedule_type.week",
+  "recurrence.short.YEARLY": "recurrence.schedule_type.year",
+  "settle.is_paying_you": {
+    "key": "ui.expense.statements.user_pays_you",
+    "approx": true,
+    "vars": {
+      "user": "name"
+    }
+  },
+  "settle.save_failed": "errors.saving_expense",
+  "settle.settle_up": "actions.settle_up",
+  "settle.you_are_paying": {
+    "key": "ui.expense.statements.you_pay_user",
+    "approx": true,
+    "vars": {
+      "user": "name"
+    }
+  },
+  "settle.you_get_amount": {
+    "key": "ui.expense.statements.you_lent_amount",
+    "approx": true
+  },
+  "settle.you_owe_amount": "ui.expense.statements.you_owe_amount",
+  "share.lent": "ui.expense.statements.you_lent",
+  "share.not_involved": "ui.not_involved",
+  "share.owe": "ui.expense.statements.you_owe",
+  "split.all": "actors.all",
+  "split.and": "ui.and",
+  "split.paid_by": "ui.expense.paid_by",
+  "split.shares": "expense_details.add_expense_details.split_type_section.types.share.shares",
+  "split.split_equally": "expense_details.add_expense_details.split_type_section.split_equally",
+  "split.split_unequally": "expense_details.add_expense_details.split_type_section.split_unequally",
+  "split.type.ADJUSTMENT": "expense_details.add_expense_details.split_type_section.types.adjustment.title",
+  "split.type.EQUAL": "expense_details.add_expense_details.split_type_section.types.equal.title",
+  "split.type.EXACT": "expense_details.add_expense_details.split_type_section.types.exact.title",
+  "split.type.PERCENTAGE": "expense_details.add_expense_details.split_type_section.types.percentage.title",
+  "split.type.SETTLEMENT": "ui.settlement",
+  "split.type.SHARE": "expense_details.add_expense_details.split_type_section.types.share.title"
+}

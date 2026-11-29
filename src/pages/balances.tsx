@@ -28,7 +28,7 @@ const BalancePage: NextPageWithUser = () => {
       navigator
         .share({
           title: 'SplitPro',
-          text: t('ui.share_text'),
+          text: t('balances.share_text'),
           url: 'https://splitpro.app',
         })
         .then(() => console.log('Successful share'))
@@ -42,11 +42,11 @@ const BalancePage: NextPageWithUser = () => {
   return (
     <>
       <Head>
-        <title>{t('ui.outstanding_balances')}</title>
+        <title>{t('balances.page_title')}</title>
         <link rel="icon" href="/favicon.ico" />
       </Head>
       <MainLayout
-        title={t('navigation.balances')}
+        title={t('nav.balances')}
         actions={
           typeof window !== 'undefined' && !!window.navigator?.share ? (
             <Button variant="ghost" onClick={shareWithFriends}>
@@ -67,7 +67,7 @@ const BalancePage: NextPageWithUser = () => {
                 <div className="mt-2 px-1">
                   <div className="flex items-center justify-center gap-2 text-center">
                     {/* <ArrowLeftCircleIcon className=" h-6 w-6 rotate-45 transform text-orange-700" /> */}
-                    <p className="text-sm">{t('ui.expense.statements.you_owe')}</p>
+                    <p className="text-sm">{t('balances.you_owe')}</p>
                   </div>
                 </div>
                 <div className="mb-2 mt-4 flex flex-wrap justify-center gap-1">
@@ -88,7 +88,7 @@ const BalancePage: NextPageWithUser = () => {
               <div className="w-1/2 rounded-2xl border  px-2 py-2 ">
                 <div className="mt-2 flex flex-col justify-center bg-opacity-40 px-1">
                   <div className="flex items-center justify-center gap-2">
-                    <p className="text-sm">{t('ui.expense.statements.you_lent')}</p>
+                    <p className="text-sm">{t('balances.you_get')}</p>
                   </div>
                 </div>
                 <div className="mb-2 mt-4 flex flex-wrap justify-center gap-1">
@@ -139,7 +139,7 @@ const BalancePage: NextPageWithUser = () => {
                 <Link href="/add">
                   <Button className="w-[250px]">
                     <PlusIcon className="mr-2 h-5 w-5 text-black" />
-                    {t('actions.add_expense')}
+                    {t('nav.add_expense')}
                   </Button>
                 </Link>
               </div>
@@ -168,7 +168,7 @@ const FriendBalance: React.FC<{
       </div>
       {amount === 0 ? (
         <div>
-          <p className="text-xs">{t('ui.settled_up')}</p>
+          <p className="text-xs">{t('balances.settled_up')}</p>
         </div>
       ) : (
         <div>
@@ -178,7 +178,7 @@ const FriendBalance: React.FC<{
               isPositive ? 'text-emerald-500' : 'text-orange-600',
             )}
           >
-            {isPositive ? t('ui.expense.statements.you_lent') : t('ui.expense.statements.you_owe')}
+            {isPositive ? t('balances.you_get_short') : t('balances.you_owe_short')}
           </div>
           <div className={`${isPositive ? 'text-emerald-500' : 'text-orange-600'} flex text-right`}>
             {currency} {toUIString(amount)}

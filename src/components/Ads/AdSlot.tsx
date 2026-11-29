@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { cn } from '~/lib/utils';
 import { api } from '~/utils/api';
 import { DemoAdCreative } from './DemoAdCreative';
+import { useTranslation } from 'react-i18next';
 
 declare global {
   interface Window {
@@ -55,6 +56,7 @@ export const AdSlot: React.FC<{
   index?: number;
   className?: string;
 }> = ({ listGap, index = 0, className }) => {
+  const { t } = useTranslation();
   const adConfigQuery = api.user.getAdConfig.useQuery(undefined, {
     staleTime: Infinity,
     refetchOnWindowFocus: false,
@@ -70,7 +72,7 @@ export const AdSlot: React.FC<{
 
   return (
     <aside
-      aria-label="Sponsored"
+      aria-label={t('ads.sponsored')}
       className={cn(
         'grid transition-[grid-template-rows,opacity,margin] duration-500 ease-out motion-reduce:transition-none',
         filled
@@ -81,9 +83,11 @@ export const AdSlot: React.FC<{
       <div className="overflow-hidden">
         <div className="rounded-2xl border px-3 pb-3 pt-2.5">
           <div className="mb-2.5 flex items-center justify-between text-[11px] leading-none">
-            <span className="font-medium uppercase tracking-wider text-gray-500">Sponsored</span>
+            <span className="font-medium uppercase tracking-wider text-gray-500">
+              {t('ads.sponsored')}
+            </span>
             <Link href="/privacy#advertising" className="text-gray-600 hover:text-gray-400">
-              Keeps SplitPro free
+              {t('ads.keeps_free')}
             </Link>
           </div>
           {'demo' in config ? (

@@ -19,16 +19,22 @@ import {
   resolveSelection,
 } from '~/utils/settleUp';
 import { parseDateInput } from '~/utils/dates';
+import { type TFunction } from 'i18next';
+import { useTranslation } from 'react-i18next';
+import { translateMessage } from '~/utils/i18nMessages';
 
-const describeAmount = (amount: number, currency: string) =>
+const describeAmount = (t: TFunction, amount: number, currency: string) =>
   0 === amount
-    ? 'settled'
-    : `${0 < amount ? 'you get' : 'you owe'} ${currency} ${toUIString(amount)}`;
+    ? t('settle.settled')
+    : t(0 < amount ? 'settle.you_get_amount' : 'settle.you_owe_amount', {
+        amount: `${currency} ${toUIString(amount)}`,
+      });
 
 export const SettleUp: React.FC<{
   friend: User;
   currentUser: NextUser;
 }> = ({ friend, currentUser }) => {
+  const { t, i18n } = useTranslation();
   const breakdownQuery = api.user.getBalanceBreakdownWithFriend.useQuery({ friendId: friend.id });
   const currencies = getSettleableCurrencies(breakdownQuery.data ?? []);
 
@@ -100,7 +106,7 @@ export const SettleUp: React.FC<{
         utils.group.invalidate().catch(console.error);
       },
       onError: (error: { message: string }) => {
-        toast.error(error.message || 'Error while saving expense');
+        toast.error(error.message || t('settle.save_failed'));
       },
     };
 
@@ -124,12 +130,12 @@ export const SettleUp: React.FC<{
   const backButton = (className: string, variant: 'ghost' | 'secondary') =>
     1 < currencies.length ? (
       <Button size="sm" variant={variant} className={className} onClick={clearCurrency}>
-        Back
+        {t('common.back')}
       </Button>
     ) : (
       <DrawerClose>
         <Button size="sm" variant={variant} className={className}>
-          Back
+          {t('common.back')}
         </Button>
       </DrawerClose>
     );
@@ -138,12 +144,12 @@ export const SettleUp: React.FC<{
     canSave ? (
       <DrawerClose>
         <Button size="sm" variant={variant} className={className} onClick={() => saveExpense()}>
-          Save
+          {t('common.save')}
         </Button>
       </DrawerClose>
     ) : (
       <Button size="sm" variant={variant} className={className} disabled>
-        Save
+        {t('common.save')}
       </Button>
     );
 
@@ -156,7 +162,7 @@ export const SettleUp: React.FC<{
             className="flex w-[150px] items-center gap-2 rounded-md border bg-cyan-500 px-3  text-sm font-normal text-black focus:bg-cyan-600 focus:ring-0 focus-visible:outline-none lg:w-[180px] "
             disabled={!currencies.length}
           >
-            Settle up
+            {t('settle.settle_up')}
           </Button>
         }
         disableTrigger={!currencies.length}
@@ -172,16 +178,14 @@ export const SettleUp: React.FC<{
           <div className="flex items-center justify-between px-2">
             <div>{breakdown ? backButton(' text-cyan-500 lg:hidden', 'ghost') : <div></div>}</div>
             <div className="mb-2 mt-4 text-center">
-              {breakdown ? 'Settle up' : 'Select currency'}
+              {breakdown ? t('settle.settle_up') : t('add.select_currency')}
             </div>
             {breakdown ? saveButton(' mx-auto text-cyan-500 lg:hidden', 'ghost') : <div></div>}
           </div>
           {!breakdown ? (
             <div>
               {selectionChanged ? (
-                <p className="px-4 py-2 text-sm text-orange-600">
-                  Balances changed. Choose what to settle again.
-                </p>
+                <p className="px-4 py-2 text-sm text-orange-600">{t('settle.changed_currency')}</p>
               ) : null}
               {currencies.map((b) => (
                 <div
@@ -193,7 +197,7 @@ export const SettleUp: React.FC<{
                     <div className="flex items-center justify-between">
                       <p className="text-foreground">{b.currency}</p>
                       <p className="text-right text-xs text-gray-500">
-                        Settled overall, open in groups
+                        {t('settle.settled_in_groups')}
                       </p>
                     </div>
                   ) : (
@@ -214,7 +218,7 @@ export const SettleUp: React.FC<{
             >
               {showDestinations ? (
                 <div className="w-full px-2">
-                  <p className="mb-2 text-sm text-gray-400">Where does this payment go?</p>
+                  <p className="mb-2 text-sm text-gray-400">{t('settle.destination_title')}</p>
                   <div className="flex flex-col gap-2">
                     {destinations.map((d) => (
                       <button
@@ -229,8 +233,14 @@ export const SettleUp: React.FC<{
                         )}
                       >
                         <div className="min-w-0">
-                          <p className="truncate text-sm">{d.label}</p>
-                          {d.hint ? <p className="text-xs text-gray-500">{d.hint}</p> : null}
+                          <p className="truncate text-sm">
+                            {translateMessage(t, d.label, i18n.language)}
+                          </p>
+                          {d.hint ? (
+                            <p className="text-xs text-gray-500">
+                              {translateMessage(t, d.hint, i18n.language)}
+                            </p>
+                          ) : null}
                         </div>
                         <div
                           className={clsx(
@@ -238,19 +248,21 @@ export const SettleUp: React.FC<{
                             0 < d.amount ? 'text-green-500' : 'text-orange-600',
                           )}
                         >
-                          {describeAmount(d.amount, breakdown.currency)}
+                          {describeAmount(t, d.amount, breakdown.currency)}
                         </div>
                       </button>
                     ))}
                   </div>
                   {0 !== breakdown.nonGroup ? (
                     <p className="mt-2 text-xs text-gray-500">
-                      Outside groups: {describeAmount(breakdown.nonGroup, breakdown.currency)}
+                      {t('settle.outside_groups', {
+                        amount: describeAmount(t, breakdown.nonGroup, breakdown.currency),
+                      })}
                     </p>
                   ) : null}
                   {selectionChanged ? (
                     <p className="mt-2 text-sm text-orange-600">
-                      Balances changed. Choose where this payment goes again.
+                      {t('settle.changed_destination')}
                     </p>
                   ) : null}
                 </div>

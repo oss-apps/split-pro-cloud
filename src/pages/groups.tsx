@@ -24,11 +24,11 @@ const BalancePage: NextPageWithUser = () => {
   return (
     <>
       <Head>
-        <title>{t('navigation.groups')}</title>
+        <title>{t('nav.groups')}</title>
         <link rel="icon" href="/favicon.ico" />
       </Head>
       <MainLayout
-        title={t('navigation.groups')}
+        title={t('nav.groups')}
         actions={
           <CreateGroup>
             <PlusIcon className="h-6 w-6 text-primary" />
@@ -46,7 +46,7 @@ const BalancePage: NextPageWithUser = () => {
                 <CreateGroup>
                   <Button>
                     <PlusIcon className="mr-2 h-4 w-4" />
-                    {t('group_details.create_group.title')}
+                    {t('groups.create_group')}
                   </Button>
                 </CreateGroup>
               </motion.div>
@@ -98,7 +98,7 @@ const GroupBalance: React.FC<{
         </div>
         <div>
           {amount === 0 ? (
-            <div className="text-sm text-gray-400">{t('ui.settled_up')}</div>
+            <div className="text-sm text-gray-400">{t('groups.settled_up')}</div>
           ) : (
             <>
               <div
@@ -107,9 +107,7 @@ const GroupBalance: React.FC<{
                   isPositive ? 'text-emerald-500' : 'text-orange-600',
                 )}
               >
-                {isPositive
-                  ? t('ui.expense.statements.you_lent')
-                  : t('ui.expense.statements.you_owe')}
+                {isPositive ? t('groups.you_lent') : t('groups.you_owe')}
               </div>
               <div className={`${isPositive ? 'text-emerald-500' : 'text-orange-600'} text-right`}>
                 {currency} {toUIString(amount)}

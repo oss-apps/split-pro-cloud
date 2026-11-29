@@ -6,6 +6,7 @@ import { uploadReceipt, useAddExpenseStore } from '~/store/addStore';
 import { api } from '~/utils/api';
 import { FILE_SIZE_LIMIT } from '~/lib/constants';
 import { toast } from 'sonner';
+import { useTranslation } from 'react-i18next';
 
 const getImgHeightAndWidth = (file: File) => {
   return new Promise<{ width: number; height: number }>((resolve, reject) => {
@@ -22,6 +23,7 @@ const getImgHeightAndWidth = (file: File) => {
 };
 
 export const UploadFile: React.FC = () => {
+  const { t } = useTranslation();
   const hasReceipt = useAddExpenseStore((s) => s.isFileUploading || !!s.fileKey);
 
   const getUploadUrl = api.user.getUploadUrl.useMutation();
@@ -34,7 +36,7 @@ export const UploadFile: React.FC = () => {
     if (!file) return;
 
     if (file.size > FILE_SIZE_LIMIT) {
-      toast.error(`File should be less than ${FILE_SIZE_LIMIT / 1024 / 1024}MB`);
+      toast.error(t('add.file_too_large', { size: FILE_SIZE_LIMIT / 1024 / 1024 }));
       return;
     }
 
@@ -46,13 +48,13 @@ export const UploadFile: React.FC = () => {
         () => getImgHeightAndWidth(file),
       );
       if ('uploaded' === result) {
-        toast.success('File uploaded successfully');
+        toast.success(t('add.file_uploaded'));
       } else if ('failed' === result) {
-        toast.error('Failed to upload file');
+        toast.error(t('add.file_upload_failed'));
       }
     } catch (error) {
       console.error('Error getting upload url:', error);
-      toast.error(`Error uploading file`);
+      toast.error(t('add.file_upload_error'));
     }
   };
 

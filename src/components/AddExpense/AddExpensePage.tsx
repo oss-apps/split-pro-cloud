@@ -21,7 +21,7 @@ import { SplitTypeSection } from './SplitTypeSection';
 import { RepeatInput, getDeviceTimeZone } from './RepeatInput';
 import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
 import { cn } from '~/lib/utils';
-import { format } from 'date-fns';
+import { isSameDay } from 'date-fns';
 import { Calendar } from '../ui/calendar';
 import UploadFile from './UploadFile';
 import { CategoryIcons } from '../ui/categoryIcons';
@@ -31,92 +31,29 @@ import { env } from '~/env';
 import { AMOUNT_TOO_LARGE_MESSAGE, isAmountWithinLimit } from '~/utils/numbers';
 import { AdSlot } from '../Ads/AdSlot';
 import { useRecentCurrencies } from '~/hooks/useRecentCurrencies';
-import { SPLIT_WAITING_MESSAGE, getDefaultSplitNote } from '~/utils/defaultSplit';
+import { SPLIT_WAITING_MESSAGE } from '~/utils/defaultSplit';
+import { translateDefaultSplitNote, translateMessage } from '~/utils/i18nMessages';
+import { useCurrencyName } from '~/hooks/useCurrencyName';
+import { useTranslation } from 'react-i18next';
 
+// Category keys, grouped. `other` stands for the group itself.
 const categories = {
-  entertainment: {
-    name: 'Entertainment',
-    items: [
-      {
-        games: 'Games',
-        movies: 'Movies',
-        music: 'Music',
-        sports: 'Sports',
-        other: 'Entertainment',
-      },
-    ],
-  },
-  food: {
-    name: 'Food & Drinks',
-    items: [
-      {
-        diningOut: 'Dining Out',
-        groceries: 'Groceries',
-        liquor: 'Liquor',
-        other: 'Food & Drinks',
-      },
-    ],
-  },
-  home: {
-    name: 'Home',
-    items: [
-      {
-        electronics: 'Electronics',
-        furniture: 'Furniture',
-        supplies: 'Supplies',
-        maintenance: 'Maintenance',
-        mortgage: 'Mortgage',
-        pets: 'Pets',
-        rent: 'Rent',
-        services: 'Services',
-        other: 'Home',
-      },
-    ],
-  },
-  life: {
-    name: 'Life',
-    items: [
-      {
-        childcare: 'Childcare',
-        clothing: 'Clothing',
-        education: 'Education',
-        gifts: 'Gifts',
-        medical: 'Medical',
-        taxes: 'Taxes',
-        other: 'Life',
-      },
-    ],
-  },
-  travel: {
-    name: 'Travel',
-    items: [
-      {
-        bus: 'Bus',
-        train: 'Train',
-        car: 'Car',
-        fuel: 'Fuel',
-        parking: 'Parking',
-        plane: 'Plane',
-        taxi: 'Taxi',
-        other: 'Travel',
-      },
-    ],
-  },
-  utilities: {
-    name: 'Utilities',
-    items: [
-      {
-        cleaning: 'Cleaning',
-        electricity: 'Electricity',
-        gas: 'Gas',
-        internet: 'Internet',
-        trash: 'Trash',
-        phone: 'Phone',
-        water: 'Water',
-        other: 'Utilities',
-      },
-    ],
-  },
+  entertainment: ['games', 'movies', 'music', 'sports', 'other'],
+  food: ['diningOut', 'groceries', 'liquor', 'other'],
+  home: [
+    'electronics',
+    'furniture',
+    'supplies',
+    'maintenance',
+    'mortgage',
+    'pets',
+    'rent',
+    'services',
+    'other',
+  ],
+  life: ['childcare', 'clothing', 'education', 'gifts', 'medical', 'taxes', 'other'],
+  travel: ['bus', 'train', 'car', 'fuel', 'parking', 'plane', 'taxi', 'other'],
+  utilities: ['cleaning', 'electricity', 'gas', 'internet', 'trash', 'phone', 'water', 'other'],
 };
 
 export const AddOrEditExpensePage: React.FC<{
@@ -124,6 +61,8 @@ export const AddOrEditExpensePage: React.FC<{
   enableSendingInvites: boolean;
   expenseId?: string;
 }> = ({ isStorageConfigured, enableSendingInvites, expenseId }) => {
+  const { t, i18n } = useTranslation();
+  const currencyName = useCurrencyName();
   const [open, setOpen] = React.useState(false);
 
   const showFriends = useAddExpenseStore((s) => s.showFriends);
@@ -159,13 +98,15 @@ export const AddOrEditExpensePage: React.FC<{
   const router = useRouter();
 
   const defaultSplitNote = defaultSplitHint
-    ? getDefaultSplitNote(
+    ? translateDefaultSplitNote(
+        t,
+        i18n.language,
         defaultSplitHint,
         participants
           .filter((p) => defaultSplitHint.addedIds.includes(p.id))
           .map((p) => p.name ?? p.email ?? ''),
         defaultSplitHint.outdated,
-      ) ?? "Using the group's default split."
+      ) ?? t('add.default_split_used')
     : undefined;
   const isAmountTooLarge = !isAmountWithinLimit(amount);
   const hasPendingInvite = useAddExpenseStore(hasUnresolvedInvite);
@@ -297,7 +238,8 @@ export const AddOrEditExpensePage: React.FC<{
   const renderCurrencyItem = (framework: (typeof CURRENCIES)[number]) => (
     <CommandItem
       key={`${framework.code}-${framework.name}`}
-      value={`${framework.code}-${framework.name}`}
+      // The code comes first: selecting reads it back. Both names make it searchable.
+      value={`${framework.code}-${framework.name}-${currencyName(framework.code, framework.name)}`}
       onSelect={(currentValue) => {
         const _currency = currentValue.split('-')[0]?.toUpperCase() ?? 'USD';
         updateProfile.mutate({ currency: _currency });
@@ -317,7 +259,7 @@ export const AddOrEditExpensePage: React.FC<{
         )}
       />
       <div className="flex gap-2">
-        <p>{framework.name}</p>
+        <p>{currencyName(framework.code, framework.name)}</p>
         <p className=" text-muted-foreground">{framework.code}</p>
       </div>
     </CommandItem>
@@ -330,22 +272,24 @@ export const AddOrEditExpensePage: React.FC<{
           {participants.length === 1 && !expenseId ? (
             <Link href="/balances">
               <Button variant="ghost" className=" px-0 text-primary">
-                Cancel
+                {t('common.cancel')}
               </Button>
             </Link>
           ) : (
             <Button variant="ghost" className=" px-0 text-primary" onClick={onCancel}>
-              Cancel
+              {t('common.cancel')}
             </Button>
           )}
-          <div className="text-center">{expenseId ? 'Edit expense' : 'Add new expense'}</div>
+          <div className="text-center">
+            {expenseId ? t('add.edit_expense') : t('add.add_new_expense')}
+          </div>
           <Button
             variant="ghost"
             className=" px-0 text-primary"
             disabled={isSaveDisabled}
             onClick={addExpense}
           >
-            Save
+            {t('common.save')}
           </Button>{' '}
         </div>
         <UserInput isEditing={!!expenseId} />
@@ -360,38 +304,40 @@ export const AddOrEditExpensePage: React.FC<{
                     <CategoryIcon size={20} />
                   </div>
                 }
-                title="Categories"
+                title={t('add.categories')}
                 className="h-[70vh]"
                 shouldCloseOnAction
               >
                 <div className="">
-                  {Object.entries(categories).map(([categoryName, categoryDetails]) => {
+                  {Object.entries(categories).map(([categoryName, items]) => {
                     return (
                       <div key={categoryName} className="mb-8">
-                        <h3 className="mb-4 text-lg font-semibold">{categoryDetails.name}</h3>
+                        <h3 className="mb-4 text-lg font-semibold">
+                          {t(`categories.${categoryName}`)}
+                        </h3>
                         <div className="flex flex-wrap justify-between gap-2">
-                          {categoryDetails.items.map((item, index) =>
-                            Object.entries(item).map(([key, value]) => {
-                              const Icon =
-                                CategoryIcons[key] ?? CategoryIcons[categoryName] ?? Banknote;
-                              return (
-                                <DrawerClose key={key}>
-                                  <Button
-                                    variant="ghost"
-                                    className="flex w-[75px] flex-col gap-1 py-8 text-center"
-                                    onClick={() => {
-                                      setCategory(key === 'other' ? categoryName : key);
-                                    }}
-                                  >
-                                    <span className="block text-2xl">
-                                      <Icon />
-                                    </span>
-                                    <span className="block text-xs capitalize">{value}</span>
-                                  </Button>
-                                </DrawerClose>
-                              );
-                            }),
-                          )}
+                          {items.map((key) => {
+                            const Icon =
+                              CategoryIcons[key] ?? CategoryIcons[categoryName] ?? Banknote;
+                            return (
+                              <DrawerClose key={key}>
+                                <Button
+                                  variant="ghost"
+                                  className="flex w-[75px] flex-col gap-1 py-8 text-center"
+                                  onClick={() => {
+                                    setCategory(key === 'other' ? categoryName : key);
+                                  }}
+                                >
+                                  <span className="block text-2xl">
+                                    <Icon />
+                                  </span>
+                                  <span className="block text-xs capitalize">
+                                    {t(`categories.${'other' === key ? categoryName : key}`)}
+                                  </span>
+                                </Button>
+                              </DrawerClose>
+                            );
+                          })}
                         </div>
                       </div>
                     );
@@ -399,7 +345,7 @@ export const AddOrEditExpensePage: React.FC<{
                 </div>
               </AppDrawer>
               <Input
-                placeholder="Enter description"
+                placeholder={t('add.description_placeholder')}
                 value={description}
                 onChange={(e) => setDescription(e.target.value.toString() ?? '')}
                 className="text-lg placeholder:text-sm"
@@ -413,7 +359,7 @@ export const AddOrEditExpensePage: React.FC<{
                   </div>
                 }
                 onTriggerClick={() => setOpen(true)}
-                title="Select currency"
+                title={t('add.select_currency')}
                 className="h-[70vh]"
                 shouldCloseOnAction
                 open={open}
@@ -423,16 +369,16 @@ export const AddOrEditExpensePage: React.FC<{
               >
                 <div className="">
                   <Command className="h-[50vh]">
-                    <CommandInput className="text-lg" placeholder="Search currency" />
-                    <CommandEmpty>No currency found.</CommandEmpty>
+                    <CommandInput className="text-lg" placeholder={t('add.search_currency')} />
+                    <CommandEmpty>{t('add.no_currency')}</CommandEmpty>
                     <div className="h-full overflow-auto">
                       {recentCurrencies.length ? (
-                        <CommandGroup heading="Recent">
+                        <CommandGroup heading={t('add.recent')}>
                           {recentCurrencies.map(renderCurrencyItem)}
                         </CommandGroup>
                       ) : null}
                       <CommandGroup
-                        heading={recentCurrencies.length ? 'All currencies' : undefined}
+                        heading={recentCurrencies.length ? t('add.all_currencies') : undefined}
                       >
                         {otherCurrencies.map(renderCurrencyItem)}
                       </CommandGroup>
@@ -442,7 +388,7 @@ export const AddOrEditExpensePage: React.FC<{
               </AppDrawer>
 
               <Input
-                placeholder="Enter amount"
+                placeholder={t('add.amount_placeholder')}
                 className="text-lg placeholder:text-sm"
                 type="text"
                 inputMode="decimal"
@@ -452,7 +398,9 @@ export const AddOrEditExpensePage: React.FC<{
               />
             </div>
             {isAmountTooLarge ? (
-              <p className="-mt-2 text-sm text-red-500">{AMOUNT_TOO_LARGE_MESSAGE}</p>
+              <p className="-mt-2 text-sm text-red-500">
+                {translateMessage(t, AMOUNT_TOO_LARGE_MESSAGE, i18n.language)}
+              </p>
             ) : null}
             {!amount || description === '' ? (
               <div className="h-[180px]"></div>
@@ -460,7 +408,9 @@ export const AddOrEditExpensePage: React.FC<{
               <div className="h-[180px]">
                 <SplitTypeSection />
                 {isWaitingForInvite ? (
-                  <p className="mt-1 text-center text-xs text-gray-500">{SPLIT_WAITING_MESSAGE}</p>
+                  <p className="mt-1 text-center text-xs text-gray-500">
+                    {translateMessage(t, SPLIT_WAITING_MESSAGE, i18n.language)}
+                  </p>
                 ) : defaultSplitNote ? (
                   <p className="mt-1 text-center text-xs text-gray-500">{defaultSplitNote}</p>
                 ) : null}
@@ -475,10 +425,12 @@ export const AddOrEditExpensePage: React.FC<{
                         >
                           <CalendarIcon className="mr-2 h-6 w-6 text-cyan-500" />
                           {/* Without a date the expense is saved for today. */}
-                          {!expenseDate ||
-                          format(expenseDate, 'yyyy-MM-dd') === format(new Date(), 'yyyy-MM-dd')
-                            ? 'Today'
-                            : format(expenseDate, 'MMM dd')}
+                          {!expenseDate || isSameDay(expenseDate, new Date())
+                            ? t('add.today')
+                            : new Intl.DateTimeFormat(i18n.language, {
+                                month: 'short',
+                                day: '2-digit',
+                              }).format(expenseDate)}
                         </Button>
                       </PopoverTrigger>
                       <PopoverContent className="w-auto p-0">
@@ -506,7 +458,7 @@ export const AddOrEditExpensePage: React.FC<{
                       disabled={isSaveDisabled}
                       onClick={() => addExpense()}
                     >
-                      Submit
+                      {t('common.submit')}
                     </Button>
                   </div>
                 </div>
@@ -525,7 +477,7 @@ export const AddOrEditExpensePage: React.FC<{
                 >
                   <div className="flex items-center gap-4">
                     <HeartHandshakeIcon className="h-5 w-5 text-pink-500" />
-                    Sponsor us
+                    {t('account.sponsor')}
                   </div>
                 </Button>
               </Link>

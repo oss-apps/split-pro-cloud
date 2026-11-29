@@ -1,0 +1,168 @@
+{
+  "activity": {
+    "deleted_expense": "<name/> a supprimé la dépense <expense/>",
+    "paid_for": "<name/> a payé <expense/>",
+    "settled_up": "<name/> a remboursé",
+    "settled_up_in": "<name/> a remboursé dans <group/>"
+  },
+  "add": {
+    "add_more_friends": "Ajouter d’autres potes",
+    "add_to_splitpro": "Ajouter à Split Pro",
+    "all_currencies": "Toutes les devises",
+    "default_split_added_equal": "{count, plural, one {{names} n’est pas encore dans la répartition par défaut et est inclus·e à parts égales.} other {{names} ne sont pas encore dans la répartition par défaut et sont inclus·es à parts égales.}}",
+    "default_split_added_share": "{count, plural, one {{names} n’est pas encore dans la répartition par défaut et reçoit 1 part.} other {{names} ne sont pas encore dans la répartition par défaut et reçoivent 1 part chacun·e.}}",
+    "default_split_outdated": "La répartition par défaut doit être mise à jour pour les membres actuels, la dépense est donc partagée à parts égales pour l’instant.",
+    "default_split_used": "Répartition par défaut du groupe utilisée.",
+    "empty_image_alt": "image vide",
+    "form_error": "Ce formulaire de dépense n’a pas pu être chargé.",
+    "invite_disabled": "Remarque : l’envoi d’invitations est désactivé pour le moment à cause du spam",
+    "invite_failed": "Impossible d’inviter ce pote",
+    "invite_warning": "Attention : n’utilise pas « envoyer une invitation » si l’e-mail n’est pas valide, utilise plutôt « Ajouter à Split Pro ». Ton compte sera bloqué en cas d’abus",
+    "no_currency": "Aucune devise trouvée.",
+    "recent": "Récentes",
+    "search_currency": "Rechercher une devise",
+    "send_invite": "Envoyer une invitation",
+    "split_waiting": "Une invitation est encore en attente. Vérifie la répartition une fois terminée."
+  },
+  "ads": {
+    "keeps_free": "Garde SplitPro gratuit",
+    "sponsored": "Sponsorisé"
+  },
+  "app_download": {
+    "dismiss": "Fermer",
+    "drawer_description": "Télécharge l’appli SplitPro pour iPhone ou Android.",
+    "get_app": "Télécharger l’appli",
+    "get_phone_app": "Télécharge l’appli mobile :"
+  },
+  "auth": {
+    "account_deleted": "Ton compte a été supprimé.",
+    "code_invalid": "Ce code est invalide ou a expiré. Demandes-en un nouveau.",
+    "otp_sent": "Nous t’avons envoyé un e-mail avec le code. Vérifie ta boîte de réception",
+    "rate_limited": "Trop de tentatives, réessaie dans {count, plural, one {# minute} other {# minutes}}."
+  },
+  "delete_account": {
+    "balances_footer": "Ces soldes restent chez tes potes. Tu peux rembourser avant.",
+    "code_hint": "Nous enverrons un code à {email} pour confirmer.",
+    "code_hint_no_email": "Nous t’enverrons un code par e-mail pour confirmer.",
+    "code_resent": "Nous t’avons envoyé un nouveau code",
+    "code_sent": "Saisis le code envoyé à {email} pour supprimer ton compte.",
+    "code_title": "Vérifie tes e-mails",
+    "enter_code": "Saisis le code à {length} caractères",
+    "group_deleted": "Sera supprimé",
+    "group_next_owner": "Passe à {name}",
+    "groups": "Groupes que tu as créés",
+    "groups_footer": "Les groupes passent à un autre membre, et ceux où tu es seul·e sont supprimés. Tu restes dans les groupes où tu as encore un solde, pour qu’il puisse être réglé.",
+    "permanent": "Cette action est irréversible.",
+    "removed": "Ton nom et ton e-mail sont supprimés, et tu es déconnecté·e de tous tes appareils.",
+    "resend_code": "Renvoyer le code",
+    "resend_code_in": "Renvoyer le code dans {time}",
+    "shared": "Les dépenses partagées restent pour les autres, sous « Compte supprimé ».",
+    "too_many_attempts": "Trop de tentatives. Réessaie dans {time}."
+  },
+  "errors": {
+    "amount_too_large": "Ce montant est trop élevé. Les montants et soldes ne peuvent pas dépasser {max}.",
+    "decimals": "Utilise au maximum 2 décimales.",
+    "give_one_share": "Donne une part à au moins un membre.",
+    "include_one_member": "Inclus au moins un membre.",
+    "include_or_leave_out": "Inclus ou exclus chaque membre.",
+    "members_changed": "Les membres du groupe ont changé. Recharge la page et réessaie.",
+    "percentage_sum": "Le total des pourcentages doit faire 100 %.",
+    "share_range": "Utilise une valeur entre 0 et 1 000 000."
+  },
+  "expense": {
+    "delete_failed": "Impossible de supprimer la dépense",
+    "nothing": "Rien",
+    "user_gets_back": "{name} récupère {amount}",
+    "you_get_back": "Tu récupères {amount}"
+  },
+  "feedback": {
+    "too_long": "Le feedback doit faire au maximum 5000 caractères"
+  },
+  "friend": {
+    "in_group": "dans {group}"
+  },
+  "group": {
+    "change_default_split": "Modifier la répartition par défaut",
+    "default_split_description": "Les nouvelles dépenses de {name} commencent avec cette répartition. Elle reste modifiable pour chaque dépense.",
+    "default_split_equally": "À parts égales entre {names}",
+    "default_split_none": "Aucune, les nouvelles dépenses sont partagées à parts égales",
+    "default_split_set_by": "Définie par {name}",
+    "empty_alt": "Vide",
+    "include_member": "Inclure {name}",
+    "invite_title": "Rejoins {name} sur SplitPro",
+    "member_percentage": "Pourcentage de {name}",
+    "member_shares": "Parts de {name}",
+    "remove_default_split": "Supprimer la répartition par défaut",
+    "set_default_split": "Définir une répartition par défaut",
+    "share_count": "{count, plural, one {# part} other {# parts}}"
+  },
+  "groups": {
+    "currency": "Devise",
+    "currency_hint": "Les nouvelles dépenses de ce groupe l’utilisent par défaut."
+  },
+  "import": {
+    "friends": "Potes ({count})",
+    "groups": "Groupes ({count})",
+    "members": "{count, plural, one {# membre} other {# membres}}"
+  },
+  "language": {
+    "browser": "Langue du navigateur",
+    "search": "Rechercher une langue"
+  },
+  "recurrence": {
+    "dont_repeat": "Ne pas répéter",
+    "every_day": "Tous les jours",
+    "every_month_on": "Tous les mois le {day}",
+    "every_week_on": "Toutes les semaines le {weekday}",
+    "every_year_on": "Tous les ans le {date}",
+    "group_none": "Aucune. Utilise Répéter en ajoutant une dépense.",
+    "group_title": "Dépenses récurrentes",
+    "last_day_of_month": "Le dernier jour de chaque mois",
+    "next_on": "Prochaine le {date}",
+    "pause": "Mettre en pause",
+    "paused": "En pause",
+    "repeat": "Répéter",
+    "repeats": "Se répète",
+    "resume": "Reprendre",
+    "resumed": "Reprise",
+    "short": {
+      "LAST_DAY_OF_MONTH": "Fin du mois"
+    },
+    "status_reason": "{status} : {reason}",
+    "stop_description": "Aucune nouvelle dépense ne sera ajoutée. Celles déjà ajoutées restent.",
+    "stop_repeating": "Arrêter la répétition",
+    "stop_title": "Arrêter la répétition ?",
+    "stopped": "Arrêtée",
+    "stopped_repeating": "Répétition arrêtée"
+  },
+  "settle": {
+    "all_balances": "Tous les soldes",
+    "all_balances_hint": "Tout payer règle aussi tous les groupes",
+    "changed_currency": "Les soldes ont changé. Choisis à nouveau ce que tu veux régler.",
+    "changed_destination": "Les soldes ont changé. Choisis à nouveau à quoi correspond ce paiement.",
+    "changed_member": "Les soldes ont changé. Choisis à nouveau avec qui rembourser.",
+    "destination_title": "À quoi correspond ce paiement ?",
+    "group_settled": "Tout est réglé dans ce groupe",
+    "group_title": "Rembourser dans ce groupe",
+    "group_you_left": "Un groupe que tu as quitté",
+    "left_group_hint": "N’est plus dans ce groupe",
+    "left_member": "Quelqu’un qui a quitté le groupe",
+    "left_member_hint": "Rembourse cette personne depuis sa page",
+    "outside_groups": "Hors groupes : {amount}",
+    "payment_date": "Date du paiement",
+    "settled": "réglé",
+    "settled_in_groups": "Équilibré au total, ouvert dans des groupes"
+  },
+  "share": {
+    "no_balance": "Aucun solde"
+  },
+  "split": {
+    "invite_pending": "Invitation en attente",
+    "per_person": "{amount} par personne",
+    "remaining_amount": "Reste {amount}",
+    "remaining_percentage": "Reste {percentage} %",
+    "remaining_to_split_equally": "Reste à partager à parts égales {amount}",
+    "total_shares": "Total des parts {shares}",
+    "you": "toi"
+  }
+}

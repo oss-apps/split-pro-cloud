@@ -121,7 +121,7 @@ export const DeleteAccount: React.FC = () => {
       setVerifyLockedUntil(null);
       setResendLockedUntil(Date.now() + sent.resendAfterSeconds * 1000);
       if ('code' === step) {
-        toast.success(t('cloud.delete_account.code_resent'));
+        toast.success(t('delete_account.code_resent'));
       }
       setStep('code');
     } catch (sendError) {
@@ -135,7 +135,7 @@ export const DeleteAccount: React.FC = () => {
         setStep('code');
         return;
       }
-      toast.error(errorMessage(sendError, t('cloud.errors.something_went_wrong')));
+      toast.error(errorMessage(sendError, t('common.something_went_wrong')));
     }
   };
 
@@ -145,7 +145,7 @@ export const DeleteAccount: React.FC = () => {
     }
 
     if (CODE_LENGTH !== code.length) {
-      setError(t('cloud.delete_account.enter_code', { length: CODE_LENGTH }));
+      setError(t('delete_account.enter_code', { length: CODE_LENGTH }));
       return;
     }
 
@@ -160,7 +160,7 @@ export const DeleteAccount: React.FC = () => {
         setCode('');
         setVerifyLockedUntil(until);
       } else {
-        setError(errorMessage(deleteError, t('cloud.errors.something_went_wrong')));
+        setError(errorMessage(deleteError, t('common.something_went_wrong')));
       }
       return;
     }
@@ -171,21 +171,21 @@ export const DeleteAccount: React.FC = () => {
   };
 
   const status = isLocked
-    ? t('cloud.delete_account.too_many_attempts', { time: formatDuration(verifySecondsLeft) })
+    ? t('delete_account.too_many_attempts', { time: formatDuration(verifySecondsLeft) })
     : error;
 
   return (
     <AppDrawer
       trigger={
         <Button variant="ghost" className="text-red-500 hover:text-red-500/90">
-          {t('account.deletion.action')}
+          {t('delete_account.action')}
         </Button>
       }
       open={open}
       onOpenChange={onOpenChange}
       onClose={() => onOpenChange(false)}
-      leftAction={t('actions.cancel')}
-      title={t('account.deletion.action')}
+      leftAction={t('common.cancel')}
+      title={t('delete_account.action')}
       className="h-[85vh]"
       dismissible={!deleting}
     >
@@ -193,9 +193,9 @@ export const DeleteAccount: React.FC = () => {
         <div className="mx-auto flex w-full max-w-[340px] flex-col items-center gap-6 pt-2">
           <div className="flex flex-col items-center gap-2 text-center">
             <Mail className="h-10 w-10 text-cyan-500" />
-            <p className="text-lg font-semibold">{t('cloud.delete_account.code_title')}</p>
+            <p className="text-lg font-semibold">{t('delete_account.code_title')}</p>
             <p className="text-sm text-gray-400">
-              {t('cloud.delete_account.code_sent', { email: email ?? '' })}
+              {t('delete_account.code_sent', { email: email ?? '' })}
             </p>
           </div>
 
@@ -238,7 +238,7 @@ export const DeleteAccount: React.FC = () => {
               disabled={isLocked || deleting || CODE_LENGTH !== code.length}
               onClick={confirmDelete}
             >
-              {t('account.deletion.action')}
+              {t('delete_account.action')}
             </Button>
             <Button
               variant="ghost"
@@ -247,10 +247,8 @@ export const DeleteAccount: React.FC = () => {
               onClick={sendCode}
             >
               {0 < resendSecondsLeft
-                ? t('cloud.delete_account.resend_code_in', {
-                    time: formatDuration(resendSecondsLeft),
-                  })
-                : t('cloud.delete_account.resend_code')}
+                ? t('delete_account.resend_code_in', { time: formatDuration(resendSecondsLeft) })
+                : t('delete_account.resend_code')}
             </Button>
             <Button
               variant="ghost"
@@ -261,7 +259,7 @@ export const DeleteAccount: React.FC = () => {
                 setError(null);
               }}
             >
-              {t('actions.back')}
+              {t('common.back')}
             </Button>
           </div>
         </div>
@@ -269,21 +267,21 @@ export const DeleteAccount: React.FC = () => {
         <div className="flex flex-col gap-6 pt-2">
           <div className="flex flex-col items-center gap-2 text-center">
             <UserX className="h-10 w-10 text-red-500" />
-            <p className="text-lg font-semibold">{t('account.deletion.title')}</p>
+            <p className="text-lg font-semibold">{t('delete_account.title')}</p>
           </div>
 
           <div className="flex flex-col gap-3 text-sm">
             <div className="flex items-start gap-3">
               <User className="h-5 w-5 shrink-0 text-gray-400" />
-              <p>{t('cloud.delete_account.removed')}</p>
+              <p>{t('delete_account.removed')}</p>
             </div>
             <div className="flex items-start gap-3">
               <Receipt className="h-5 w-5 shrink-0 text-blue-500" />
-              <p>{t('cloud.delete_account.shared')}</p>
+              <p>{t('delete_account.shared')}</p>
             </div>
             <div className="flex items-start gap-3">
               <AlertTriangle className="h-5 w-5 shrink-0 text-red-500" />
-              <p>{t('cloud.delete_account.permanent')}</p>
+              <p>{t('delete_account.permanent')}</p>
             </div>
           </div>
 
@@ -291,19 +289,15 @@ export const DeleteAccount: React.FC = () => {
 
           {info && 0 < info.balances.length ? (
             <Section
-              title={t('cloud.delete_account.balances')}
-              footer={t('cloud.delete_account.balances_footer')}
+              title={t('delete_account.balances')}
+              footer={t('delete_account.balances_footer')}
             >
               {info.balances.map((balance) => (
                 <div
                   key={balance.currency}
                   className="flex items-center justify-between py-3 text-sm"
                 >
-                  <p>
-                    {0 < balance.amount
-                      ? t('ui.expense.statements.you_lent')
-                      : t('ui.expense.statements.you_owe')}
-                  </p>
+                  <p>{0 < balance.amount ? t('balances.you_get') : t('balances.you_owe')}</p>
                   <p className={0 < balance.amount ? 'text-emerald-500' : 'text-orange-600'}>
                     {balance.currency.toUpperCase()} {toUIString(balance.amount)}
                   </p>
@@ -313,18 +307,15 @@ export const DeleteAccount: React.FC = () => {
           ) : null}
 
           {info && 0 < info.groups.length ? (
-            <Section
-              title={t('cloud.delete_account.groups')}
-              footer={t('cloud.delete_account.groups_footer')}
-            >
+            <Section title={t('delete_account.groups')} footer={t('delete_account.groups_footer')}>
               {info.groups.map((group) => (
                 <div key={group.id} className="flex items-center justify-between gap-4 py-3">
                   <p className="truncate text-sm">{group.name}</p>
                   <p className="shrink-0 text-xs text-gray-500">
                     {group.nextOwnerName
-                      ? t('cloud.delete_account.group_next_owner', { name: group.nextOwnerName })
+                      ? t('delete_account.group_next_owner', { name: group.nextOwnerName })
                       : group.willBeDeleted
-                        ? t('cloud.delete_account.group_deleted')
+                        ? t('delete_account.group_deleted')
                         : null}
                   </p>
                 </div>
@@ -340,12 +331,12 @@ export const DeleteAccount: React.FC = () => {
               disabled={!info || requestCode.isLoading}
               onClick={sendCode}
             >
-              {t('account.deletion.action')}
+              {t('delete_account.action')}
             </Button>
             <p className="text-center text-xs text-gray-500">
               {info?.email
-                ? t('cloud.delete_account.code_hint', { email: info.email })
-                : t('cloud.delete_account.code_hint_no_email')}
+                ? t('delete_account.code_hint', { email: info.email })
+                : t('delete_account.code_hint_no_email')}
             </p>
           </div>
         </div>

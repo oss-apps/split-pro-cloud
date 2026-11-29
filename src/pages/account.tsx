@@ -51,12 +51,12 @@ const AccountPage: NextPageWithUser = ({ user }) => {
   return (
     <>
       <Head>
-        <title>{t('account.title')}</title>
+        <title>{t('nav.account')}</title>
         <link rel="icon" href="/favicon.ico" />
       </Head>
       <MainLayout
-        title={t('account.title')}
-        header={<div className="text-3xl font-semibold">{t('account.title')}</div>}
+        title={t('nav.account')}
+        header={<div className="text-3xl font-semibold">{t('nav.account')}</div>}
       >
         <div className="mt-4 px-4">
           <div className="flex items-center justify-between gap-2">
@@ -98,7 +98,7 @@ const AccountPage: NextPageWithUser = ({ user }) => {
                       </clipPath>
                     </defs>
                   </svg>
-                  {t('account.follow_on_x')}
+                  {t('account.follow_x')}
                 </div>
                 <ChevronRight className="h-6 w-6 text-gray-500" />
               </Button>
@@ -110,7 +110,7 @@ const AccountPage: NextPageWithUser = ({ user }) => {
               >
                 <div className="flex items-center gap-4">
                   <Github className="h-5 w-5 text-gray-200" />
-                  {t('account.star_on_github')}
+                  {t('account.star_github')}
                 </div>
                 <ChevronRight className="h-6 w-6 text-gray-500" />
               </Button>
@@ -122,14 +122,14 @@ const AccountPage: NextPageWithUser = ({ user }) => {
               >
                 <div className="flex items-center gap-4">
                   <HeartHandshakeIcon className="h-5 w-5 text-pink-600" />
-                  {t('account.support_us')}
+                  {t('account.sponsor')}
                 </div>
                 <ChevronRight className="h-6 w-6 text-gray-500" />
               </Button>
             </Link>
             <SubmitFeedback />
-            <SubscribeNotification />
             <LanguagePicker />
+            <SubscribeNotification />
             <Link href="https://www.producthunt.com/products/splitpro/reviews/new" target="_blank">
               <Button
                 variant="ghost"
@@ -145,7 +145,7 @@ const AccountPage: NextPageWithUser = ({ user }) => {
             <DownloadAppLink className="flex w-full justify-between px-0 py-2 text-[16px] font-medium text-gray-300 hover:text-foreground/80">
               <div className="flex items-center gap-4">
                 <Download className="h-5 w-5 text-blue-500" />
-                {t('account.download_app')}
+                {t('app_download.download_app')}
               </div>
               <ChevronRight className="h-6x w-6 text-gray-500" />
             </DownloadAppLink>
@@ -157,7 +157,7 @@ const AccountPage: NextPageWithUser = ({ user }) => {
             >
               <div className="flex items-center gap-4">
                 <FileDown className="h-5 w-5 text-teal-500" />
-                {t('account.download_splitpro_data')}
+                {t('account.download_data')}
               </div>
               {downloading ? (
                 <LoadingSpinner />
@@ -172,7 +172,7 @@ const AccountPage: NextPageWithUser = ({ user }) => {
               >
                 <div className="flex items-center gap-4">
                   <DownloadCloud className="h-5 w-5 text-violet-500" />
-                  {t('account.import_from_splitwise')}
+                  {t('account.import_splitwise')}
                 </div>
                 <ChevronRight className="h-6 w-6 text-gray-500" />
               </Button>
