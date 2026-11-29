@@ -269,7 +269,7 @@ export const DeleteAccount: React.FC = () => {
         <div className="flex flex-col gap-6 pt-2">
           <div className="flex flex-col items-center gap-2 text-center">
             <UserX className="h-10 w-10 text-red-500" />
-            <p className="text-lg font-semibold">{t('cloud.delete_account.title')}</p>
+            <p className="text-lg font-semibold">{t('account.deletion.title')}</p>
           </div>
 
           <div className="flex flex-col gap-3 text-sm">

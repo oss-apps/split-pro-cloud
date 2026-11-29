@@ -23,7 +23,6 @@
     "resend_code": "Resend code",
     "resend_code_in": "Resend code in {time}",
     "shared": "Expenses you share stay for the others, under \"Deleted user\".",
-    "title": "Delete your SplitPro account?",
     "too_many_attempts": "Too many attempts. Try again in {time}."
   },
   "errors": {
