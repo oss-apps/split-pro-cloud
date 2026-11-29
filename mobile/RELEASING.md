@@ -156,9 +156,10 @@ The apps include `expo-updates`, so JS-only changes can reach phones without a s
   compares it with the runtime version of the latest finished production store build on each
   platform (`eas build:list`). If both platforms match, `ota-update` runs
   `eas update --channel production` with the message "&lt;version&gt;: &lt;first notes line&gt;",
-  and nothing is built or submitted. If anything differs, or can't be checked, it takes the store
-  path. The logic is in `scripts/release/ota.mjs`, and the run summary says which way it went and
-  why. To force store builds anyway, run _Mobile release_ by hand with **force_store_build**.
+  and nothing is built or submitted. If anything differs, or can't be checked (including a failed
+  `eas build:list`), it takes the store path. The logic is in `scripts/release/ota.mjs`, and the
+  run summary says which way it went and why. To force store builds anyway, run _Mobile release_
+  by hand with **force_store_build**; that skips the check entirely.
 - **Versions.** An update release keeps its tag (e.g. `mobile-v1.0.3`) and its GitHub release as
   usual; the tag version labels the update and shows in the app's Account screen, but store version
   numbers don't change. The next store release simply uses the next tag.
@@ -184,7 +185,12 @@ The apps include `expo-updates`, so JS-only changes can reach phones without a s
   - `EXPO_TOKEN`: an Expo access token for `koushikdotdev`;
   - `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_API_KEY_P8` (the `.p8` file's contents): an App Store
     Connect API key with the App Manager role;
-  - `PLAY_SERVICE_ACCOUNT_JSON`: the Play service account's JSON key.
+  - `PLAY_SERVICE_ACCOUNT_JSON`: the Play service account's JSON key;
+  - `GOOGLE_SERVICES_JSON_CONTENT`: the exact contents of the `GOOGLE_SERVICES_JSON` file in EAS.
+    The release jobs write it to a temp file and point `GOOGLE_SERVICES_JSON` at it, because the
+    runtime fingerprint includes that file. Without it the update check can never match, and EAS
+    fails the Android build: it recomputes the runtime version on the builder, where the file
+    exists, and stops if the CLI's differs. Update both together.
 - Optional variable `TESTFLIGHT_GROUP_ID`: also adds each build to that external TestFlight group
   and submits it for beta review.
 - `GOOGLE_SERVICES_JSON` stays in EAS; the `production` profile uses the `production` EAS
@@ -192,11 +198,14 @@ The apps include `expo-updates`, so JS-only changes can reach phones without a s
 
 The app version comes from the tag: the workflow sets `APP_VERSION`, which `app.config.ts` reads
 (falling back to `1.0.0` for local builds). EAS still increments build numbers remotely.
-`EXPO_TOKEN` also publishes updates; there are no extra secrets for over-the-air updates.
+`EXPO_TOKEN` also publishes updates.
 
 ## Building and shipping by hand
 
-Run from `mobile/`, with the EAS env vars loaded (`set -a; . ~/.appstore/splitpro.env; set +a`).
+Run from `mobile/`, with the EAS env vars loaded (`set -a; . ~/.appstore/splitpro.env; set +a`)
+and `export GOOGLE_SERVICES_JSON=~/.appstore/google-services.json`. Without the file, EAS fails
+Android builds with "Runtime version calculated on local machine not equal to runtime version
+calculated during build", and `eas update` publishes for a runtime no build has.
 For a version other than 1.0.0, add `APP_VERSION` to the `production` profile's `env` in `eas.json`
 for that build; a shell variable doesn't reach the EAS builder.
 

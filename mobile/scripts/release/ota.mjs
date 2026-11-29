@@ -93,6 +93,37 @@ export const decideRelease = ({ force = false, local = {}, builds = {} }) => {
   };
 };
 
+/**
+ * decideRelease for the workflow, reading `eas build:list --json` output from a file. A forced
+ * store build doesn't look at anything. A missing, unreadable or malformed list (e.g. when
+ * `eas build:list` failed) means a store build, never an error that would skip both paths.
+ */
+export const decideFromBuildsFile = ({
+  force = false,
+  buildsPath,
+  local,
+  readFile = readFileSync,
+}) => {
+  if (force) {
+    return decideRelease({ force: true });
+  }
+  let builds;
+  try {
+    builds = JSON.parse(readFile(buildsPath, 'utf8'));
+  } catch {
+    builds = null;
+  }
+  if (!Array.isArray(builds)) {
+    return {
+      mode: 'build',
+      reasons: [
+        "Couldn't read the list of EAS store builds, so this release takes the store path.",
+      ],
+    };
+  }
+  return decideRelease({ local, builds: latestStoreBuilds(builds) });
+};
+
 const short = (hash) => String(hash ?? '').slice(0, 10);
 
 /** The update message: "<version>: <first line of the notes>", one line, at most ~200 chars. */
@@ -145,11 +176,10 @@ const output = (lines) => {
 const main = (argv) => {
   const [command, ...args] = argv;
   if ('decide' === command) {
-    const builds = latestStoreBuilds(JSON.parse(readFileSync(arg(args, 'builds'), 'utf8')));
-    const decision = decideRelease({
+    const decision = decideFromBuildsFile({
       force: args.includes('--force-store-build'),
+      buildsPath: arg(args, 'builds'),
       local: { IOS: arg(args, 'ios'), ANDROID: arg(args, 'android') },
-      builds,
     });
     output([`mode=${decision.mode}`, `reason=${decision.reasons.join(' ')}`]);
     return;

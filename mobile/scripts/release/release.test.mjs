@@ -1,4 +1,5 @@
 import { Buffer } from 'node:buffer';
+import { execFileSync } from 'node:child_process';
 import assert from 'node:assert/strict';
 import { generateKeyPairSync, verify } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
@@ -27,6 +28,7 @@ import {
   withTag,
 } from './notes.mjs';
 import {
+  decideFromBuildsFile,
   decideRelease,
   latestStoreBuilds,
   profileEnv,
@@ -708,6 +710,60 @@ describe('over-the-air or store build', () => {
     assert.equal(decideRelease({ local: same, builds: flat }).mode, 'update');
   });
 
+  it('should not look anything up for a forced store build, even with no fingerprints or builds', () => {
+    const readFile = () => assert.fail('read the builds list');
+    const decision = decideFromBuildsFile({
+      force: true,
+      buildsPath: '/nonexistent/builds.json',
+      local: { IOS: '', ANDROID: '' },
+      readFile,
+    });
+    assert.deepEqual(decision, {
+      mode: 'build',
+      reasons: ['A store build was requested (force_store_build).'],
+    });
+  });
+
+  it('should take the store path when the builds list is missing or broken', () => {
+    const enoent = () => {
+      throw Object.assign(new Error('ENOENT'), { code: 'ENOENT' });
+    };
+    [enoent, () => '', () => '{"error":"Unauthorized"}', () => '[{"id":', () => 'null'].forEach(
+      (readFile) => {
+        const decision = decideFromBuildsFile({ buildsPath: 'builds.json', local: same, readFile });
+        assert.equal(decision.mode, 'build');
+        assert.match(decision.reasons[0], /Couldn't read the list of EAS store builds/);
+      },
+    );
+    const ok = decideFromBuildsFile({
+      buildsPath: 'builds.json',
+      local: same,
+      readFile: () => JSON.stringify([build('IOS'), build('ANDROID')]),
+    });
+    assert.equal(ok.mode, 'update');
+  });
+
+  it('should answer "build" from the CLI when build:list failed or the file is missing', () => {
+    const run = (...extra) =>
+      execFileSync(
+        process.execPath,
+        [
+          fileURLToPath(new URL('./ota.mjs', import.meta.url)),
+          'decide',
+          '--builds',
+          '/nonexistent/builds.json',
+          '--ios',
+          'fp-ios',
+          '--android',
+          '',
+          ...extra,
+        ],
+        { encoding: 'utf8', env: { ...process.env, GITHUB_OUTPUT: '' } },
+      );
+    assert.match(run(), /^mode=build\nreason=Couldn't read the list of EAS store builds/);
+    assert.match(run('--force-store-build'), /^mode=build\nreason=A store build was requested/);
+  });
+
   it('should label the update with the version and the first notes line', () => {
     assert.equal(
       updateMessage('1.0.3', '- Fixes the save button.\n- Faster sync.'),
@@ -790,11 +846,46 @@ describe('mobile-release.yml', () => {
     assert.match(ota, /an update to existing app installs/);
     assert.doesNotMatch(ota, /eas build|eas submit|play\.mjs|appstore\.mjs|gh release edit/);
     const build = workflow.slice(workflow.indexOf('  build-and-test-tracks:'));
-    assert.match(build, /^ {2}build-and-test-tracks:\n\s+needs: \[prepare, decide\]\n\s+if: needs\.decide\.outputs\.mode == 'build'/);
+    assert.match(build, /^ {2}build-and-test-tracks:\n\s+needs: \[prepare, decide\]\n[^\n]*\n\s+if: [^\n]*needs\.decide\.outputs\.mode != 'update'/);
     // The store jobs hang off the build job, so they're skipped with it.
     ['android-internal', 'production-ios', 'production-android'].forEach((job) => {
       assert.match(workflow, new RegExp(`  ${job}:\\n\\s+needs: \\[[^\\]]*build-and-test-tracks`));
     });
+  });
+
+  it('should give the EAS jobs the google-services.json from the secret, never printed', () => {
+    ['  decide:', '  ota-update:', '  build-and-test-tracks:'].forEach((name) => {
+      const start = workflow.indexOf(name);
+      const body = workflow.slice(start).split(/\n {2}[a-z-]+:\n/)[0];
+      assert.ok(start > 0, name);
+      assert.match(body, /GOOGLE_SERVICES_JSON_CONTENT: \$\{\{ secrets\.GOOGLE_SERVICES_JSON_CONTENT \}\}/, name);
+      assert.match(body, /umask 077\n\s+printf '%s' "\$GOOGLE_SERVICES_JSON_CONTENT" > "\$RUNNER_TEMP\/google-services\.json"/, name);
+      assert.match(body, /echo "GOOGLE_SERVICES_JSON=\$RUNNER_TEMP\/google-services\.json" >> "\$GITHUB_ENV"/, name);
+      assert.match(body, /if: always\(\)\n(\s+working-directory: \.\n)?\s+run: rm -f [^\n]*"\$RUNNER_TEMP\/google-services\.json"/, name);
+      assert.doesNotMatch(body, /cat "\$RUNNER_TEMP\/google-services|echo "\$GOOGLE_SERVICES_JSON_CONTENT|set -x/, name);
+    });
+  });
+
+  it('should fall back to store builds when the update check fails, and skip lookups when forced', () => {
+    const decide = workflow.slice(workflow.indexOf('  decide:'), workflow.indexOf('  ota-update:'));
+    assert.match(decide, /mode: \$\{\{ steps\.decide\.outputs\.mode \|\| 'build' \}\}/);
+    assert.match(decide, /\|\| printf 'mode=build\\nreason=%s\\n'/);
+    assert.match(decide, /rm -f "\$RUNNER_TEMP\/builds\.json"/);
+    ['Install', 'google-services.json', 'Fingerprint of this release', 'Latest production store builds'].forEach(
+      (step) => {
+        assert.match(
+          decide,
+          new RegExp(`- name: ${step.replace(/\./g, '\\.')}\\n(\\s+id: [\\w-]+\\n)?\\s+if: env\\.FORCE_STORE_BUILD != 'true'\\n\\s+continue-on-error: true`),
+          step,
+        );
+      },
+    );
+    const forced = decide.indexOf('if [ "$FORCE_STORE_BUILD" = true ]; then');
+    assert.ok(forced > 0 && forced < decide.indexOf('node mobile/scripts/release/ota.mjs decide'));
+    assert.match(
+      workflow,
+      /build-and-test-tracks:\n\s+needs: \[prepare, decide\]\n\s+# [^\n]+\n\s+if: \$\{\{ !cancelled\(\) && needs\.prepare\.result == 'success' && needs\.decide\.outputs\.mode != 'update' \}\}/,
+    );
   });
 
   it('should take the version from the tag and reject other tags', () => {

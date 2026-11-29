@@ -139,7 +139,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     outputs:
-      mode: ${{ steps.decide.outputs.mode }}
+      # Anything that goes wrong in this job means store builds, never neither path.
+      mode: ${{ steps.decide.outputs.mode || 'build' }}
       ios-fingerprint: ${{ steps.fingerprint.outputs.ios }}
       android-fingerprint: ${{ steps.fingerprint.outputs.android }}
     env:
@@ -150,36 +151,69 @@ jobs:
         working-directory: mobile
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: env.FORCE_STORE_BUILD != 'true'
+        continue-on-error: true
         with:
           ref: ${{ env.TAG }}
           persist-credentials: false
 
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        if: env.FORCE_STORE_BUILD != 'true'
+        continue-on-error: true
         with:
           version: 10.32.1
           package_json_file: mobile/package.json
 
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        if: env.FORCE_STORE_BUILD != 'true'
+        continue-on-error: true
         with:
           node-version: 22
           package-manager-cache: false
 
       - uses: expo/expo-github-action@5273c2136bd09c2a341fe3340d3e767ce5a13015 # 9.0.2
+        if: env.FORCE_STORE_BUILD != 'true'
+        continue-on-error: true
         with:
           eas-version: latest
           packager: pnpm
           token: ${{ secrets.EXPO_TOKEN }}
 
       - name: Install
+        if: env.FORCE_STORE_BUILD != 'true'
+        continue-on-error: true
         run: pnpm install --frozen-lockfile
 
-      # The same fingerprint EAS uses as the runtime version (runtimeVersion policy "fingerprint"),
-      # with the production profile's EAS environment, which holds google-services.json.
+      # The exact contents of the GOOGLE_SERVICES_JSON file env on EAS. app.config.ts puts its path
+      # in the config and the fingerprint hashes the file, so without it the Android runtime version
+      # here wouldn't match the one EAS computes on the builder. Never printed.
+      - name: google-services.json
+        id: google-services
+        if: env.FORCE_STORE_BUILD != 'true'
+        continue-on-error: true
+        env:
+          GOOGLE_SERVICES_JSON_CONTENT: ${{ secrets.GOOGLE_SERVICES_JSON_CONTENT }}
+        run: |
+          if [ -z "$GOOGLE_SERVICES_JSON_CONTENT" ]; then
+            echo "::warning::The GOOGLE_SERVICES_JSON_CONTENT secret is missing, so the Android fingerprint can't match the store build; this release will need store builds."
+            exit 0
+          fi
+          umask 077
+          printf '%s' "$GOOGLE_SERVICES_JSON_CONTENT" > "$RUNNER_TEMP/google-services.json"
+          echo "GOOGLE_SERVICES_JSON=$RUNNER_TEMP/google-services.json" >> "$GITHUB_ENV"
+
+      # The same fingerprint EAS uses as the runtime version (runtimeVersion policy "fingerprint").
       # A failure leaves the hash empty, which means a store build.
       - name: Fingerprint of this release
         id: fingerprint
+        if: env.FORCE_STORE_BUILD != 'true'
+        continue-on-error: true
         run: |
           for platform in ios android; do
+            if [ "$platform" = android ] && [ -z "$GOOGLE_SERVICES_JSON" ]; then
+              echo "android: unknown (no google-services.json)"
+              continue
+            fi
             hash=$(eas fingerprint:generate -p "$platform" --build-profile production --json --non-interactive \
               | node -e "process.stdout.write(JSON.parse(require('node:fs').readFileSync(0, 'utf8')).hash ?? '')") \
               || { echo "::warning::Couldn't compute the $platform fingerprint; this release will need store builds."; hash=; }
@@ -187,23 +221,41 @@ jobs:
             echo "$platform=$hash" >> "$GITHUB_OUTPUT"
           done
 
+      # On failure there is no builds.json, which `ota.mjs decide` turns into a store build.
       - name: Latest production store builds
+        if: env.FORCE_STORE_BUILD != 'true'
+        continue-on-error: true
         run: |
-          eas build:list -p all --status finished --build-profile production --distribution store \
-            --limit 20 --json --non-interactive > "$RUNNER_TEMP/builds.json"
+          if ! eas build:list -p all --status finished --build-profile production --distribution store \
+            --limit 20 --json --non-interactive > "$RUNNER_TEMP/builds.json"; then
+            rm -f "$RUNNER_TEMP/builds.json"
+            echo "::warning::Couldn't list the EAS builds; this release will need store builds."
+          fi
 
+      # Runs from the repo root so it still answers "build" if an earlier step failed.
       - name: Update or store build?
         id: decide
+        working-directory: .
         env:
           IOS_FINGERPRINT: ${{ steps.fingerprint.outputs.ios }}
           ANDROID_FINGERPRINT: ${{ steps.fingerprint.outputs.android }}
         run: |
-          force=
-          if [ "$FORCE_STORE_BUILD" = true ]; then force=--force-store-build; fi
-          node scripts/release/ota.mjs decide --builds "$RUNNER_TEMP/builds.json" \
-            --ios "$IOS_FINGERPRINT" --android "$ANDROID_FINGERPRINT" $force
+          if [ "$FORCE_STORE_BUILD" = true ]; then
+            printf 'mode=build\nreason=%s\n' "A store build was requested (force_store_build)." >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          node mobile/scripts/release/ota.mjs decide --builds "$RUNNER_TEMP/builds.json" \
+            --ios "$IOS_FINGERPRINT" --android "$ANDROID_FINGERPRINT" \
+            || printf 'mode=build\nreason=%s\n' "The update check failed, so this release takes the store path." >> "$GITHUB_OUTPUT"
+
+      - name: Remove google-services.json
+        if: always()
+        working-directory: .
+        run: rm -f "$RUNNER_TEMP/google-services.json"
 
       - name: Summary
+        if: always()
+        working-directory: .
         env:
           MODE: ${{ steps.decide.outputs.mode }}
           REASON: ${{ steps.decide.outputs.reason }}
@@ -258,6 +310,22 @@ jobs:
       - name: Install
         run: pnpm install --frozen-lockfile
 
+      # The exact contents of the GOOGLE_SERVICES_JSON file env on EAS. app.config.ts puts its path
+      # in the config and the fingerprint hashes the file, so without it the Android runtime version
+      # here wouldn't match the one EAS computes on the builder. Never printed.
+      - name: google-services.json
+        id: google-services
+        env:
+          GOOGLE_SERVICES_JSON_CONTENT: ${{ secrets.GOOGLE_SERVICES_JSON_CONTENT }}
+        run: |
+          if [ -z "$GOOGLE_SERVICES_JSON_CONTENT" ]; then
+            echo "::error::The GOOGLE_SERVICES_JSON_CONTENT secret is missing; without it the Android update gets a runtime version no store build has."
+            exit 1
+          fi
+          umask 077
+          printf '%s' "$GOOGLE_SERVICES_JSON_CONTENT" > "$RUNNER_TEMP/google-services.json"
+          echo "GOOGLE_SERVICES_JSON=$RUNNER_TEMP/google-services.json" >> "$GITHUB_ENV"
+
       # `eas update` bundles locally and doesn't read build profiles, so load the production
       # profile's env (EXPO_PUBLIC_API_URL) like a store build gets.
       - name: Build profile env
@@ -290,6 +358,10 @@ jobs:
             require('node:fs').appendFileSync(process.env.GITHUB_OUTPUT, 'group=' + (updates[0]?.group ?? '') + '\\n');
           "
 
+      - name: Remove google-services.json
+        if: always()
+        run: rm -f "$RUNNER_TEMP/google-services.json"
+
       - name: Summary
         if: always()
         env:
@@ -315,7 +387,8 @@ jobs:
 
   build-and-test-tracks:
     needs: [prepare, decide]
-    if: needs.decide.outputs.mode == 'build'
+    # Runs unless the release went out as an update, even if the check itself failed.
+    if: ${{ !cancelled() && needs.prepare.result == 'success' && needs.decide.outputs.mode != 'update' }}
     runs-on: ubuntu-latest
     timeout-minutes: 150
     outputs:
@@ -354,6 +427,22 @@ jobs:
 
       - name: Install
         run: pnpm install --frozen-lockfile
+
+      # The exact contents of the GOOGLE_SERVICES_JSON file env on EAS. app.config.ts puts its path
+      # in the config and the fingerprint hashes the file, so without it the runtime version eas-cli
+      # computes here wouldn't match the builder's, and EAS fails the Android build. Never printed.
+      - name: google-services.json
+        id: google-services
+        env:
+          GOOGLE_SERVICES_JSON_CONTENT: ${{ secrets.GOOGLE_SERVICES_JSON_CONTENT }}
+        run: |
+          if [ -z "$GOOGLE_SERVICES_JSON_CONTENT" ]; then
+            echo "::error::The GOOGLE_SERVICES_JSON_CONTENT secret is missing; EAS would fail the Android build with a runtime version mismatch."
+            exit 1
+          fi
+          umask 077
+          printf '%s' "$GOOGLE_SERVICES_JSON_CONTENT" > "$RUNNER_TEMP/google-services.json"
+          echo "GOOGLE_SERVICES_JSON=$RUNNER_TEMP/google-services.json" >> "$GITHUB_ENV"
 
       - name: Notes file
         run: printf '%s' "$NOTES" > "$RUNNER_TEMP/notes.txt"
@@ -424,7 +513,7 @@ jobs:
 
       - name: Remove key
         if: always()
-        run: rm -f "$RUNNER_TEMP/asc-api-key.p8"
+        run: rm -f "$RUNNER_TEMP/asc-api-key.p8" "$RUNNER_TEMP/google-services.json"
 
       - name: Summary
         if: always()
