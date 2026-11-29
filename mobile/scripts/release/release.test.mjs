@@ -26,6 +26,12 @@ import {
   versionFromTag,
   withTag,
 } from './notes.mjs';
+import {
+  decideRelease,
+  latestStoreBuilds,
+  profileEnv,
+  updateMessage,
+} from './ota.mjs';
 import { internalTrack, productionTrack } from './play.mjs';
 
 const PR_BODY = `Fixes the save button.
@@ -618,6 +624,114 @@ describe('collect (draft release reconcile)', () => {
   });
 });
 
+describe('over-the-air or store build', () => {
+  const build = (platform, overrides = {}) => ({
+    id: `${platform}-1`,
+    status: 'FINISHED',
+    distribution: 'STORE',
+    buildProfile: 'production',
+    platform,
+    appVersion: '1.0.2',
+    appBuildVersion: '11',
+    createdAt: '2026-12-01T10:00:00.000Z',
+    runtime: { id: 'r', version: `fp-${platform.toLowerCase()}` },
+    updateChannel: { id: 'c', name: 'production' },
+    ...overrides,
+  });
+  const builds = latestStoreBuilds([build('IOS'), build('ANDROID')]);
+  const same = { IOS: 'fp-ios', ANDROID: 'fp-android' };
+
+  it('should publish an update when both fingerprints match the store builds', () => {
+    const decision = decideRelease({ local: same, builds });
+    assert.equal(decision.mode, 'update');
+    assert.match(decision.reasons.join(' '), /iOS: same native code as the store build 1\.0\.2 \(11\)/);
+  });
+
+  it('should build when either platform changed native code', () => {
+    const decision = decideRelease({ local: { ...same, ANDROID: 'fp-new' }, builds });
+    assert.equal(decision.mode, 'build');
+    assert.deepEqual(decision.reasons, [
+      'Android: the native code changed since the store build 1.0.2 (11) (fingerprint fp-android -> fp-new).',
+    ]);
+  });
+
+  it('should build when forced, even with matching fingerprints', () => {
+    assert.equal(decideRelease({ force: true, local: same, builds }).mode, 'build');
+  });
+
+  it('should build when a store build predates expo-updates (no runtime version)', () => {
+    const old = latestStoreBuilds([
+      build('IOS', { runtime: null, updateChannel: null }),
+      build('ANDROID', { runtime: undefined }),
+    ]);
+    const decision = decideRelease({ local: same, builds: old });
+    assert.equal(decision.mode, 'build');
+    assert.match(decision.reasons[0], /iOS: the store build 1\.0\.2 \(11\) predates over-the-air updates/);
+  });
+
+  it('should build when a fingerprint is missing or there is no store build', () => {
+    assert.equal(decideRelease({ local: { IOS: 'fp-ios', ANDROID: '' }, builds }).mode, 'build');
+    const onlyIos = latestStoreBuilds([build('IOS')]);
+    assert.match(
+      decideRelease({ local: same, builds: onlyIos }).reasons.join(),
+      /Android: there is no finished production store build/,
+    );
+  });
+
+  it('should build when the store build is on another channel', () => {
+    const other = latestStoreBuilds([
+      build('IOS', { updateChannel: { name: 'preview' } }),
+      build('ANDROID'),
+    ]);
+    assert.match(decideRelease({ local: same, builds: other }).reasons[0], /isn't on the "production"/);
+  });
+
+  it('should compare with the newest finished production store build per platform', () => {
+    const latest = latestStoreBuilds([
+      build('IOS', { id: 'old', createdAt: '2026-11-01T00:00:00Z', runtime: { version: 'fp-old' } }),
+      build('IOS', { id: 'new', createdAt: '2026-12-02T00:00:00Z' }),
+      build('IOS', { id: 'errored', status: 'ERRORED', createdAt: '2026-12-03T00:00:00Z' }),
+      build('IOS', { id: 'internal', distribution: 'INTERNAL', createdAt: '2026-12-03T00:00:00Z' }),
+      build('IOS', { id: 'preview', buildProfile: 'preview', createdAt: '2026-12-03T00:00:00Z' }),
+      build('ANDROID'),
+    ]);
+    assert.equal(latest.IOS.id, 'new');
+    assert.equal(latest.ANDROID.id, 'ANDROID-1');
+    assert.deepEqual(latestStoreBuilds(null), {});
+  });
+
+  it('should read the runtime version and channel in either JSON shape', () => {
+    const flat = latestStoreBuilds([
+      build('IOS', { runtime: undefined, updateChannel: undefined, runtimeVersion: 'fp-ios', channel: 'production' }),
+      build('ANDROID'),
+    ]);
+    assert.equal(decideRelease({ local: same, builds: flat }).mode, 'update');
+  });
+
+  it('should label the update with the version and the first notes line', () => {
+    assert.equal(
+      updateMessage('1.0.3', '- Fixes the save button.\n- Faster sync.'),
+      '1.0.3: Fixes the save button.',
+    );
+    assert.equal(updateMessage('1.0.3', '\n\n'), '1.0.3');
+    assert.equal([...updateMessage('1.0.3', 'x'.repeat(500))].length, 200);
+  });
+
+  it('should give the update the production build profile env', () => {
+    const eas = JSON.parse(
+      readFileSync(fileURLToPath(new URL('../../eas.json', import.meta.url)), 'utf8'),
+    );
+    assert.equal(profileEnv(eas).EXPO_PUBLIC_API_URL, 'https://splitpro.app');
+    assert.equal(eas.build.production.channel, 'production');
+    assert.equal(eas.build.preview.channel, 'preview');
+    assert.deepEqual(
+      profileEnv({ build: { a: { env: { X: '1', Y: '1' } }, b: { extends: 'a', env: { Y: '2' } } } }, 'b'),
+      { X: '1', Y: '2' },
+    );
+    assert.deepEqual(profileEnv({ build: { a: { extends: 'a' } } }, 'a'), {});
+  });
+});
+
 describe('mobile-release.yml', () => {
   const workflow = readFileSync(
     fileURLToPath(new URL('../../../.github/workflows/mobile-release.yml', import.meta.url)),
@@ -663,6 +777,24 @@ describe('mobile-release.yml', () => {
   it('should ship on publish, with no approval step', () => {
     assert.doesNotMatch(workflow, /approve the|waiting for approval|approve or reject/i);
     assert.match(workflow, /There is no approval step/);
+  });
+
+  it('should publish an over-the-air update instead of store builds when the native code is unchanged', () => {
+    assert.match(workflow, /force_store_build:\n\s+description: [^\n]+\n\s+type: boolean\n\s+default: false/);
+    assert.match(workflow, /eas fingerprint:generate -p "\$platform" --build-profile production/);
+    assert.match(workflow, /ota\.mjs decide --builds/);
+    const ota = workflow.slice(workflow.indexOf('  ota-update:'), workflow.indexOf('  build-and-test-tracks:'));
+    assert.match(ota, /if: needs\.decide\.outputs\.mode == 'update'/);
+    assert.match(ota, /eas update --channel production --environment production --platform all/);
+    assert.match(ota, /--message "\$MESSAGE" --non-interactive/);
+    assert.match(ota, /an update to existing app installs/);
+    assert.doesNotMatch(ota, /eas build|eas submit|play\.mjs|appstore\.mjs|gh release edit/);
+    const build = workflow.slice(workflow.indexOf('  build-and-test-tracks:'));
+    assert.match(build, /^ {2}build-and-test-tracks:\n\s+needs: \[prepare, decide\]\n\s+if: needs\.decide\.outputs\.mode == 'build'/);
+    // The store jobs hang off the build job, so they're skipped with it.
+    ['android-internal', 'production-ios', 'production-android'].forEach((job) => {
+      assert.match(workflow, new RegExp(`  ${job}:\\n\\s+needs: \\[[^\\]]*build-and-test-tracks`));
+    });
   });
 
   it('should take the version from the tag and reject other tags', () => {

@@ -3,9 +3,14 @@
 #
 # 1. prepare: checks the tag and notes (500 characters at most, Google Play's limit), and stops
 #    if another app release run is still going.
-# 2. build-and-test-tracks: EAS builds both apps and sends iOS to TestFlight.
+# 2. decide: compares the native fingerprint of the tagged code with the runtime version of the
+#    latest production store build on each platform (scripts/release/ota.mjs). If both match,
+#    the release is JS-only and ota-update publishes it with Expo Update to the `production`
+#    channel; nothing goes to the stores. Otherwise (or with force_store_build) it takes the
+#    store path below.
+# 3. build-and-test-tracks: EAS builds both apps and sends iOS to TestFlight.
 #    android-internal: sends Android to Play internal testing.
-# 3. production-ios / production-android: submit iOS for App Review and release Android to
+# 4. production-ios / production-android: submit iOS for App Review and release Android to
 #    everyone on Google Play. There is no approval step: publishing the release ships it. The
 #    `app-stores` environment only restricts these jobs to main and mobile-v* tags.
 #
@@ -26,6 +31,10 @@ on:
         description: Published release tag to ship again, e.g. mobile-v1.0.1
         required: true
         type: string
+      force_store_build:
+        description: Build and submit to the stores even if the release could go out as an over-the-air update
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -118,15 +127,195 @@ jobs:
         run: |
           {
             echo "## Releasing SplitPro $VERSION"
-            echo "These notes go to the App Store and Google Play:"
+            echo "Release notes (they go to the App Store and Google Play if this release needs store builds):"
             echo '```text'
             cat "$RUNNER_TEMP/notes.txt"
             echo
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
 
-  build-and-test-tracks:
+  decide:
     needs: prepare
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    outputs:
+      mode: ${{ steps.decide.outputs.mode }}
+      ios-fingerprint: ${{ steps.fingerprint.outputs.ios }}
+      android-fingerprint: ${{ steps.fingerprint.outputs.android }}
+    env:
+      VERSION: ${{ needs.prepare.outputs.version }}
+      FORCE_STORE_BUILD: ${{ inputs.force_store_build || false }}
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.TAG }}
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          version: 10.32.1
+          package_json_file: mobile/package.json
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          package-manager-cache: false
+
+      - uses: expo/expo-github-action@5273c2136bd09c2a341fe3340d3e767ce5a13015 # 9.0.2
+        with:
+          eas-version: latest
+          packager: pnpm
+          token: ${{ secrets.EXPO_TOKEN }}
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      # The same fingerprint EAS uses as the runtime version (runtimeVersion policy "fingerprint"),
+      # with the production profile's EAS environment, which holds google-services.json.
+      # A failure leaves the hash empty, which means a store build.
+      - name: Fingerprint of this release
+        id: fingerprint
+        run: |
+          for platform in ios android; do
+            hash=$(eas fingerprint:generate -p "$platform" --build-profile production --json --non-interactive \
+              | node -e "process.stdout.write(JSON.parse(require('node:fs').readFileSync(0, 'utf8')).hash ?? '')") \
+              || { echo "::warning::Couldn't compute the $platform fingerprint; this release will need store builds."; hash=; }
+            echo "$platform: ${hash:-unknown}"
+            echo "$platform=$hash" >> "$GITHUB_OUTPUT"
+          done
+
+      - name: Latest production store builds
+        run: |
+          eas build:list -p all --status finished --build-profile production --distribution store \
+            --limit 20 --json --non-interactive > "$RUNNER_TEMP/builds.json"
+
+      - name: Update or store build?
+        id: decide
+        env:
+          IOS_FINGERPRINT: ${{ steps.fingerprint.outputs.ios }}
+          ANDROID_FINGERPRINT: ${{ steps.fingerprint.outputs.android }}
+        run: |
+          force=
+          if [ "$FORCE_STORE_BUILD" = true ]; then force=--force-store-build; fi
+          node scripts/release/ota.mjs decide --builds "$RUNNER_TEMP/builds.json" \
+            --ios "$IOS_FINGERPRINT" --android "$ANDROID_FINGERPRINT" $force
+
+      - name: Summary
+        env:
+          MODE: ${{ steps.decide.outputs.mode }}
+          REASON: ${{ steps.decide.outputs.reason }}
+        run: |
+          {
+            if [ "$MODE" = update ]; then
+              echo "## SplitPro $VERSION goes out as an over-the-air update"
+              echo "No native changes since the current store builds, so this publishes an Expo Update instead of building for the stores."
+            else
+              echo "## SplitPro $VERSION needs store builds"
+            fi
+            echo
+            echo "$REASON"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  ota-update:
+    needs: [prepare, decide]
+    if: needs.decide.outputs.mode == 'update'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: app-stores
+    env:
+      VERSION: ${{ needs.prepare.outputs.version }}
+      NOTES: ${{ needs.prepare.outputs.notes }}
+      IOS_FINGERPRINT: ${{ needs.decide.outputs.ios-fingerprint }}
+      ANDROID_FINGERPRINT: ${{ needs.decide.outputs.android-fingerprint }}
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.TAG }}
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          version: 10.32.1
+          package_json_file: mobile/package.json
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          package-manager-cache: false
+
+      - uses: expo/expo-github-action@5273c2136bd09c2a341fe3340d3e767ce5a13015 # 9.0.2
+        with:
+          eas-version: latest
+          packager: pnpm
+          token: ${{ secrets.EXPO_TOKEN }}
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      # `eas update` bundles locally and doesn't read build profiles, so load the production
+      # profile's env (EXPO_PUBLIC_API_URL) like a store build gets.
+      - name: Build profile env
+        run: node scripts/release/ota.mjs env --eas-json eas.json
+
+      - name: Update message
+        id: message
+        run: |
+          printf '%s' "$NOTES" > "$RUNNER_TEMP/notes.txt"
+          node scripts/release/ota.mjs message --version "$VERSION" --notes-file "$RUNNER_TEMP/notes.txt"
+
+      # APP_VERSION only labels the update (the app shows it in Account and sends it with
+      # feedback); the store version numbers don't change.
+      - name: Publish the update to the production channel
+        id: update
+        env:
+          APP_VERSION: ${{ env.VERSION }}
+          MESSAGE: ${{ steps.message.outputs.message }}
+        run: |
+          eas update --channel production --environment production --platform all \
+            --message "$MESSAGE" --non-interactive --json > "$RUNNER_TEMP/update.json"
+          node -e "
+            const updates = require(process.env.RUNNER_TEMP + '/update.json');
+            const expected = { ios: process.env.IOS_FINGERPRINT, android: process.env.ANDROID_FINGERPRINT };
+            for (const u of updates) {
+              if (expected[u.platform] !== u.runtimeVersion) {
+                console.log('::warning::The ' + u.platform + ' update has runtime version ' + u.runtimeVersion + ', not the store build\\'s ' + expected[u.platform] + '. It will not reach the current store build.');
+              }
+            }
+            require('node:fs').appendFileSync(process.env.GITHUB_OUTPUT, 'group=' + (updates[0]?.group ?? '') + '\\n');
+          "
+
+      - name: Summary
+        if: always()
+        env:
+          GROUP: ${{ steps.update.outputs.group }}
+          MESSAGE: ${{ steps.message.outputs.message }}
+          JOB_STATUS: ${{ job.status }}
+        run: |
+          {
+            echo "## Over-the-air update: SplitPro $VERSION"
+            if [ "$JOB_STATUS" = success ]; then
+              echo "- Published as an update to existing app installs (iOS and Android, \`production\` channel): \"$MESSAGE\"."
+              echo "- Nothing was built or sent to the App Store or Google Play, and store version numbers are unchanged."
+              echo "- Phones download it in the background on their next launch and run it the launch after. Only installs of 1.0.2 or later get updates."
+              if [ -n "$GROUP" ]; then
+                echo "- Update group: https://expo.dev/accounts/koushikdotdev/projects/splitpro/updates/$GROUP"
+              fi
+              echo
+              echo "**If it's broken:** run \`npx eas-cli@latest update:rollback\` in \`mobile/\` (see RELEASING.md)."
+            else
+              echo "- Publishing the update failed. Check the step, fix it, then re-run this job."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  build-and-test-tracks:
+    needs: [prepare, decide]
+    if: needs.decide.outputs.mode == 'build'
     runs-on: ubuntu-latest
     timeout-minutes: 150
     outputs:

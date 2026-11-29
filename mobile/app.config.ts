@@ -16,6 +16,13 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   owner: 'koushikdotdev',
   scheme: 'splitpro',
   version: APP_VERSION,
+  // Over-the-air JS updates from Expo Update (see RELEASING.md). The fingerprint policy hashes the
+  // native code and config, so an update only reaches binaries built from the same native code.
+  // The default check on launch downloads in the background and applies on the next launch.
+  runtimeVersion: { policy: 'fingerprint' },
+  updates: {
+    url: `https://u.expo.dev/${EAS_PROJECT_ID}`,
+  },
   orientation: 'portrait',
   icon: './assets/icon.png',
   // Follows the system appearance; colors come from semantic tokens (src/theme/tokens.ts).
