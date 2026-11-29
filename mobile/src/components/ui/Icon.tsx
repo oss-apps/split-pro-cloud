@@ -105,6 +105,7 @@ export const icons = {
 
   // Settings rows (white on a colored tile on iOS, see SettingsIcon): filled symbols, like Settings.
   notifications: { ios: 'bell.fill', android: 'notifications' },
+  language: { ios: 'globe', android: 'language' },
   currency: { ios: 'dollarsign', android: 'payments' },
   feedback: { ios: 'bubble.left.fill', android: 'feedback' },
   help: { ios: 'questionmark', android: 'help' },

@@ -22,6 +22,7 @@ import {
   rowInset,
   toast,
 } from '@/components/ui';
+import { LANGUAGES, useLanguageSetting } from '@/i18n';
 import { api } from '@/lib/api';
 import { API_URL } from '@/lib/config';
 import { confirmAction } from '@/lib/dialogs';
@@ -48,7 +49,8 @@ const iconInset = rowInset(SETTINGS_ICON_SIZE);
 
 /** Port of the web's src/pages/account.tsx, laid out like the Settings app. */
 const Account = () => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const languageSetting = useLanguageSetting((state) => state.setting);
   const signOut = useAuthStore((state) => state.signOut);
   const sessionUser = useAuthStore((state) => state.user);
   const meQuery = api.user.me.useQuery();
@@ -163,8 +165,23 @@ const Account = () => {
 
       <NotificationsSection />
 
-      {user ? (
-        <Section header={t('account.preferences')} footer={t('account.currency_hint')}>
+      <Section
+        header={t('account.preferences')}
+        footer={user ? t('account.currency_hint') : undefined}
+        separatorInset={iconInset}
+      >
+        <ListRow
+          left={<SettingsIcon name={icons.language} color="blue" />}
+          title={t('account.language')}
+          detail={
+            'system' === languageSetting
+              ? t('account.language_system')
+              : LANGUAGES.find((language) => language.code === i18n.language)?.name
+          }
+          accessory="chevron"
+          onPress={() => router.push('/language')}
+        />
+        {user ? (
           <ListRow
             left={<SettingsIcon name={icons.currency} color="green" />}
             title={t('account.currency')}
@@ -178,8 +195,8 @@ const Account = () => {
               }
             }}
           />
-        </Section>
-      ) : null}
+        ) : null}
+      </Section>
 
       <Section header={t('account.support')} separatorInset={iconInset}>
         <ListRow

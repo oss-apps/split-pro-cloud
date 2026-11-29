@@ -1,8 +1,8 @@
-import '@/i18n';
+import { savedLanguageLoaded } from '@/i18n';
 
 import { DarkTheme, DefaultTheme, SplashScreen, Stack, ThemeProvider } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { LogBox, StyleSheet, useColorScheme } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -32,7 +32,9 @@ const RootLayout = () => {
   const scheme = useColorScheme();
   const status = useAuthStore((state) => state.status);
   const hydrate = useAuthStore((state) => state.hydrate);
-  const isReady = 'loading' !== status;
+  // The saved language is read from SecureStore, so English (or the phone's) doesn't flash first
+  const [languageLoaded, setLanguageLoaded] = useState(false);
+  const isReady = 'loading' !== status && languageLoaded;
   const baseTheme = 'dark' === scheme ? DarkTheme : DefaultTheme;
   const navigationTheme = { ...baseTheme, colors: { ...baseTheme.colors, ...navigationColors } };
 
@@ -41,6 +43,10 @@ const RootLayout = () => {
   useEffect(() => {
     void hydrate();
   }, [hydrate]);
+
+  useEffect(() => {
+    void savedLanguageLoaded.finally(() => setLanguageLoaded(true));
+  }, []);
 
   useEffect(() => {
     if (isReady) {
