@@ -12,6 +12,9 @@ Both apps are live in the stores. The web app links to them: the landing hero ha
 Google Play buttons, the Balances page has a dismissible card, and the "Download App" drawer lists
 both. The links live in `src/components/Site/constants.ts`.
 
+Over-the-air updates are set up (see [Over-the-air updates](#over-the-air-updates)). The next store
+release, 1.0.2, is the first binary that can receive them.
+
 **iOS**
 
 - 1.0.0 (9) was approved on 2026-11-28 and released automatically:
@@ -77,10 +80,13 @@ The server and web app still deploy on every merge.
    version, change the tag (e.g. `mobile-v1.1.0`) and the title.
 4. **Test before you publish.** Publishing ships: there is no approval step after it. Check the
    changes on `main` first, e.g. with a `preview` build or a local run.
-5. **Publish the release.** The _Mobile release_ workflow builds both apps on EAS with that version,
-   puts them on TestFlight and Play internal testing with the notes, then submits iOS for App
-   Review (released automatically once Apple approves) and releases Android to everyone on Google
-   Play (live once Google's review finishes). There are no staged rollouts.
+5. **Publish the release.** The _Mobile release_ workflow first checks whether the native code
+   changed since the current store builds (see [Over-the-air updates](#over-the-air-updates)). If
+   it didn't, it publishes the release as an over-the-air update and stops there. Otherwise it
+   builds both apps on EAS with that version, puts them on TestFlight and Play internal testing
+   with the notes, then submits iOS for App Review (released automatically once Apple approves)
+   and releases Android to everyone on Google Play (live once Google's review finishes). There
+   are no staged rollouts.
 6. **Watch** App Review and Play Console. If an Android release turns out badly broken, halt it in
    Play Console (Test and release > Production), fix the problem and ship a new release.
 
@@ -135,6 +141,40 @@ The scripts the workflows use live in `mobile/scripts/release/` and run with pla
 install). Add `--dry-run` to print the API requests without sending them. Their tests run with
 `node --test mobile/scripts/release/release.test.mjs`.
 
+### Over-the-air updates
+
+The apps include `expo-updates`, so JS-only changes can reach phones without a store review.
+
+- **Which binaries get updates.** Only store builds that include `expo-updates`, which starts with
+  **1.0.2**. Installs of 1.0.0 and 1.0.1 never receive updates; they need the store update first.
+- **Runtime version.** `app.config.ts` uses the `fingerprint` runtime version policy: a hash of the
+  native code and native config (native packages, config plugins, icons, splash, google-services
+  file). An update only reaches builds with the same hash, so an update can't land on a binary
+  missing the native code it needs. App version and build numbers aren't part of the hash.
+- **How the workflow decides.** On publishing a `mobile-v*` release, the `decide` job computes the
+  fingerprint of the tagged code (`eas fingerprint:generate --build-profile production`) and
+  compares it with the runtime version of the latest finished production store build on each
+  platform (`eas build:list`). If both platforms match, `ota-update` runs
+  `eas update --channel production` with the message "&lt;version&gt;: &lt;first notes line&gt;",
+  and nothing is built or submitted. If anything differs, or can't be checked (including a failed
+  `eas build:list`), it takes the store path. The logic is in `scripts/release/ota.mjs`, and the
+  run summary says which way it went and why. To force store builds anyway, run _Mobile release_
+  by hand with **force_store_build**; that skips the check entirely.
+- **Versions.** An update release keeps its tag (e.g. `mobile-v1.0.3`) and its GitHub release as
+  usual; the tag version labels the update and shows in the app's Account screen, but store version
+  numbers don't change. The next store release simply uses the next tag.
+- **On phones.** The app checks for an update at launch, downloads it in the background and runs it
+  on the next launch. There's no blocking screen.
+- **Channels.** `production` builds read the `production` channel and `preview` builds the
+  `preview` channel. Development builds load JS from Metro, and Expo Go works as before.
+- **Limits.** Expo's Free plan serves updates to 1,000 monthly active users (installs that download
+  at least one update in a calendar month) and has no overage billing. The Starter plan raises this
+  to 3,000. Watch usage at https://expo.dev/accounts/koushikdotdev/settings/billing.
+- **Rolling back.** If an update is broken, run `npx eas-cli@latest update:rollback` in `mobile/`
+  and pick either the previous update (republished to `production`) or the code embedded in the
+  store build. Phones pick it up on their next two launches, like any update. Then fix forward with
+  a new release.
+
 ### Setup for the workflows
 
 - Label `mobile` on the repo.
@@ -145,7 +185,12 @@ install). Add `--dry-run` to print the API requests without sending them. Their 
   - `EXPO_TOKEN`: an Expo access token for `koushikdotdev`;
   - `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_API_KEY_P8` (the `.p8` file's contents): an App Store
     Connect API key with the App Manager role;
-  - `PLAY_SERVICE_ACCOUNT_JSON`: the Play service account's JSON key.
+  - `PLAY_SERVICE_ACCOUNT_JSON`: the Play service account's JSON key;
+  - `GOOGLE_SERVICES_JSON_CONTENT`: the exact contents of the `GOOGLE_SERVICES_JSON` file in EAS.
+    The release jobs write it to a temp file and point `GOOGLE_SERVICES_JSON` at it, because the
+    runtime fingerprint includes that file. Without it the update check can never match, and EAS
+    fails the Android build: it recomputes the runtime version on the builder, where the file
+    exists, and stops if the CLI's differs. Update both together.
 - Optional variable `TESTFLIGHT_GROUP_ID`: also adds each build to that external TestFlight group
   and submits it for beta review.
 - `GOOGLE_SERVICES_JSON` stays in EAS; the `production` profile uses the `production` EAS
@@ -153,10 +198,14 @@ install). Add `--dry-run` to print the API requests without sending them. Their 
 
 The app version comes from the tag: the workflow sets `APP_VERSION`, which `app.config.ts` reads
 (falling back to `1.0.0` for local builds). EAS still increments build numbers remotely.
+`EXPO_TOKEN` also publishes updates.
 
 ## Building and shipping by hand
 
-Run from `mobile/`, with the EAS env vars loaded (`set -a; . ~/.appstore/splitpro.env; set +a`).
+Run from `mobile/`, with the EAS env vars loaded (`set -a; . ~/.appstore/splitpro.env; set +a`)
+and `export GOOGLE_SERVICES_JSON=~/.appstore/google-services.json`. Without the file, EAS fails
+Android builds with "Runtime version calculated on local machine not equal to runtime version
+calculated during build", and `eas update` publishes for a runtime no build has.
 For a version other than 1.0.0, add `APP_VERSION` to the `production` profile's `env` in `eas.json`
 for that build; a shell variable doesn't reach the EAS builder.
 
