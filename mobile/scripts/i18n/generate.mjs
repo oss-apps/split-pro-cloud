@@ -11,12 +11,13 @@
  * mapping, or no translation in a language, falls back to English at runtime.
  *
  * Map entries are an upstream key (`ns:key` for a namespace other than common), or
- * `{ key, select?, vars?, literals?, plural?, approx? }`:
+ * `{ key, select?, vars?, literals?, plural?, approx?, stripPrefix? }`:
  * - select: which branch of an ICU `select` to keep, e.g. `{ "actor": "other" }`
  * - vars: upstream variable (or `<tag/>`) name -> the app's variable name
  * - literals: upstream variables to fill with fixed text, e.g. `{ "provider": "Google" }`
  * - plural: the app key has `_one`/`_other` forms; the upstream message is an ICU plural
  * - approx: the English wording differs but means the same; otherwise it must match
+ * - stripPrefix: text to drop from the start of a translation (a translator's slip upstream)
  */
 import { readFile, writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
@@ -104,7 +105,10 @@ const convert = (message, entry, where) => {
       })
       .join('');
 
-  const ast = parse(message, { ignoreTag: true });
+  const prefix = entry.stripPrefix;
+  const ast = parse(prefix && message.startsWith(prefix) ? message.slice(prefix.length) : message, {
+    ignoreTag: true,
+  });
 
   if (!entry.plural) {
     return print(ast);

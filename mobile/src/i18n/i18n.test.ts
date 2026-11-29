@@ -38,9 +38,14 @@ const createI18n = async (lng: string) => {
   return instance;
 };
 
-const locale = (languageTag: string) => {
-  const [languageCode, regionCode] = languageTag.split('-');
-  return { languageTag, languageCode: languageCode ?? null, regionCode: regionCode ?? null };
+/** Like expo-localization: the language's region, else the phone's region setting. */
+const locale = (languageTag: string, regionSetting = 'US') => {
+  const [languageCode, languageRegion] = languageTag.split('-');
+  return {
+    languageTag,
+    languageCode: languageCode ?? null,
+    languageRegionCode: languageRegion ?? regionSetting,
+  };
 };
 
 describe('matchLanguage', () => {
@@ -53,6 +58,13 @@ describe('matchLanguage', () => {
     assert.equal(matchLanguage([locale('es-MX')]), 'es-MX');
     assert.equal(matchLanguage([locale('es-CO')]), 'es');
     assert.equal(matchLanguage([locale('en-IN')]), 'en');
+  });
+
+  it("should use the language's own region over the phone's region setting", () => {
+    assert.equal(matchLanguage([locale('pt-PT', 'AU')]), 'pt-PT');
+    assert.equal(matchLanguage([locale('pt', 'PT')]), 'pt-PT');
+    assert.equal(matchLanguage([locale('pt', 'US')]), 'pt-BR');
+    assert.equal(matchLanguage([locale('es', 'MX')]), 'es-MX');
   });
 
   it('should go down the phone list to a language the app has, or none', () => {

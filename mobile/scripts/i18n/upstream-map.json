@@ -5,7 +5,7 @@
   "common.something_went_wrong": { "key": "errors.something_went_wrong", "approx": true },
   "currency.select": "ui.select_currency",
 
-  "auth.tagline": { "key": "meta.description", "approx": true },
+  "auth.tagline": { "key": "meta.description", "approx": true, "stripPrefix": "SplitPro: " },
   "auth.email_placeholder": "auth.email_placeholder",
   "auth.sending": "auth.sending",
   "auth.invalid_email": { "key": "errors.valid_email", "approx": true },
