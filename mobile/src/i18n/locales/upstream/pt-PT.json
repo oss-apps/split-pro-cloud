@@ -174,6 +174,7 @@
     },
     "friends": "Amigos",
     "groups": "Grupos",
+    "member_count_many": "{{count}} membros",
     "member_count_one": "{{count}} membro",
     "member_count_other": "{{count}} membros",
     "one_group_only": "Só podes ter um grupo de cada vez",

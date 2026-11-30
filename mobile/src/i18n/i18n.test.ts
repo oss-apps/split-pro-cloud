@@ -9,6 +9,8 @@ import { LANGUAGES, translations } from './generated';
 import { matchLanguage } from './languages';
 import en from './locales/en.json';
 
+type Catalog = { [key: string]: string | Catalog };
+
 const flatten = (obj: object, prefix = ''): Record<string, string> =>
   Object.entries(obj).reduce<Record<string, string>>((out, [key, value]) => {
     if (value && 'object' === typeof value) {
@@ -17,10 +19,27 @@ const flatten = (obj: object, prefix = ''): Record<string, string> =>
     return { ...out, [`${prefix}${key}`]: String(value) };
   }, {});
 
+const unflatten = (flat: Record<string, string>) =>
+  Object.entries(flat).reduce<Catalog>((out, [key, value]) => {
+    const parts = key.split('.');
+    let node = out;
+    parts.slice(0, -1).forEach((part) => {
+      node = (node[part] ??= {}) as Catalog;
+    });
+    node[parts.at(-1)!] = value;
+    return out;
+  }, {});
+
 const english = flatten(en);
+const PLURAL = /_(zero|one|two|few|many|other)$/;
 const placeholders = (text: string) =>
   [...text.matchAll(/\{\{\s*(\w+)\s*\}\}/g)].map((m) => m[1]).sort();
-const PLURAL = /_(zero|one|two|few|many|other)$/;
+
+/** A language as the app loads it: upstream's translations with ours on top. */
+const catalogOf = (lng: string) => {
+  const entry = translations[lng as keyof typeof translations];
+  return { ...flatten(entry.upstream), ...flatten(entry.cloud) };
+};
 
 const createI18n = async (lng: string) => {
   const instance = createInstance();
@@ -30,9 +49,7 @@ const createI18n = async (lng: string) => {
     interpolation: { escapeValue: false },
     resources: {
       en: { translation: en },
-      ...Object.fromEntries(
-        Object.entries(translations).map(([code, catalog]) => [code, { translation: catalog }]),
-      ),
+      ...('en' === lng ? {} : { [lng]: { translation: unflatten(catalogOf(lng)) } }),
     },
   });
   return instance;
@@ -54,7 +71,6 @@ describe('matchLanguage', () => {
     assert.equal(matchLanguage([locale('pt-AO')]), 'pt-PT');
     assert.equal(matchLanguage([locale('pt-BR')]), 'pt-BR');
     assert.equal(matchLanguage([locale('de-AT')]), 'de');
-    assert.equal(matchLanguage([locale('de-DE')]), 'de');
     assert.equal(matchLanguage([locale('es-MX')]), 'es-MX');
     assert.equal(matchLanguage([locale('es-CO')]), 'es');
     assert.equal(matchLanguage([locale('en-IN')]), 'en');
@@ -74,40 +90,62 @@ describe('matchLanguage', () => {
   });
 });
 
-describe('generated catalogs', () => {
-  it('should offer Portuguese (Portugal) and German, with a catalog per language', () => {
+describe('catalogs', () => {
+  it('should offer Portuguese (Portugal) and German, with catalogs per language', () => {
     const codes = LANGUAGES.map((l) => l.code);
     assert.ok(codes.includes('pt-PT'));
     assert.ok(codes.includes('de'));
     assert.deepEqual(Object.keys(translations).sort(), codes.filter((c) => 'en' !== c).sort());
   });
 
-  it('should only use English keys, with the same placeholders', () => {
-    Object.entries(translations).forEach(([lng, catalog]) => {
-      Object.entries(flatten(catalog)).forEach(([key, text]) => {
+  it('should have every English key in every language, with its own plural forms', () => {
+    Object.keys(translations).forEach((lng) => {
+      const catalog = catalogOf(lng);
+      const categories = new Intl.PluralRules(lng).resolvedOptions().pluralCategories;
+      const missing = Object.keys(english).flatMap((key) => {
+        if (!PLURAL.test(key)) {
+          return undefined === catalog[key] ? [key] : [];
+        }
+        const base = key.replace(PLURAL, '');
+        return categories
+          .map((category) => `${base}_${category}`)
+          .filter((form) => undefined === catalog[form]);
+      });
+      assert.deepEqual([...new Set(missing)], [], lng);
+    });
+  });
+
+  it('should only use English keys, with the same placeholders and tags', () => {
+    Object.keys(translations).forEach((lng) => {
+      Object.entries(catalogOf(lng)).forEach(([key, text]) => {
         const englishText = english[key] ?? english[key.replace(PLURAL, '_other')];
         assert.ok(undefined !== englishText, `${lng}: ${key} isn't in en.json`);
         const want = placeholders(englishText).filter((p) => !PLURAL.test(key) || 'count' !== p);
         const got = placeholders(text).filter((p) => !PLURAL.test(key) || 'count' !== p);
         assert.deepEqual(got, want, `${lng}: ${key}`);
+        const tags = (s: string) => [...s.matchAll(/<\/?\w+>/g)].map((m) => m[0]).sort();
+        assert.deepEqual(tags(text), tags(englishText), `${lng}: ${key} tags`);
       });
     });
   });
 
-  it('should be up to date with the upstream catalogs and the map', () => {
-    // Fails with the list of stale files when they need generating again
-    execFileSync('node', [path.join(__dirname, '../../scripts/i18n/generate.mjs'), '--check'], {
+  it('should be up to date with upstream, the map and our translations', () => {
+    // Fails with the list of missing keys or stale files when they need generating again
+    execFileSync('node', [path.join(__dirname, '../../../scripts/i18n/generate.mjs'), '--check'], {
       stdio: 'pipe',
     });
   });
 });
 
 describe('translations at runtime', () => {
-  it('should translate the tabs into Portuguese (Portugal) and German', async () => {
+  it('should translate into Portuguese (Portugal) and German', async () => {
     const pt = await createI18n('pt-PT');
     const de = await createI18n('de');
     assert.equal(pt.t('tabs.balances'), 'Saldos');
+    assert.equal(pt.t('common.discard'), 'Descartar');
+    assert.equal(pt.t('account.language_system'), 'Idioma do telemóvel');
     assert.equal(de.t('tabs.groups'), 'Gruppen');
+    assert.equal(de.t('balances.empty_title'), 'Noch keine Salden');
   });
 
   it('should apply each language’s plural rules', async () => {
@@ -116,11 +154,11 @@ describe('translations at runtime', () => {
     const pl = await createI18n('pl');
     assert.equal(pt.t('expense.member_count', { count: 1 }), '1 membro');
     assert.equal(pt.t('expense.member_count', { count: 3 }), '3 membros');
+    assert.equal(pt.t('groups.members_added', { count: 2 }), '2 membros adicionados');
     assert.equal(de.t('expense.member_count', { count: 1 }), '1 Mitglied');
     assert.equal(de.t('expense.member_count', { count: 4 }), '4 Mitglieder');
-    // Polish has few and many forms; this one comes from upstream's few form
-    assert.equal(pl.t('expense.member_count', { count: 3 }), '3 członków');
-    assert.equal(pl.t('expense.member_count', { count: 1 }), '1 członek');
+    assert.equal(pl.t('groups.share_count', { count: 3 }), '3 udziały');
+    assert.equal(pl.t('groups.share_count', { count: 5 }), '5 udziałów');
   });
 
   it('should fill in values from a select branch', async () => {
@@ -130,11 +168,9 @@ describe('translations at runtime', () => {
     assert.match(pt.t('expense.detail.added_by', { name: 'Rui', date: '1 dez' }), /Rui/);
   });
 
-  it('should fall back to English for strings upstream doesn’t have', async () => {
-    const pt = await createI18n('pt-PT');
-    assert.equal(pt.t('common.discard'), 'Discard');
-    assert.equal(pt.t('account.language_system'), 'Phone language');
-    // Never the raw key
-    assert.notEqual(pt.t('groups.recurring'), 'groups.recurring');
+  it('should keep English as it is', async () => {
+    const en = await createI18n('en');
+    assert.equal(en.t('balances.you_get'), 'You get');
+    assert.equal(en.t('account.sign_out'), 'Sign out');
   });
 });

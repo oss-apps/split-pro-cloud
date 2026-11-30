@@ -14,15 +14,34 @@ import { type LanguageCode, type LanguageSetting, matchLanguage } from './langua
 export { LANGUAGES };
 export type { LanguageCode, LanguageSetting };
 
+type Catalog = { [key: string]: string | Catalog };
+
+const deepMerge = (base: Catalog, over: Catalog): Catalog =>
+  Object.entries(over).reduce<Catalog>(
+    (out, [key, value]) => {
+      const current = out[key];
+      out[key] =
+        'object' === typeof value && 'object' === typeof current
+          ? deepMerge(current, value)
+          : value;
+      return out;
+    },
+    { ...base },
+  );
+
 /**
- * English is the app's own (en.json) and the fallback for every missing key. The other languages
- * reuse the self-hosted app's Weblate translations where a string means the same; see
- * scripts/i18n/generate.mjs. They're generated, so don't edit them by hand.
+ * English is the app's own (en.json) and the fallback for every key. Each other language is the
+ * self-hosted app's Weblate translations where a string means the same (locales/upstream, from
+ * scripts/i18n/generate.mjs) plus ours for the rest (locales/cloud). See scripts/i18n/README.md.
  */
 export const resources = {
   en: { translation: en },
   ...Object.fromEntries(
-    Object.entries(translations).map(([code, catalog]) => [code, { translation: catalog }]),
+    Object.entries(translations).map(([code, { upstream, cloud }]) => [
+      code,
+      // Ours win over upstream's, so a reviewed override is possible
+      { translation: deepMerge(upstream, cloud) },
+    ]),
   ),
 };
 
