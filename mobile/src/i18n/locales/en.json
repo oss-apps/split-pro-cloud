@@ -48,7 +48,8 @@
     "sign_in_failed": "Sign in failed. Please try again.",
     "too_many_attempts": "Too many attempts. Try again in {{time}}.",
     "try_again_now": "You can try again now. If your code no longer works, request a new one.",
-    "resend_code_in": "Resend code in {{time}}"
+    "resend_code_in": "Resend code in {{time}}",
+    "code_label": "Code"
   },
   "tabs": {
     "balances": "Balances",
@@ -73,6 +74,10 @@
     "currency": "Default currency",
     "currency_hint": "Also changes when you pick a currency for an expense",
     "currency_failed": "Couldn't change your default currency",
+    "language": "Language",
+    "language_title": "Select a language",
+    "language_system": "Phone language",
+    "language_failed": "Couldn't change the language",
     "edit_details": "Edit details",
     "edit_name": "Edit name",
     "name_label": "Name",
@@ -333,7 +338,16 @@
     "create": "Create",
     "remaining": "Remaining",
     "repeating_options": "Options for {{name}}",
-    "name_missing": "Enter a group name."
+    "name_missing": "Enter a group name.",
+    "errors": {
+      "members_changed": "The group members changed. Reload and try again.",
+      "decimals": "Use at most 2 decimals.",
+      "percentage_sum": "Percentages must add up to 100%.",
+      "share_range": "Use a value from 0 to 1,000,000.",
+      "include_or_leave_out": "Include or leave out each member.",
+      "include_one_member": "Include at least one member.",
+      "give_one_share": "Give at least one member a share."
+    }
   },
   "activity": {
     "empty": "No activities yet",
@@ -585,6 +599,18 @@
       "invite_pending": "Wait for the invite to finish sending.",
       "nobody_in_split": "Include at least one person in the split.",
       "split_mismatch": "The split doesn't add up to the total."
-    }
+    },
+    "default_split_outdated": "The default split needs updating for the current members, so it's split equally for now.",
+    "default_split_added_equal_one": "{{names}} isn't in the default split yet and is included equally.",
+    "default_split_added_equal_other": "{{names}} aren't in the default split yet and are included equally.",
+    "default_split_added_share_one": "{{names}} isn't in the default split yet and gets 1 share.",
+    "default_split_added_share_other": "{{names}} aren't in the default split yet and get 1 share each."
+  },
+  "recurrence": {
+    "every_day": "Every day",
+    "last_day_of_month": "Last day of every month",
+    "every_week_on": "Every week on {{weekday}}",
+    "every_month_on": "Every month on day {{day}}",
+    "every_year_on": "Every year on {{date}}"
   }
 }

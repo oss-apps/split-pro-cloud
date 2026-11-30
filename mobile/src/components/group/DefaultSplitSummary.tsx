@@ -4,17 +4,12 @@ import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 
-import {
-  type DefaultSplit,
-  getDefaultSplitNote,
-  getGroupDefaultSplit,
-  joinNames,
-  resolveDefaultSplit,
-} from '~/utils/defaultSplit';
+import { type DefaultSplit, getGroupDefaultSplit, resolveDefaultSplit } from '~/utils/defaultSplit';
 
 import { getPersonName } from '@/components/expense';
 import { ListRow, Section, Text } from '@/components/ui';
 import { type RouterOutputs } from '@/lib/api';
+import { formatNames, translateDefaultSplitNote } from '@/i18n/shared';
 
 type GroupDetails = NonNullable<RouterOutputs['group']['getGroupDetails']>;
 type Member = { id: number; name: string | null; email: string | null };
@@ -23,7 +18,9 @@ type Member = { id: number; name: string | null; email: string | null };
 const describeSplit = (split: DefaultSplit, members: Member[], t: TFunction) => {
   if ('EQUAL' === split.splitType) {
     const included = members.filter((member) => 0 !== (split.shares[member.id] ?? 1));
-    return t('groups.default_split_equally', { names: joinNames(included.map(getPersonName)) });
+    return t('groups.default_split_equally', {
+      names: formatNames(t, included.map(getPersonName)),
+    });
   }
 
   return members
@@ -53,7 +50,8 @@ export const DefaultSplitSection: React.FC<{ group: GroupDetails }> = ({ group }
     : undefined;
   const note =
     current && resolved
-      ? getDefaultSplitNote(
+      ? translateDefaultSplitNote(
+          t,
           current,
           members.filter((member) => resolved.addedIds.includes(member.id)).map(getPersonName),
           resolved.outdated,

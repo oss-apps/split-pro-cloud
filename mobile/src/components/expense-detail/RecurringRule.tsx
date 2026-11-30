@@ -4,13 +4,14 @@ import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { Platform, StyleSheet, View } from 'react-native';
 
-import { describeSchedule, formatScheduleDate, fromDbDate } from '~/utils/recurrence';
+import { fromDbDate } from '~/utils/recurrence';
 
 import { Icon, ListRow, Section, Spinner, Text, icons, toast } from '@/components/ui';
 import { type RouterOutputs, api } from '@/lib/api';
 import { confirmAction } from '@/lib/dialogs';
 import { haptics } from '@/lib/haptics';
 import { colors, spacing } from '@/theme/tokens';
+import { translateSchedule, translateScheduleDate } from '@/i18n/shared';
 
 type RuleView = RouterOutputs['recurring']['getRule'];
 
@@ -18,7 +19,9 @@ const useStatusLine = (rule: RuleView) => {
   const { t } = useTranslation();
 
   if (RecurringStatus.ACTIVE === rule.status) {
-    return t('expense.next_on', { date: formatScheduleDate(fromDbDate(rule.nextOccurrenceDate)) });
+    return t('expense.next_on', {
+      date: translateScheduleDate(fromDbDate(rule.nextOccurrenceDate)),
+    });
   }
 
   const status =
@@ -133,7 +136,7 @@ const RecurringRule: React.FC<{ rule: RuleView }> = ({ rule }) => {
     <Section header={t('expense.detail.repeat')}>
       <ListRow
         left={<Icon name={icons.repeat} size={20} color={colors.tint} />}
-        title={describeSchedule(rule.frequency, fromDbDate(rule.startDate))}
+        title={translateSchedule(t, rule.frequency, fromDbDate(rule.startDate))}
         subtitle={
           <Text variant="subheadline" color={isActive ? 'secondaryLabel' : 'negative'}>
             {statusLine}

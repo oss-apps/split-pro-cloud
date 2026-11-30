@@ -9,6 +9,7 @@ import { formatShortDate, toDateInputValue } from '~/utils/dates';
 import { Icon, ListRow, icons } from '@/components/ui';
 import { haptics } from '@/lib/haptics';
 import { colors } from '@/theme/tokens';
+import { getDeviceLocale } from '@/i18n';
 
 export interface PaymentDateProps {
   /** A `yyyy-MM-dd` day, or `''` for today (the server then records the current time). */
@@ -68,7 +69,11 @@ export const PaymentDate: React.FC<PaymentDateProps> = ({ value, onChange }) => 
       <ListRow
         left={left}
         title={t('balances.settle.date')}
-        detail={isToday ? t('balances.settle.today') : formatShortDate(date)}
+        detail={
+          isToday
+            ? t('balances.settle.today')
+            : formatShortDate(date, new Date(), getDeviceLocale())
+        }
         accessibilityLabel={t('balances.settle.payment_date')}
         onPress={() => setDialogOpen(true)}
       />

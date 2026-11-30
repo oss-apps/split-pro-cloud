@@ -1,4 +1,5 @@
 import React, { useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, TextInput, type TextInputInstance, View } from 'react-native';
 
 import { colors, radii, spacing } from '@/theme/tokens';
@@ -26,6 +27,7 @@ export const CodeInput: React.FC<CodeInputProps> = ({
   autoFocus,
   error,
 }) => {
+  const { t } = useTranslation();
   const inputRef = useRef<TextInputInstance>(null);
   const [focused, setFocused] = useState(false);
 
@@ -73,7 +75,7 @@ export const CodeInput: React.FC<CodeInputProps> = ({
         onFocus={() => setFocused(true)}
         onBlur={() => setFocused(false)}
         style={styles.hiddenInput}
-        accessibilityLabel="Code"
+        accessibilityLabel={t('auth.code_label')}
       />
     </Pressable>
   );

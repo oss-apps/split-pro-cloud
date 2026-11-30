@@ -38,6 +38,7 @@ import { useConfirmDiscard } from '@/lib/navigation';
 import { getErrorMessage, runGuarded } from '@/lib/submitGuard';
 import { useSubmitGuard } from '@/lib/useSubmitGuard';
 import { colors, layout, spacing, typography } from '@/theme/tokens';
+import { translateSplitError } from '@/i18n/shared';
 
 type GroupDetails = NonNullable<RouterOutputs['group']['getGroupDetails']>;
 
@@ -91,7 +92,7 @@ const DefaultSplitEditor: React.FC<{ group: GroupDetails }> = ({ group }) => {
       submitGuard,
       async () => {
         if (splitToSave && error) {
-          showMessage(t('common.cant_save'), error, t('common.ok'));
+          showMessage(t('common.cant_save'), translateSplitError(t, error), t('common.ok'));
           return false;
         }
 
@@ -134,7 +135,11 @@ const DefaultSplitEditor: React.FC<{ group: GroupDetails }> = ({ group }) => {
 
       <Section
         separatorInset={rowInset(MEMBER_AVATAR)}
-        footer={error ?? t('groups.default_split_description', { name: group.name })}
+        footer={
+          error
+            ? translateSplitError(t, error)
+            : t('groups.default_split_description', { name: group.name })
+        }
       >
         {members.map((member) => {
           const name = getPersonName(member);
