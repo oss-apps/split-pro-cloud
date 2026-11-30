@@ -74,12 +74,9 @@
       "select_currency": "Selecionar moeda",
       "today": "Hoje",
       "you_are_paying": "Pagas a {{name}}",
-      "you_get_amount": "Tu pagaste {{amount}}",
       "you_owe_amount": "Tu deves {{amount}}"
     },
     "settled_up": "Contas acertadas",
-    "you_get": "Tu pagaste",
-    "you_get_short": "Tu pagaste",
     "you_lent": "Tu pagaste",
     "you_owe": "Tu deves",
     "you_owe_short": "Tu deves"

@@ -74,12 +74,9 @@
       "select_currency": "Vyberte měnu",
       "today": "Dnes",
       "you_are_paying": "Platíte {{name}}",
-      "you_get_amount": "Půjčujete {{amount}}",
       "you_owe_amount": "Dlužíte {{amount}}"
     },
     "settled_up": "Vyrovnáno",
-    "you_get": "Půjčujete",
-    "you_get_short": "Půjčujete",
     "you_lent": "Půjčujete",
     "you_owe": "Dlužíte",
     "you_owe_short": "Dlužíte"

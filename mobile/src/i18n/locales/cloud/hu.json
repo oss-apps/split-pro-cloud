@@ -45,7 +45,8 @@
     "search_placeholder": "Keresés a tevékenységek között",
     "settled_up": "<b>{{name}}</b> kiegyenlített",
     "settled_up_in": "<b>{{name}}</b> kiegyenlített ebben a csoportban: <b>{{group}}</b>",
-    "yesterday": "Tegnap"
+    "yesterday": "Tegnap",
+    "you_lent": "Kölcsönadtál {{amount}}"
   },
   "auth": {
     "code_invalid_length": "Írd be a(z) {{length}} karakteres kódot",
@@ -71,7 +72,8 @@
       "in_group": "csoport: {{group}}",
       "no_balance": "Nincs egyenleg",
       "open": "Megnyitás",
-      "repeats": "Ismétlődik"
+      "repeats": "Ismétlődik",
+      "you_lent": "Kölcsönadtál"
     },
     "friend": {
       "all_settled": "Minden ki van egyenlítve",
@@ -126,12 +128,16 @@
       "previous_day": "Előző nap",
       "saved": "Fizetés rögzítve",
       "settled": "kiegyenlítve",
-      "settled_in_groups": "Összesen kiegyenlítve, csoportokban nyitott"
+      "settled_in_groups": "Összesen kiegyenlítve, csoportokban nyitott",
+      "you_get_amount": "jár neked {{amount}}"
     },
     "share_app": "SplitPro megosztása",
     "share_message": "Nézd meg a SplitPrót, egy ingyenes, nyílt forráskódú appot a költségek barátokkal való megosztásához.",
     "share_title": "SplitPro",
-    "view_balance": "Egyenleg megtekintése"
+    "view_balance": "Egyenleg megtekintése",
+    "you_get": "Jár neked",
+    "you_get_short": "jár neked",
+    "you_lent": "Kölcsönadtál"
   },
   "common": {
     "app_name": "SplitPro",
@@ -340,7 +346,10 @@
       "include_or_leave_out": "Minden tagot vegyél bele vagy hagyj ki.",
       "include_one_member": "Legalább egy tagot vegyél bele.",
       "give_one_share": "Legalább egy tagnak adj részt."
-    }
+    },
+    "balance_you_lent": "Kölcsönadtál",
+    "share_lent": "Kölcsönadtál",
+    "you_lent": "kölcsönadtál"
   },
   "invite": {
     "send": "Meghívó küldése",

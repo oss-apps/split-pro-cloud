@@ -39,7 +39,8 @@ export const QuickActions: React.FC<{ actions: QuickAction[] }> = ({ actions }) 
         <View style={styles.icon}>
           {action.loading ? <Spinner /> : <Icon name={action.icon} size={22} color={colors.tint} />}
         </View>
-        <Text variant="caption1" weight="medium" color="tint" numberOfLines={1}>
+        {/* Two lines, so longer languages ("Ausgabe hinzufügen") aren't cut off */}
+        <Text variant="caption1" weight="medium" color="tint" align="center" numberOfLines={2}>
           {action.label}
         </Text>
       </Pressable>

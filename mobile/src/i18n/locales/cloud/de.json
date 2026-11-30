@@ -126,12 +126,15 @@
       "previous_day": "Vorheriger Tag",
       "saved": "Zahlung gespeichert",
       "settled": "ausgeglichen",
-      "settled_in_groups": "Insgesamt ausgeglichen, in Gruppen offen"
+      "settled_in_groups": "Insgesamt ausgeglichen, in Gruppen offen",
+      "you_get_amount": "du bekommst {{amount}}"
     },
     "share_app": "SplitPro teilen",
     "share_message": "Schau dir SplitPro an, eine kostenlose Open-Source-App, um Ausgaben mit Freunden zu teilen.",
     "share_title": "SplitPro",
-    "view_balance": "Saldo ansehen"
+    "view_balance": "Saldo ansehen",
+    "you_get": "Du bekommst",
+    "you_get_short": "du bekommst"
   },
   "common": {
     "app_name": "SplitPro",

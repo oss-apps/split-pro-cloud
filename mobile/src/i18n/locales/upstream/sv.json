@@ -74,12 +74,9 @@
       "select_currency": "Välj valuta",
       "today": "Idag",
       "you_are_paying": "Du betalar {{name}}",
-      "you_get_amount": "Du lånade ut {{amount}}",
       "you_owe_amount": "Du är skyldig {{amount}}"
     },
     "settled_up": "Kvitt",
-    "you_get": "Du lånade ut",
-    "you_get_short": "Du lånade ut",
     "you_lent": "Du lånade ut",
     "you_owe": "Du är skyldig",
     "you_owe_short": "Du är skyldig"

@@ -74,12 +74,9 @@
       "select_currency": "Pilih mata uang",
       "today": "Hari ini",
       "you_are_paying": "Anda membayar {{name}}",
-      "you_get_amount": "Anda meminjamkan {{amount}}",
       "you_owe_amount": "Anda berutang {{amount}}"
     },
     "settled_up": "Sudah dilunasi",
-    "you_get": "Anda meminjamkan",
-    "you_get_short": "Anda meminjamkan",
     "you_lent": "Anda meminjamkan",
     "you_owe": "Anda berutang",
     "you_owe_short": "Anda berutang"

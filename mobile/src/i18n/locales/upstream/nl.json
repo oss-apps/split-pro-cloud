@@ -74,12 +74,9 @@
       "select_currency": "Selecteer munteenheid",
       "today": "Vandaag",
       "you_are_paying": "Je betaalt {{name}}",
-      "you_get_amount": "Je hebt {{amount}} uitgeleend",
       "you_owe_amount": "Je bent {{amount}} verschuldigd"
     },
     "settled_up": "Vereffend",
-    "you_get": "Je hebt uitgeleend",
-    "you_get_short": "Je hebt uitgeleend",
     "you_lent": "Je hebt uitgeleend",
     "you_owe": "Je bent verschuldigd",
     "you_owe_short": "Je bent verschuldigd"

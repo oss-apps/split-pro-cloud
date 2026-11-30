@@ -126,12 +126,15 @@
       "previous_day": "Föregående dag",
       "saved": "Betalningen har registrerats",
       "settled": "kvitt",
-      "settled_in_groups": "Kvitt totalt, öppet i grupper"
+      "settled_in_groups": "Kvitt totalt, öppet i grupper",
+      "you_get_amount": "du får {{amount}}"
     },
     "share_app": "Dela SplitPro",
     "share_message": "Kolla in SplitPro, en gratis app med öppen källkod för att dela utgifter med vänner.",
     "share_title": "SplitPro",
-    "view_balance": "Visa saldo"
+    "view_balance": "Visa saldo",
+    "you_get": "Du får",
+    "you_get_short": "du får"
   },
   "common": {
     "app_name": "SplitPro",

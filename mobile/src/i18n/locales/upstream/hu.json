@@ -74,12 +74,9 @@
       "select_currency": "Válassz pénznemet",
       "today": "Ma",
       "you_are_paying": "Fizetsz neki: {{name}}",
-      "you_get_amount": "Adtál {{amount}}",
       "you_owe_amount": "Tartozol {{amount}}"
     },
     "settled_up": "Kiegyenlítve",
-    "you_get": "Adtál",
-    "you_get_short": "Adtál",
     "you_lent": "Adtál",
     "you_owe": "Tartozol",
     "you_owe_short": "Tartozol"

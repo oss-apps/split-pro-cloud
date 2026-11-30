@@ -45,7 +45,8 @@
     "search_placeholder": "Procurar atividade",
     "settled_up": "<b>{{name}}</b> acertou contas",
     "settled_up_in": "<b>{{name}}</b> acertou contas em <b>{{group}}</b>",
-    "yesterday": "Ontem"
+    "yesterday": "Ontem",
+    "you_lent": "Emprestaste {{amount}}"
   },
   "auth": {
     "code_invalid_length": "Insere o código de {{length}} caracteres",
@@ -62,7 +63,8 @@
     "use_another_email": "Usar outro email",
     "verify": "Verificar",
     "verifying": "A verificar...",
-    "code_label": "Código"
+    "code_label": "Código",
+    "sign_in_failed": "Falha ao iniciar sessão. Tenta novamente."
   },
   "balances": {
     "empty_description": "Adiciona uma despesa com um amigo para começares a registar quem deve a quem.",
@@ -71,7 +73,8 @@
       "in_group": "em {{group}}",
       "no_balance": "Sem saldo",
       "open": "Abrir",
-      "repeats": "Repete-se"
+      "repeats": "Repete-se",
+      "you_lent": "Emprestaste"
     },
     "friend": {
       "all_settled": "Tens as contas todas acertadas",
@@ -126,12 +129,16 @@
       "previous_day": "Dia anterior",
       "saved": "Pagamento registado",
       "settled": "acertado",
-      "settled_in_groups": "Acertado no total, em aberto nos grupos"
+      "settled_in_groups": "Acertado no total, em aberto nos grupos",
+      "you_get_amount": "tens a receber {{amount}}"
     },
     "share_app": "Partilhar o SplitPro",
     "share_message": "Experimenta o SplitPro, uma app gratuita e de código aberto para dividir despesas com amigos.",
     "share_title": "SplitPro",
-    "view_balance": "Ver saldo"
+    "view_balance": "Ver saldo",
+    "you_get": "Tens a receber",
+    "you_get_short": "tens a receber",
+    "you_lent": "Emprestaste"
   },
   "common": {
     "app_name": "SplitPro",
@@ -345,7 +352,10 @@
       "include_or_leave_out": "Inclui ou exclui cada membro.",
       "include_one_member": "Inclui pelo menos um membro.",
       "give_one_share": "Dá uma quota a pelo menos um membro."
-    }
+    },
+    "balance_you_lent": "Emprestaste",
+    "share_lent": "Emprestaste",
+    "you_lent": "emprestaste"
   },
   "invite": {
     "send": "Enviar convite",

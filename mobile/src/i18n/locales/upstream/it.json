@@ -74,12 +74,9 @@
       "select_currency": "Seleziona valuta",
       "today": "Oggi",
       "you_are_paying": "Hai pagato {{name}}",
-      "you_get_amount": "Hai prestato {{amount}}",
       "you_owe_amount": "Devi {{amount}}"
     },
     "settled_up": "Regolato",
-    "you_get": "Hai prestato",
-    "you_get_short": "Hai prestato",
     "you_lent": "Hai prestato",
     "you_owe": "Devi",
     "you_owe_short": "Devi"

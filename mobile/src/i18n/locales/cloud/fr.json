@@ -126,12 +126,15 @@
       "previous_day": "Jour précédent",
       "saved": "Paiement enregistré",
       "settled": "réglé",
-      "settled_in_groups": "Équilibré au total, ouvert dans des groupes"
+      "settled_in_groups": "Équilibré au total, ouvert dans des groupes",
+      "you_get_amount": "on te doit {{amount}}"
     },
     "share_app": "Partager SplitPro",
     "share_message": "Découvre SplitPro, une appli gratuite et open source pour partager les dépenses entre potes.",
     "share_title": "SplitPro",
-    "view_balance": "Voir le solde"
+    "view_balance": "Voir le solde",
+    "you_get": "On te doit",
+    "you_get_short": "on te doit"
   },
   "common": {
     "app_name": "SplitPro",

@@ -126,12 +126,15 @@
       "previous_day": "Día anterior",
       "saved": "Pago registrado",
       "settled": "liquidado",
-      "settled_in_groups": "Liquidado en total, pendiente en grupos"
+      "settled_in_groups": "Liquidado en total, pendiente en grupos",
+      "you_get_amount": "te deben {{amount}}"
     },
     "share_app": "Compartir SplitPro",
     "share_message": "Conoce SplitPro, una app gratuita y de código abierto para dividir gastos con amigos.",
     "share_title": "SplitPro",
-    "view_balance": "Ver saldo"
+    "view_balance": "Ver saldo",
+    "you_get": "Te deben",
+    "you_get_short": "te deben"
   },
   "common": {
     "app_name": "SplitPro",

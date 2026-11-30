@@ -1,4 +1,4 @@
-import { savedLanguageLoaded } from '@/i18n';
+import { savedLanguageLoaded, useFollowPhoneLanguage } from '@/i18n';
 
 import { DarkTheme, DefaultTheme, SplashScreen, Stack, ThemeProvider } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
@@ -39,6 +39,7 @@ const RootLayout = () => {
   const navigationTheme = { ...baseTheme, colors: { ...baseTheme.colors, ...navigationColors } };
 
   useSaveLinkWhileSignedOut();
+  useFollowPhoneLanguage();
 
   useEffect(() => {
     void hydrate();

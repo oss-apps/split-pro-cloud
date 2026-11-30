@@ -45,7 +45,8 @@
     "search_placeholder": "Hledat v aktivitě",
     "settled_up": "<b>{{name}}</b> se vyrovnal(a)",
     "settled_up_in": "<b>{{name}}</b> se vyrovnal(a) ve skupině <b>{{group}}</b>",
-    "yesterday": "Včera"
+    "yesterday": "Včera",
+    "you_lent": "Půjčili jste {{amount}}"
   },
   "auth": {
     "code_invalid_length": "Zadejte {{length}}místný kód",
@@ -71,7 +72,8 @@
       "in_group": "ve skupině {{group}}",
       "no_balance": "Bez zůstatku",
       "open": "Otevřít",
-      "repeats": "Opakuje se"
+      "repeats": "Opakuje se",
+      "you_lent": "Půjčili jste"
     },
     "friend": {
       "all_settled": "Vše je vyrovnáno",
@@ -126,12 +128,16 @@
       "previous_day": "Předchozí den",
       "saved": "Platba zaznamenána",
       "settled": "vyrovnáno",
-      "settled_in_groups": "Celkově vyrovnáno, ve skupinách otevřeno"
+      "settled_in_groups": "Celkově vyrovnáno, ve skupinách otevřeno",
+      "you_get_amount": "dostanete {{amount}}"
     },
     "share_app": "Sdílet SplitPro",
     "share_message": "Vyzkoušejte SplitPro, bezplatnou open source aplikaci na dělení výdajů s přáteli.",
     "share_title": "SplitPro",
-    "view_balance": "Zobrazit zůstatek"
+    "view_balance": "Zobrazit zůstatek",
+    "you_get": "Dostanete",
+    "you_get_short": "dostanete",
+    "you_lent": "Půjčili jste"
   },
   "common": {
     "app_name": "SplitPro",
@@ -350,7 +356,10 @@
       "include_or_leave_out": "Každého člena zahrňte, nebo vynechte.",
       "include_one_member": "Zahrňte alespoň jednoho člena.",
       "give_one_share": "Dejte podíl alespoň jednomu členovi."
-    }
+    },
+    "balance_you_lent": "Půjčili jste",
+    "share_lent": "Půjčili jste",
+    "you_lent": "půjčili jste"
   },
   "invite": {
     "send": "Poslat pozvánku",

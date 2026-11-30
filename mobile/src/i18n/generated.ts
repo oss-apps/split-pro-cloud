@@ -16,51 +16,69 @@ import '@formatjs/intl-pluralrules/locale-data/pt.js';
 import '@formatjs/intl-pluralrules/locale-data/pt-PT.js';
 import '@formatjs/intl-pluralrules/locale-data/sv.js';
 
-import csCloud from './locales/cloud/cs.json';
-import csUpstream from './locales/upstream/cs.json';
-import deCloud from './locales/cloud/de.json';
-import deUpstream from './locales/upstream/de.json';
-import esCloud from './locales/cloud/es.json';
-import esUpstream from './locales/upstream/es.json';
-import esARCloud from './locales/cloud/es-AR.json';
-import esARUpstream from './locales/upstream/es-AR.json';
-import esMXCloud from './locales/cloud/es-MX.json';
-import esMXUpstream from './locales/upstream/es-MX.json';
-import frCloud from './locales/cloud/fr.json';
-import frUpstream from './locales/upstream/fr.json';
-import huCloud from './locales/cloud/hu.json';
-import huUpstream from './locales/upstream/hu.json';
-import idCloud from './locales/cloud/id.json';
-import idUpstream from './locales/upstream/id.json';
-import itCloud from './locales/cloud/it.json';
-import itUpstream from './locales/upstream/it.json';
-import nlCloud from './locales/cloud/nl.json';
-import nlUpstream from './locales/upstream/nl.json';
-import plCloud from './locales/cloud/pl.json';
-import plUpstream from './locales/upstream/pl.json';
-import ptBRCloud from './locales/cloud/pt-BR.json';
-import ptBRUpstream from './locales/upstream/pt-BR.json';
-import ptPTCloud from './locales/cloud/pt-PT.json';
-import ptPTUpstream from './locales/upstream/pt-PT.json';
-import svCloud from './locales/cloud/sv.json';
-import svUpstream from './locales/upstream/sv.json';
+type Catalog = { [key: string]: string | Catalog };
 
-/** Per language: what reuses the self-hosted app's Weblate (oss-apps/split-pro@1a27b48), and ours. */
-export const translations = {
-  cs: { upstream: csUpstream, cloud: csCloud },
-  de: { upstream: deUpstream, cloud: deCloud },
-  es: { upstream: esUpstream, cloud: esCloud },
-  'es-AR': { upstream: esARUpstream, cloud: esARCloud },
-  'es-MX': { upstream: esMXUpstream, cloud: esMXCloud },
-  fr: { upstream: frUpstream, cloud: frCloud },
-  hu: { upstream: huUpstream, cloud: huCloud },
-  id: { upstream: idUpstream, cloud: idCloud },
-  it: { upstream: itUpstream, cloud: itCloud },
-  nl: { upstream: nlUpstream, cloud: nlCloud },
-  pl: { upstream: plUpstream, cloud: plCloud },
-  'pt-BR': { upstream: ptBRUpstream, cloud: ptBRCloud },
-  'pt-PT': { upstream: ptPTUpstream, cloud: ptPTCloud },
-  sv: { upstream: svUpstream, cloud: svCloud },
+/**
+ * Per language: what reuses the self-hosted app's Weblate (oss-apps/split-pro@1a27b48), and ours.
+ * Thunks, so Metro only evaluates the JSON of a language when it's used.
+ */
+export const loaders: Record<string, () => { upstream: Catalog; cloud: Catalog }> = {
+  cs: () => ({
+    upstream: require('./locales/upstream/cs.json') as Catalog,
+    cloud: require('./locales/cloud/cs.json') as Catalog,
+  }),
+  de: () => ({
+    upstream: require('./locales/upstream/de.json') as Catalog,
+    cloud: require('./locales/cloud/de.json') as Catalog,
+  }),
+  es: () => ({
+    upstream: require('./locales/upstream/es.json') as Catalog,
+    cloud: require('./locales/cloud/es.json') as Catalog,
+  }),
+  'es-AR': () => ({
+    upstream: require('./locales/upstream/es-AR.json') as Catalog,
+    cloud: require('./locales/cloud/es-AR.json') as Catalog,
+  }),
+  'es-MX': () => ({
+    upstream: require('./locales/upstream/es-MX.json') as Catalog,
+    cloud: require('./locales/cloud/es-MX.json') as Catalog,
+  }),
+  fr: () => ({
+    upstream: require('./locales/upstream/fr.json') as Catalog,
+    cloud: require('./locales/cloud/fr.json') as Catalog,
+  }),
+  hu: () => ({
+    upstream: require('./locales/upstream/hu.json') as Catalog,
+    cloud: require('./locales/cloud/hu.json') as Catalog,
+  }),
+  id: () => ({
+    upstream: require('./locales/upstream/id.json') as Catalog,
+    cloud: require('./locales/cloud/id.json') as Catalog,
+  }),
+  it: () => ({
+    upstream: require('./locales/upstream/it.json') as Catalog,
+    cloud: require('./locales/cloud/it.json') as Catalog,
+  }),
+  nl: () => ({
+    upstream: require('./locales/upstream/nl.json') as Catalog,
+    cloud: require('./locales/cloud/nl.json') as Catalog,
+  }),
+  pl: () => ({
+    upstream: require('./locales/upstream/pl.json') as Catalog,
+    cloud: require('./locales/cloud/pl.json') as Catalog,
+  }),
+  'pt-BR': () => ({
+    upstream: require('./locales/upstream/pt-BR.json') as Catalog,
+    cloud: require('./locales/cloud/pt-BR.json') as Catalog,
+  }),
+  'pt-PT': () => ({
+    upstream: require('./locales/upstream/pt-PT.json') as Catalog,
+    cloud: require('./locales/cloud/pt-PT.json') as Catalog,
+  }),
+  sv: () => ({
+    upstream: require('./locales/upstream/sv.json') as Catalog,
+    cloud: require('./locales/cloud/sv.json') as Catalog,
+  }),
 };
 
 /** Every language the app offers, in the picker's order, each named in its own language. */

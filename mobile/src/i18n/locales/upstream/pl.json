@@ -74,12 +74,9 @@
       "select_currency": "Wybierz walutę",
       "today": "Dzisiaj",
       "you_are_paying": "Płacisz: {{name}}",
-      "you_get_amount": "Odzyskujesz {{amount}}",
       "you_owe_amount": "Masz do oddania {{amount}}"
     },
     "settled_up": "Rozliczone",
-    "you_get": "Odzyskujesz",
-    "you_get_short": "Odzyskujesz",
     "you_lent": "Odzyskujesz",
     "you_owe": "Masz do oddania",
     "you_owe_short": "Masz do oddania"

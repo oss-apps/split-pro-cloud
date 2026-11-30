@@ -5,7 +5,7 @@ import { describe, it } from 'node:test';
 
 import { createInstance } from 'i18next';
 
-import { LANGUAGES, translations } from './generated';
+import { LANGUAGES, loaders } from './generated';
 import { matchLanguage } from './languages';
 import en from './locales/en.json';
 
@@ -37,7 +37,7 @@ const placeholders = (text: string) =>
 
 /** A language as the app loads it: upstream's translations with ours on top. */
 const catalogOf = (lng: string) => {
-  const entry = translations[lng as keyof typeof translations];
+  const entry = loaders[lng]!();
   return { ...flatten(entry.upstream), ...flatten(entry.cloud) };
 };
 
@@ -95,11 +95,11 @@ describe('catalogs', () => {
     const codes = LANGUAGES.map((l) => l.code);
     assert.ok(codes.includes('pt-PT'));
     assert.ok(codes.includes('de'));
-    assert.deepEqual(Object.keys(translations).sort(), codes.filter((c) => 'en' !== c).sort());
+    assert.deepEqual(Object.keys(loaders).sort(), codes.filter((c) => 'en' !== c).sort());
   });
 
   it('should have every English key in every language, with its own plural forms', () => {
-    Object.keys(translations).forEach((lng) => {
+    Object.keys(loaders).forEach((lng) => {
       const catalog = catalogOf(lng);
       const categories = new Intl.PluralRules(lng).resolvedOptions().pluralCategories;
       const missing = Object.keys(english).flatMap((key) => {
@@ -116,7 +116,7 @@ describe('catalogs', () => {
   });
 
   it('should only use English keys, with the same placeholders and tags', () => {
-    Object.keys(translations).forEach((lng) => {
+    Object.keys(loaders).forEach((lng) => {
       Object.entries(catalogOf(lng)).forEach(([key, text]) => {
         const englishText = english[key] ?? english[key.replace(PLURAL, '_other')];
         assert.ok(undefined !== englishText, `${lng}: ${key} isn't in en.json`);
@@ -172,5 +172,15 @@ describe('translations at runtime', () => {
     const en = await createI18n('en');
     assert.equal(en.t('balances.you_get'), 'You get');
     assert.equal(en.t('account.sign_out'), 'Sign out');
+  });
+
+  it('should say who owes whom correctly (receivable vs lent)', async () => {
+    const pt = await createI18n('pt-PT');
+    const de = await createI18n('de');
+    assert.equal(pt.t('balances.you_get_short'), 'tens a receber');
+    assert.equal(pt.t('balances.expense.you_lent'), 'Emprestaste');
+    assert.equal(pt.t('activity.you_lent', { amount: '€5' }), 'Emprestaste €5');
+    assert.equal(pt.t('auth.sign_in_failed'), 'Falha ao iniciar sessão. Tenta novamente.');
+    assert.equal(de.t('balances.you_get'), 'Du bekommst');
   });
 });

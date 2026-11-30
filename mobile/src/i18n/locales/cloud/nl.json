@@ -126,12 +126,15 @@
       "previous_day": "Vorige dag",
       "saved": "Betaling vastgelegd",
       "settled": "vereffend",
-      "settled_in_groups": "In totaal vereffend, open in groepen"
+      "settled_in_groups": "In totaal vereffend, open in groepen",
+      "you_get_amount": "je krijgt {{amount}}"
     },
     "share_app": "SplitPro delen",
     "share_message": "Bekijk SplitPro, een gratis opensource-app om uitgaven met vrienden te delen.",
     "share_title": "SplitPro",
-    "view_balance": "Saldo bekijken"
+    "view_balance": "Saldo bekijken",
+    "you_get": "Je krijgt",
+    "you_get_short": "je krijgt"
   },
   "common": {
     "app_name": "SplitPro",

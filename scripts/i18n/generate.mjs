@@ -242,8 +242,6 @@ const i18nextPlaceholders = (text, ignoreCount) =>
 
 /* ---------- per target ---------- */
 
-const identifier = (lng) => lng.replace(/-(\w)/g, (_, c) => c.toUpperCase());
-
 /** Static imports for Metro: each language's two catalogs and its plural rules. */
 const appIndex = () => {
   // pt-PT has its own plural rules; other regional variants share their language's
@@ -257,11 +255,17 @@ const appIndex = () => {
 import '@formatjs/intl-pluralrules/polyfill.js';
 ${pluralData.map((file) => `import '@formatjs/intl-pluralrules/locale-data/${file}.js';`).join('\n')}
 
-${LANGUAGES.map((lng) => `import ${identifier(lng)}Cloud from './locales/cloud/${lng}.json';\nimport ${identifier(lng)}Upstream from './locales/upstream/${lng}.json';`).join('\n')}
+type Catalog = { [key: string]: string | Catalog };
 
-/** Per language: what reuses the self-hosted app's Weblate (${config.repo}@${config.commit.slice(0, 7)}), and ours. */
-export const translations = {
-${LANGUAGES.map((lng) => `  ${quote(lng)}: { upstream: ${identifier(lng)}Upstream, cloud: ${identifier(lng)}Cloud },`).join('\n')}
+/**
+ * Per language: what reuses the self-hosted app's Weblate (${config.repo}@${config.commit.slice(0, 7)}), and ours.
+ * Thunks, so Metro only evaluates the JSON of a language when it's used.
+ */
+export const loaders: Record<string, () => { upstream: Catalog; cloud: Catalog }> = {
+${LANGUAGES.map(
+  (lng) =>
+    `  ${quote(lng)}: () => ({\n    upstream: require('./locales/upstream/${lng}.json') as Catalog,\n    cloud: require('./locales/cloud/${lng}.json') as Catalog,\n  }),`,
+).join('\n')}
 };
 
 /** Every language the app offers, in the picker's order, each named in its own language. */

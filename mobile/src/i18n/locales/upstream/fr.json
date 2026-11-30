@@ -74,12 +74,9 @@
       "select_currency": "Choix de la devise",
       "today": "Aujourd'hui",
       "you_are_paying": "Tu paies {{name}}",
-      "you_get_amount": "Tu as prêté {{amount}}",
       "you_owe_amount": "Tu dois {{amount}}"
     },
     "settled_up": "À l'équilibre",
-    "you_get": "Tu as prêté",
-    "you_get_short": "Tu as prêté",
     "you_lent": "Tu as prêté",
     "you_owe": "Tu dois",
     "you_owe_short": "Tu dois"

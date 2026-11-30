@@ -45,7 +45,8 @@
     "search_placeholder": "Szukaj w aktywności",
     "settled_up": "<b>{{name}}</b> rozliczył(a) się",
     "settled_up_in": "<b>{{name}}</b> rozliczył(a) się w grupie <b>{{group}}</b>",
-    "yesterday": "Wczoraj"
+    "yesterday": "Wczoraj",
+    "you_lent": "Pożyczyłeś(-aś) {{amount}}"
   },
   "auth": {
     "code_invalid_length": "Wpisz kod składający się z {{length}} znaków",
@@ -71,7 +72,8 @@
       "in_group": "w grupie {{group}}",
       "no_balance": "Brak salda",
       "open": "Otwórz",
-      "repeats": "Powtarza się"
+      "repeats": "Powtarza się",
+      "you_lent": "Pożyczyłeś(-aś)"
     },
     "friend": {
       "all_settled": "Wszystko rozliczone",
@@ -126,12 +128,16 @@
       "previous_day": "Poprzedni dzień",
       "saved": "Płatność zapisana",
       "settled": "rozliczone",
-      "settled_in_groups": "Rozliczone ogółem, otwarte w grupach"
+      "settled_in_groups": "Rozliczone ogółem, otwarte w grupach",
+      "you_get_amount": "odzyskujesz {{amount}}"
     },
     "share_app": "Udostępnij SplitPro",
     "share_message": "Sprawdź SplitPro, darmową aplikację open source do dzielenia wydatków ze znajomymi.",
     "share_title": "SplitPro",
-    "view_balance": "Zobacz saldo"
+    "view_balance": "Zobacz saldo",
+    "you_get": "Odzyskujesz",
+    "you_get_short": "odzyskujesz",
+    "you_lent": "Pożyczyłeś(-aś)"
   },
   "common": {
     "app_name": "SplitPro",
@@ -350,7 +356,10 @@
       "include_or_leave_out": "Uwzględnij lub pomiń każdego członka.",
       "include_one_member": "Uwzględnij co najmniej jednego członka.",
       "give_one_share": "Daj udział co najmniej jednemu członkowi."
-    }
+    },
+    "balance_you_lent": "Pożyczyłeś(-aś)",
+    "share_lent": "Pożyczyłeś(-aś)",
+    "you_lent": "pożyczyłeś(-aś)"
   },
   "invite": {
     "send": "Wyślij zaproszenie",
