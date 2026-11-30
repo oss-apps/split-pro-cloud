@@ -15,8 +15,12 @@ import { LoadingSpinner } from '~/components/ui/spinner';
 import { RepeatIcon } from '~/components/Expense/RepeatIcon';
 import { Fragment } from 'react';
 import { AdSlot, isFeedAdPosition } from '~/components/Ads/AdSlot';
+import { type TFunction } from 'i18next';
+import { Trans, useTranslation } from 'react-i18next';
+import { dateLocale } from '~/utils/i18nMessages';
 
 function getPaymentString(
+  t: TFunction,
   user: User,
   amount: number,
   paidBy: number,
@@ -30,30 +34,33 @@ function getPaymentString(
   } else if (isSettlement) {
     return (
       <div className={`${user.id === paidBy ? ' text-emerald-500' : 'text-orange-500'} text-sm`}>
-        {user.id === paidBy ? 'You paid ' : 'You received '} {currency} {toUIString(amount)}
+        {t(user.id === paidBy ? 'activity.you_paid' : 'activity.you_received', {
+          amount: `${currency} ${toUIString(amount)}`,
+        })}
       </div>
     );
   } else {
     const yourShare = getNetShareLabel(expenseUserAmt);
     return (
       <div className={`${SHARE_TONE_CLASS[yourShare.tone]} text-sm`}>
-        {yourShare.label} {currency} {toUIString(yourShare.amount)}
+        {t(`share.${yourShare.kind}`)} {currency} {toUIString(yourShare.amount)}
       </div>
     );
   }
 }
 
 const ActivityPage: NextPageWithUser = ({ user }) => {
+  const { t, i18n } = useTranslation();
   const expensesQuery = api.user.getAllExpenses.useQuery();
   const showProgress = useEnableAfter(350);
 
   return (
     <>
       <Head>
-        <title>Activity</title>
+        <title>{t('nav.activity')}</title>
         <link rel="icon" href="/favicon.ico" />
       </Head>
-      <MainLayout title="Activity">
+      <MainLayout title={t('nav.activity')}>
         <div className=" h-full px-4">
           <div className="flex flex-col gap-4">
             {expensesQuery.isLoading ? (
@@ -65,7 +72,7 @@ const ActivityPage: NextPageWithUser = ({ user }) => {
             ) : (
               <>
                 {!expensesQuery.data?.length ? (
-                  <div className="mt-[30vh] text-center text-gray-400">No activities yet</div>
+                  <div className="mt-[30vh] text-center text-gray-400">{t('activity.empty')}</div>
                 ) : null}
                 {expensesQuery.data?.map((e, index, expenses) => (
                   <Fragment key={e.expenseId}>
@@ -79,49 +86,63 @@ const ActivityPage: NextPageWithUser = ({ user }) => {
                       <div>
                         {e.expense.deletedByUser ? (
                           <p className="text-red-500 opacity-70">
-                            <span className="  font-semibold ">
-                              {e.expense.deletedBy === user.id
-                                ? 'You'
-                                : e.expense.deletedByUser.name ?? e.expense.deletedByUser.email}
-                            </span>
-                            {' deleted the expense '}
-                            <span className=" font-semibold ">{e.expense.name}</span>
+                            <Trans
+                              t={t}
+                              i18nKey="activity.deleted_expense"
+                              components={{
+                                name: (
+                                  <span className="  font-semibold ">
+                                    {e.expense.deletedBy === user.id
+                                      ? t('activity.you')
+                                      : e.expense.deletedByUser.name ??
+                                        e.expense.deletedByUser.email}
+                                  </span>
+                                ),
+                                expense: <span className=" font-semibold ">{e.expense.name}</span>,
+                              }}
+                            />
                           </p>
                         ) : (
                           <p className="text-gray-300">
-                            <span className="  font-semibold text-gray-300">
-                              {e.expense.paidBy === user.id
-                                ? 'You'
-                                : e.expense.paidByUser.name ?? e.expense.paidByUser.email}
-                            </span>
-                            {e.expense.splitType === SplitType.SETTLEMENT ? (
-                              <>
-                                {' settled up'}
-                                {e.expense.group ? (
-                                  <>
-                                    {' in '}
-                                    <span className=" font-semibold text-gray-300">
-                                      {e.expense.group.name}
-                                    </span>
-                                  </>
-                                ) : null}
-                              </>
-                            ) : (
-                              <>
-                                {' paid for '}
-                                <span className=" font-semibold text-gray-300">
-                                  {e.expense.name}
-                                </span>
-                                {e.expense.recurringId ? (
-                                  <RepeatIcon className="ml-1 inline align-[-1px]" />
-                                ) : null}
-                              </>
-                            )}
+                            <Trans
+                              t={t}
+                              i18nKey={
+                                e.expense.splitType === SplitType.SETTLEMENT
+                                  ? e.expense.group
+                                    ? 'activity.settled_up_in'
+                                    : 'activity.settled_up'
+                                  : 'activity.paid_for'
+                              }
+                              components={{
+                                name: (
+                                  <span className="  font-semibold text-gray-300">
+                                    {e.expense.paidBy === user.id
+                                      ? t('activity.you')
+                                      : e.expense.paidByUser.name ?? e.expense.paidByUser.email}
+                                  </span>
+                                ),
+                                group: (
+                                  <span className=" font-semibold text-gray-300">
+                                    {e.expense.group?.name}
+                                  </span>
+                                ),
+                                expense: (
+                                  <span className=" font-semibold text-gray-300">
+                                    {e.expense.name}
+                                  </span>
+                                ),
+                              }}
+                            />
+                            {e.expense.splitType !== SplitType.SETTLEMENT &&
+                            e.expense.recurringId ? (
+                              <RepeatIcon className="ml-1 inline align-[-1px]" />
+                            ) : null}
                           </p>
                         )}
 
                         <div>
                           {getPaymentString(
+                            t,
                             user,
                             e.expense.amount,
                             e.expense.paidBy,
@@ -132,7 +153,11 @@ const ActivityPage: NextPageWithUser = ({ user }) => {
                           )}
                         </div>
                         <p className="text-xs text-gray-500">
-                          {formatShortDate(e.expense.expenseDate)}
+                          {formatShortDate(
+                            e.expense.expenseDate,
+                            undefined,
+                            dateLocale(i18n.language),
+                          )}
                         </p>
                       </div>
                     </Link>

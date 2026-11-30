@@ -1,0 +1,173 @@
+{
+  "activity": {
+    "deleted_expense": "<name/> heeft de uitgave <expense/> verwijderd",
+    "paid_for": "<name/> heeft <expense/> betaald",
+    "settled_up": "<name/> heeft vereffend",
+    "settled_up_in": "<name/> heeft vereffend in <group/>"
+  },
+  "add": {
+    "add_more_friends": "Meer vrienden toevoegen",
+    "add_to_splitpro": "Toevoegen aan Split Pro",
+    "all_currencies": "Alle valuta",
+    "default_split_added_equal": "{count, plural, one {{names} staat nog niet in de standaardsplitsing en wordt gelijk meegenomen.} other {{names} staan nog niet in de standaardsplitsing en worden gelijk meegenomen.}}",
+    "default_split_added_share": "{count, plural, one {{names} staat nog niet in de standaardsplitsing en krijgt 1 aandeel.} other {{names} staan nog niet in de standaardsplitsing en krijgen elk 1 aandeel.}}",
+    "default_split_outdated": "De standaardsplitsing moet worden bijgewerkt voor de huidige leden, dus voorlopig wordt gelijk verdeeld.",
+    "default_split_used": "De standaardsplitsing van de groep wordt gebruikt.",
+    "empty_image_alt": "lege afbeelding",
+    "form_error": "Dit uitgavenformulier kon niet worden geladen.",
+    "invite_disabled": "Let op: uitnodigingen sturen is voorlopig uitgeschakeld vanwege spam",
+    "invite_failed": "Vriend uitnodigen mislukt",
+    "invite_warning": "Let op: gebruik 'uitnodiging sturen' niet bij een ongeldig e-mailadres, maar 'Toevoegen aan Split Pro'. Je account wordt geblokkeerd als deze functie wordt misbruikt",
+    "no_currency": "Geen valuta gevonden.",
+    "recent": "Recent",
+    "search_currency": "Valuta zoeken",
+    "send_invite": "Uitnodiging sturen",
+    "split_waiting": "Er staat nog een uitnodiging open. Controleer de splitsing als die klaar is."
+  },
+  "ads": {
+    "keeps_free": "Houdt SplitPro gratis",
+    "sponsored": "Gesponsord"
+  },
+  "app_download": {
+    "dismiss": "Sluiten",
+    "drawer_description": "Download de SplitPro-app voor iPhone of Android.",
+    "get_app": "Download de app",
+    "get_phone_app": "Download de app voor je telefoon:"
+  },
+  "auth": {
+    "account_deleted": "Je account is verwijderd.",
+    "code_invalid": "Die code is ongeldig of verlopen. Vraag een nieuwe aan.",
+    "otp_sent": "We hebben je een e-mail met de code gestuurd. Bekijk je inbox",
+    "rate_limited": "Te veel pogingen, probeer het over {count, plural, one {# minuut} other {# minuten}} opnieuw."
+  },
+  "delete_account": {
+    "balances_footer": "Deze blijven bij je vrienden staan. Misschien wil je eerst vereffenen.",
+    "code_hint": "We sturen een code naar {email} ter bevestiging.",
+    "code_hint_no_email": "We sturen je een code per e-mail ter bevestiging.",
+    "code_resent": "We hebben je een nieuwe code gestuurd",
+    "code_sent": "Voer de code in die we naar {email} hebben gestuurd om je account te verwijderen.",
+    "code_title": "Bekijk je e-mail",
+    "enter_code": "Voer de code van {length} tekens in",
+    "group_deleted": "Wordt verwijderd",
+    "group_next_owner": "Gaat naar {name}",
+    "groups": "Groepen die je hebt gemaakt",
+    "groups_footer": "Groepen gaan over naar een ander lid en groepen met alleen jou worden verwijderd. Je blijft in groepen waar je nog een saldo hebt, zodat het vereffend kan worden.",
+    "permanent": "Dit kan niet ongedaan worden gemaakt.",
+    "removed": "Je naam en e-mailadres worden verwijderd en je wordt op alle apparaten uitgelogd.",
+    "resend_code": "Code opnieuw sturen",
+    "resend_code_in": "Code opnieuw sturen over {time}",
+    "shared": "Gedeelde uitgaven blijven bestaan voor de anderen, als 'Verwijderde gebruiker'.",
+    "too_many_attempts": "Te veel pogingen. Probeer het over {time} opnieuw."
+  },
+  "errors": {
+    "amount_too_large": "Dit bedrag is te hoog. Bedragen en saldo's mogen maximaal {max} zijn.",
+    "decimals": "Gebruik maximaal 2 decimalen.",
+    "give_one_share": "Geef minstens één lid een aandeel.",
+    "include_one_member": "Neem minstens één lid mee.",
+    "include_or_leave_out": "Neem elk lid mee of laat het weg.",
+    "members_changed": "De groepsleden zijn gewijzigd. Laad opnieuw en probeer het nog eens.",
+    "percentage_sum": "Percentages moeten samen 100% zijn.",
+    "share_range": "Gebruik een waarde van 0 tot 1.000.000."
+  },
+  "expense": {
+    "delete_failed": "Uitgave verwijderen mislukt",
+    "nothing": "Niets",
+    "user_gets_back": "{name} krijgt {amount} terug",
+    "you_get_back": "Je krijgt {amount} terug"
+  },
+  "feedback": {
+    "too_long": "Feedback mag maximaal 5000 tekens lang zijn"
+  },
+  "friend": {
+    "in_group": "in {group}"
+  },
+  "group": {
+    "change_default_split": "Standaardsplitsing wijzigen",
+    "default_split_description": "Nieuwe uitgaven in {name} beginnen met deze splitsing. Per uitgave kan die nog worden aangepast.",
+    "default_split_equally": "Gelijk verdeeld tussen {names}",
+    "default_split_none": "Geen, nieuwe uitgaven worden gelijk verdeeld",
+    "default_split_set_by": "Ingesteld door {name}",
+    "empty_alt": "Leeg",
+    "include_member": "{name} meenemen",
+    "invite_title": "Doe mee met {name} in SplitPro",
+    "member_percentage": "Percentage van {name}",
+    "member_shares": "Aandelen van {name}",
+    "remove_default_split": "Standaardsplitsing verwijderen",
+    "set_default_split": "Standaardsplitsing instellen",
+    "share_count": "{count, plural, one {# aandeel} other {# aandelen}}"
+  },
+  "groups": {
+    "currency": "Valuta",
+    "currency_hint": "Nieuwe uitgaven in deze groep gebruiken deze standaard."
+  },
+  "import": {
+    "friends": "Vrienden ({count})",
+    "groups": "Groepen ({count})",
+    "members": "{count, plural, one {# lid} other {# leden}}"
+  },
+  "language": {
+    "browser": "Browsertaal",
+    "search": "Talen zoeken"
+  },
+  "recurrence": {
+    "dont_repeat": "Niet herhalen",
+    "every_day": "Elke dag",
+    "every_month_on": "Elke maand op de {day}e",
+    "every_week_on": "Elke week op {weekday}",
+    "every_year_on": "Elk jaar op {date}",
+    "group_none": "Geen. Gebruik Herhalen bij het toevoegen van een uitgave.",
+    "group_title": "Terugkerende uitgaven",
+    "last_day_of_month": "Laatste dag van elke maand",
+    "next_on": "Volgende op {date}",
+    "pause": "Pauzeren",
+    "paused": "Gepauzeerd",
+    "repeat": "Herhalen",
+    "repeats": "Herhaalt",
+    "resume": "Hervatten",
+    "resumed": "Hervat",
+    "short": {
+      "LAST_DAY_OF_MONTH": "Einde van de maand"
+    },
+    "status_reason": "{status}: {reason}",
+    "stop_description": "Er worden geen uitgaven meer toegevoegd. De al toegevoegde blijven staan.",
+    "stop_repeating": "Herhaling stoppen",
+    "stop_title": "Herhaling stoppen?",
+    "stopped": "Gestopt",
+    "stopped_repeating": "Herhaling gestopt"
+  },
+  "settle": {
+    "all_balances": "Alle saldo's",
+    "all_balances_hint": "Alles betalen vereffent ook elke groep",
+    "changed_currency": "De saldo's zijn gewijzigd. Kies opnieuw wat je wilt vereffenen.",
+    "changed_destination": "De saldo's zijn gewijzigd. Kies opnieuw waar deze betaling naartoe gaat.",
+    "changed_member": "De saldo's zijn gewijzigd. Kies opnieuw met wie je wilt vereffenen.",
+    "destination_title": "Waar gaat deze betaling naartoe?",
+    "group_settled": "Alles is vereffend in deze groep",
+    "group_title": "Vereffenen in deze groep",
+    "group_you_left": "Een groep die je hebt verlaten",
+    "left_group_hint": "Niet meer in deze groep",
+    "left_member": "Iemand die de groep heeft verlaten",
+    "left_member_hint": "Vereffen met die persoon via zijn of haar vriendenpagina",
+    "outside_groups": "Buiten groepen: {amount}",
+    "payment_date": "Betaaldatum",
+    "settled": "vereffend",
+    "settled_in_groups": "In totaal vereffend, open in groepen",
+    "you_get_amount": "je krijgt {amount}"
+  },
+  "share": {
+    "no_balance": "Geen saldo"
+  },
+  "split": {
+    "invite_pending": "Uitnodiging in behandeling",
+    "per_person": "{amount} per persoon",
+    "remaining_amount": "Resterend {amount}",
+    "remaining_percentage": "Resterend {percentage}%",
+    "remaining_to_split_equally": "Nog gelijk te verdelen {amount}",
+    "total_shares": "Totaal aantal delen {shares}",
+    "you": "jou"
+  },
+  "balances": {
+    "you_get": "Je krijgt",
+    "you_get_short": "je krijgt"
+  }
+}

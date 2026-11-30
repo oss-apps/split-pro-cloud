@@ -15,8 +15,11 @@ import { Input } from '../ui/input';
 import { useState } from 'react';
 import { SplitType } from '@prisma/client';
 import { toFixedNumber, toInteger, toSignedUIString } from '~/utils/numbers';
+import { translateMessage } from '~/utils/i18nMessages';
+import { useTranslation } from 'react-i18next';
 
 export const SplitTypeSection: React.FC = () => {
+  const { t } = useTranslation();
   const paidBy = useAddExpenseStore((s) => s.paidBy);
   const participants = useAddExpenseStore((s) => s.participants);
   const currentUser = useAddExpenseStore((s) => s.currentUser);
@@ -28,18 +31,19 @@ export const SplitTypeSection: React.FC = () => {
 
   return (
     <div className="mt-4 flex items-center justify-center text-[16px] text-gray-400">
-      <p className="text-[16px]">Paid by </p>
+      <p className="text-[16px]">{t('split.paid_by')} </p>
       <AppDrawer
         trigger={
           <p className="overflow-hidden text-ellipsis text-nowrap px-1.5 text-[16.5px] text-cyan-500 lg:max-w-48">
             {
-              (currentUser?.id === paidBy?.id ? 'you' : paidBy?.name ?? paidBy?.email)?.split(
-                ' ',
-              )[0]
+              (currentUser?.id === paidBy?.id
+                ? t('split.you')
+                : paidBy?.name ?? paidBy?.email
+              )?.split(' ')[0]
             }
           </p>
         }
-        title="Paid by"
+        title={t('split.paid_by')}
         className="h-[70vh]"
         shouldCloseOnAction
       >
@@ -56,7 +60,7 @@ export const SplitTypeSection: React.FC = () => {
                 <UserAvatar user={participant} size={30} />
                 <p className="ml-4">{participant.name ?? participant.email ?? ''}</p>
                 {isPendingInvite(participant) ? (
-                  <p className="ml-2 text-xs text-gray-500">Invite pending</p>
+                  <p className="ml-2 text-xs text-gray-500">{t('split.invite_pending')}</p>
                 ) : null}
               </div>
               {participant.id === paidBy?.id ? <Check className="h-6 w-6 text-cyan-500" /> : null}
@@ -65,18 +69,18 @@ export const SplitTypeSection: React.FC = () => {
         </div>
       </AppDrawer>
 
-      <p>and </p>
+      <p>{t('split.and')} </p>
       <AppDrawer
         trigger={
-          <div className=" max-w-32 overflow-hidden text-ellipsis text-nowrap px-1.5 text-[16.5px] text-cyan-500 lg:max-w-48">
-            {splitType === SplitType.EQUAL ? 'split equally' : `split unequally`}
+          <div className=" max-w-44 overflow-hidden text-ellipsis text-nowrap px-1.5 text-[16.5px] text-cyan-500 lg:max-w-60">
+            {splitType === SplitType.EQUAL ? t('split.split_equally') : t('split.split_unequally')}
           </div>
         }
-        title={splitType.charAt(0).toUpperCase() + splitType.slice(1).toLowerCase()}
+        title={t(`split.type.${splitType}`)}
         className="h-[85vh] lg:h-[70vh]"
         shouldCloseOnAction
         dismissible={false}
-        actionTitle="Save"
+        actionTitle={t('common.save')}
         actionDisabled={!canSplitScreenClosed}
         open={splitScreenOpen}
         onOpenChange={(open) => setSplitScreenOpen(open)}
@@ -88,6 +92,7 @@ export const SplitTypeSection: React.FC = () => {
 };
 
 const SplitExpenseForm: React.FC = () => {
+  const { t, i18n } = useTranslation();
   const splitType = useAddExpenseStore((s) => s.splitType);
   const isWaitingForInvite = useAddExpenseStore(isSplitWaitingForInvite);
   const { setSplitType } = useAddExpenseStore((s) => s.actions);
@@ -95,7 +100,9 @@ const SplitExpenseForm: React.FC = () => {
   return (
     <fieldset disabled={isWaitingForInvite} className="disabled:opacity-60">
       {isWaitingForInvite ? (
-        <p className="mt-4 text-center text-sm text-gray-400">{SPLIT_WAITING_MESSAGE}</p>
+        <p className="mt-4 text-center text-sm text-gray-400">
+          {translateMessage(t, SPLIT_WAITING_MESSAGE, i18n.language)}
+        </p>
       ) : null}
       <Tabs
         value={splitType}
@@ -140,6 +147,7 @@ const SplitExpenseForm: React.FC = () => {
 };
 
 const SplitEqualSection: React.FC = () => {
+  const { t } = useTranslation();
   const participants = useAddExpenseStore((s) => s.participants);
   const currency = useAddExpenseStore((s) => s.currency);
   const amount = useAddExpenseStore((s) => s.amount);
@@ -162,7 +170,9 @@ const SplitEqualSection: React.FC = () => {
       <div className="flex items-center">
         <div className="mb-2 flex flex-grow justify-center">
           <div className={`${canSplitScreenClosed ? 'text-gray-300' : 'text-red-500'}`}>
-            {currency} {(amount / totalParticipants).toFixed(2)} per person
+            {t('split.per_person', {
+              amount: `${currency} ${(amount / totalParticipants).toFixed(2)}`,
+            })}
           </div>
         </div>
       </div>
@@ -172,7 +182,7 @@ const SplitEqualSection: React.FC = () => {
           onClick={selectAll}
         >
           {allSelected ? <X className="h-4 w-4" /> : <Check className="h-4 w-4" />}
-          <span className="text-sm">All</span>
+          <span className="text-sm">{t('split.all')}</span>
         </button>
       </div>
       {participants.map((p) => (
@@ -194,6 +204,7 @@ const SplitEqualSection: React.FC = () => {
 };
 
 const SplitByPercentageSection: React.FC = () => {
+  const { t } = useTranslation();
   const participants = useAddExpenseStore((s) => s.participants);
   const { addOrUpdateParticipant } = useAddExpenseStore((s) => s.actions);
   const canSplitScreenClosed = useAddExpenseStore((s) => s.canSplitScreenClosed);
@@ -225,7 +236,7 @@ const SplitByPercentageSection: React.FC = () => {
       <div
         className={`mb-2 text-center ${canSplitScreenClosed ? 'text-gray-300' : 'text-red-500'} t`}
       >
-        Remaining {remainingPercentage}%
+        {t('split.remaining_percentage', { percentage: remainingPercentage })}
       </div>
       {participants.map((p) => (
         <div key={p.id} className="flex justify-between">
@@ -248,6 +259,7 @@ const SplitByPercentageSection: React.FC = () => {
 };
 
 const SplitByAmountSection: React.FC = () => {
+  const { t } = useTranslation();
   const participants = useAddExpenseStore((s) => s.participants);
   const currency = useAddExpenseStore((s) => s.currency);
   const amount = useAddExpenseStore((s) => s.amount);
@@ -284,7 +296,7 @@ const SplitByAmountSection: React.FC = () => {
       <div
         className={`mb-2 text-center ${canSplitScreenClosed ? 'text-gray-300' : 'text-red-500'} t`}
       >
-        Remaining {currency} {remainingAmount}
+        {t('split.remaining_amount', { amount: `${currency} ${remainingAmount}` })}
       </div>
       {participants.map((p) => (
         <div key={p.id} className="flex justify-between">
@@ -309,6 +321,7 @@ const SplitByAmountSection: React.FC = () => {
 };
 
 const SplitByShareSection: React.FC = () => {
+  const { t } = useTranslation();
   const participants = useAddExpenseStore((s) => s.participants);
   const { addOrUpdateParticipant } = useAddExpenseStore((s) => s.actions);
   const currency = useAddExpenseStore((s) => s.currency);
@@ -337,7 +350,7 @@ const SplitByShareSection: React.FC = () => {
   return (
     <div className="mt-4 flex flex-col gap-6 px-2">
       <div className="mb-2 text-center text-gray-300">
-        Total shares {formatSplitShare(totalShare)}
+        {t('split.total_shares', { shares: formatSplitShare(totalShare) })}
       </div>
       {participants.map((p) => (
         <div key={p.id} className="flex justify-between">
@@ -350,7 +363,7 @@ const SplitByShareSection: React.FC = () => {
               className=" ml-2 w-16 text-lg"
               onChange={(e) => handleSplitShareChange(p, e.target.value)}
             />
-            <p className="text-xs">Share(s)</p>
+            <p className="text-xs">{t('split.shares')}</p>
           </div>
         </div>
       ))}
@@ -359,6 +372,7 @@ const SplitByShareSection: React.FC = () => {
 };
 
 const SplitByAdjustmentSection: React.FC = () => {
+  const { t } = useTranslation();
   const participants = useAddExpenseStore((s) => s.participants);
   const currency = useAddExpenseStore((s) => s.currency);
   const amount = useAddExpenseStore((s) => s.amount);
@@ -395,7 +409,7 @@ const SplitByAdjustmentSection: React.FC = () => {
         className={`mb-2 text-center ${canSplitScreenClosed ? 'text-gray-300' : 'text-red-500'} t`}
       >
         {' '}
-        Remaining to split equally {currency} {remainingPercentage}
+        {t('split.remaining_to_split_equally', { amount: `${currency} ${remainingPercentage}` })}
       </div>
       {participants.map((p) => (
         <div key={p.id} className="flex justify-between">

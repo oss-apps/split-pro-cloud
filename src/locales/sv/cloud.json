@@ -1,0 +1,173 @@
+{
+  "activity": {
+    "deleted_expense": "<name/> raderade utgiften <expense/>",
+    "paid_for": "<name/> betalade <expense/>",
+    "settled_up": "<name/> gjorde kvitt",
+    "settled_up_in": "<name/> gjorde kvitt i <group/>"
+  },
+  "add": {
+    "add_more_friends": "Lägg till fler vänner",
+    "add_to_splitpro": "Lägg till i Split Pro",
+    "all_currencies": "Alla valutor",
+    "default_split_added_equal": "{count, plural, one {{names} är inte med i standarddelningen än och tas med lika.} other {{names} är inte med i standarddelningen än och tas med lika.}}",
+    "default_split_added_share": "{count, plural, one {{names} är inte med i standarddelningen än och får 1 del.} other {{names} är inte med i standarddelningen än och får 1 del var.}}",
+    "default_split_outdated": "Standarddelningen behöver uppdateras för de nuvarande medlemmarna, så tills vidare delas det lika.",
+    "default_split_used": "Gruppens standarddelning används.",
+    "empty_image_alt": "tom bild",
+    "form_error": "Det gick inte att läsa in utgiftsformuläret.",
+    "invite_disabled": "Obs! Att skicka inbjudningar är avstängt tills vidare på grund av spam",
+    "invite_failed": "Det gick inte att bjuda in vännen",
+    "invite_warning": "Varning: Använd inte ”skicka inbjudan” om mejladressen är ogiltig, använd ”Lägg till i Split Pro” i stället. Ditt konto blockeras om funktionen missbrukas",
+    "no_currency": "Ingen valuta hittades.",
+    "recent": "Senaste",
+    "search_currency": "Sök valuta",
+    "send_invite": "Skicka inbjudan till användaren",
+    "split_waiting": "En inbjudan väntar fortfarande. Granska delningen när den är klar."
+  },
+  "ads": {
+    "keeps_free": "Håller SplitPro gratis",
+    "sponsored": "Sponsrat"
+  },
+  "app_download": {
+    "dismiss": "Stäng",
+    "drawer_description": "Skaffa SplitPro-appen för iPhone eller Android.",
+    "get_app": "Skaffa appen",
+    "get_phone_app": "Skaffa mobilappen:"
+  },
+  "auth": {
+    "account_deleted": "Ditt konto har raderats.",
+    "code_invalid": "Koden är ogiltig eller har gått ut. Begär en ny.",
+    "otp_sent": "Vi har skickat ett mejl med koden. Kolla din inkorg",
+    "rate_limited": "För många försök, försök igen om {count, plural, one {# minut} other {# minuter}}."
+  },
+  "delete_account": {
+    "balances_footer": "De här finns kvar hos dina vänner. Du kanske vill göra kvitt först.",
+    "code_hint": "Vi mejlar en kod till {email} för att bekräfta.",
+    "code_hint_no_email": "Vi mejlar dig en kod för att bekräfta.",
+    "code_resent": "Vi har skickat en ny kod till dig",
+    "code_sent": "Ange koden vi skickade till {email} för att radera ditt konto.",
+    "code_title": "Kolla din mejl",
+    "enter_code": "Ange koden på {length} tecken",
+    "group_deleted": "Raderas",
+    "group_next_owner": "Går till {name}",
+    "groups": "Grupper du har skapat",
+    "groups_footer": "Grupper går över till en annan medlem och grupper där bara du är med raderas. Du blir kvar i grupper där du fortfarande har ett saldo, så att det kan göras kvitt.",
+    "permanent": "Det här kan inte ångras.",
+    "removed": "Ditt namn och din mejladress tas bort och du loggas ut på alla enheter.",
+    "resend_code": "Skicka koden igen",
+    "resend_code_in": "Skicka koden igen om {time}",
+    "shared": "Delade utgifter finns kvar för de andra, som ”Raderad användare”.",
+    "too_many_attempts": "För många försök. Försök igen om {time}."
+  },
+  "errors": {
+    "amount_too_large": "Beloppet är för stort. Belopp och saldon får vara högst {max}.",
+    "decimals": "Använd högst 2 decimaler.",
+    "give_one_share": "Ge minst en medlem en del.",
+    "include_one_member": "Ta med minst en medlem.",
+    "include_or_leave_out": "Ta med eller utelämna varje medlem.",
+    "members_changed": "Gruppens medlemmar har ändrats. Ladda om och försök igen.",
+    "percentage_sum": "Procentsatserna måste bli 100 % tillsammans.",
+    "share_range": "Använd ett värde från 0 till 1 000 000."
+  },
+  "expense": {
+    "delete_failed": "Det gick inte att radera utgiften",
+    "nothing": "Inget",
+    "user_gets_back": "{name} får tillbaka {amount}",
+    "you_get_back": "Du får tillbaka {amount}"
+  },
+  "feedback": {
+    "too_long": "Feedback får vara högst 5000 tecken"
+  },
+  "friend": {
+    "in_group": "i {group}"
+  },
+  "group": {
+    "change_default_split": "Ändra standarddelning",
+    "default_split_description": "Nya utgifter i {name} börjar med den här delningen. Den kan fortfarande ändras för varje utgift.",
+    "default_split_equally": "Lika mellan {names}",
+    "default_split_none": "Ingen, nya utgifter delas lika",
+    "default_split_set_by": "Inställd av {name}",
+    "empty_alt": "Tomt",
+    "include_member": "Ta med {name}",
+    "invite_title": "Gå med i {name} på SplitPro",
+    "member_percentage": "Procent för {name}",
+    "member_shares": "Delar för {name}",
+    "remove_default_split": "Ta bort standarddelning",
+    "set_default_split": "Ställ in standarddelning",
+    "share_count": "{count, plural, one {# del} other {# delar}}"
+  },
+  "groups": {
+    "currency": "Valuta",
+    "currency_hint": "Nya utgifter i den här gruppen använder den som standard."
+  },
+  "import": {
+    "friends": "Vänner ({count})",
+    "groups": "Grupper ({count})",
+    "members": "{count, plural, one {# medlem} other {# medlemmar}}"
+  },
+  "language": {
+    "browser": "Webbläsarens språk",
+    "search": "Sök språk"
+  },
+  "recurrence": {
+    "dont_repeat": "Upprepa inte",
+    "every_day": "Varje dag",
+    "every_month_on": "Varje månad den {day}:e",
+    "every_week_on": "Varje vecka på {weekday}",
+    "every_year_on": "Varje år den {date}",
+    "group_none": "Inga. Använd Upprepa när du lägger till en utgift.",
+    "group_title": "Återkommande utgifter",
+    "last_day_of_month": "Sista dagen varje månad",
+    "next_on": "Nästa den {date}",
+    "pause": "Pausa",
+    "paused": "Pausad",
+    "repeat": "Upprepa",
+    "repeats": "Upprepas",
+    "resume": "Återuppta",
+    "resumed": "Återupptagen",
+    "short": {
+      "LAST_DAY_OF_MONTH": "Månadsslut"
+    },
+    "status_reason": "{status}: {reason}",
+    "stop_description": "Inga fler utgifter läggs till. De som redan lagts till finns kvar.",
+    "stop_repeating": "Sluta upprepa",
+    "stop_title": "Sluta upprepa?",
+    "stopped": "Stoppad",
+    "stopped_repeating": "Upprepningen stoppad"
+  },
+  "settle": {
+    "all_balances": "Alla saldon",
+    "all_balances_hint": "Att betala allt gör också kvitt i alla grupper",
+    "changed_currency": "Saldona har ändrats. Välj igen vad du vill göra kvitt.",
+    "changed_destination": "Saldona har ändrats. Välj igen vart betalningen ska gå.",
+    "changed_member": "Saldona har ändrats. Välj igen vem du vill göra kvitt med.",
+    "destination_title": "Vart går den här betalningen?",
+    "group_settled": "Allt är kvitt i den här gruppen",
+    "group_title": "Gör kvitt i den här gruppen",
+    "group_you_left": "En grupp du har lämnat",
+    "left_group_hint": "Inte längre med i gruppen",
+    "left_member": "Någon som har lämnat gruppen",
+    "left_member_hint": "Gör kvitt med personen från dennes vänsida",
+    "outside_groups": "Utanför grupper: {amount}",
+    "payment_date": "Betalningsdatum",
+    "settled": "kvitt",
+    "settled_in_groups": "Kvitt totalt, öppet i grupper",
+    "you_get_amount": "du får {amount}"
+  },
+  "share": {
+    "no_balance": "Inget saldo"
+  },
+  "split": {
+    "invite_pending": "Inbjudan väntar",
+    "per_person": "{amount} per person",
+    "remaining_amount": "Kvar {amount}",
+    "remaining_percentage": "Kvar {percentage} %",
+    "remaining_to_split_equally": "Kvar att dela lika {amount}",
+    "total_shares": "Totalt antal delar {shares}",
+    "you": "dig"
+  },
+  "balances": {
+    "you_get": "Du får",
+    "you_get_short": "du får"
+  }
+}

@@ -1,5 +1,8 @@
 export type ShareTone = 'lent' | 'owe' | 'none';
 
+/** Which label it is, for translating it. */
+export type ShareLabelKind = 'not_involved' | 'lent' | 'owe' | 'no_balance';
+
 export const SHARE_TONE_CLASS: Record<ShareTone, string> = {
   lent: 'text-emerald-500',
   owe: 'text-orange-600',
@@ -14,18 +17,38 @@ export const SHARE_TONE_CLASS: Record<ShareTone, string> = {
  */
 export const getNetShareLabel = (net: number | undefined) => {
   if (undefined === net) {
-    return { label: 'Not involved', tone: 'none' as ShareTone, amount: 0 };
+    return {
+      label: 'Not involved',
+      kind: 'not_involved' as ShareLabelKind,
+      tone: 'none' as ShareTone,
+      amount: 0,
+    };
   }
 
   if (0 < net) {
-    return { label: 'You lent', tone: 'lent' as ShareTone, amount: net };
+    return {
+      label: 'You lent',
+      kind: 'lent' as ShareLabelKind,
+      tone: 'lent' as ShareTone,
+      amount: net,
+    };
   }
 
   if (0 > net) {
-    return { label: 'You owe', tone: 'owe' as ShareTone, amount: -net };
+    return {
+      label: 'You owe',
+      kind: 'owe' as ShareLabelKind,
+      tone: 'owe' as ShareTone,
+      amount: -net,
+    };
   }
 
-  return { label: 'No balance', tone: 'none' as ShareTone, amount: 0 };
+  return {
+    label: 'No balance',
+    kind: 'no_balance' as ShareLabelKind,
+    tone: 'none' as ShareTone,
+    amount: 0,
+  };
 };
 
 /**

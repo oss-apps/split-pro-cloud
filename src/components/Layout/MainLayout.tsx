@@ -11,6 +11,7 @@ import {
 } from '@heroicons/react/24/solid';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
+import { useTranslation } from 'react-i18next';
 
 interface MainLayoutProps {
   title?: React.ReactNode;
@@ -23,6 +24,7 @@ interface MainLayoutProps {
 const MainLayout: React.FC<MainLayoutProps> = ({ children, actions, hideAppBar, title }) => {
   const router = useRouter();
   const currentPath = router.pathname;
+  const { t } = useTranslation();
 
   return (
     <div className=" h-full w-full bg-background">
@@ -38,31 +40,31 @@ const MainLayout: React.FC<MainLayoutProps> = ({ children, actions, hideAppBar, 
             <span className="text-xl font-medium  ">SplitPro</span>
           </Link>
           <NavItemDesktop
-            title="Balances"
+            title={t('nav.balances')}
             Icon={SolidScaleIcon}
             link="/balances"
             currentPath={currentPath}
           />
           <NavItemDesktop
-            title="Groups"
+            title={t('nav.groups')}
             Icon={SolidUserGroupIcon}
             link="/groups"
             currentPath={currentPath}
           />
           <NavItemDesktop
-            title="Add Expense"
+            title={t('nav.add_expense')}
             Icon={SolidPlusCircleIcon}
             link="/add"
             currentPath={currentPath}
           />
           <NavItemDesktop
-            title="Activity"
+            title={t('nav.activity')}
             Icon={SolidListBulletIcon}
             link="/activity"
             currentPath={currentPath}
           />
           <NavItemDesktop
-            title="Account"
+            title={t('nav.account')}
             Icon={SolidUserCircleIcon}
             link="/account"
             currentPath={currentPath}
@@ -82,26 +84,31 @@ const MainLayout: React.FC<MainLayoutProps> = ({ children, actions, hideAppBar, 
 
       <nav className="fixed bottom-0 flex w-full justify-between border-t  bg-opacity-80 px-2 pb-4 shadow-sm backdrop-blur-lg lg:hidden">
         <NavItem
-          title="Balances"
+          title={t('nav.balances')}
           Icon={SolidScaleIcon}
           link="/balances"
           currentPath={currentPath}
         />
         <NavItem
-          title="Groups"
+          title={t('nav.groups')}
           Icon={SolidUserGroupIcon}
           link="/groups"
           currentPath={currentPath}
         />
-        <NavItem title="Add" Icon={SolidPlusCircleIcon} link="/add" currentPath={currentPath} />
         <NavItem
-          title="Activity"
+          title={t('nav.add')}
+          Icon={SolidPlusCircleIcon}
+          link="/add"
+          currentPath={currentPath}
+        />
+        <NavItem
+          title={t('nav.activity')}
           Icon={SolidListBulletIcon}
           link="/activity"
           currentPath={currentPath}
         />
         <NavItem
-          title="Account"
+          title={t('nav.account')}
           Icon={SolidUserCircleIcon}
           link="/account"
           currentPath={currentPath}

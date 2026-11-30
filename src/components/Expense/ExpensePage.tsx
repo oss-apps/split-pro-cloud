@@ -1,9 +1,10 @@
 import { type ExpenseParticipant, type Expense, type User, SplitType } from '@prisma/client';
 import { type User as NextUser } from 'next-auth';
-import { format, isSameDay } from 'date-fns';
+import { isSameDay } from 'date-fns';
+import { useTranslation } from 'react-i18next';
+import { formatDayMonthYear } from '~/utils/i18nMessages';
 import React from 'react';
 import { toSignedUIString, toUIString } from '~/utils/numbers';
-import { getParticipantShareLabel } from '~/utils/expenseLabels';
 import { UserAvatar } from '../ui/avatar';
 import Image from 'next/image';
 import { AppDrawer, Drawer, DrawerContent, DrawerTrigger } from '../ui/drawer';
@@ -26,6 +27,8 @@ type ExpenseDetailsProps = {
 };
 
 const ExpenseDetails: React.FC<ExpenseDetailsProps> = ({ user, expense, storagePublicUrl }) => {
+  const { t, i18n } = useTranslation();
+  const formatDate = (date: Date) => formatDayMonthYear(i18n.language, date);
   const youPaid = expense.paidBy === user.id;
   const isSettlement = SplitType.SETTLEMENT === expense.splitType;
 
@@ -44,23 +47,29 @@ const ExpenseDetails: React.FC<ExpenseDetailsProps> = ({ user, expense, storageP
               {expense.currency} {toSignedUIString(expense.amount ?? 0)}
             </p>
             {!isSameDay(expense.expenseDate, expense.createdAt) ? (
-              <p className="text-sm text-gray-500">{format(expense.expenseDate, 'dd MMM yyyy')}</p>
+              <p className="text-sm text-gray-500">{formatDate(expense.expenseDate)}</p>
             ) : null}
             {expense.updatedByUser ? (
               <p className=" text-sm text-gray-500">
-                Edited by {expense.updatedByUser?.name ?? expense.updatedByUser?.email} on{' '}
-                {format(expense.updatedAt, 'dd MMM yyyy')}
+                {t('expense.edited_by', {
+                  name: expense.updatedByUser?.name ?? expense.updatedByUser?.email,
+                  date: formatDate(expense.updatedAt),
+                })}
               </p>
             ) : null}
             {expense.deletedByUser ? (
               <p className=" text-sm text-orange-600">
-                Deleted by {expense.deletedByUser.name ?? expense.addedByUser.email} on{' '}
-                {format(expense.deletedAt ?? expense.createdAt, 'dd MMM yyyy')}
+                {t('expense.deleted_by', {
+                  name: expense.deletedByUser.name ?? expense.addedByUser.email,
+                  date: formatDate(expense.deletedAt ?? expense.createdAt),
+                })}
               </p>
             ) : (
               <p className=" text-sm text-gray-500">
-                Added by {expense.addedByUser.name ?? expense.addedByUser.email} on{' '}
-                {format(expense.createdAt, 'dd MMM yyyy')}
+                {t('expense.added_by', {
+                  name: expense.addedByUser.name ?? expense.addedByUser.email,
+                  date: formatDate(expense.createdAt),
+                })}
               </p>
             )}
             {expense.recurringId ? <ExpenseRecurringRule ruleId={expense.recurringId} /> : null}
@@ -72,7 +81,7 @@ const ExpenseDetails: React.FC<ExpenseDetailsProps> = ({ user, expense, storageP
               trigger={
                 <Image
                   src={`${storagePublicUrl}/${expense.fileKey}`}
-                  alt="Expense receipt"
+                  alt={t('expense.receipt_alt')}
                   width={56}
                   height={56}
                   data-loaded="false"
@@ -82,8 +91,8 @@ const ExpenseDetails: React.FC<ExpenseDetailsProps> = ({ user, expense, storageP
                   className=" h-14 w-14 rounded-md object-cover object-center data-[loaded=false]:animate-pulse data-[loaded=false]:bg-gray-100/10"
                 />
               }
-              leftAction="Close"
-              title="Expense Receipt"
+              leftAction={t('common.close')}
+              title={t('expense.receipt_title')}
               className="h-[98vh]"
             >
               <div className="mb-8 overflow-scroll">
@@ -91,7 +100,7 @@ const ExpenseDetails: React.FC<ExpenseDetailsProps> = ({ user, expense, storageP
                   src={`${storagePublicUrl}/${expense.fileKey}`}
                   width={300}
                   height={800}
-                  alt="Expense receipt"
+                  alt={t('expense.receipt_alt')}
                   data-loaded="false"
                   onLoad={(event) => {
                     event.currentTarget.setAttribute('data-loaded', 'true');
@@ -107,8 +116,14 @@ const ExpenseDetails: React.FC<ExpenseDetailsProps> = ({ user, expense, storageP
       <div className="mt-10 flex items-center gap-5 px-6">
         <UserAvatar user={expense.paidByUser} size={35} />
         <p>
-          {youPaid ? 'You' : expense.paidByUser.name ?? expense.paidByUser.email} paid{' '}
-          {expense.currency} {toSignedUIString(expense.amount)}
+          {youPaid
+            ? t('expense.you_paid', {
+                amount: `${expense.currency} ${toSignedUIString(expense.amount)}`,
+              })
+            : t('expense.user_paid', {
+                name: expense.paidByUser.name ?? expense.paidByUser.email,
+                amount: `${expense.currency} ${toSignedUIString(expense.amount)}`,
+              })}
         </p>
       </div>
       <div className="ml-14 mt-4 flex flex-col gap-4 px-6">
@@ -118,8 +133,14 @@ const ExpenseDetails: React.FC<ExpenseDetailsProps> = ({ user, expense, storageP
               <div key={p.userId} className="flex items-center gap-2 text-sm text-gray-500">
                 <UserAvatar user={p.user} size={25} />
                 <p>
-                  {user.id === p.userId ? 'You' : p.user.name ?? p.user.email} received{' '}
-                  {expense.currency} {toUIString(expense.amount)}
+                  {user.id === p.userId
+                    ? t('expense.you_received', {
+                        amount: `${expense.currency} ${toUIString(expense.amount)}`,
+                      })
+                    : t('expense.user_received', {
+                        name: p.user.name ?? p.user.email,
+                        amount: `${expense.currency} ${toUIString(expense.amount)}`,
+                      })}
                 </p>
               </div>
             )
@@ -144,18 +165,23 @@ const ParticipantShare: React.FC<{
   isYou: boolean;
   currency: string;
 }> = ({ participant, share, isYou, currency }) => {
-  const { label, amount } = getParticipantShareLabel(
-    share,
-    isYou,
-    participant.user.name ?? participant.user.email ?? '',
-  );
+  const { t } = useTranslation();
+  const name = participant.user.name ?? participant.user.email ?? '';
+  const values = { name, amount: `${currency} ${toUIString(Math.abs(share))}` };
+  // A negative share is a refund they get back
+  const label =
+    0 > share
+      ? isYou
+        ? t('expense.you_get_back', values)
+        : t('expense.user_gets_back', values)
+      : isYou
+        ? t('expense.you_owe', values)
+        : t('expense.user_owes', values);
 
   return (
     <div className="flex items-center gap-2 text-sm text-gray-500">
       <UserAvatar user={participant.user} size={25} />
-      <p>
-        {label} {currency} {toUIString(amount)}
-      </p>
+      <p>{label}</p>
     </div>
   );
 };

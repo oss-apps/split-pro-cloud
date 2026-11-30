@@ -1,5 +1,6 @@
 import { Smartphone, X } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { ANDROID_PLAY_STORE_URL, IOS_APP_STORE_URL } from '~/components/Site/constants';
 import { Button } from '~/components/ui/button';
 import { AppDrawer } from '~/components/ui/drawer';
@@ -76,6 +77,7 @@ const GooglePlayButton: React.FC = () => (
 
 /** Dismissible card on the Balances page pointing at the app store for this device. */
 export const AppDownloadCard: React.FC<{ className?: string }> = ({ className }) => {
+  const { t } = useTranslation();
   const platform = useDevicePlatform();
   // Hidden until we've read localStorage, so it never flashes for people who dismissed it.
   const [dismissed, setDismissed] = useState(true);
@@ -111,7 +113,7 @@ export const AppDownloadCard: React.FC<{ className?: string }> = ({ className })
     <button
       type="button"
       onClick={dismiss}
-      aria-label="Dismiss"
+      aria-label={t('app_download.dismiss')}
       className="-m-1 shrink-0 p-1 text-muted-foreground hover:text-foreground"
     >
       <X className="h-4 w-4" />
@@ -124,7 +126,8 @@ export const AppDownloadCard: React.FC<{ className?: string }> = ({ className })
         className={cn('flex items-center justify-between gap-3 text-sm text-gray-400', className)}
       >
         <p>
-          Get the phone app: <StoreLink href={IOS_APP_STORE_URL}>App Store</StoreLink> ·{' '}
+          {t('app_download.get_phone_app')}{' '}
+          <StoreLink href={IOS_APP_STORE_URL}>App Store</StoreLink> ·{' '}
           <StoreLink href={ANDROID_PLAY_STORE_URL}>Google Play</StoreLink>
         </p>
         {closeButton}
@@ -135,7 +138,7 @@ export const AppDownloadCard: React.FC<{ className?: string }> = ({ className })
   return (
     <div className={cn('flex items-center gap-3 rounded-2xl border px-4 py-3', className)}>
       <Smartphone className="h-5 w-5 shrink-0 text-primary" />
-      <p className="min-w-0 flex-1 text-sm font-medium">Get the app</p>
+      <p className="min-w-0 flex-1 text-sm font-medium">{t('app_download.get_app')}</p>
       {'ios' === platform ? <AppStoreButton /> : <GooglePlayButton />}
       {closeButton}
     </div>
@@ -150,6 +153,7 @@ export const DownloadAppLink: React.FC<{ className?: string; children: React.Rea
   className,
   children,
 }) => {
+  const { t } = useTranslation();
   const platform = useDevicePlatform();
 
   // Nothing until mounted, like AppDrawer, so it never renders the wrong kind of control.
@@ -175,13 +179,13 @@ export const DownloadAppLink: React.FC<{ className?: string; children: React.Rea
           {children}
         </button>
       }
-      leftAction="Close"
-      title="Download App"
+      leftAction={t('common.close')}
+      title={t('app_download.download_app')}
       className="h-[70vh]"
       shouldCloseOnAction
     >
       <div className="flex flex-col gap-4">
-        <p>Get the SplitPro app for iPhone or Android.</p>
+        <p>{t('app_download.drawer_description')}</p>
         <div className="flex flex-wrap gap-3">
           <AppStoreButton />
           <GooglePlayButton />

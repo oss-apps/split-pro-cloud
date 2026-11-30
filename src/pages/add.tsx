@@ -10,6 +10,7 @@ import { LoadingSpinner } from '~/components/ui/spinner';
 import { getEditFormState, isCurrentForm, useAddExpenseStore } from '~/store/addStore';
 import { type NextPageWithUser } from '~/types';
 import { api } from '~/utils/api';
+import { useTranslation } from 'react-i18next';
 
 // 🧾
 
@@ -25,6 +26,7 @@ const AddPage: NextPageWithUser<{
   isStorageConfigured: boolean;
   enableSendingInvites: boolean;
 }> = ({ user, isStorageConfigured, enableSendingInvites }) => {
+  const { t } = useTranslation();
   const { setCurrentUser, selectGroup, setParticipants, resetState } = useAddExpenseStore(
     (s) => s.actions,
   );
@@ -137,7 +139,7 @@ const AddPage: NextPageWithUser<{
   return (
     <>
       <Head>
-        <title>Add Expense</title>
+        <title>{t('nav.add_expense')}</title>
       </Head>
       <MainLayout hideAppBar>
         {currentUser && isFormReady ? (
@@ -148,9 +150,9 @@ const AddPage: NextPageWithUser<{
           />
         ) : hasSeedError ? (
           <div className="mt-20 flex flex-col items-center gap-4 text-sm text-gray-400">
-            <p>This expense form could not be loaded.</p>
+            <p>{t('add.form_error')}</p>
             <Link href="/add" className="text-cyan-500">
-              Add a new expense
+              {t('add.add_new')}
             </Link>
           </div>
         ) : (

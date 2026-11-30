@@ -15,18 +15,20 @@ import { type NextPageWithUser } from '~/types';
 import { Fragment } from 'react';
 import { AdSlot, isFeedAdPosition } from '~/components/Ads/AdSlot';
 import { getGroupBalanceSummary } from '~/utils/balances';
+import { useTranslation } from 'react-i18next';
 
 const BalancePage: NextPageWithUser = () => {
+  const { t } = useTranslation();
   const groupQuery = api.group.getAllGroupsWithBalances.useQuery();
 
   return (
     <>
       <Head>
-        <title>Groups</title>
+        <title>{t('nav.groups')}</title>
         <link rel="icon" href="/favicon.ico" />
       </Head>
       <MainLayout
-        title="Groups"
+        title={t('nav.groups')}
         actions={
           <CreateGroup>
             <PlusIcon className="h-6 w-6 text-primary" />
@@ -44,7 +46,7 @@ const BalancePage: NextPageWithUser = () => {
                 <CreateGroup>
                   <Button>
                     <PlusIcon className="mr-2 h-4 w-4" />
-                    Create Group
+                    {t('groups.create_group')}
                   </Button>
                 </CreateGroup>
               </motion.div>
@@ -86,6 +88,7 @@ const GroupBalance: React.FC<{
   currency: string;
   multiCurrency: boolean;
 }> = ({ name, amount, isPositive, currency, groupId, multiCurrency }) => {
+  const { t } = useTranslation();
   return (
     <Link href={`/groups/${groupId}`}>
       <div className="flex items-center justify-between">
@@ -95,7 +98,7 @@ const GroupBalance: React.FC<{
         </div>
         <div>
           {amount === 0 ? (
-            <div className="text-sm text-gray-400">Settled up</div>
+            <div className="text-sm text-gray-400">{t('groups.settled_up')}</div>
           ) : (
             <>
               <div
@@ -104,7 +107,7 @@ const GroupBalance: React.FC<{
                   isPositive ? 'text-emerald-500' : 'text-orange-600',
                 )}
               >
-                {isPositive ? 'you lent' : 'you owe'}
+                {isPositive ? t('groups.you_lent') : t('groups.you_owe')}
               </div>
               <div className={`${isPositive ? 'text-emerald-500' : 'text-orange-600'} text-right`}>
                 {currency} {toUIString(amount)}

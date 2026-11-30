@@ -31,40 +31,44 @@ import {
 import { REGEXP_ONLY_DIGITS_AND_CHARS } from 'input-otp';
 import type { NextPageWithUser } from '~/types';
 import AddPage from '~/pages/add';
+import { type TFunction } from 'i18next';
+import { useTranslation } from 'react-i18next';
+import { type TranslatedPage } from '~/types';
 
 const emailSchema = z.object({
-  email: z.string({ required_error: 'Email is required' }).email({ message: 'Invalid email' }),
+  email: z
+    .string({ required_error: 'auth.email_required' })
+    .email({ message: 'auth.email_invalid' }),
 });
 
 const OTP_LENGTH = 6;
 
-function getSignInErrorMessage(error: string) {
+function getSignInErrorMessage(t: TFunction, error: string) {
   const rateLimited = /^RateLimited:(\d+)$/.exec(error);
   if (rateLimited) {
-    const minutes = Number(rateLimited[1]);
-    return `Too many attempts, try again in ${minutes} minute${1 === minutes ? '' : 's'}.`;
+    return t('auth.rate_limited', { count: Number(rateLimited[1]) });
   }
 
   if ('Verification' === error) {
-    return 'That code is invalid or has expired. Please request a new one.';
+    return t('auth.code_invalid');
   }
 
   return error;
 }
 
 // The URL is attacker-controlled, so only show messages for known error codes
-function getQueryErrorMessage(error: string) {
+function getQueryErrorMessage(t: TFunction, error: string) {
   if (/^RateLimited:\d+$/.test(error) || 'Verification' === error) {
-    return getSignInErrorMessage(error);
+    return getSignInErrorMessage(t, error);
   }
 
-  return 'Sign in failed. Please try again.';
+  return t('auth.sign_in_failed');
 }
 
 const otpSchema = z.object({
   otp: z
-    .string({ required_error: 'OTP is required' })
-    .length(OTP_LENGTH, { message: 'Invalid OTP' }),
+    .string({ required_error: 'auth.otp_required' })
+    .length(OTP_LENGTH, { message: 'auth.otp_invalid' }),
 });
 
 const providerSvgs = {
@@ -97,10 +101,9 @@ const providerSvgs = {
   ),
 };
 
-const Home: NextPage<{ feedbackEmail: string; providers: ClientSafeProvider[] }> = ({
-  providers,
-  feedbackEmail,
-}) => {
+const Home: NextPage<{ feedbackEmail: string; providers: ClientSafeProvider[] }> &
+  TranslatedPage = ({ providers, feedbackEmail }) => {
+  const { t } = useTranslation();
   const [emailStatus, setEmailStatus] = useState<'idle' | 'sending' | 'success' | 'error'>('idle');
   const [emailError, setEmailError] = useState<string>('');
   const router = useRouter();
@@ -124,7 +127,7 @@ const Home: NextPage<{ feedbackEmail: string; providers: ClientSafeProvider[] }>
     const result = await signIn('email', { email, redirect: false });
 
     if (result?.error) {
-      setEmailError(getSignInErrorMessage(result.error));
+      setEmailError(getSignInErrorMessage(t, result.error));
       setEmailStatus('error');
       return;
     }
@@ -157,7 +160,7 @@ const Home: NextPage<{ feedbackEmail: string; providers: ClientSafeProvider[] }>
           </div>
           {accountDeleted ? (
             <p className="-mt-4 mb-8 w-[300px] text-center text-sm text-gray-400" role="status">
-              Your account was deleted.
+              {t('auth.account_deleted')}
             </p>
           ) : null}
           {providers
@@ -169,12 +172,14 @@ const Home: NextPage<{ feedbackEmail: string; providers: ClientSafeProvider[] }>
                 key={provider.id}
               >
                 {providerSvgs[provider.id as keyof typeof providerSvgs]}
-                Continue with {provider.name}
+                {t('auth.continue_with', { provider: provider.name })}
               </Button>
             ))}
           {providers && providers.length === 2 && (
             <div className="mt-6 flex w-[300px]  items-center justify-between gap-2">
-              <p className=" z-10 ml-[150px] -translate-x-1/2 bg-background px-4 text-sm">or</p>
+              <p className=" z-10 ml-[150px] -translate-x-1/2 bg-background px-4 text-sm">
+                {t('common.or')}
+              </p>
               <div className="absolute h-[1px] w-[300px]  bg-gradient-to-r from-zinc-800 via-zinc-300 to-zinc-800"></div>
             </div>
           )}
@@ -189,14 +194,12 @@ const Home: NextPage<{ feedbackEmail: string; providers: ClientSafeProvider[] }>
                     setEmailError('');
                   }}
                 >
-                  Try again
+                  {t('common.try_again')}
                 </Button>
               </>
             ) : emailStatus === 'success' ? (
               <>
-                <p className="mt-6 w-[300px] text-center text-sm">
-                  We have sent an email with the OTP. Please check your inbox
-                </p>
+                <p className="mt-6 w-[300px] text-center text-sm">{t('auth.otp_sent')}</p>
                 <Form {...otpForm}>
                   <form onSubmit={otpForm.handleSubmit(onOTPSubmit)} className="mt-6 space-y-8">
                     <FormField
@@ -230,7 +233,7 @@ const Home: NextPage<{ feedbackEmail: string; providers: ClientSafeProvider[] }>
                     />
 
                     <Button className="mt-6 w-[300px] bg-white hover:bg-gray-100 focus:bg-gray-100">
-                      Submit
+                      {t('common.submit')}
                     </Button>
                   </form>
                 </Form>
@@ -246,7 +249,7 @@ const Home: NextPage<{ feedbackEmail: string; providers: ClientSafeProvider[] }>
                         <FormItem>
                           <FormControl>
                             <Input
-                              placeholder="Enter your email"
+                              placeholder={t('auth.email_placeholder')}
                               className=" w-[300px] text-lg"
                               type="email"
                               {...field}
@@ -262,20 +265,20 @@ const Home: NextPage<{ feedbackEmail: string; providers: ClientSafeProvider[] }>
                       type="submit"
                       disabled={emailStatus === 'sending'}
                     >
-                      {emailStatus === 'sending' ? 'Sending...' : 'Send magic link'}
+                      {emailStatus === 'sending' ? t('auth.sending') : t('auth.send_magic_link')}
                     </Button>
                   </form>
                 </Form>
                 {queryError ? (
                   <p className="mt-6 w-[300px] text-center text-sm text-red-500">
-                    {getQueryErrorMessage(queryError)}
+                    {getQueryErrorMessage(t, queryError)}
                   </p>
                 ) : null}
               </>
             )
           ) : null}
           <p className="mt-6 w-[300px] text-center text-sm text-muted-foreground">
-            Trouble logging in? contact
+            {t('auth.trouble')}
             <br />
             <a className="underline" href={'mailto:' + feedbackEmail}>
               {feedbackEmail ?? ''}
@@ -286,6 +289,8 @@ const Home: NextPage<{ feedbackEmail: string; providers: ClientSafeProvider[] }>
     </>
   );
 };
+
+Home.translated = true;
 
 export default Home;
 

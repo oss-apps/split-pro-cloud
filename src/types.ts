@@ -5,6 +5,9 @@ import { z } from 'zod';
 // eslint-disable-next-line @typescript-eslint/ban-types
 export type NextPageWithUser<T = {}> = NextPage<{ user: User } & T> & { auth: boolean };
 
+/** A page outside sign-in that still shows in the user's language (the rest of the site is English). */
+export type TranslatedPage = { translated?: boolean };
+
 export type PushMessage = { title: string; message: string };
 
 export type SplitwisePicture = {

@@ -42,9 +42,24 @@ const toCents = (participants: Participant[]) =>
 
 void describe('expense labels', () => {
   void it('labels the net amount by its sign, not by who paid', () => {
-    assert.deepEqual(getNetShareLabel(2000), { label: 'You lent', tone: 'lent', amount: 2000 });
-    assert.deepEqual(getNetShareLabel(-1000), { label: 'You owe', tone: 'owe', amount: 1000 });
-    assert.deepEqual(getNetShareLabel(0), { label: 'No balance', tone: 'none', amount: 0 });
+    assert.deepEqual(getNetShareLabel(2000), {
+      label: 'You lent',
+      kind: 'lent',
+      tone: 'lent',
+      amount: 2000,
+    });
+    assert.deepEqual(getNetShareLabel(-1000), {
+      label: 'You owe',
+      kind: 'owe',
+      tone: 'owe',
+      amount: 1000,
+    });
+    assert.deepEqual(getNetShareLabel(0), {
+      label: 'No balance',
+      kind: 'no_balance',
+      tone: 'none',
+      amount: 0,
+    });
   });
 
   void it('labels expenses the user is not part of as not involved', () => {

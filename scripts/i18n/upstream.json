@@ -1,0 +1,40 @@
+{
+  "repo": "oss-apps/split-pro",
+  "commit": "1a27b48e3cc95ffad5d329186f7142cb1f09e97d",
+  "namespaces": ["common", "categories"],
+  "minCoverage": 0.8,
+  "languages": [
+    "en",
+    "cs",
+    "de",
+    "es",
+    "es-AR",
+    "es-MX",
+    "fr",
+    "hu",
+    "id",
+    "it",
+    "nl",
+    "pl",
+    "pt-BR",
+    "pt-PT",
+    "sv"
+  ],
+  "languageNames": {
+    "en": "English",
+    "cs": "Čeština",
+    "de": "Deutsch",
+    "es": "Español",
+    "es-AR": "Español (Argentina)",
+    "es-MX": "Español (México)",
+    "fr": "Français",
+    "hu": "Magyar",
+    "id": "Bahasa Indonesia",
+    "it": "Italiano",
+    "nl": "Nederlands",
+    "pl": "Polski",
+    "pt-BR": "Português (Brasil)",
+    "pt-PT": "Português (Portugal)",
+    "sv": "Svenska"
+  }
+}

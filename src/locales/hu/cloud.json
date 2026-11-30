@@ -1,0 +1,176 @@
+{
+  "activity": {
+    "deleted_expense": "<name/> törölte ezt a költséget: <expense/>",
+    "paid_for": "<name/> kifizette ezt: <expense/>",
+    "settled_up": "<name/> kiegyenlített",
+    "settled_up_in": "<name/> kiegyenlített ebben a csoportban: <group/>"
+  },
+  "add": {
+    "add_more_friends": "További barátok hozzáadása",
+    "add_to_splitpro": "Hozzáadás a Split Pro-hoz",
+    "all_currencies": "Összes pénznem",
+    "default_split_added_equal": "{count, plural, one {{names} még nincs benne az alapértelmezett felosztásban, ezért egyenlő részt kap.} other {{names} még nincsenek benne az alapértelmezett felosztásban, ezért egyenlő részt kapnak.}}",
+    "default_split_added_share": "{count, plural, one {{names} még nincs benne az alapértelmezett felosztásban, és 1 részt kap.} other {{names} még nincsenek benne az alapértelmezett felosztásban, és fejenként 1 részt kapnak.}}",
+    "default_split_outdated": "Az alapértelmezett felosztást frissíteni kell a jelenlegi tagokhoz, ezért most egyenlően osztjuk el.",
+    "default_split_used": "A csoport alapértelmezett felosztása van használatban.",
+    "empty_image_alt": "üres kép",
+    "form_error": "Ezt a költségűrlapot nem sikerült betölteni.",
+    "invite_disabled": "Megjegyzés: a meghívók küldése a spam miatt egyelőre ki van kapcsolva",
+    "invite_failed": "Nem sikerült meghívni a barátot",
+    "invite_warning": "Figyelem: ne használd a „meghívó küldése” opciót érvénytelen e-mail-címhez, helyette a „Hozzáadás a Split Pro-hoz” opciót. A fiókod letiltjuk, ha visszaélsz ezzel a funkcióval",
+    "no_currency": "Nem található pénznem.",
+    "recent": "Legutóbbiak",
+    "search_currency": "Pénznem keresése",
+    "send_invite": "Meghívó küldése",
+    "split_waiting": "Egy meghívó még függőben van. Ha kész, nézd át a felosztást."
+  },
+  "ads": {
+    "keeps_free": "Így marad ingyenes a SplitPro",
+    "sponsored": "Szponzorált"
+  },
+  "app_download": {
+    "dismiss": "Bezárás",
+    "drawer_description": "Töltsd le a SplitPro appot iPhone-ra vagy Androidra.",
+    "get_app": "App letöltése",
+    "get_phone_app": "Töltsd le a telefonos appot:"
+  },
+  "auth": {
+    "account_deleted": "A fiókodat töröltük.",
+    "code_invalid": "A kód érvénytelen vagy lejárt. Kérj újat.",
+    "otp_sent": "Elküldtük e-mailben a kódot. Nézd meg a beérkező leveleidet",
+    "rate_limited": "Túl sok próbálkozás, próbáld újra {count, plural, one {# perc} other {# perc}} múlva."
+  },
+  "delete_account": {
+    "balances_footer": "Ezek a barátaidnál maradnak. Érdemes lehet előbb kiegyenlíteni.",
+    "code_hint": "A megerősítéshez kódot küldünk ide: {email}.",
+    "code_hint_no_email": "A megerősítéshez kódot küldünk e-mailben.",
+    "code_resent": "Küldtünk egy új kódot",
+    "code_sent": "Írd be a kódot, amelyet ide küldtünk: {email}, hogy töröld a fiókodat.",
+    "code_title": "Nézd meg az e-mailjeidet",
+    "enter_code": "Írd be a(z) {length} karakteres kódot",
+    "group_deleted": "Törlődik",
+    "group_next_owner": "Átkerül hozzá: {name}",
+    "groups": "Általad létrehozott csoportok",
+    "groups_footer": "A csoportok egy másik taghoz kerülnek, a csak veled létező csoportok törlődnek. Azokban a csoportokban maradsz, ahol még van egyenleged, hogy ki lehessen egyenlíteni.",
+    "permanent": "Ez nem vonható vissza.",
+    "removed": "A neved és az e-mail-címed törlődik, és minden eszközön kijelentkezel.",
+    "resend_code": "Kód újraküldése",
+    "resend_code_in": "Kód újraküldése: {time}",
+    "shared": "A közös költségek megmaradnak a többieknek „Törölt felhasználó” néven.",
+    "too_many_attempts": "Túl sok próbálkozás. Próbáld újra ennyi idő múlva: {time}."
+  },
+  "errors": {
+    "amount_too_large": "Ez az összeg túl nagy. Az összegek és egyenlegek legfeljebb ennyik lehetnek: {max}.",
+    "decimals": "Legfeljebb 2 tizedesjegyet használj.",
+    "give_one_share": "Legalább egy tagnak adj részt.",
+    "include_one_member": "Legalább egy tagot vegyél bele.",
+    "include_or_leave_out": "Minden tagot vegyél bele vagy hagyj ki.",
+    "members_changed": "A csoport tagjai megváltoztak. Töltsd újra az oldalt, és próbáld újra.",
+    "percentage_sum": "A százalékok összegének 100%-nak kell lennie.",
+    "share_range": "0 és 1 000 000 közötti értéket adj meg."
+  },
+  "expense": {
+    "delete_failed": "Nem sikerült törölni a költséget",
+    "nothing": "Semmi",
+    "user_gets_back": "{name} visszakap: {amount}",
+    "you_get_back": "Visszakapsz: {amount}"
+  },
+  "feedback": {
+    "too_long": "A visszajelzés legfeljebb 5000 karakter lehet"
+  },
+  "friend": {
+    "in_group": "csoport: {group}",
+    "you_lent": "Kölcsönadtál"
+  },
+  "group": {
+    "change_default_split": "Alapértelmezett felosztás módosítása",
+    "default_split_description": "A(z) {name} csoport új költségei ezzel a felosztással indulnak. Költségenként továbbra is módosítható.",
+    "default_split_equally": "Egyenlően köztük: {names}",
+    "default_split_none": "Nincs, az új költségeket egyenlően osztjuk el",
+    "default_split_set_by": "Beállította: {name}",
+    "empty_alt": "Üres",
+    "include_member": "Bevonás: {name}",
+    "invite_title": "Csatlakozz ehhez a csoporthoz a SplitPróban: {name}",
+    "member_percentage": "Százalék: {name}",
+    "member_shares": "Részek: {name}",
+    "remove_default_split": "Alapértelmezett felosztás törlése",
+    "set_default_split": "Alapértelmezett felosztás beállítása",
+    "share_count": "{count, plural, one {# rész} other {# rész}}"
+  },
+  "groups": {
+    "currency": "Pénznem",
+    "currency_hint": "A csoport új költségei alapértelmezetten ezt használják.",
+    "you_lent": "kölcsönadtál"
+  },
+  "import": {
+    "friends": "Barátok ({count})",
+    "groups": "Csoportok ({count})",
+    "members": "{count, plural, one {# tag} other {# tag}}"
+  },
+  "language": {
+    "browser": "Böngésző nyelve",
+    "search": "Nyelvek keresése"
+  },
+  "recurrence": {
+    "dont_repeat": "Nincs ismétlés",
+    "every_day": "Minden nap",
+    "every_month_on": "Minden hónap {day}. napján",
+    "every_week_on": "Minden héten: {weekday}",
+    "every_year_on": "Minden évben: {date}",
+    "group_none": "Nincs. Költség hozzáadásakor használd az Ismétlés opciót.",
+    "group_title": "Ismétlődő költségek",
+    "last_day_of_month": "Minden hónap utolsó napján",
+    "next_on": "Következő: {date}",
+    "pause": "Szüneteltetés",
+    "paused": "Szüneteltetve",
+    "repeat": "Ismétlés",
+    "repeats": "Ismétlődik",
+    "resume": "Folytatás",
+    "resumed": "Folytatva",
+    "short": {
+      "LAST_DAY_OF_MONTH": "Hónap vége"
+    },
+    "status_reason": "{status}: {reason}",
+    "stop_description": "Nem kerül hozzá több költség. A már hozzáadottak megmaradnak.",
+    "stop_repeating": "Ismétlés leállítása",
+    "stop_title": "Leállítod az ismétlést?",
+    "stopped": "Leállítva",
+    "stopped_repeating": "Ismétlés leállítva"
+  },
+  "settle": {
+    "all_balances": "Összes egyenleg",
+    "all_balances_hint": "Ha mindent kifizetsz, minden csoport is kiegyenlítődik",
+    "changed_currency": "Az egyenlegek megváltoztak. Válaszd ki újra, mit egyenlítesz ki.",
+    "changed_destination": "Az egyenlegek megváltoztak. Válaszd ki újra, mire vonatkozik ez a fizetés.",
+    "changed_member": "Az egyenlegek megváltoztak. Válaszd ki újra, kivel egyenlítesz ki.",
+    "destination_title": "Mire vonatkozik ez a fizetés?",
+    "group_settled": "Ebben a csoportban minden ki van egyenlítve",
+    "group_title": "Kiegyenlítés ebben a csoportban",
+    "group_you_left": "Egy csoport, amelyből kiléptél",
+    "left_group_hint": "Már nincs ebben a csoportban",
+    "left_member": "Valaki, aki kilépett a csoportból",
+    "left_member_hint": "Vele a barátoldalán egyenlíts ki",
+    "outside_groups": "Csoportokon kívül: {amount}",
+    "payment_date": "Fizetés dátuma",
+    "settled": "kiegyenlítve",
+    "settled_in_groups": "Összesen kiegyenlítve, csoportokban nyitott",
+    "you_get_amount": "jár neked {amount}"
+  },
+  "share": {
+    "no_balance": "Nincs egyenleg",
+    "lent": "Kölcsönadtál"
+  },
+  "split": {
+    "invite_pending": "Meghívó függőben",
+    "per_person": "{amount} fejenként",
+    "remaining_amount": "Hátralévő: {amount}",
+    "remaining_percentage": "Hátralévő: {percentage}%",
+    "remaining_to_split_equally": "Még egyenlően elosztandó: {amount}",
+    "total_shares": "Összes rész: {shares}",
+    "you": "te"
+  },
+  "balances": {
+    "you_get": "Jár neked",
+    "you_get_short": "jár neked"
+  }
+}

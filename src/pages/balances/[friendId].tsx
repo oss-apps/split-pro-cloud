@@ -25,8 +25,10 @@ import { Export } from '~/components/Friend/Export';
 import { DateColumn, MonthHeader } from '~/components/Expense/ExpenseListDate';
 import { RepeatIcon } from '~/components/Expense/RepeatIcon';
 import { isNewMonth } from '~/utils/dates';
+import { useTranslation } from 'react-i18next';
 
 const FriendPage: NextPageWithUser = ({ user }) => {
+  const { t } = useTranslation();
   const router = useRouter();
   const { friendId } = router.query;
 
@@ -55,7 +57,7 @@ const FriendPage: NextPageWithUser = ({ user }) => {
   return (
     <>
       <Head>
-        <title>Outstanding balances</title>
+        <title>{t('balances.page_title')}</title>
         <link rel="icon" href="/favicon.ico" />
       </Head>
       <MainLayout
@@ -94,7 +96,7 @@ const FriendPage: NextPageWithUser = ({ user }) => {
               <div className=" text-orange-700">
                 {(youOwe?.length ?? 0) > 0 && (
                   <>
-                    You owe{' '}
+                    {t('balances.you_owe')}{' '}
                     {youOwe?.map((b, index) => (
                       <span key={b.currency}>
                         <span className=" font-semibold tracking-wide">
@@ -110,7 +112,7 @@ const FriendPage: NextPageWithUser = ({ user }) => {
               <div className=" text-emerald-600">
                 {(youLent?.length ?? 0) > 0 && (
                   <>
-                    You lent{' '}
+                    {t('friend.you_lent')}{' '}
                     {youLent?.map((b, index) => (
                       <span key={b.currency}>
                         <span className=" font-semibold tracking-wide">
@@ -133,7 +135,7 @@ const FriendPage: NextPageWithUser = ({ user }) => {
                   className="w-[150px] gap-1 text-sm lg:w-[180px]"
                   disabled
                 >
-                  Settle up
+                  {t('settle.settle_up')}
                 </Button>
               )}
 
@@ -143,7 +145,7 @@ const FriendPage: NextPageWithUser = ({ user }) => {
                   variant="secondary"
                   className="w-[150px] gap-1 text-sm lg:w-[180px]"
                 >
-                  <PlusIcon className="h-4 w-4 text-gray-400" /> Add Expense
+                  <PlusIcon className="h-4 w-4 text-gray-400" /> {t('nav.add_expense')}
                 </Button>
               </Link>
               <Export
@@ -194,9 +196,17 @@ const FriendPage: NextPageWithUser = ({ user }) => {
                               {isSettlement ? '  🎉 ' : null}
                             </span>
                             <span>
-                              {youPaid ? 'You' : friendQuery.data?.name} paid {e.currency}{' '}
-                              {toSignedUIString(e.amount)}
-                              {isSettlement && e.group ? ` in ${e.group.name}` : ''}{' '}
+                              {youPaid
+                                ? t('expense.you_paid', {
+                                    amount: `${e.currency} ${toSignedUIString(e.amount)}`,
+                                  })
+                                : t('expense.user_paid', {
+                                    name: friendQuery.data?.name,
+                                    amount: `${e.currency} ${toSignedUIString(e.amount)}`,
+                                  })}
+                              {isSettlement && e.group
+                                ? ` ${t('friend.in_group', { group: e.group.name })}`
+                                : ''}{' '}
                             </span>
                           </p>
                         </div>
@@ -204,7 +214,7 @@ const FriendPage: NextPageWithUser = ({ user }) => {
                       {isSettlement ? null : (
                         <div className="min-w-10 shrink-0">
                           <div className={`text-right text-xs ${SHARE_TONE_CLASS[yourShare.tone]}`}>
-                            {yourShare.label}
+                            {t(`share.${yourShare.kind}`)}
                           </div>
                           <div className={`text-right ${SHARE_TONE_CLASS[yourShare.tone]}`}>
                             <span className="font-light ">{e.currency}</span>{' '}

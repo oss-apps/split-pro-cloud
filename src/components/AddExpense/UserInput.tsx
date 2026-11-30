@@ -3,10 +3,12 @@ import { inviteParticipant, useAddExpenseStore } from '~/store/addStore';
 import { GroupAvatar, UserAvatar } from '../ui/avatar';
 import { z } from 'zod';
 import { api } from '~/utils/api';
+import { useTranslation } from 'react-i18next';
 
 export const UserInput: React.FC<{
   isEditing?: boolean;
 }> = ({ isEditing }) => {
+  const { t } = useTranslation();
   const { setNameOrEmail, removeLastParticipant, setParticipants, setGroup } = useAddExpenseStore(
     (s) => s.actions,
   );
@@ -35,7 +37,7 @@ export const UserInput: React.FC<{
       inviteParticipant(nameOrEmail, (email) =>
         addFriendMutation.mutateAsync({ email: email.toLowerCase() }),
       ).catch((error) => {
-        toast.error(error instanceof Error ? error.message : 'Failed to invite friend');
+        toast.error(error instanceof Error ? error.message : t('add.invite_failed'));
       });
     }
   };
@@ -65,12 +67,12 @@ export const UserInput: React.FC<{
         type="email"
         placeholder={
           isEditing && !!group
-            ? 'Cannot change group while editing'
+            ? t('add.cannot_change_group')
             : group
-              ? 'Press delete to remove group'
+              ? t('add.press_delete_group')
               : participants.length > 1
-                ? 'Add more friends'
-                : 'Search friends, groups or add email'
+                ? t('add.add_more_friends')
+                : t('add.search_people')
         }
         value={nameOrEmail}
         onChange={(e) => setNameOrEmail(e.target.value)}

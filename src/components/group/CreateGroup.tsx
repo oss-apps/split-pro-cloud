@@ -12,12 +12,18 @@ import { Button } from '../ui/button';
 import { CURRENCIES } from '~/lib/currency';
 import { useAddExpenseStore } from '~/store/addStore';
 import { useRecentCurrencies } from '~/hooks/useRecentCurrencies';
+import { useCurrencyName } from '~/hooks/useCurrencyName';
+import { useTranslation } from 'react-i18next';
 
 const groupSchema = z.object({
-  name: z.string({ required_error: 'Name is required' }).min(1, { message: 'Name is required' }),
+  name: z
+    .string({ required_error: 'account.name_required' })
+    .min(1, { message: 'account.name_required' }),
 });
 
 export const CreateGroup: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const { t } = useTranslation();
+  const currencyName = useCurrencyName();
   const [drawerOpen, setDrawerOpen] = useState(false);
   const preferredCurrency = useAddExpenseStore((s) => s.preferredCurrency);
   const { recent: recentCurrencies, remember: rememberCurrency } = useRecentCurrencies();
@@ -59,11 +65,11 @@ export const CreateGroup: React.FC<{ children: React.ReactNode }> = ({ children 
           if (openVal) setCurrency(undefined);
         }}
         trigger={children}
-        leftAction="Cancel"
+        leftAction={t('common.cancel')}
         leftActionOnClick={() => setDrawerOpen(false)}
-        title="Create a group"
+        title={t('groups.create_title')}
         className="h-[70vh]"
-        actionTitle="Submit"
+        actionTitle={t('common.submit')}
         actionOnClick={async () => {
           await groupForm.handleSubmit(onGroupSubmit)();
         }}
@@ -86,7 +92,11 @@ export const CreateGroup: React.FC<{ children: React.ReactNode }> = ({ children 
                 render={({ field }) => (
                   <FormItem className="w-full">
                     <FormControl>
-                      <Input placeholder="Group name" className="w-full py-2 text-lg" {...field} />
+                      <Input
+                        placeholder={t('groups.name_placeholder')}
+                        className="w-full py-2 text-lg"
+                        {...field}
+                      />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -95,33 +105,32 @@ export const CreateGroup: React.FC<{ children: React.ReactNode }> = ({ children 
             </form>
           </Form>
           <label className="mt-6 flex items-center justify-between gap-4 text-sm text-gray-400">
-            Currency
+            {t('groups.currency')}
             <select
               value={groupCurrency}
               onChange={(e) => setCurrency(e.target.value)}
               className="h-10 max-w-[60%] rounded-md border bg-background px-3 text-foreground"
             >
               {recentCurrencies.length ? (
-                <optgroup label="Recent">
+                <optgroup label={t('add.recent')}>
                   {recentCurrencies.map((code) => (
                     <option key={code} value={code}>
-                      {code} · {CURRENCIES.find((c) => c.code === code)?.name ?? code}
+                      {code} ·{' '}
+                      {currencyName(code, CURRENCIES.find((c) => c.code === code)?.name ?? code)}
                     </option>
                   ))}
                 </optgroup>
               ) : null}
-              <optgroup label="All currencies">
+              <optgroup label={t('add.all_currencies')}>
                 {CURRENCIES.filter((c) => !recentCurrencies.includes(c.code)).map((c) => (
                   <option key={`${c.code}-${c.name}`} value={c.code}>
-                    {c.code} · {c.name}
+                    {c.code} · {currencyName(c.code, c.name)}
                   </option>
                 ))}
               </optgroup>
             </select>
           </label>
-          <p className="mt-2 text-xs text-gray-500">
-            New expenses in this group use it by default.
-          </p>
+          <p className="mt-2 text-xs text-gray-500">{t('groups.currency_hint')}</p>
         </div>
       </AppDrawer>
     </>

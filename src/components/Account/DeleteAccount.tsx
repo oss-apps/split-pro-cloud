@@ -3,6 +3,7 @@ import { REGEXP_ONLY_DIGITS_AND_CHARS } from 'input-otp';
 import { AlertTriangle, Mail, Receipt, User, UserX } from 'lucide-react';
 import { signOut } from 'next-auth/react';
 import React, { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 
 import { cn } from '~/lib/utils';
@@ -29,8 +30,8 @@ const lockedUntil = (error: unknown) => {
   return seconds ? Date.now() + seconds * 1000 : null;
 };
 
-const errorMessage = (error: unknown) =>
-  isApiError(error) ? error.message : 'Something went wrong. Please try again.';
+const errorMessage = (error: unknown, fallback: string) =>
+  isApiError(error) ? error.message : fallback;
 
 /** Whole seconds left until `until` (a timestamp), ticking every second; 0 once it has passed. */
 const useSecondsLeft = (until: number | null) => {
@@ -78,6 +79,7 @@ const Section: React.FC<{ title: string; footer: string; children: React.ReactNo
  * no Sign in with Apple, so an account linked to Apple is deleted without revoking it.
  */
 export const DeleteAccount: React.FC = () => {
+  const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const [step, setStep] = useState<'explain' | 'code'>('explain');
   const [email, setEmail] = useState<string | null>(null);
@@ -119,7 +121,7 @@ export const DeleteAccount: React.FC = () => {
       setVerifyLockedUntil(null);
       setResendLockedUntil(Date.now() + sent.resendAfterSeconds * 1000);
       if ('code' === step) {
-        toast.success('We sent you a new code');
+        toast.success(t('delete_account.code_resent'));
       }
       setStep('code');
     } catch (sendError) {
@@ -133,7 +135,7 @@ export const DeleteAccount: React.FC = () => {
         setStep('code');
         return;
       }
-      toast.error(errorMessage(sendError));
+      toast.error(errorMessage(sendError, t('common.something_went_wrong')));
     }
   };
 
@@ -143,7 +145,7 @@ export const DeleteAccount: React.FC = () => {
     }
 
     if (CODE_LENGTH !== code.length) {
-      setError(`Enter the ${CODE_LENGTH}-character code`);
+      setError(t('delete_account.enter_code', { length: CODE_LENGTH }));
       return;
     }
 
@@ -158,7 +160,7 @@ export const DeleteAccount: React.FC = () => {
         setCode('');
         setVerifyLockedUntil(until);
       } else {
-        setError(errorMessage(deleteError));
+        setError(errorMessage(deleteError, t('common.something_went_wrong')));
       }
       return;
     }
@@ -169,21 +171,21 @@ export const DeleteAccount: React.FC = () => {
   };
 
   const status = isLocked
-    ? `Too many attempts. Try again in ${formatDuration(verifySecondsLeft)}.`
+    ? t('delete_account.too_many_attempts', { time: formatDuration(verifySecondsLeft) })
     : error;
 
   return (
     <AppDrawer
       trigger={
         <Button variant="ghost" className="text-red-500 hover:text-red-500/90">
-          Delete account
+          {t('delete_account.action')}
         </Button>
       }
       open={open}
       onOpenChange={onOpenChange}
       onClose={() => onOpenChange(false)}
-      leftAction="Cancel"
-      title="Delete account"
+      leftAction={t('common.cancel')}
+      title={t('delete_account.action')}
       className="h-[85vh]"
       dismissible={!deleting}
     >
@@ -191,9 +193,9 @@ export const DeleteAccount: React.FC = () => {
         <div className="mx-auto flex w-full max-w-[340px] flex-col items-center gap-6 pt-2">
           <div className="flex flex-col items-center gap-2 text-center">
             <Mail className="h-10 w-10 text-cyan-500" />
-            <p className="text-lg font-semibold">Check your email</p>
+            <p className="text-lg font-semibold">{t('delete_account.code_title')}</p>
             <p className="text-sm text-gray-400">
-              Enter the code we sent to {email ?? ''} to delete your account.
+              {t('delete_account.code_sent', { email: email ?? '' })}
             </p>
           </div>
 
@@ -236,7 +238,7 @@ export const DeleteAccount: React.FC = () => {
               disabled={isLocked || deleting || CODE_LENGTH !== code.length}
               onClick={confirmDelete}
             >
-              Delete account
+              {t('delete_account.action')}
             </Button>
             <Button
               variant="ghost"
@@ -245,8 +247,8 @@ export const DeleteAccount: React.FC = () => {
               onClick={sendCode}
             >
               {0 < resendSecondsLeft
-                ? `Resend code in ${formatDuration(resendSecondsLeft)}`
-                : 'Resend code'}
+                ? t('delete_account.resend_code_in', { time: formatDuration(resendSecondsLeft) })
+                : t('delete_account.resend_code')}
             </Button>
             <Button
               variant="ghost"
@@ -257,7 +259,7 @@ export const DeleteAccount: React.FC = () => {
                 setError(null);
               }}
             >
-              Back
+              {t('common.back')}
             </Button>
           </div>
         </div>
@@ -265,21 +267,21 @@ export const DeleteAccount: React.FC = () => {
         <div className="flex flex-col gap-6 pt-2">
           <div className="flex flex-col items-center gap-2 text-center">
             <UserX className="h-10 w-10 text-red-500" />
-            <p className="text-lg font-semibold">Delete your SplitPro account?</p>
+            <p className="text-lg font-semibold">{t('delete_account.title')}</p>
           </div>
 
           <div className="flex flex-col gap-3 text-sm">
             <div className="flex items-start gap-3">
               <User className="h-5 w-5 shrink-0 text-gray-400" />
-              <p>Your name and email are removed, and you&apos;re signed out on every device.</p>
+              <p>{t('delete_account.removed')}</p>
             </div>
             <div className="flex items-start gap-3">
               <Receipt className="h-5 w-5 shrink-0 text-blue-500" />
-              <p>Expenses you share stay for the others, under &quot;Deleted user&quot;.</p>
+              <p>{t('delete_account.shared')}</p>
             </div>
             <div className="flex items-start gap-3">
               <AlertTriangle className="h-5 w-5 shrink-0 text-red-500" />
-              <p>This can&apos;t be undone.</p>
+              <p>{t('delete_account.permanent')}</p>
             </div>
           </div>
 
@@ -287,15 +289,15 @@ export const DeleteAccount: React.FC = () => {
 
           {info && 0 < info.balances.length ? (
             <Section
-              title="Outstanding balances"
-              footer="These stay with your friends. You may want to settle up first."
+              title={t('delete_account.balances')}
+              footer={t('delete_account.balances_footer')}
             >
               {info.balances.map((balance) => (
                 <div
                   key={balance.currency}
                   className="flex items-center justify-between py-3 text-sm"
                 >
-                  <p>{0 < balance.amount ? 'You get' : 'You owe'}</p>
+                  <p>{0 < balance.amount ? t('balances.you_get') : t('balances.you_owe')}</p>
                   <p className={0 < balance.amount ? 'text-emerald-500' : 'text-orange-600'}>
                     {balance.currency.toUpperCase()} {toUIString(balance.amount)}
                   </p>
@@ -305,18 +307,15 @@ export const DeleteAccount: React.FC = () => {
           ) : null}
 
           {info && 0 < info.groups.length ? (
-            <Section
-              title="Groups you created"
-              footer="Groups pass to another member, and ones only you are in are deleted. You stay in groups where you still have a balance, so it can be settled."
-            >
+            <Section title={t('delete_account.groups')} footer={t('delete_account.groups_footer')}>
               {info.groups.map((group) => (
                 <div key={group.id} className="flex items-center justify-between gap-4 py-3">
                   <p className="truncate text-sm">{group.name}</p>
                   <p className="shrink-0 text-xs text-gray-500">
                     {group.nextOwnerName
-                      ? `Goes to ${group.nextOwnerName}`
+                      ? t('delete_account.group_next_owner', { name: group.nextOwnerName })
                       : group.willBeDeleted
-                        ? 'Will be deleted'
+                        ? t('delete_account.group_deleted')
                         : null}
                   </p>
                 </div>
@@ -332,12 +331,12 @@ export const DeleteAccount: React.FC = () => {
               disabled={!info || requestCode.isLoading}
               onClick={sendCode}
             >
-              Delete account
+              {t('delete_account.action')}
             </Button>
             <p className="text-center text-xs text-gray-500">
               {info?.email
-                ? `We'll email a code to ${info.email} to confirm.`
-                : "We'll email you a code to confirm."}
+                ? t('delete_account.code_hint', { email: info.email })
+                : t('delete_account.code_hint_no_email')}
             </p>
           </div>
         </div>

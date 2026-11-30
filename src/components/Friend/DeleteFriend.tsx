@@ -15,11 +15,13 @@ import {
   AlertDialogTrigger,
 } from '../ui/alert-dialog';
 import { toast } from 'sonner';
+import { useTranslation } from 'react-i18next';
 
 export const DeleteFriend: React.FC<{
   friendId: number;
   disabled: boolean;
 }> = ({ friendId, disabled }) => {
+  const { t } = useTranslation();
   const router = useRouter();
   const [showTrigger, setShowTrigger] = useState(false);
 
@@ -30,7 +32,7 @@ export const DeleteFriend: React.FC<{
     try {
       await deleteFriendMutation.mutateAsync({ friendId });
     } catch (e) {
-      toast.error('Failed to delete user');
+      toast.error(t('friend.delete_failed'));
       return;
     }
     setShowTrigger(false);
@@ -52,15 +54,13 @@ export const DeleteFriend: React.FC<{
         </AlertDialogTrigger>
         <AlertDialogContent className="max-w-xs rounded-lg">
           <AlertDialogHeader>
-            <AlertDialogTitle>{disabled ? '' : 'Are you absolutely sure?'} </AlertDialogTitle>
+            <AlertDialogTitle>{disabled ? '' : t('common.are_you_sure')} </AlertDialogTitle>
             <AlertDialogDescription>
-              {disabled
-                ? "Can't remove friend with outstanding balances. Settle up first"
-                : 'Do you really want to continue'}
+              {disabled ? t('friend.cannot_delete') : t('friend.delete_confirm')}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogCancel>{t('common.cancel')}</AlertDialogCancel>
             {!disabled ? (
               <Button
                 size="sm"
@@ -69,7 +69,7 @@ export const DeleteFriend: React.FC<{
                 disabled={deleteFriendMutation.isLoading}
                 loading={deleteFriendMutation.isLoading}
               >
-                Delete
+                {t('common.delete')}
               </Button>
             ) : null}
           </AlertDialogFooter>

@@ -4,6 +4,7 @@ import { Trash2 } from 'lucide-react';
 import { api } from '~/utils/api';
 import { useRouter } from 'next/router';
 import { toast } from 'sonner';
+import { useTranslation } from 'react-i18next';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -21,6 +22,7 @@ export const DeleteExpense: React.FC<{
   friendId?: number;
   groupId?: number;
 }> = ({ expenseId, friendId, groupId }) => {
+  const { t } = useTranslation();
   const router = useRouter();
 
   const deleteExpenseMutation = api.user.deleteExpense.useMutation();
@@ -29,7 +31,7 @@ export const DeleteExpense: React.FC<{
     try {
       await deleteExpenseMutation.mutateAsync({ expenseId });
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Failed to delete expense');
+      toast.error(error instanceof Error ? error.message : t('expense.delete_failed'));
       return;
     }
     if (groupId) {
@@ -54,15 +56,13 @@ export const DeleteExpense: React.FC<{
         </AlertDialogTrigger>
         <AlertDialogContent className="max-w-xs rounded-lg">
           <AlertDialogHeader>
-            <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
-            <AlertDialogDescription>
-              This action cannot be undone. This will permanently delete your expense.
-            </AlertDialogDescription>
+            <AlertDialogTitle>{t('common.are_you_sure')}</AlertDialogTitle>
+            <AlertDialogDescription>{t('expense.delete_description')}</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogCancel>{t('common.cancel')}</AlertDialogCancel>
             <AlertDialogAction size="sm" variant="destructive" onClick={onDeleteExpense}>
-              Delete
+              {t('common.delete')}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

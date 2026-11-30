@@ -5,7 +5,10 @@ import { toast } from 'sonner';
 
 import { type RouterOutputs, api } from '~/utils/api';
 import { toSignedUIString } from '~/utils/numbers';
-import { describeSchedule, formatScheduleDate, fromDbDate } from '~/utils/recurrence';
+import { type TFunction } from 'i18next';
+import { useTranslation } from 'react-i18next';
+import { fromDbDate } from '~/utils/recurrence';
+import { translateSchedule, translateScheduleDate } from '~/utils/i18nMessages';
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -20,18 +23,21 @@ import { Button } from '../ui/button';
 
 type RuleView = RouterOutputs['recurring']['getRule'];
 
-const getStatusLine = (rule: RuleView) => {
+const getStatusLine = (t: TFunction, language: string, rule: RuleView) => {
   if (RecurringStatus.ACTIVE === rule.status) {
-    return `Next on ${formatScheduleDate(fromDbDate(rule.nextOccurrenceDate))}`;
+    return t('recurrence.next_on', {
+      date: translateScheduleDate(language, fromDbDate(rule.nextOccurrenceDate)),
+    });
   }
-  const status = RecurringStatus.PAUSED === rule.status ? 'Paused' : 'Stopped';
+  const isPaused = RecurringStatus.PAUSED === rule.status;
+  const status = isPaused ? t('recurrence.paused') : t('recurrence.stopped');
   if (!rule.statusReason) {
     return status;
   }
-  // E.g. "Paused by Sam" says it all.
-  return rule.statusReason.startsWith(status)
+  // E.g. "Paused by Sam" says it all. The reason comes from the server, in English.
+  return rule.statusReason.startsWith(isPaused ? 'Paused' : 'Stopped')
     ? rule.statusReason
-    : `${status}: ${rule.statusReason}`;
+    : t('recurrence.status_reason', { status, reason: rule.statusReason });
 };
 
 /** How an expense repeats, and pausing, resuming or stopping it for people in it. */
@@ -39,6 +45,7 @@ export const RecurringRule: React.FC<{ rule: RuleView; showExpense?: boolean }> 
   rule,
   showExpense,
 }) => {
+  const { t, i18n } = useTranslation();
   const utils = api.useUtils();
   const setPausedMutation = api.recurring.setPaused.useMutation();
   const deleteMutation = api.recurring.delete.useMutation();
@@ -57,7 +64,7 @@ export const RecurringRule: React.FC<{ rule: RuleView; showExpense?: boolean }> 
       { ruleId: rule.id, paused },
       {
         onSuccess: () => {
-          toast.success(paused ? 'Paused' : 'Resumed');
+          toast.success(paused ? t('recurrence.paused') : t('recurrence.resumed'));
           onChanged().catch(console.error);
         },
         onError: (error) => toast.error(error.message),
@@ -70,7 +77,7 @@ export const RecurringRule: React.FC<{ rule: RuleView; showExpense?: boolean }> 
       {
         onSuccess: () => {
           setConfirmOpen(false);
-          toast.success('Stopped repeating');
+          toast.success(t('recurrence.stopped_repeating'));
           onChanged().catch(console.error);
         },
         onError: (error) => toast.error(error.message),
@@ -91,12 +98,12 @@ export const RecurringRule: React.FC<{ rule: RuleView; showExpense?: boolean }> 
       ) : null}
       <p className="flex items-center gap-1.5 text-sm text-gray-400">
         <Repeat className="h-4 w-4 shrink-0 text-cyan-500" />
-        {describeSchedule(rule.frequency, fromDbDate(rule.startDate))}
+        {translateSchedule(t, i18n.language, rule.frequency, fromDbDate(rule.startDate))}
       </p>
       <p
         className={`text-sm ${RecurringStatus.ACTIVE === rule.status ? 'text-gray-500' : 'text-orange-500'}`}
       >
-        {getStatusLine(rule)}
+        {getStatusLine(t, i18n.language, rule)}
       </p>
       {rule.canManage && !isStopped ? (
         <div className="flex items-center gap-4">
@@ -109,36 +116,34 @@ export const RecurringRule: React.FC<{ rule: RuleView; showExpense?: boolean }> 
           >
             {RecurringStatus.ACTIVE === rule.status ? (
               <>
-                <Pause className="mr-1 h-4 w-4" /> Pause
+                <Pause className="mr-1 h-4 w-4" /> {t('recurrence.pause')}
               </>
             ) : (
               <>
-                <Play className="mr-1 h-4 w-4" /> Resume
+                <Play className="mr-1 h-4 w-4" /> {t('recurrence.resume')}
               </>
             )}
           </Button>
           <AlertDialog open={confirmOpen} onOpenChange={setConfirmOpen}>
             <AlertDialogTrigger asChild>
               <Button variant="ghost" size="sm" className="justify-start px-0 text-red-500">
-                <Trash2 className="mr-1 h-4 w-4" /> Stop repeating
+                <Trash2 className="mr-1 h-4 w-4" /> {t('recurrence.stop_repeating')}
               </Button>
             </AlertDialogTrigger>
             <AlertDialogContent className="max-w-xs rounded-lg">
               <AlertDialogHeader>
-                <AlertDialogTitle>Stop repeating?</AlertDialogTitle>
-                <AlertDialogDescription>
-                  No more expenses are added. The ones already added stay.
-                </AlertDialogDescription>
+                <AlertDialogTitle>{t('recurrence.stop_title')}</AlertDialogTitle>
+                <AlertDialogDescription>{t('recurrence.stop_description')}</AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>
-                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                <AlertDialogCancel>{t('common.cancel')}</AlertDialogCancel>
                 <Button
                   size="sm"
                   variant="destructive"
                   onClick={onDelete}
                   loading={deleteMutation.isLoading}
                 >
-                  Stop repeating
+                  {t('recurrence.stop_repeating')}
                 </Button>
               </AlertDialogFooter>
             </AlertDialogContent>
@@ -157,12 +162,13 @@ export const ExpenseRecurringRule: React.FC<{ ruleId: number }> = ({ ruleId }) =
 
 /** The group's recurring expenses, in its settings. */
 export const GroupRecurringRules: React.FC<{ groupId: number }> = ({ groupId }) => {
+  const { t } = useTranslation();
   const rulesQuery = api.recurring.getGroupRules.useQuery({ groupId });
   const rules = rulesQuery.data ?? [];
 
   return (
     <div className="mt-8">
-      <p className="font-semibold">Recurring expenses</p>
+      <p className="font-semibold">{t('recurrence.group_title')}</p>
       {rules.length ? (
         <div className="mt-2 flex flex-col gap-5">
           {rules.map((rule) => (
@@ -171,7 +177,7 @@ export const GroupRecurringRules: React.FC<{ groupId: number }> = ({ groupId }) 
         </div>
       ) : (
         <p className="mt-1 text-sm text-gray-400">
-          {rulesQuery.isLoading ? '…' : 'None. Use Repeat when adding an expense.'}
+          {rulesQuery.isLoading ? '…' : t('recurrence.group_none')}
         </p>
       )}
     </div>

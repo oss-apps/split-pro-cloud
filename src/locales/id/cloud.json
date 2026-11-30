@@ -1,0 +1,173 @@
+{
+  "activity": {
+    "deleted_expense": "<name/> menghapus pengeluaran <expense/>",
+    "paid_for": "<name/> membayar <expense/>",
+    "settled_up": "<name/> melunasi",
+    "settled_up_in": "<name/> melunasi di <group/>"
+  },
+  "add": {
+    "add_more_friends": "Tambah teman lain",
+    "add_to_splitpro": "Tambahkan ke Split Pro",
+    "all_currencies": "Semua mata uang",
+    "default_split_added_equal": "{count, plural, other {{names} belum ada di pembagian bawaan dan diikutkan secara rata.}}",
+    "default_split_added_share": "{count, plural, other {{names} belum ada di pembagian bawaan dan masing-masing mendapat 1 bagian.}}",
+    "default_split_outdated": "Pembagian bawaan perlu diperbarui untuk anggota saat ini, jadi untuk sementara dibagi rata.",
+    "default_split_used": "Memakai pembagian bawaan kelompok.",
+    "empty_image_alt": "gambar kosong",
+    "form_error": "Formulir pengeluaran ini tidak dapat dimuat.",
+    "invite_disabled": "Catatan: pengiriman undangan dinonaktifkan untuk sementara karena spam",
+    "invite_failed": "Gagal mengundang teman",
+    "invite_warning": "Peringatan: Jangan pakai \"kirim undangan\" jika email tidak valid, gunakan \"Tambahkan ke Split Pro\". Akun Anda akan diblokir jika fitur ini disalahgunakan",
+    "no_currency": "Mata uang tidak ditemukan.",
+    "recent": "Terbaru",
+    "search_currency": "Cari mata uang",
+    "send_invite": "Kirim undangan ke pengguna",
+    "split_waiting": "Undangan masih tertunda. Tinjau pembagian setelah selesai."
+  },
+  "ads": {
+    "keeps_free": "Membuat SplitPro tetap gratis",
+    "sponsored": "Bersponsor"
+  },
+  "app_download": {
+    "dismiss": "Tutup",
+    "drawer_description": "Dapatkan aplikasi SplitPro untuk iPhone atau Android.",
+    "get_app": "Dapatkan aplikasinya",
+    "get_phone_app": "Dapatkan aplikasi ponselnya:"
+  },
+  "auth": {
+    "account_deleted": "Akun Anda telah dihapus.",
+    "code_invalid": "Kode itu tidak valid atau sudah kedaluwarsa. Silakan minta kode baru.",
+    "otp_sent": "Kami telah mengirim email berisi kode. Silakan periksa kotak masuk Anda",
+    "rate_limited": "Terlalu banyak percobaan, coba lagi dalam {count, plural, other {# menit}}."
+  },
+  "delete_account": {
+    "balances_footer": "Saldo ini tetap ada pada teman Anda. Sebaiknya lunasi dulu.",
+    "code_hint": "Kami akan mengirim kode ke {email} untuk konfirmasi.",
+    "code_hint_no_email": "Kami akan mengirim kode lewat email untuk konfirmasi.",
+    "code_resent": "Kami telah mengirim kode baru",
+    "code_sent": "Masukkan kode yang kami kirim ke {email} untuk menghapus akun Anda.",
+    "code_title": "Periksa email Anda",
+    "enter_code": "Masukkan kode {length} karakter",
+    "group_deleted": "Akan dihapus",
+    "group_next_owner": "Diteruskan ke {name}",
+    "groups": "Kelompok yang Anda buat",
+    "groups_footer": "Kelompok diteruskan ke anggota lain, dan kelompok yang hanya berisi Anda akan dihapus. Anda tetap berada di kelompok yang masih ada saldonya, agar bisa dilunasi.",
+    "permanent": "Tindakan ini tidak dapat dibatalkan.",
+    "removed": "Nama dan email Anda dihapus, dan Anda keluar dari semua perangkat.",
+    "resend_code": "Kirim ulang kode",
+    "resend_code_in": "Kirim ulang kode dalam {time}",
+    "shared": "Pengeluaran bersama tetap ada untuk yang lain, sebagai \"Pengguna terhapus\".",
+    "too_many_attempts": "Terlalu banyak percobaan. Coba lagi dalam {time}."
+  },
+  "errors": {
+    "amount_too_large": "Jumlah ini terlalu besar. Jumlah dan saldo maksimal {max}.",
+    "decimals": "Gunakan maksimal 2 desimal.",
+    "give_one_share": "Beri bagian kepada minimal satu anggota.",
+    "include_one_member": "Ikutkan minimal satu anggota.",
+    "include_or_leave_out": "Ikutkan atau keluarkan setiap anggota.",
+    "members_changed": "Anggota kelompok berubah. Muat ulang dan coba lagi.",
+    "percentage_sum": "Total persentase harus 100%.",
+    "share_range": "Gunakan nilai dari 0 sampai 1.000.000."
+  },
+  "expense": {
+    "delete_failed": "Gagal menghapus pengeluaran",
+    "nothing": "Tidak ada",
+    "user_gets_back": "{name} mendapat kembali {amount}",
+    "you_get_back": "Anda mendapat kembali {amount}"
+  },
+  "feedback": {
+    "too_long": "Masukan maksimal 5000 karakter"
+  },
+  "friend": {
+    "in_group": "di {group}"
+  },
+  "group": {
+    "change_default_split": "Ubah pembagian bawaan",
+    "default_split_description": "Pengeluaran baru di {name} dimulai dengan pembagian ini. Masih bisa diubah di setiap pengeluaran.",
+    "default_split_equally": "Rata antara {names}",
+    "default_split_none": "Tidak ada, pengeluaran baru dibagi rata",
+    "default_split_set_by": "Diatur oleh {name}",
+    "empty_alt": "Kosong",
+    "include_member": "Ikutkan {name}",
+    "invite_title": "Bergabunglah dengan {name} di SplitPro",
+    "member_percentage": "Persentase {name}",
+    "member_shares": "Bagian {name}",
+    "remove_default_split": "Hapus pembagian bawaan",
+    "set_default_split": "Atur pembagian bawaan",
+    "share_count": "{count, plural, other {# bagian}}"
+  },
+  "groups": {
+    "currency": "Mata uang",
+    "currency_hint": "Pengeluaran baru di kelompok ini memakainya secara bawaan."
+  },
+  "import": {
+    "friends": "Teman ({count})",
+    "groups": "Kelompok ({count})",
+    "members": "{count, plural, other {# anggota}}"
+  },
+  "language": {
+    "browser": "Bahasa browser",
+    "search": "Cari bahasa"
+  },
+  "recurrence": {
+    "dont_repeat": "Jangan ulangi",
+    "every_day": "Setiap hari",
+    "every_month_on": "Setiap bulan pada tanggal {day}",
+    "every_week_on": "Setiap minggu pada hari {weekday}",
+    "every_year_on": "Setiap tahun pada {date}",
+    "group_none": "Belum ada. Gunakan Ulangi saat menambahkan pengeluaran.",
+    "group_title": "Pengeluaran berulang",
+    "last_day_of_month": "Hari terakhir setiap bulan",
+    "next_on": "Berikutnya pada {date}",
+    "pause": "Jeda",
+    "paused": "Dijeda",
+    "repeat": "Ulangi",
+    "repeats": "Berulang",
+    "resume": "Lanjutkan",
+    "resumed": "Dilanjutkan",
+    "short": {
+      "LAST_DAY_OF_MONTH": "Akhir bulan"
+    },
+    "status_reason": "{status}: {reason}",
+    "stop_description": "Tidak ada lagi pengeluaran yang ditambahkan. Yang sudah ditambahkan tetap ada.",
+    "stop_repeating": "Hentikan pengulangan",
+    "stop_title": "Hentikan pengulangan?",
+    "stopped": "Dihentikan",
+    "stopped_repeating": "Pengulangan dihentikan"
+  },
+  "settle": {
+    "all_balances": "Semua saldo",
+    "all_balances_hint": "Membayar semuanya juga melunasi setiap kelompok",
+    "changed_currency": "Saldo berubah. Pilih lagi apa yang ingin dilunasi.",
+    "changed_destination": "Saldo berubah. Pilih lagi untuk apa pembayaran ini.",
+    "changed_member": "Saldo berubah. Pilih lagi dengan siapa melunasi.",
+    "destination_title": "Pembayaran ini untuk apa?",
+    "group_settled": "Semua sudah lunas di kelompok ini",
+    "group_title": "Lunasi di kelompok ini",
+    "group_you_left": "Kelompok yang Anda tinggalkan",
+    "left_group_hint": "Tidak lagi di kelompok ini",
+    "left_member": "Seseorang yang keluar dari kelompok",
+    "left_member_hint": "Lunasi dengan orang tersebut dari halaman temannya",
+    "outside_groups": "Di luar kelompok: {amount}",
+    "payment_date": "Tanggal pembayaran",
+    "settled": "lunas",
+    "settled_in_groups": "Lunas secara keseluruhan, terbuka di kelompok",
+    "you_get_amount": "Anda menerima {amount}"
+  },
+  "share": {
+    "no_balance": "Tidak ada saldo"
+  },
+  "split": {
+    "invite_pending": "Undangan tertunda",
+    "per_person": "{amount} per orang",
+    "remaining_amount": "Sisa {amount}",
+    "remaining_percentage": "Sisa {percentage}%",
+    "remaining_to_split_equally": "Sisa untuk dibagi rata {amount}",
+    "total_shares": "Total bagian {shares}",
+    "you": "Anda"
+  },
+  "balances": {
+    "you_get": "Anda menerima",
+    "you_get_short": "Anda menerima"
+  }
+}

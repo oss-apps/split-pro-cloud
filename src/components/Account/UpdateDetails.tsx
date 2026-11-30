@@ -9,12 +9,16 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { Form, FormControl, FormField, FormItem, FormMessage } from '../ui/form';
 import { Input } from '../ui/input';
 import { toast } from 'sonner';
+import { useTranslation } from 'react-i18next';
 
 const detailsSchema = z.object({
-  name: z.string({ required_error: 'Name is required' }).min(1, { message: 'Name is required' }),
+  name: z
+    .string({ required_error: 'account.name_required' })
+    .min(1, { message: 'account.name_required' }),
 });
 
 export const UpdateDetails: React.FC<{ defaultName: string }> = ({ defaultName }) => {
+  const { t } = useTranslation();
   const updateDetailsMutation = api.user.updateUserDetail.useMutation();
   const [updateDetailsOpen, setUpdateDetailsOpen] = useState(false);
 
@@ -30,10 +34,10 @@ export const UpdateDetails: React.FC<{ defaultName: string }> = ({ defaultName }
   async function onGroupSubmit(values: z.infer<typeof detailsSchema>) {
     try {
       await updateDetailsMutation.mutateAsync({ name: values.name });
-      toast.success('Updated details', { duration: 1500 });
+      toast.success(t('account.details_updated'), { duration: 1500 });
       utils.user.me.refetch().catch(console.error);
     } catch (error) {
-      toast.error('Error in updating details');
+      toast.error(t('account.details_failed'));
 
       console.error(error);
     }
@@ -47,10 +51,10 @@ export const UpdateDetails: React.FC<{ defaultName: string }> = ({ defaultName }
       open={updateDetailsOpen}
       onClose={() => setUpdateDetailsOpen(false)}
       onOpenChange={(open) => setUpdateDetailsOpen(open)}
-      leftAction="Close"
-      title="Edit details"
+      leftAction={t('common.close')}
+      title={t('account.edit_details')}
       className="h-[80vh]"
-      actionTitle="Save"
+      actionTitle={t('common.save')}
       actionOnClick={async () => {
         await detailForm.handleSubmit(onGroupSubmit)();
       }}
@@ -67,7 +71,11 @@ export const UpdateDetails: React.FC<{ defaultName: string }> = ({ defaultName }
               render={({ field }) => (
                 <FormItem className="w-full">
                   <FormControl>
-                    <Input className="text-lg" placeholder="Enter your name" {...field} />
+                    <Input
+                      className="text-lg"
+                      placeholder={t('account.name_placeholder')}
+                      {...field}
+                    />
                   </FormControl>
                   <FormMessage />
                 </FormItem>

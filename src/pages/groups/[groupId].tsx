@@ -19,7 +19,6 @@ import {
 import { AppDrawer } from '~/components/ui/drawer';
 import { UserAvatar } from '~/components/ui/avatar';
 import NoMembers from '~/components/group/NoMembers';
-import { format } from 'date-fns';
 import AddMembers from '~/components/group/AddMembers';
 import Image from 'next/image';
 import { toSignedUIString, toUIString } from '~/utils/numbers';
@@ -48,10 +47,13 @@ import { GroupSettleUp } from '~/components/group/GroupSettleUp';
 import { GroupDefaultSplit } from '~/components/group/GroupDefaultSplit';
 import { GroupRecurringRules } from '~/components/Expense/RecurringRule';
 import { RepeatIcon } from '~/components/Expense/RepeatIcon';
+import { useTranslation } from 'react-i18next';
+import { formatMonthDayYear } from '~/utils/i18nMessages';
 
 const BalancePage: NextPageWithUser<{
   enableSendingInvites: boolean;
 }> = ({ user, enableSendingInvites }) => {
+  const { t, i18n } = useTranslation();
   const router = useRouter();
   const groupId = parseInt(router.query.groupId as string);
 
@@ -73,8 +75,8 @@ const BalancePage: NextPageWithUser<{
     if (navigator.share) {
       navigator
         .share({
-          title: `Join to ${groupDetailQuery.data.name} in Splitpro`,
-          text: 'Join to the group and you can add, manage expenses, and track your balances',
+          title: t('group.invite_title', { name: groupDetailQuery.data.name }),
+          text: t('group.invite_text'),
           url: inviteLink,
         })
         .then(() => console.log('Successful share'))
@@ -106,7 +108,7 @@ const BalancePage: NextPageWithUser<{
         },
         onError: () => {
           setShowDeleteTrigger(false);
-          toast.error('Something went wrong');
+          toast.error(t('common.something_went_wrong_short'));
         },
       },
     );
@@ -122,7 +124,7 @@ const BalancePage: NextPageWithUser<{
         },
         onError: () => {
           setShowLeaveTrigger(false);
-          toast.error('Something went wrong');
+          toast.error(t('common.something_went_wrong_short'));
         },
       },
     );
@@ -133,7 +135,7 @@ const BalancePage: NextPageWithUser<{
   return (
     <>
       <Head>
-        <title>Group outstanding balances</title>
+        <title>{t('group.page_title')}</title>
         <link rel="icon" href="/favicon.ico" />
       </Head>
       <MainLayout
@@ -154,12 +156,12 @@ const BalancePage: NextPageWithUser<{
         actions={
           <div className="flex gap-2">
             <AppDrawer
-              title="Group statistics"
+              title={t('group.statistics')}
               trigger={<BarChartHorizontal className="h-6 w-6" />}
               className="h-[85vh]"
             >
               <div className="">
-                <p className="font-semibold">Total expenses</p>
+                <p className="font-semibold">{t('group.total_expenses')}</p>
                 <div className="mt-2 flex flex-wrap gap-1">
                   {groupTotalQuery.data?.map((total, index, arr) => {
                     return total._sum.amount != null ? (
@@ -174,12 +176,12 @@ const BalancePage: NextPageWithUser<{
                 </div>
                 {expensesQuery?.data && expensesQuery?.data?.length > 0 && (
                   <div className="mt-8">
-                    <p className="font-semibold">First expense</p>
+                    <p className="font-semibold">{t('group.first_expense')}</p>
                     <p>
                       {expensesQuery.data[expensesQuery.data.length - 1]?.createdAt
-                        ? format(
+                        ? formatMonthDayYear(
+                            i18n.language,
                             expensesQuery.data[expensesQuery.data.length - 1]!.createdAt,
-                            'MMM dd, yyyy',
                           )
                         : '--'}
                     </p>
@@ -188,12 +190,12 @@ const BalancePage: NextPageWithUser<{
               </div>
             </AppDrawer>
             <AppDrawer
-              title="Group info"
+              title={t('group.info')}
               trigger={<Info className="h-6 w-6" />}
               className="h-[85vh]"
             >
               <div className="">
-                <p className="font-semibold">Members</p>
+                <p className="font-semibold">{t('group.members')}</p>
                 <div className="mt-2 flex flex-col gap-2">
                   {groupDetailQuery.data?.groupUsers.map((groupUser) => (
                     <div
@@ -210,12 +212,12 @@ const BalancePage: NextPageWithUser<{
               <GroupRecurringRules groupId={groupId} />
               {groupDetailQuery?.data?.createdAt && (
                 <div className="mt-8">
-                  <p className="font-semibold ">Group created</p>
-                  <p>{format(groupDetailQuery.data?.createdAt, 'MMM dd, yyyy')}</p>
+                  <p className="font-semibold ">{t('group.created')}</p>
+                  <p>{formatMonthDayYear(i18n.language, groupDetailQuery.data.createdAt)}</p>
                 </div>
               )}
               <div className="mt-8">
-                <p className="font-semibold ">Actions</p>
+                <p className="font-semibold ">{t('group.actions')}</p>
                 <div className="mt-2 flex flex-col gap-1">
                   {isAdmin ? (
                     <>
@@ -231,22 +233,20 @@ const BalancePage: NextPageWithUser<{
                             className="justify-start p-0 text-left text-red-500 hover:text-red-500 hover:opacity-90"
                             onClick={() => setShowDeleteTrigger(true)}
                           >
-                            <Trash2 className="mr-2 h-4 w-4" /> Delete group
+                            <Trash2 className="mr-2 h-4 w-4" /> {t('group.delete_group')}
                           </Button>
                         </AlertDialogTrigger>
                         <AlertDialogContent className="max-w-xs rounded-lg">
                           <AlertDialogHeader>
                             <AlertDialogTitle>
-                              {canDelete ? 'Are you absolutely sure?' : ''}
+                              {canDelete ? t('common.are_you_sure') : ''}
                             </AlertDialogTitle>
                             <AlertDialogDescription>
-                              {canDelete
-                                ? 'This action cannot be reversed'
-                                : "Can't delete the group until everyone settles up the balance"}
+                              {canDelete ? t('group.cannot_be_reversed') : t('group.cannot_delete')}
                             </AlertDialogDescription>
                           </AlertDialogHeader>
                           <AlertDialogFooter>
-                            <AlertDialogCancel>Cancel</AlertDialogCancel>
+                            <AlertDialogCancel>{t('common.cancel')}</AlertDialogCancel>
                             {canDelete ? (
                               <Button
                                 size="sm"
@@ -255,7 +255,7 @@ const BalancePage: NextPageWithUser<{
                                 disabled={deleteGroupMutation.isLoading}
                                 loading={deleteGroupMutation.isLoading}
                               >
-                                Delete
+                                {t('common.delete')}
                               </Button>
                             ) : null}
                           </AlertDialogFooter>
@@ -276,22 +276,20 @@ const BalancePage: NextPageWithUser<{
                             className="justify-start p-0 text-left text-red-500 hover:text-red-500 hover:opacity-90"
                             onClick={() => setShowLeaveTrigger(true)}
                           >
-                            <DoorOpen className="mr-2 h-5 w-5" /> Leave group
+                            <DoorOpen className="mr-2 h-5 w-5" /> {t('group.leave_group')}
                           </Button>
                         </AlertDialogTrigger>
                         <AlertDialogContent className="max-w-xs rounded-lg">
                           <AlertDialogHeader>
                             <AlertDialogTitle>
-                              {canLeave ? 'Are you absolutely sure?' : ''}
+                              {canLeave ? t('common.are_you_sure') : ''}
                             </AlertDialogTitle>
                             <AlertDialogDescription>
-                              {canLeave
-                                ? 'This action cannot be reversed'
-                                : "Can't leave the group until your outstanding balance is settled"}
+                              {canLeave ? t('group.cannot_be_reversed') : t('group.cannot_leave')}
                             </AlertDialogDescription>
                           </AlertDialogHeader>
                           <AlertDialogFooter>
-                            <AlertDialogCancel>Cancel</AlertDialogCancel>
+                            <AlertDialogCancel>{t('common.cancel')}</AlertDialogCancel>
                             {canLeave ? (
                               <Button
                                 size="sm"
@@ -300,7 +298,7 @@ const BalancePage: NextPageWithUser<{
                                 disabled={leaveGroupMutation.isLoading}
                                 loading={leaveGroupMutation.isLoading}
                               >
-                                Leave
+                                {t('group.leave')}
                               </Button>
                             ) : null}
                           </AlertDialogFooter>
@@ -346,10 +344,11 @@ const BalancePage: NextPageWithUser<{
                 users={groupDetailQuery.data?.groupUsers.map((gu) => gu.user) ?? []}
               />
             </div>
-            <div className=" mb-4 flex justify-center gap-2 overflow-y-auto border-b px-2 pb-4">
+            {/* Wraps, so longer languages never cut a button off */}
+            <div className=" mb-4 flex flex-wrap justify-center gap-2 border-b px-2 pb-4">
               <Link href={`/add?groupId=${groupId}`}>
                 <Button size="sm" className="gap-1 text-sm lg:w-[180px]">
-                  Add Expense
+                  {t('nav.add_expense')}
                 </Button>
               </Link>
               {groupDetailQuery.data ? (
@@ -366,7 +365,7 @@ const BalancePage: NextPageWithUser<{
                     group={groupDetailQuery.data}
                     enableSendingInvites={enableSendingInvites}
                   >
-                    <UserPlus className="h-4 w-4 text-gray-400" /> Add members
+                    <UserPlus className="h-4 w-4 text-gray-400" /> {t('group.add_members')}
                   </AddMembers>
                 ) : null}
               </Button>
@@ -378,11 +377,11 @@ const BalancePage: NextPageWithUser<{
               >
                 {isInviteCopied ? (
                   <>
-                    <Check className="h-4 w-4 text-gray-400" /> Copied
+                    <Check className="h-4 w-4 text-gray-400" /> {t('group.copied')}
                   </>
                 ) : (
                   <>
-                    <Share className="h-4 w-4 text-gray-400" /> Invite
+                    <Share className="h-4 w-4 text-gray-400" /> {t('group.invite')}
                   </>
                 )}
               </Button>
@@ -422,18 +421,35 @@ const BalancePage: NextPageWithUser<{
                       className={`flex text-center ${isSettlement ? 'text-sm text-gray-400' : 'text-xs text-gray-500'}`}
                     >
                       <span className="text-[10px]">{isSettlement ? '  🎉  ' : null}</span>
-                      {youPaid ? 'You' : e.paidByUser.name ?? e.paidByUser.email} paid{' '}
-                      {receiver
-                        ? `${receiver.userId === user.id ? 'you' : receiver.user.name ?? receiver.user.email} `
-                        : null}
-                      {e.currency} {toSignedUIString(e.amount)}{' '}
+                      {(() => {
+                        const amount = `${e.currency} ${toSignedUIString(e.amount)}`;
+                        const name = e.paidByUser.name ?? e.paidByUser.email;
+                        if (!receiver) {
+                          return youPaid
+                            ? t('expense.you_paid', { amount })
+                            : t('expense.user_paid', { name, amount });
+                        }
+                        if (youPaid) {
+                          return t('group.you_paid_to', {
+                            receiver: receiver.user.name ?? receiver.user.email,
+                            amount,
+                          });
+                        }
+                        return receiver.userId === user.id
+                          ? t('group.user_paid_you', { name, amount })
+                          : t('group.user_paid_to', {
+                              name,
+                              receiver: receiver.user.name ?? receiver.user.email,
+                              amount,
+                            });
+                      })()}{' '}
                     </p>
                   </div>
                 </div>
                 {isSettlement ? null : (
                   <div className="min-w-10 shrink-0">
                     <div className={`text-right text-xs ${SHARE_TONE_CLASS[yourShare.tone]}`}>
-                      {yourShare.label}
+                      {t(`share.${yourShare.kind}`)}
                     </div>
                     <div className={`text-right ${SHARE_TONE_CLASS[yourShare.tone]}`}>
                       <span className="font-light ">{e.currency}</span>{' '}
@@ -449,7 +465,13 @@ const BalancePage: NextPageWithUser<{
         !groupDetailQuery.isLoading &&
         groupDetailQuery.data?.groupUsers.length !== 1 ? (
           <div className="mt-20 flex flex-col items-center justify-center ">
-            <Image src="/add_expense.svg" alt="Empty" width={200} height={200} className="mb-4" />
+            <Image
+              src="/add_expense.svg"
+              alt={t('group.empty_alt')}
+              width={200}
+              height={200}
+              className="mb-4"
+            />
           </div>
         ) : null}
       </MainLayout>
