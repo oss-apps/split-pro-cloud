@@ -79,7 +79,8 @@
     "too_long": "Zpětná vazba může mít nejvýše 5000 znaků"
   },
   "friend": {
-    "in_group": "ve skupině {group}"
+    "in_group": "ve skupině {group}",
+    "you_lent": "Půjčili jste"
   },
   "group": {
     "change_default_split": "Změnit výchozí rozdělení",
@@ -98,7 +99,8 @@
   },
   "groups": {
     "currency": "Měna",
-    "currency_hint": "Nové výdaje v této skupině ji používají jako výchozí."
+    "currency_hint": "Nové výdaje v této skupině ji používají jako výchozí.",
+    "you_lent": "půjčili jste"
   },
   "import": {
     "friends": "Přátelé ({count})",
@@ -151,10 +153,12 @@
     "outside_groups": "Mimo skupiny: {amount}",
     "payment_date": "Datum platby",
     "settled": "vyrovnáno",
-    "settled_in_groups": "Celkově vyrovnáno, ve skupinách otevřeno"
+    "settled_in_groups": "Celkově vyrovnáno, ve skupinách otevřeno",
+    "you_get_amount": "dostanete {amount}"
   },
   "share": {
-    "no_balance": "Bez zůstatku"
+    "no_balance": "Bez zůstatku",
+    "lent": "Půjčili jste"
   },
   "split": {
     "invite_pending": "Pozvánka čeká",
@@ -164,5 +168,9 @@
     "remaining_to_split_equally": "Zbývá rozdělit rovnoměrně {amount}",
     "total_shares": "Celkem podílů {shares}",
     "you": "vámi"
+  },
+  "balances": {
+    "you_get": "Dostanete",
+    "you_get_short": "dostanete"
   }
 }

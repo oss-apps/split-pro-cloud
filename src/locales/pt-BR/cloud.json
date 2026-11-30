@@ -151,7 +151,8 @@
     "outside_groups": "Fora dos grupos: {amount}",
     "payment_date": "Data do pagamento",
     "settled": "quitado",
-    "settled_in_groups": "Quitado no total, em aberto nos grupos"
+    "settled_in_groups": "Quitado no total, em aberto nos grupos",
+    "you_get_amount": "você recebe {amount}"
   },
   "share": {
     "no_balance": "Sem saldo"
@@ -164,5 +165,9 @@
     "remaining_to_split_equally": "Restante para dividir igualmente {amount}",
     "total_shares": "Total de partes {shares}",
     "you": "você"
+  },
+  "balances": {
+    "you_get": "Você recebe",
+    "you_get_short": "você recebe"
   }
 }

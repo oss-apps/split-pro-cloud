@@ -79,7 +79,8 @@
     "too_long": "Opinia może mieć maksymalnie 5000 znaków"
   },
   "friend": {
-    "in_group": "w grupie {group}"
+    "in_group": "w grupie {group}",
+    "you_lent": "Pożyczyłeś(-aś)"
   },
   "group": {
     "change_default_split": "Zmień domyślny podział",
@@ -98,7 +99,8 @@
   },
   "groups": {
     "currency": "Waluta",
-    "currency_hint": "Nowe wydatki w tej grupie domyślnie używają tej waluty."
+    "currency_hint": "Nowe wydatki w tej grupie domyślnie używają tej waluty.",
+    "you_lent": "pożyczyłeś(-aś)"
   },
   "import": {
     "friends": "Znajomi ({count})",
@@ -151,10 +153,12 @@
     "outside_groups": "Poza grupami: {amount}",
     "payment_date": "Data płatności",
     "settled": "rozliczone",
-    "settled_in_groups": "Rozliczone ogółem, otwarte w grupach"
+    "settled_in_groups": "Rozliczone ogółem, otwarte w grupach",
+    "you_get_amount": "odzyskujesz {amount}"
   },
   "share": {
-    "no_balance": "Brak salda"
+    "no_balance": "Brak salda",
+    "lent": "Pożyczyłeś(-aś)"
   },
   "split": {
     "invite_pending": "Zaproszenie oczekuje",
@@ -164,5 +168,9 @@
     "remaining_to_split_equally": "Pozostało do równego podziału: {amount}",
     "total_shares": "Łącznie udziałów: {shares}",
     "you": "Ciebie"
+  },
+  "balances": {
+    "you_get": "Odzyskujesz",
+    "you_get_short": "odzyskujesz"
   }
 }

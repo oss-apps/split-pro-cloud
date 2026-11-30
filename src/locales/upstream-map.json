@@ -65,14 +65,6 @@
   "balances.page_title": "ui.outstanding_balances",
   "balances.settled_up": "ui.settled_up",
   "balances.share_text": "ui.share_text",
-  "balances.you_get": {
-    "key": "ui.expense.statements.you_lent",
-    "approx": true
-  },
-  "balances.you_get_short": {
-    "key": "ui.expense.statements.you_lent",
-    "approx": true
-  },
   "balances.you_owe": "ui.expense.statements.you_owe",
   "balances.you_owe_short": "ui.expense.statements.you_owe",
   "categories.bus": "categories:categories_list.travel.items.bus",
@@ -349,10 +341,6 @@
     "vars": {
       "user": "name"
     }
-  },
-  "settle.you_get_amount": {
-    "key": "ui.expense.statements.you_lent_amount",
-    "approx": true
   },
   "settle.you_owe_amount": "ui.expense.statements.you_owe_amount",
   "share.lent": "ui.expense.statements.you_lent",

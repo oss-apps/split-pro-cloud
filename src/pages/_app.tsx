@@ -100,10 +100,10 @@ const MyApp: AppType<{ session: Session | null }> = ({
   );
 };
 
-/** Waits for the user's language, like signed-in pages do. */
+/** Shows in the user's language once it has loaded (English until then). */
 const Translated: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const languageReady = useAppLanguage();
-  return languageReady ? <>{children}</> : null;
+  useAppLanguage();
+  return <>{children}</>;
 };
 
 /** The public site and blog stay English. */
@@ -115,7 +115,7 @@ const EnglishOnly: React.FC<{ children: React.ReactNode }> = ({ children }) => {
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const Auth: React.FC<{ Page: NextPageWithUser; pageProps: any }> = ({ Page, pageProps }) => {
   const { status, data } = useSession({ required: true });
-  const languageReady = useAppLanguage();
+  useAppLanguage();
   const [showSpinner, setShowSpinner] = useState(false);
 
   const { setPreferredCurrency } = useAddExpenseStore((s) => s.actions);
@@ -142,7 +142,7 @@ const Auth: React.FC<{ Page: NextPageWithUser; pageProps: any }> = ({ Page, page
     }
   }, [status, data?.user, setPreferredCurrency]);
 
-  if (status === 'loading' || !languageReady) {
+  if (status === 'loading') {
     return (
       <div className="flex h-full w-full items-center justify-center">
         {showSpinner ? <LoadingSpinner className="text-primary" /> : null}

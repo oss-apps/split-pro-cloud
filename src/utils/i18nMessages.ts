@@ -132,3 +132,9 @@ export const formatMonthDayYear = (language: string, date: Date) =>
     : new Intl.DateTimeFormat(language, { day: 'numeric', month: 'short', year: 'numeric' }).format(
         date,
       );
+
+/**
+ * The locale for Intl dates: in English, the browser's own (en-GB and en-AU stay day-first);
+ * otherwise the chosen language.
+ */
+export const dateLocale = (language: string) => ('en' === language ? undefined : language);

@@ -91,8 +91,8 @@
     "page_title": "Saldo tertunggak",
     "settled_up": "Sudah dilunasi",
     "share_text": "Coba SplitPro. Ini adalah alternatif gratis dan sumber terbuka untuk Splitwise",
-    "you_get": "Anda meminjamkan",
-    "you_get_short": "Anda meminjamkan",
+    "you_get": "Anda menerima",
+    "you_get_short": "Anda menerima",
     "you_owe": "Anda berutang",
     "you_owe_short": "Anda berutang"
   },
@@ -367,7 +367,7 @@
     "settled": "lunas",
     "settled_in_groups": "Lunas secara keseluruhan, terbuka di kelompok",
     "you_are_paying": "Anda membayar {name}",
-    "you_get_amount": "Anda meminjamkan {amount}",
+    "you_get_amount": "Anda menerima {amount}",
     "you_owe_amount": "Anda berutang {amount}"
   },
   "share": {

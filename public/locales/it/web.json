@@ -91,8 +91,8 @@
     "page_title": "Saldi in sospeso",
     "settled_up": "Regolato",
     "share_text": "Dai un'occhiata a SplitPro. È un'alternativa gratuita e open source a Splitwise",
-    "you_get": "Hai prestato",
-    "you_get_short": "Hai prestato",
+    "you_get": "Ti devono",
+    "you_get_short": "ti devono",
     "you_owe": "Devi",
     "you_owe_short": "Devi"
   },
@@ -356,7 +356,7 @@
     "group_settled": "È tutto regolato in questo gruppo",
     "group_title": "Regola in questo gruppo",
     "group_you_left": "Un gruppo che hai lasciato",
-    "is_paying_you": "{name} ti ha pagato",
+    "is_paying_you": "{name} ti sta pagando",
     "left_group_hint": "Non è più in questo gruppo",
     "left_member": "Qualcuno che ha lasciato il gruppo",
     "left_member_hint": "Regola con questa persona dalla sua pagina",
@@ -366,8 +366,8 @@
     "settle_up": "Regola",
     "settled": "regolato",
     "settled_in_groups": "Regolato in totale, aperto nei gruppi",
-    "you_are_paying": "Hai pagato {name}",
-    "you_get_amount": "Hai prestato {amount}",
+    "you_are_paying": "Stai pagando {name}",
+    "you_get_amount": "ti devono {amount}",
     "you_owe_amount": "Devi {amount}"
   },
   "share": {

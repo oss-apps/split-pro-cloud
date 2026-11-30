@@ -151,7 +151,8 @@
     "outside_groups": "Utanför grupper: {amount}",
     "payment_date": "Betalningsdatum",
     "settled": "kvitt",
-    "settled_in_groups": "Kvitt totalt, öppet i grupper"
+    "settled_in_groups": "Kvitt totalt, öppet i grupper",
+    "you_get_amount": "du får {amount}"
   },
   "share": {
     "no_balance": "Inget saldo"
@@ -164,5 +165,9 @@
     "remaining_to_split_equally": "Kvar att dela lika {amount}",
     "total_shares": "Totalt antal delar {shares}",
     "you": "dig"
+  },
+  "balances": {
+    "you_get": "Du får",
+    "you_get_short": "du får"
   }
 }

@@ -151,7 +151,8 @@
     "outside_groups": "Fuera de grupos: {amount}",
     "payment_date": "Fecha del pago",
     "settled": "liquidado",
-    "settled_in_groups": "Liquidado en total, pendiente en grupos"
+    "settled_in_groups": "Liquidado en total, pendiente en grupos",
+    "you_get_amount": "te deben {amount}"
   },
   "share": {
     "no_balance": "Sin saldo"
@@ -164,5 +165,9 @@
     "remaining_to_split_equally": "Restante a dividir por igual {amount}",
     "total_shares": "Total de cuotas {shares}",
     "you": "ti"
+  },
+  "balances": {
+    "you_get": "Te deben",
+    "you_get_short": "te deben"
   }
 }

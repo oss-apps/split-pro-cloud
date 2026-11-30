@@ -91,8 +91,8 @@
     "page_title": "Openstaande saldo's",
     "settled_up": "Vereffend",
     "share_text": "Bekijk SplitPro. Het is een gratis open source alternatief voor Splitwise",
-    "you_get": "Je hebt uitgeleend",
-    "you_get_short": "Je hebt uitgeleend",
+    "you_get": "Je krijgt",
+    "you_get_short": "je krijgt",
     "you_owe": "Je bent verschuldigd",
     "you_owe_short": "Je bent verschuldigd"
   },
@@ -367,7 +367,7 @@
     "settled": "vereffend",
     "settled_in_groups": "In totaal vereffend, open in groepen",
     "you_are_paying": "Je betaalt {name}",
-    "you_get_amount": "Je hebt {amount} uitgeleend",
+    "you_get_amount": "je krijgt {amount}",
     "you_owe_amount": "Je bent {amount} verschuldigd"
   },
   "share": {

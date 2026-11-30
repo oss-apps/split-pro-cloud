@@ -151,7 +151,8 @@
     "outside_groups": "Buiten groepen: {amount}",
     "payment_date": "Betaaldatum",
     "settled": "vereffend",
-    "settled_in_groups": "In totaal vereffend, open in groepen"
+    "settled_in_groups": "In totaal vereffend, open in groepen",
+    "you_get_amount": "je krijgt {amount}"
   },
   "share": {
     "no_balance": "Geen saldo"
@@ -164,5 +165,9 @@
     "remaining_to_split_equally": "Nog gelijk te verdelen {amount}",
     "total_shares": "Totaal aantal delen {shares}",
     "you": "jou"
+  },
+  "balances": {
+    "you_get": "Je krijgt",
+    "you_get_short": "je krijgt"
   }
 }

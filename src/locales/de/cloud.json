@@ -151,7 +151,8 @@
     "outside_groups": "Außerhalb von Gruppen: {amount}",
     "payment_date": "Zahlungsdatum",
     "settled": "ausgeglichen",
-    "settled_in_groups": "Insgesamt ausgeglichen, in Gruppen offen"
+    "settled_in_groups": "Insgesamt ausgeglichen, in Gruppen offen",
+    "you_get_amount": "du bekommst {amount}"
   },
   "share": {
     "no_balance": "Kein Saldo"
@@ -164,5 +165,9 @@
     "remaining_to_split_equally": "Noch gleichmäßig aufzuteilen: {amount}",
     "total_shares": "Anteile gesamt {shares}",
     "you": "dir"
+  },
+  "balances": {
+    "you_get": "Du bekommst",
+    "you_get_short": "du bekommst"
   }
 }

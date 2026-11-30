@@ -91,8 +91,8 @@
     "page_title": "Ausstehende Salden",
     "settled_up": "Ausgeglichen",
     "share_text": "Schau dir SplitPro an, eine kostenlose Open-Source-Alternative zu Splitwise",
-    "you_get": "Du hast verliehen",
-    "you_get_short": "Du hast verliehen",
+    "you_get": "Du bekommst",
+    "you_get_short": "du bekommst",
     "you_owe": "Du schuldest",
     "you_owe_short": "Du schuldest"
   },
@@ -367,7 +367,7 @@
     "settled": "ausgeglichen",
     "settled_in_groups": "Insgesamt ausgeglichen, in Gruppen offen",
     "you_are_paying": "Du bezahlst an {name}",
-    "you_get_amount": "Du hast {amount} verliehen",
+    "you_get_amount": "du bekommst {amount}",
     "you_owe_amount": "Du schuldest {amount}"
   },
   "share": {

@@ -92,7 +92,7 @@
     "settled_up": "Rozliczone",
     "share_text": "Sprawdź SplitPro. To darmowa alternatywa open source dla Splitwise",
     "you_get": "Odzyskujesz",
-    "you_get_short": "Odzyskujesz",
+    "you_get_short": "odzyskujesz",
     "you_owe": "Masz do oddania",
     "you_owe_short": "Masz do oddania"
   },
@@ -220,7 +220,7 @@
     "delete_failed": "Nie udało się usunąć znajomego",
     "export": "Eksportuj",
     "in_group": "w grupie {group}",
-    "you_lent": "Odzyskujesz"
+    "you_lent": "Pożyczyłeś(-aś)"
   },
   "group": {
     "actions": "Akcje",
@@ -271,7 +271,7 @@
     "currency_hint": "Nowe wydatki w tej grupie domyślnie używają tej waluty.",
     "name_placeholder": "Nazwa grupy",
     "settled_up": "Rozliczone",
-    "you_lent": "Odzyskujesz",
+    "you_lent": "pożyczyłeś(-aś)",
     "you_owe": "Masz do oddania"
   },
   "import": {
@@ -367,11 +367,11 @@
     "settled": "rozliczone",
     "settled_in_groups": "Rozliczone ogółem, otwarte w grupach",
     "you_are_paying": "Płacisz: {name}",
-    "you_get_amount": "Odzyskujesz {amount}",
+    "you_get_amount": "odzyskujesz {amount}",
     "you_owe_amount": "Masz do oddania {amount}"
   },
   "share": {
-    "lent": "Odzyskujesz",
+    "lent": "Pożyczyłeś(-aś)",
     "no_balance": "Brak salda",
     "not_involved": "Nie uczestniczy",
     "owe": "Masz do oddania"

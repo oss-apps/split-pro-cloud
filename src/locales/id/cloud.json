@@ -151,7 +151,8 @@
     "outside_groups": "Di luar kelompok: {amount}",
     "payment_date": "Tanggal pembayaran",
     "settled": "lunas",
-    "settled_in_groups": "Lunas secara keseluruhan, terbuka di kelompok"
+    "settled_in_groups": "Lunas secara keseluruhan, terbuka di kelompok",
+    "you_get_amount": "Anda menerima {amount}"
   },
   "share": {
     "no_balance": "Tidak ada saldo"
@@ -164,5 +165,9 @@
     "remaining_to_split_equally": "Sisa untuk dibagi rata {amount}",
     "total_shares": "Total bagian {shares}",
     "you": "Anda"
+  },
+  "balances": {
+    "you_get": "Anda menerima",
+    "you_get_short": "Anda menerima"
   }
 }

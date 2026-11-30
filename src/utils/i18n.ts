@@ -1,9 +1,9 @@
-import i18n, { type BackendModule } from 'i18next';
+import i18n from 'i18next';
 import type ICUType from 'i18next-icu';
 // The ESM build default-imports intl-messageformat, which only resolves under some bundlers.
 // @ts-expect-error The CommonJS entry ships an ambient module declaration instead of its own types.
 import ICUModule from 'i18next-icu/cjs';
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { initReactI18next } from 'react-i18next';
 
 import upstreamConfig from '../../scripts/i18n/upstream.json';
@@ -56,7 +56,9 @@ export const getPreferredLanguage = () => getSavedLanguage() ?? getBrowserLangua
 /** Switches the language and saves the choice; `browser` follows the browser again. */
 export async function setLanguageSetting(setting: string) {
   const language = 'browser' === setting ? getBrowserLanguage() : setting;
-  await i18n.changeLanguage(language);
+  if (!(await applyLanguage(language))) {
+    throw new Error(`Couldn't load ${language}`);
+  }
   try {
     if ('browser' === setting) {
       window.localStorage.removeItem(LANGUAGE_STORAGE_KEY);
@@ -68,29 +70,42 @@ export async function setLanguageSetting(setting: string) {
   }
 }
 
-// English ships in the bundle; other languages are fetched only when used.
-const localeBackend: BackendModule = {
-  type: 'backend',
-  init: () => undefined,
-  read: (language, _namespace, callback) => {
-    if (typeof window === 'undefined') {
-      callback(null, {});
-      return;
-    }
-    fetch(`/locales/${language}/web.json`)
-      .then((res) => {
-        if (!res.ok) throw new Error(`Failed to load ${language}: ${res.status}`);
-        return res.json() as Promise<Record<string, unknown>>;
-      })
-      .then((data) => callback(null, data))
-      .catch((error: Error) => callback(error, false));
-  },
+/** How long to wait for a language's catalog before staying in English. */
+export const CATALOG_TIMEOUT_MS = 4000;
+
+/** Fetches `/locales/<lng>/web.json`; null if it fails or takes longer than `timeoutMs`. */
+const fetchCatalog = async (language: string, timeoutMs: number) => {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const res = await fetch(`/locales/${language}/web.json`, { signal: controller.signal });
+    return res.ok ? ((await res.json()) as Record<string, unknown>) : null;
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
 };
+
+/**
+ * Switches to a language once its strings are loaded (English ships in the bundle). Until then,
+ * and if the catalog fails or is slow, the app stays in its current language. Returns whether
+ * the switch happened.
+ */
+export async function applyLanguage(language: string, timeoutMs = CATALOG_TIMEOUT_MS) {
+  if (language === i18n.language) return true;
+  if (DEFAULT_LANGUAGE !== language && !i18n.hasResourceBundle(language, 'translation')) {
+    const catalog = await fetchCatalog(language, timeoutMs);
+    if (!catalog) return false;
+    i18n.addResourceBundle(language, 'translation', catalog, true, true);
+  }
+  await i18n.changeLanguage(language);
+  return true;
+}
 
 if (!i18n.isInitialized) {
   i18n
     .use(ICU)
-    .use(localeBackend)
     .use(initReactI18next)
     .init({
       // The server and the first client render are English, so hydration always matches; the
@@ -125,26 +140,14 @@ if (!i18n.isInitialized) {
 }
 
 /**
- * Applies the saved or browser language after mount. False until its strings are loaded, so
- * pages can wait instead of flashing English first. Starts false on the server and the client
- * alike, so it never causes a hydration mismatch.
+ * Applies the saved or browser language after mount, without holding anything up: pages show
+ * bundled English at once and switch when the catalog arrives (or stay English if it doesn't).
+ * The server and the first client render are both English, so hydration always matches.
  */
 export function useAppLanguage() {
-  const [ready, setReady] = useState(false);
-
   useEffect(() => {
-    const language = getPreferredLanguage();
-    if (language === i18n.language) {
-      setReady(true);
-      return;
-    }
-    i18n
-      .changeLanguage(language)
-      .catch(console.error)
-      .finally(() => setReady(true));
+    applyLanguage(getPreferredLanguage()).catch(console.error);
   }, []);
-
-  return ready;
 }
 
 /** Leaves the public site in English after visiting the app. */

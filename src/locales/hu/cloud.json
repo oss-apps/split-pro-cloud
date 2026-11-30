@@ -79,7 +79,8 @@
     "too_long": "A visszajelzés legfeljebb 5000 karakter lehet"
   },
   "friend": {
-    "in_group": "csoport: {group}"
+    "in_group": "csoport: {group}",
+    "you_lent": "Kölcsönadtál"
   },
   "group": {
     "change_default_split": "Alapértelmezett felosztás módosítása",
@@ -98,7 +99,8 @@
   },
   "groups": {
     "currency": "Pénznem",
-    "currency_hint": "A csoport új költségei alapértelmezetten ezt használják."
+    "currency_hint": "A csoport új költségei alapértelmezetten ezt használják.",
+    "you_lent": "kölcsönadtál"
   },
   "import": {
     "friends": "Barátok ({count})",
@@ -151,10 +153,12 @@
     "outside_groups": "Csoportokon kívül: {amount}",
     "payment_date": "Fizetés dátuma",
     "settled": "kiegyenlítve",
-    "settled_in_groups": "Összesen kiegyenlítve, csoportokban nyitott"
+    "settled_in_groups": "Összesen kiegyenlítve, csoportokban nyitott",
+    "you_get_amount": "jár neked {amount}"
   },
   "share": {
-    "no_balance": "Nincs egyenleg"
+    "no_balance": "Nincs egyenleg",
+    "lent": "Kölcsönadtál"
   },
   "split": {
     "invite_pending": "Meghívó függőben",
@@ -164,5 +168,9 @@
     "remaining_to_split_equally": "Még egyenlően elosztandó: {amount}",
     "total_shares": "Összes rész: {shares}",
     "you": "te"
+  },
+  "balances": {
+    "you_get": "Jár neked",
+    "you_get_short": "jár neked"
   }
 }

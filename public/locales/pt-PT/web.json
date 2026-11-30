@@ -84,15 +84,15 @@
     "rate_limited": "Demasiadas tentativas. Tenta novamente daqui a {count, plural, one {# minuto} other {# minutos}}.",
     "send_magic_link": "Enviar link mágico",
     "sending": "A enviar...",
-    "sign_in_failed": "Falha no registo. Tenta novamente.",
+    "sign_in_failed": "Falha ao iniciar sessão. Tenta novamente.",
     "trouble": "Problemas com a autenticação? Contacta-nos"
   },
   "balances": {
     "page_title": "Saldos em aberto",
     "settled_up": "Contas acertadas",
     "share_text": "Testa o SplitPro. É uma alternativa fonte-aberta e gratuita do Splitwise",
-    "you_get": "Tu pagaste",
-    "you_get_short": "Tu pagaste",
+    "you_get": "Tens a receber",
+    "you_get_short": "tens a receber",
     "you_owe": "Tu deves",
     "you_owe_short": "Tu deves"
   },
@@ -220,7 +220,7 @@
     "delete_failed": "Não foi possível eliminar amigo",
     "export": "Exportar",
     "in_group": "em {group}",
-    "you_lent": "Tu pagaste"
+    "you_lent": "Emprestaste"
   },
   "group": {
     "actions": "Ações",
@@ -271,7 +271,7 @@
     "currency_hint": "As novas despesas deste grupo usam-na por predefinição.",
     "name_placeholder": "Nome do grupo",
     "settled_up": "Contas acertadas",
-    "you_lent": "Tu pagaste",
+    "you_lent": "emprestaste",
     "you_owe": "Tu deves"
   },
   "import": {
@@ -367,11 +367,11 @@
     "settled": "acertado",
     "settled_in_groups": "Acertado no total, em aberto nos grupos",
     "you_are_paying": "Pagas a {name}",
-    "you_get_amount": "Tu pagaste {amount}",
+    "you_get_amount": "tens a receber {amount}",
     "you_owe_amount": "Tu deves {amount}"
   },
   "share": {
-    "lent": "Tu pagaste",
+    "lent": "Emprestaste",
     "no_balance": "Sem saldo",
     "not_involved": "Não envolvido",
     "owe": "Tu deves"

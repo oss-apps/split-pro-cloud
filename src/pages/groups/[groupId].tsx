@@ -344,7 +344,8 @@ const BalancePage: NextPageWithUser<{
                 users={groupDetailQuery.data?.groupUsers.map((gu) => gu.user) ?? []}
               />
             </div>
-            <div className=" mb-4 flex justify-center gap-2 overflow-y-auto border-b px-2 pb-4">
+            {/* Wraps, so longer languages never cut a button off */}
+            <div className=" mb-4 flex flex-wrap justify-center gap-2 border-b px-2 pb-4">
               <Link href={`/add?groupId=${groupId}`}>
                 <Button size="sm" className="gap-1 text-sm lg:w-[180px]">
                   {t('nav.add_expense')}

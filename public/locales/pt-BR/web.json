@@ -91,8 +91,8 @@
     "page_title": "Saldos pendentes",
     "settled_up": "Quitado",
     "share_text": "Confira o SplitPro. É uma alternativa grátis e de código aberto ao Splitwise",
-    "you_get": "Você emprestou",
-    "you_get_short": "Você emprestou",
+    "you_get": "Você recebe",
+    "you_get_short": "você recebe",
     "you_owe": "Você deve",
     "you_owe_short": "Você deve"
   },
@@ -367,7 +367,7 @@
     "settled": "quitado",
     "settled_in_groups": "Quitado no total, em aberto nos grupos",
     "you_are_paying": "Você paga a {name}",
-    "you_get_amount": "Você emprestou {amount}",
+    "you_get_amount": "você recebe {amount}",
     "you_owe_amount": "Você deve {amount}"
   },
   "share": {

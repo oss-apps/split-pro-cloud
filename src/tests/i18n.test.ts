@@ -32,6 +32,16 @@ Object.defineProperty(globalThis, 'navigator', {
   configurable: true,
 });
 
+/** Stands in for fetch: `respond` gets the URL and the abort signal. */
+const stubFetch = (respond: (url: string, signal?: AbortSignal) => Promise<Response>) => {
+  globalThis.fetch = ((input: string | URL | Request, init?: RequestInit) =>
+    respond(String(input), init?.signal ?? undefined)) as typeof fetch;
+};
+
+/** The generated catalog the URL asks for, as a response. */
+const catalogResponse = (url: string) =>
+  new Response(readFileSync(path.join(ROOT, 'public', url), 'utf8'), { status: 200 });
+
 const readJson = (file: string) =>
   JSON.parse(readFileSync(path.join(ROOT, file), 'utf8')) as Record<string, unknown>;
 
@@ -155,6 +165,25 @@ void describe('i18n runtime', () => {
     assert.equal(pt.t('expense.user_paid', { name: 'Ana', amount: 'EUR 5' }), 'Ana pagou EUR 5');
   });
 
+  void it('says who owes whom correctly (receivable vs lent)', async () => {
+    const pt = await createI18n('pt-PT');
+    const de = await createI18n('de');
+    const pl = await createI18n('pl');
+    assert.equal(pt.t('balances.you_get'), 'Tens a receber');
+    assert.equal(pt.t('share.lent'), 'Emprestaste');
+    assert.equal(pt.t('balances.you_owe'), 'Tu deves');
+    assert.equal(pt.t('auth.sign_in_failed'), 'Falha ao iniciar sessão. Tenta novamente.');
+    assert.equal(de.t('balances.you_get'), 'Du bekommst');
+    assert.equal(de.t('share.lent'), 'Du hast verliehen');
+    assert.equal(pl.t('share.lent'), 'Pożyczyłeś(-aś)');
+  });
+
+  void it('formats English dates in the browser locale, others in the chosen language', async () => {
+    const { dateLocale } = await import('~/utils/i18nMessages');
+    assert.equal(dateLocale('en'), undefined);
+    assert.equal(dateLocale('pt-PT'), 'pt-PT');
+  });
+
   void it('applies ICU plural rules per language', async () => {
     const pt = await createI18n('pt-PT');
     const de = await createI18n('de');
@@ -198,34 +227,79 @@ void describe('language choice', () => {
   });
 
   void it('follows the browser until a language is picked, and saves the pick', async () => {
-    const { getPreferredLanguage, getSavedLanguage, setLanguageSetting } = await import(
-      '~/utils/i18n'
-    );
+    const {
+      default: i18n,
+      getPreferredLanguage,
+      getSavedLanguage,
+      setLanguageSetting,
+    } = await import('~/utils/i18n');
+    stubFetch((url) => Promise.resolve(catalogResponse(url)));
     store.clear();
     assert.equal(getPreferredLanguage(), 'pt-PT');
 
-    // Only fetching the catalog fails in node; the choice is saved either way
-    await setLanguageSetting('de').catch(() => undefined);
+    await setLanguageSetting('de');
     assert.equal(store.get('splitpro-language'), 'de');
     assert.equal(getPreferredLanguage(), 'de');
+    assert.equal(i18n.t('nav.groups'), 'Gruppen');
 
-    await setLanguageSetting('browser').catch(() => undefined);
+    await setLanguageSetting('browser');
     assert.equal(getSavedLanguage(), null);
     assert.equal(getPreferredLanguage(), 'pt-PT');
+    assert.equal(i18n.language, 'pt-PT');
 
     store.set('splitpro-language', 'xx');
     assert.equal(getSavedLanguage(), null);
+    await i18n.changeLanguage('en');
   });
 
-  void it('renders English first on the server and the client, so hydration matches', async () => {
+  void it('stays in English when the catalog is slow, then never blocks', async () => {
+    const { default: i18n, applyLanguage } = await import('~/utils/i18n');
+    await i18n.changeLanguage('en');
+    // Answers after 500 ms, but gives up when aborted
+    stubFetch(
+      (url, signal) =>
+        new Promise((resolve, reject) => {
+          const timer = setTimeout(() => resolve(catalogResponse(url)), 500);
+          signal?.addEventListener('abort', () => {
+            clearTimeout(timer);
+            reject(new Error('aborted'));
+          });
+        }),
+    );
+    const started = Date.now();
+    assert.equal(await applyLanguage('fr', 50), false);
+    assert.ok(Date.now() - started < 400, 'gave up at the timeout');
+    assert.equal(i18n.language, 'en');
+    assert.equal(i18n.t('nav.groups'), 'Groups');
+  });
+
+  void it('stays in English when the catalog fails', async () => {
+    const { default: i18n, applyLanguage } = await import('~/utils/i18n');
+    await i18n.changeLanguage('en');
+    stubFetch(() => Promise.reject(new Error('offline')));
+    assert.equal(await applyLanguage('it'), false);
+    stubFetch(() => Promise.resolve(new Response('nope', { status: 500 })));
+    assert.equal(await applyLanguage('it'), false);
+    assert.equal(i18n.language, 'en');
+  });
+
+  void it('switches once the catalog arrives', async () => {
+    const { default: i18n, applyLanguage } = await import('~/utils/i18n');
+    stubFetch((url) => Promise.resolve(catalogResponse(url)));
+    assert.equal(await applyLanguage('pt-PT'), true);
+    assert.equal(i18n.t('balances.you_get'), 'Tens a receber');
+    await i18n.changeLanguage('en');
+  });
+
+  void it('renders English at once on the server and the client, so hydration matches', async () => {
     const { useAppLanguage } = await import('~/utils/i18n');
     store.set('splitpro-language', 'pt-PT');
     const Probe = () => {
-      const ready = useAppLanguage();
+      useAppLanguage();
       const { t } = useTranslation();
-      return createElement('p', null, `${String(ready)} ${t('nav.balances')}`);
+      return createElement('p', null, t('nav.balances'));
     };
-    // The saved language is only applied after mount
-    assert.equal(renderToString(createElement(Probe)), '<p>false Balances</p>');
+    // Nothing waits: English renders straight away; the saved language is applied after mount
+    assert.equal(renderToString(createElement(Probe)), '<p>Balances</p>');
   });
 });

@@ -38,7 +38,8 @@
     "account_deleted": "A tua conta foi eliminada.",
     "code_invalid": "Esse código é inválido ou expirou. Pede um novo.",
     "otp_sent": "Enviámos-te um email com o código. Verifica a tua caixa de entrada",
-    "rate_limited": "Demasiadas tentativas. Tenta novamente daqui a {count, plural, one {# minuto} other {# minutos}}."
+    "rate_limited": "Demasiadas tentativas. Tenta novamente daqui a {count, plural, one {# minuto} other {# minutos}}.",
+    "sign_in_failed": "Falha ao iniciar sessão. Tenta novamente."
   },
   "delete_account": {
     "balances_footer": "Estes saldos ficam com os teus amigos. Talvez queiras acertar contas primeiro.",
@@ -79,7 +80,8 @@
     "too_long": "O feedback deve ter no máximo 5000 caracteres"
   },
   "friend": {
-    "in_group": "em {group}"
+    "in_group": "em {group}",
+    "you_lent": "Emprestaste"
   },
   "group": {
     "change_default_split": "Alterar divisão padrão",
@@ -98,7 +100,8 @@
   },
   "groups": {
     "currency": "Moeda",
-    "currency_hint": "As novas despesas deste grupo usam-na por predefinição."
+    "currency_hint": "As novas despesas deste grupo usam-na por predefinição.",
+    "you_lent": "emprestaste"
   },
   "import": {
     "friends": "Amigos ({count})",
@@ -151,10 +154,12 @@
     "outside_groups": "Fora dos grupos: {amount}",
     "payment_date": "Data do pagamento",
     "settled": "acertado",
-    "settled_in_groups": "Acertado no total, em aberto nos grupos"
+    "settled_in_groups": "Acertado no total, em aberto nos grupos",
+    "you_get_amount": "tens a receber {amount}"
   },
   "share": {
-    "no_balance": "Sem saldo"
+    "no_balance": "Sem saldo",
+    "lent": "Emprestaste"
   },
   "split": {
     "invite_pending": "Convite pendente",
@@ -164,5 +169,9 @@
     "remaining_to_split_equally": "Restante a dividir em partes iguais {amount}",
     "total_shares": "Total de quotas {shares}",
     "you": "ti"
+  },
+  "balances": {
+    "you_get": "Tens a receber",
+    "you_get_short": "tens a receber"
   }
 }

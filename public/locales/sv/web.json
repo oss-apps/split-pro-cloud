@@ -91,8 +91,8 @@
     "page_title": "Saldon",
     "settled_up": "Kvitt",
     "share_text": "Kolla in SplitPro. Det är ett gratis open source-alternativ till Splitwise",
-    "you_get": "Du lånade ut",
-    "you_get_short": "Du lånade ut",
+    "you_get": "Du får",
+    "you_get_short": "du får",
     "you_owe": "Du är skyldig",
     "you_owe_short": "Du är skyldig"
   },
@@ -367,7 +367,7 @@
     "settled": "kvitt",
     "settled_in_groups": "Kvitt totalt, öppet i grupper",
     "you_are_paying": "Du betalar {name}",
-    "you_get_amount": "Du lånade ut {amount}",
+    "you_get_amount": "du får {amount}",
     "you_owe_amount": "Du är skyldig {amount}"
   },
   "share": {

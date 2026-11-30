@@ -18,12 +18,16 @@ function Calendar({
   return (
     <DayPicker
       // Month and weekday names in the app's language
-      formatters={{
-        formatCaption: (month) =>
-          new Intl.DateTimeFormat(i18n.language, { month: "long", year: "numeric" }).format(month),
-        formatWeekdayName: (day) =>
-          new Intl.DateTimeFormat(i18n.language, { weekday: "short" }).format(day).slice(0, 2),
-      }}
+      formatters={
+        "en" === i18n.language
+          ? undefined
+          : {
+              formatCaption: (month) =>
+                new Intl.DateTimeFormat(i18n.language, { month: "long", year: "numeric" }).format(month),
+              formatWeekdayName: (day) =>
+                new Intl.DateTimeFormat(i18n.language, { weekday: "short" }).format(day).slice(0, 2),
+            }
+      }
       showOutsideDays={showOutsideDays}
       className={cn("p-3", className)}
       classNames={{

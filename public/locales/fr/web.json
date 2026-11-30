@@ -91,8 +91,8 @@
     "page_title": "Soldes en cours",
     "settled_up": "À l'équilibre",
     "share_text": "Jette un œil à SplitPro : c'est une alternative open source et gratuite à Splitwise",
-    "you_get": "Tu as prêté",
-    "you_get_short": "Tu as prêté",
+    "you_get": "On te doit",
+    "you_get_short": "on te doit",
     "you_owe": "Tu dois",
     "you_owe_short": "Tu dois"
   },
@@ -367,7 +367,7 @@
     "settled": "réglé",
     "settled_in_groups": "Équilibré au total, ouvert dans des groupes",
     "you_are_paying": "Tu paies {name}",
-    "you_get_amount": "Tu as prêté {amount}",
+    "you_get_amount": "on te doit {amount}",
     "you_owe_amount": "Tu dois {amount}"
   },
   "share": {

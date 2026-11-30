@@ -91,8 +91,8 @@
     "page_title": "Saldos pendientes",
     "settled_up": "Deuda liquidada",
     "share_text": "Echa un vistazo a SplitPro. Una alternativa gratuita de código abierto a Splitwise",
-    "you_get": "Prestaste",
-    "you_get_short": "Prestaste",
+    "you_get": "Te deben",
+    "you_get_short": "te deben",
     "you_owe": "Debes",
     "you_owe_short": "Debes"
   },
@@ -367,7 +367,7 @@
     "settled": "liquidado",
     "settled_in_groups": "Liquidado en total, pendiente en grupos",
     "you_are_paying": "Pagas a {name}",
-    "you_get_amount": "Prestaste {amount}",
+    "you_get_amount": "te deben {amount}",
     "you_owe_amount": "Debes {amount}"
   },
   "share": {

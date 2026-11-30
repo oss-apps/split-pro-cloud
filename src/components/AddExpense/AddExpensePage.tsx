@@ -21,7 +21,7 @@ import { SplitTypeSection } from './SplitTypeSection';
 import { RepeatInput, getDeviceTimeZone } from './RepeatInput';
 import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
 import { cn } from '~/lib/utils';
-import { isSameDay } from 'date-fns';
+import { format, isSameDay } from 'date-fns';
 import { Calendar } from '../ui/calendar';
 import UploadFile from './UploadFile';
 import { CategoryIcons } from '../ui/categoryIcons';
@@ -427,10 +427,12 @@ export const AddOrEditExpensePage: React.FC<{
                           {/* Without a date the expense is saved for today. */}
                           {!expenseDate || isSameDay(expenseDate, new Date())
                             ? t('add.today')
-                            : new Intl.DateTimeFormat(i18n.language, {
-                                month: 'short',
-                                day: '2-digit',
-                              }).format(expenseDate)}
+                            : 'en' === i18n.language
+                              ? format(expenseDate, 'MMM dd')
+                              : new Intl.DateTimeFormat(i18n.language, {
+                                  month: 'short',
+                                  day: '2-digit',
+                                }).format(expenseDate)}
                         </Button>
                       </PopoverTrigger>
                       <PopoverContent className="w-auto p-0">

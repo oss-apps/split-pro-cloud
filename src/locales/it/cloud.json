@@ -151,7 +151,10 @@
     "outside_groups": "Fuori dai gruppi: {amount}",
     "payment_date": "Data del pagamento",
     "settled": "regolato",
-    "settled_in_groups": "Regolato in totale, aperto nei gruppi"
+    "settled_in_groups": "Regolato in totale, aperto nei gruppi",
+    "you_get_amount": "ti devono {amount}",
+    "you_are_paying": "Stai pagando {name}",
+    "is_paying_you": "{name} ti sta pagando"
   },
   "share": {
     "no_balance": "Nessun saldo"
@@ -164,5 +167,9 @@
     "remaining_to_split_equally": "Rimanente da dividere equamente {amount}",
     "total_shares": "Condivisioni totali {shares}",
     "you": "te"
+  },
+  "balances": {
+    "you_get": "Ti devono",
+    "you_get_short": "ti devono"
   }
 }

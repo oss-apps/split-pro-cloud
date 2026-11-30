@@ -91,8 +91,8 @@
     "page_title": "Kiegyenlítetlen egyenlegek",
     "settled_up": "Kiegyenlítve",
     "share_text": "Nézd meg a SplitPro-t. Ez egy nyílt forráskódú, ingyenes alternatíva a Splitwise helyett",
-    "you_get": "Adtál",
-    "you_get_short": "Adtál",
+    "you_get": "Jár neked",
+    "you_get_short": "jár neked",
     "you_owe": "Tartozol",
     "you_owe_short": "Tartozol"
   },
@@ -220,7 +220,7 @@
     "delete_failed": "A barát törlése sikertelen",
     "export": "Exportálás",
     "in_group": "csoport: {group}",
-    "you_lent": "Adtál"
+    "you_lent": "Kölcsönadtál"
   },
   "group": {
     "actions": "Műveletek",
@@ -271,7 +271,7 @@
     "currency_hint": "A csoport új költségei alapértelmezetten ezt használják.",
     "name_placeholder": "Csoport neve",
     "settled_up": "Kiegyenlítve",
-    "you_lent": "Adtál",
+    "you_lent": "kölcsönadtál",
     "you_owe": "Tartozol"
   },
   "import": {
@@ -367,11 +367,11 @@
     "settled": "kiegyenlítve",
     "settled_in_groups": "Összesen kiegyenlítve, csoportokban nyitott",
     "you_are_paying": "Fizetsz neki: {name}",
-    "you_get_amount": "Adtál {amount}",
+    "you_get_amount": "jár neked {amount}",
     "you_owe_amount": "Tartozol {amount}"
   },
   "share": {
-    "lent": "Adtál",
+    "lent": "Kölcsönadtál",
     "no_balance": "Nincs egyenleg",
     "not_involved": "Nem vesz részt",
     "owe": "Tartozol"

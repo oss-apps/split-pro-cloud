@@ -17,6 +17,7 @@ import { Fragment } from 'react';
 import { AdSlot, isFeedAdPosition } from '~/components/Ads/AdSlot';
 import { type TFunction } from 'i18next';
 import { Trans, useTranslation } from 'react-i18next';
+import { dateLocale } from '~/utils/i18nMessages';
 
 function getPaymentString(
   t: TFunction,
@@ -152,7 +153,11 @@ const ActivityPage: NextPageWithUser = ({ user }) => {
                           )}
                         </div>
                         <p className="text-xs text-gray-500">
-                          {formatShortDate(e.expense.expenseDate, undefined, i18n.language)}
+                          {formatShortDate(
+                            e.expense.expenseDate,
+                            undefined,
+                            dateLocale(i18n.language),
+                          )}
                         </p>
                       </div>
                     </Link>
