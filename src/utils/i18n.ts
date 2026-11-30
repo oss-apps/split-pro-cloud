@@ -108,9 +108,20 @@ if (!i18n.isInitialized) {
     })
     .catch(console.error);
 
-  i18n.on('languageChanged', (language) => {
-    if (typeof document !== 'undefined') document.documentElement.lang = language;
-  });
+  // Next's router writes <html lang="en"> on route changes (next.config.js has an `i18n` block
+  // for the English site), so keep it in step with the app's language.
+  const syncLang = () => {
+    if (typeof document !== 'undefined' && document.documentElement.lang !== i18n.language) {
+      document.documentElement.lang = i18n.language;
+    }
+  };
+  i18n.on('languageChanged', syncLang);
+  if (typeof MutationObserver !== 'undefined' && typeof document !== 'undefined') {
+    new MutationObserver(syncLang).observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['lang'],
+    });
+  }
 }
 
 /**
