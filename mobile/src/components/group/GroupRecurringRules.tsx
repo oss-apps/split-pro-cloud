@@ -4,7 +4,7 @@ import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View, useWindowDimensions } from 'react-native';
 
-import { describeSchedule, formatScheduleDate, fromDbDate } from '~/utils/recurrence';
+import { fromDbDate } from '~/utils/recurrence';
 
 import {
   Icon,
@@ -23,6 +23,7 @@ import { confirmAction } from '@/lib/dialogs';
 import { haptics } from '@/lib/haptics';
 import { formatSignedMoney } from '@/lib/money';
 import { colors, layout, radii, spacing } from '@/theme/tokens';
+import { translateSchedule, translateScheduleDate } from '@/i18n/shared';
 
 type Rule = RouterOutputs['recurring']['getGroupRules'][number];
 
@@ -31,7 +32,7 @@ const TILE_SIZE = 29;
 const getStatusLine = (rule: Rule, t: TFunction) => {
   if ('ACTIVE' === rule.status) {
     return t('groups.next_on', {
-      date: formatScheduleDate(fromDbDate(rule.nextOccurrenceDate)),
+      date: translateScheduleDate(fromDbDate(rule.nextOccurrenceDate)),
     });
   }
 
@@ -58,7 +59,7 @@ const RecurringRuleRow: React.FC<{ rule: Rule }> = ({ rule }) => {
   const isActive = 'ACTIVE' === rule.status;
   const canManage = rule.canManage && 'STOPPED' !== rule.status;
   const isSaving = setPausedMutation.isLoading || deleteMutation.isLoading;
-  const schedule = describeSchedule(rule.frequency, fromDbDate(rule.startDate));
+  const schedule = translateSchedule(t, rule.frequency, fromDbDate(rule.startDate));
 
   const onChanged = () =>
     Promise.all([utils.recurring.invalidate(), utils.group.invalidate(), utils.user.invalidate()]);

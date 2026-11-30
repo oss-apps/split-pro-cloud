@@ -3,8 +3,6 @@ import React, { type RefObject, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { type TextInputInstance } from 'react-native';
 
-import { getDefaultSplitNote } from '~/utils/defaultSplit';
-
 import { CurrencySheet, Input, Section, rowInset } from '@/components/ui';
 import { api } from '@/lib/api';
 import { isSplitWaitingForInvite, useAddExpenseStore } from '@/store/addExpenseStore';
@@ -24,6 +22,7 @@ import { ParticipantsInput } from './ParticipantsInput';
 import { ReceiptRow } from './ReceiptRow';
 import { SelectUserOrGroup } from './SelectUserOrGroup';
 import { SplitEditorSheet } from './SplitEditorSheet';
+import { translateDefaultSplitNote } from '@/i18n/shared';
 
 const DETAIL_INSET = rowInset(DETAIL_ICON_SIZE);
 
@@ -66,7 +65,8 @@ export const AddExpenseForm: React.FC<{
   };
 
   const defaultSplitNote = defaultSplitHint
-    ? (getDefaultSplitNote(
+    ? (translateDefaultSplitNote(
+        t,
         defaultSplitHint,
         participants
           .filter((participant) => defaultSplitHint.addedIds.includes(participant.id))

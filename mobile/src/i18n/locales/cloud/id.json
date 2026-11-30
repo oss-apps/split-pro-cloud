@@ -61,7 +61,8 @@
     "try_again_now": "Anda sudah bisa mencoba lagi. Jika kode Anda tidak berfungsi lagi, minta kode baru.",
     "use_another_email": "Gunakan email lain",
     "verify": "Verifikasi",
-    "verifying": "Memverifikasi..."
+    "verifying": "Memverifikasi...",
+    "code_label": "Kode"
   },
   "balances": {
     "empty_description": "Tambahkan pengeluaran dengan teman untuk mulai mencatat siapa berutang kepada siapa.",
@@ -264,7 +265,10 @@
       "split_mismatch": "Pembagian tidak sesuai dengan total."
     },
     "with_you_and": "Dengan Anda dan:",
-    "you": "Anda"
+    "you": "Anda",
+    "default_split_outdated": "Pembagian bawaan perlu diperbarui untuk anggota saat ini, jadi untuk sementara dibagi rata.",
+    "default_split_added_equal_other": "{{names}} belum ada di pembagian bawaan dan diikutkan secara rata.",
+    "default_split_added_share_other": "{{names}} belum ada di pembagian bawaan dan masing-masing mendapat 1 bagian."
   },
   "groups": {
     "add_to_splitpro": "Tambahkan {{email}} ke SplitPro",
@@ -322,7 +326,16 @@
     "stop_repeating_title": "Hentikan pengulangan?",
     "stopped": "Dihentikan",
     "stopped_repeating": "Pengulangan dihentikan",
-    "you_lowercase": "Anda"
+    "you_lowercase": "Anda",
+    "errors": {
+      "members_changed": "Anggota kelompok berubah. Muat ulang dan coba lagi.",
+      "decimals": "Gunakan maksimal 2 desimal.",
+      "percentage_sum": "Total persentase harus 100%.",
+      "share_range": "Gunakan nilai dari 0 sampai 1.000.000.",
+      "include_or_leave_out": "Ikutkan atau keluarkan setiap anggota.",
+      "include_one_member": "Ikutkan minimal satu anggota.",
+      "give_one_share": "Beri bagian kepada minimal satu anggota."
+    }
   },
   "invite": {
     "send": "Kirim undangan",
@@ -349,5 +362,12 @@
     "friend_balance": "Saldo",
     "group": "Kelompok",
     "groups_empty": "Belum ada kelompok"
+  },
+  "recurrence": {
+    "every_day": "Setiap hari",
+    "last_day_of_month": "Hari terakhir setiap bulan",
+    "every_week_on": "Setiap minggu pada hari {{weekday}}",
+    "every_month_on": "Setiap bulan pada tanggal {{day}}",
+    "every_year_on": "Setiap tahun pada {{date}}"
   }
 }

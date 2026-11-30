@@ -61,7 +61,8 @@
     "try_again_now": "Możesz już spróbować ponownie. Jeśli kod nie działa, poproś o nowy.",
     "use_another_email": "Użyj innego adresu e-mail",
     "verify": "Potwierdź",
-    "verifying": "Sprawdzanie..."
+    "verifying": "Sprawdzanie...",
+    "code_label": "Kod"
   },
   "balances": {
     "empty_description": "Dodaj wydatek ze znajomym, aby śledzić, kto komu ile jest winien.",
@@ -264,7 +265,16 @@
       "split_mismatch": "Podział nie sumuje się do całkowitej kwoty."
     },
     "with_you_and": "Z Tobą i:",
-    "you": "Ciebie"
+    "you": "Ciebie",
+    "default_split_outdated": "Domyślny podział trzeba zaktualizować dla obecnych członków, więc na razie wydatek jest dzielony równo.",
+    "default_split_added_equal_one": "{{names}} nie ma jeszcze w domyślnym podziale i ta osoba jest uwzględniana po równo.",
+    "default_split_added_equal_few": "{{names}} nie ma jeszcze w domyślnym podziale i te osoby są uwzględniane po równo.",
+    "default_split_added_equal_many": "{{names}} nie ma jeszcze w domyślnym podziale i te osoby są uwzględniane po równo.",
+    "default_split_added_equal_other": "{{names}} nie ma jeszcze w domyślnym podziale i te osoby są uwzględniane po równo.",
+    "default_split_added_share_one": "{{names}} nie ma jeszcze w domyślnym podziale i ta osoba otrzymuje 1 udział.",
+    "default_split_added_share_few": "{{names}} nie ma jeszcze w domyślnym podziale i każda z tych osób otrzymuje 1 udział.",
+    "default_split_added_share_many": "{{names}} nie ma jeszcze w domyślnym podziale i każda z tych osób otrzymuje 1 udział.",
+    "default_split_added_share_other": "{{names}} nie ma jeszcze w domyślnym podziale i każda z tych osób otrzymuje 1 udział."
   },
   "groups": {
     "add_to_splitpro": "Dodaj {{email}} do SplitPro",
@@ -331,7 +341,16 @@
     "stop_repeating_title": "Zatrzymać powtarzanie?",
     "stopped": "Zatrzymane",
     "stopped_repeating": "Powtarzanie zatrzymane",
-    "you_lowercase": "Ciebie"
+    "you_lowercase": "Ciebie",
+    "errors": {
+      "members_changed": "Członkowie grupy się zmienili. Odśwież i spróbuj ponownie.",
+      "decimals": "Użyj najwyżej 2 miejsc po przecinku.",
+      "percentage_sum": "Procenty muszą sumować się do 100%.",
+      "share_range": "Użyj wartości od 0 do 1 000 000.",
+      "include_or_leave_out": "Uwzględnij lub pomiń każdego członka.",
+      "include_one_member": "Uwzględnij co najmniej jednego członka.",
+      "give_one_share": "Daj udział co najmniej jednemu członkowi."
+    }
   },
   "invite": {
     "send": "Wyślij zaproszenie",
@@ -358,5 +377,12 @@
     "friend_balance": "Saldo",
     "group": "Grupa",
     "groups_empty": "Brak grup"
+  },
+  "recurrence": {
+    "every_day": "Codziennie",
+    "last_day_of_month": "Ostatniego dnia każdego miesiąca",
+    "every_week_on": "Co tydzień: {{weekday}}",
+    "every_month_on": "Co miesiąc, {{day}}. dnia",
+    "every_year_on": "Co roku: {{date}}"
   }
 }

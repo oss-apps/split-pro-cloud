@@ -61,7 +61,8 @@
     "try_again_now": "Je kunt het nu opnieuw proberen. Werkt je code niet meer, vraag dan een nieuwe aan.",
     "use_another_email": "Ander e-mailadres gebruiken",
     "verify": "Bevestigen",
-    "verifying": "Bevestigen..."
+    "verifying": "Bevestigen...",
+    "code_label": "Code"
   },
   "balances": {
     "empty_description": "Voeg een uitgave met een vriend toe om bij te houden wie wie wat schuldig is.",
@@ -264,7 +265,12 @@
       "split_mismatch": "De verdeling komt niet uit op het totaal."
     },
     "with_you_and": "Met jou en:",
-    "you": "jou"
+    "you": "jou",
+    "default_split_outdated": "De standaardsplitsing moet worden bijgewerkt voor de huidige leden, dus voorlopig wordt gelijk verdeeld.",
+    "default_split_added_equal_one": "{{names}} staat nog niet in de standaardsplitsing en wordt gelijk meegenomen.",
+    "default_split_added_equal_other": "{{names}} staan nog niet in de standaardsplitsing en worden gelijk meegenomen.",
+    "default_split_added_share_one": "{{names}} staat nog niet in de standaardsplitsing en krijgt 1 aandeel.",
+    "default_split_added_share_other": "{{names}} staan nog niet in de standaardsplitsing en krijgen elk 1 aandeel."
   },
   "groups": {
     "add_to_splitpro": "{{email}} toevoegen aan SplitPro",
@@ -325,7 +331,16 @@
     "stop_repeating_title": "Herhaling stoppen?",
     "stopped": "Gestopt",
     "stopped_repeating": "Herhaling gestopt",
-    "you_lowercase": "jou"
+    "you_lowercase": "jou",
+    "errors": {
+      "members_changed": "De groepsleden zijn gewijzigd. Laad opnieuw en probeer het nog eens.",
+      "decimals": "Gebruik maximaal 2 decimalen.",
+      "percentage_sum": "Percentages moeten samen 100% zijn.",
+      "share_range": "Gebruik een waarde van 0 tot 1.000.000.",
+      "include_or_leave_out": "Neem elk lid mee of laat het weg.",
+      "include_one_member": "Neem minstens één lid mee.",
+      "give_one_share": "Geef minstens één lid een aandeel."
+    }
   },
   "invite": {
     "send": "Uitnodiging sturen",
@@ -352,5 +367,12 @@
     "friend_balance": "Saldo",
     "group": "Groep",
     "groups_empty": "Nog geen groepen"
+  },
+  "recurrence": {
+    "every_day": "Elke dag",
+    "last_day_of_month": "Laatste dag van elke maand",
+    "every_week_on": "Elke week op {{weekday}}",
+    "every_month_on": "Elke maand op de {{day}}e",
+    "every_year_on": "Elk jaar op {{date}}"
   }
 }

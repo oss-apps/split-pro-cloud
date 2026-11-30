@@ -61,7 +61,8 @@
     "try_again_now": "Ya puedes volver a intentarlo. Si tu código ya no funciona, solicita uno nuevo.",
     "use_another_email": "Usar otro correo",
     "verify": "Verificar",
-    "verifying": "Verificando..."
+    "verifying": "Verificando...",
+    "code_label": "Código"
   },
   "balances": {
     "empty_description": "Agrega un gasto con un amigo para empezar a registrar quién debe a quién.",
@@ -264,7 +265,14 @@
       "split_mismatch": "La división no suma el total."
     },
     "with_you_and": "Contigo y:",
-    "you": "ti"
+    "you": "ti",
+    "default_split_outdated": "La división predeterminada debe actualizarse para los miembros actuales, así que por ahora se divide por igual.",
+    "default_split_added_equal_one": "{{names}} aún no está en la división predeterminada y se incluye por igual.",
+    "default_split_added_equal_many": "{{names}} aún no están en la división predeterminada y se incluyen por igual.",
+    "default_split_added_equal_other": "{{names}} aún no están en la división predeterminada y se incluyen por igual.",
+    "default_split_added_share_one": "{{names}} aún no está en la división predeterminada y recibe 1 cuota.",
+    "default_split_added_share_many": "{{names}} aún no están en la división predeterminada y reciben 1 cuota cada uno.",
+    "default_split_added_share_other": "{{names}} aún no están en la división predeterminada y reciben 1 cuota cada uno."
   },
   "groups": {
     "add_to_splitpro": "Agregar {{email}} a SplitPro",
@@ -328,7 +336,16 @@
     "stop_repeating_title": "¿Dejar de repetir?",
     "stopped": "Detenido",
     "stopped_repeating": "Repetición detenida",
-    "you_lowercase": "ti"
+    "you_lowercase": "ti",
+    "errors": {
+      "members_changed": "Los miembros del grupo cambiaron. Vuelve a cargar e inténtalo de nuevo.",
+      "decimals": "Usa como máximo 2 decimales.",
+      "percentage_sum": "Los porcentajes deben sumar 100 %.",
+      "share_range": "Usa un valor de 0 a 1.000.000.",
+      "include_or_leave_out": "Incluye o excluye a cada miembro.",
+      "include_one_member": "Incluye al menos a un miembro.",
+      "give_one_share": "Da una cuota al menos a un miembro."
+    }
   },
   "invite": {
     "send": "Enviar invitación",
@@ -355,5 +372,12 @@
     "friend_balance": "Saldo",
     "group": "Grupo",
     "groups_empty": "Aún no hay grupos"
+  },
+  "recurrence": {
+    "every_day": "Todos los días",
+    "last_day_of_month": "El último día de cada mes",
+    "every_week_on": "Cada semana el {{weekday}}",
+    "every_month_on": "Cada mes el día {{day}}",
+    "every_year_on": "Cada año el {{date}}"
   }
 }

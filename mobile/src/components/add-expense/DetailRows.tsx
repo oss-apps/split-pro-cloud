@@ -8,8 +8,6 @@ import { Platform } from 'react-native';
 import {
   type LocalDate,
   RECURRING_FREQUENCIES,
-  describeSchedule,
-  formatScheduleDate,
   getLocalDate,
   getNextOccurrence,
 } from '~/utils/recurrence';
@@ -24,6 +22,7 @@ import { colors } from '@/theme/tokens';
 import { isTodayOrUnset } from './calendar';
 import { CATEGORY_SECTIONS, type CategoryKey, toCategory } from './categories';
 import { getDeviceTimeZone } from './timeZone';
+import { translateSchedule, translateScheduleDate } from '@/i18n/shared';
 
 /** Size of the leading symbols, for the separator inset. */
 export const DETAIL_ICON_SIZE = 22;
@@ -218,7 +217,7 @@ export const useRepeatFooter = () => {
   const start = expenseDate ? toLocalDate(expenseDate, timeZone) : today;
 
   return t('expense.next_on', {
-    date: formatScheduleDate(getNextOccurrence(recurrence, start, start, today)),
+    date: translateScheduleDate(getNextOccurrence(recurrence, start, start, today)),
   });
 };
 
@@ -242,7 +241,7 @@ export const RepeatRow: React.FC = () => {
           value={recurrence ? t(`expense.frequency.${recurrence}`) : t('expense.repeat_never')}
           actions={options.map((option) => ({
             id: option ?? 'none',
-            title: option ? describeSchedule(option, start) : t('expense.dont_repeat'),
+            title: option ? translateSchedule(t, option, start) : t('expense.dont_repeat'),
             state: option === recurrence ? 'on' : 'off',
           }))}
           onSelect={(id) =>

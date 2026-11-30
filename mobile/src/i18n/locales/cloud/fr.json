@@ -61,7 +61,8 @@
     "try_again_now": "Tu peux réessayer maintenant. Si ton code ne fonctionne plus, demandes-en un nouveau.",
     "use_another_email": "Utiliser un autre e-mail",
     "verify": "Vérifier",
-    "verifying": "Vérification..."
+    "verifying": "Vérification...",
+    "code_label": "Code"
   },
   "balances": {
     "empty_description": "Ajoute une dépense avec un pote pour savoir qui doit quoi à qui.",
@@ -264,7 +265,14 @@
       "split_mismatch": "La répartition ne correspond pas au total."
     },
     "with_you_and": "Avec toi et :",
-    "you": "toi"
+    "you": "toi",
+    "default_split_outdated": "La répartition par défaut doit être mise à jour pour les membres actuels, la dépense est donc partagée à parts égales pour l’instant.",
+    "default_split_added_equal_one": "{{names}} n’est pas encore dans la répartition par défaut et est inclus·e à parts égales.",
+    "default_split_added_equal_many": "{{names}} ne sont pas encore dans la répartition par défaut et sont inclus·es à parts égales.",
+    "default_split_added_equal_other": "{{names}} ne sont pas encore dans la répartition par défaut et sont inclus·es à parts égales.",
+    "default_split_added_share_one": "{{names}} n’est pas encore dans la répartition par défaut et reçoit 1 part.",
+    "default_split_added_share_many": "{{names}} ne sont pas encore dans la répartition par défaut et reçoivent 1 part chacun·e.",
+    "default_split_added_share_other": "{{names}} ne sont pas encore dans la répartition par défaut et reçoivent 1 part chacun·e."
   },
   "groups": {
     "add_to_splitpro": "Ajouter {{email}} à SplitPro",
@@ -328,7 +336,16 @@
     "stop_repeating_title": "Arrêter la répétition ?",
     "stopped": "Arrêtée",
     "stopped_repeating": "Répétition arrêtée",
-    "you_lowercase": "toi"
+    "you_lowercase": "toi",
+    "errors": {
+      "members_changed": "Les membres du groupe ont changé. Recharge la page et réessaie.",
+      "decimals": "Utilise au maximum 2 décimales.",
+      "percentage_sum": "Le total des pourcentages doit faire 100 %.",
+      "share_range": "Utilise une valeur entre 0 et 1 000 000.",
+      "include_or_leave_out": "Inclus ou exclus chaque membre.",
+      "include_one_member": "Inclus au moins un membre.",
+      "give_one_share": "Donne une part à au moins un membre."
+    }
   },
   "invite": {
     "send": "Envoyer une invitation",
@@ -355,5 +372,12 @@
     "friend_balance": "Solde",
     "group": "Groupe",
     "groups_empty": "Aucun groupe pour l’instant"
+  },
+  "recurrence": {
+    "every_day": "Tous les jours",
+    "last_day_of_month": "Le dernier jour de chaque mois",
+    "every_week_on": "Toutes les semaines le {{weekday}}",
+    "every_month_on": "Tous les mois le {{day}}",
+    "every_year_on": "Tous les ans le {{date}}"
   }
 }

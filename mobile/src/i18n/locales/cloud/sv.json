@@ -61,7 +61,8 @@
     "try_again_now": "Du kan försöka igen nu. Om koden inte längre fungerar kan du begära en ny.",
     "use_another_email": "Använd en annan mejladress",
     "verify": "Verifiera",
-    "verifying": "Verifierar..."
+    "verifying": "Verifierar...",
+    "code_label": "Kod"
   },
   "balances": {
     "empty_description": "Lägg till en utgift med en vän för att hålla koll på vem som är skyldig vem.",
@@ -264,7 +265,12 @@
       "split_mismatch": "Delningen går inte ihop med totalen."
     },
     "with_you_and": "Med dig och:",
-    "you": "dig"
+    "you": "dig",
+    "default_split_outdated": "Standarddelningen behöver uppdateras för de nuvarande medlemmarna, så tills vidare delas det lika.",
+    "default_split_added_equal_one": "{{names}} är inte med i standarddelningen än och tas med lika.",
+    "default_split_added_equal_other": "{{names}} är inte med i standarddelningen än och tas med lika.",
+    "default_split_added_share_one": "{{names}} är inte med i standarddelningen än och får 1 del.",
+    "default_split_added_share_other": "{{names}} är inte med i standarddelningen än och får 1 del var."
   },
   "groups": {
     "add_to_splitpro": "Lägg till {{email}} i SplitPro",
@@ -325,7 +331,16 @@
     "stop_repeating_title": "Sluta upprepa?",
     "stopped": "Stoppad",
     "stopped_repeating": "Upprepningen stoppad",
-    "you_lowercase": "dig"
+    "you_lowercase": "dig",
+    "errors": {
+      "members_changed": "Gruppens medlemmar har ändrats. Ladda om och försök igen.",
+      "decimals": "Använd högst 2 decimaler.",
+      "percentage_sum": "Procentsatserna måste bli 100 % tillsammans.",
+      "share_range": "Använd ett värde från 0 till 1 000 000.",
+      "include_or_leave_out": "Ta med eller utelämna varje medlem.",
+      "include_one_member": "Ta med minst en medlem.",
+      "give_one_share": "Ge minst en medlem en del."
+    }
   },
   "invite": {
     "send": "Skicka inbjudan",
@@ -352,5 +367,12 @@
     "friend_balance": "Saldo",
     "group": "Grupp",
     "groups_empty": "Inga grupper än"
+  },
+  "recurrence": {
+    "every_day": "Varje dag",
+    "last_day_of_month": "Sista dagen varje månad",
+    "every_week_on": "Varje vecka på {{weekday}}",
+    "every_month_on": "Varje månad den {{day}}:e",
+    "every_year_on": "Varje år den {{date}}"
   }
 }

@@ -61,7 +61,8 @@
     "try_again_now": "Most már újra próbálkozhatsz. Ha a kódod már nem működik, kérj újat.",
     "use_another_email": "Másik e-mail-cím használata",
     "verify": "Ellenőrzés",
-    "verifying": "Ellenőrzés..."
+    "verifying": "Ellenőrzés...",
+    "code_label": "Kód"
   },
   "balances": {
     "empty_description": "Adj hozzá egy költséget egy baráttal, és kövesd, ki kinek tartozik.",
@@ -264,7 +265,12 @@
       "split_mismatch": "A felosztás nem egyezik a végösszeggel."
     },
     "with_you_and": "Veled és:",
-    "you": "te"
+    "you": "te",
+    "default_split_outdated": "Az alapértelmezett felosztást frissíteni kell a jelenlegi tagokhoz, ezért most egyenlően osztjuk el.",
+    "default_split_added_equal_one": "{{names}} még nincs benne az alapértelmezett felosztásban, ezért egyenlő részt kap.",
+    "default_split_added_equal_other": "{{names}} még nincsenek benne az alapértelmezett felosztásban, ezért egyenlő részt kapnak.",
+    "default_split_added_share_one": "{{names}} még nincs benne az alapértelmezett felosztásban, és 1 részt kap.",
+    "default_split_added_share_other": "{{names}} még nincsenek benne az alapértelmezett felosztásban, és fejenként 1 részt kapnak."
   },
   "groups": {
     "add_to_splitpro": "{{email}} hozzáadása a SplitPróhoz",
@@ -325,7 +331,16 @@
     "stop_repeating_title": "Leállítod az ismétlést?",
     "stopped": "Leállítva",
     "stopped_repeating": "Ismétlés leállítva",
-    "you_lowercase": "te"
+    "you_lowercase": "te",
+    "errors": {
+      "members_changed": "A csoport tagjai megváltoztak. Töltsd újra az oldalt, és próbáld újra.",
+      "decimals": "Legfeljebb 2 tizedesjegyet használj.",
+      "percentage_sum": "A százalékok összegének 100%-nak kell lennie.",
+      "share_range": "0 és 1 000 000 közötti értéket adj meg.",
+      "include_or_leave_out": "Minden tagot vegyél bele vagy hagyj ki.",
+      "include_one_member": "Legalább egy tagot vegyél bele.",
+      "give_one_share": "Legalább egy tagnak adj részt."
+    }
   },
   "invite": {
     "send": "Meghívó küldése",
@@ -352,5 +367,12 @@
     "friend_balance": "Egyenleg",
     "group": "Csoport",
     "groups_empty": "Még nincs csoport"
+  },
+  "recurrence": {
+    "every_day": "Minden nap",
+    "last_day_of_month": "Minden hónap utolsó napján",
+    "every_week_on": "Minden héten: {{weekday}}",
+    "every_month_on": "Minden hónap {{day}}. napján",
+    "every_year_on": "Minden évben: {{date}}"
   }
 }
