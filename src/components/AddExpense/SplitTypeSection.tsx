@@ -72,7 +72,7 @@ export const SplitTypeSection: React.FC = () => {
       <p>{t('split.and')} </p>
       <AppDrawer
         trigger={
-          <div className=" max-w-32 overflow-hidden text-ellipsis text-nowrap px-1.5 text-[16.5px] text-cyan-500 lg:max-w-48">
+          <div className=" max-w-44 overflow-hidden text-ellipsis text-nowrap px-1.5 text-[16.5px] text-cyan-500 lg:max-w-60">
             {splitType === SplitType.EQUAL ? t('split.split_equally') : t('split.split_unequally')}
           </div>
         }
