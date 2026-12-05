@@ -45,6 +45,10 @@
     "search_placeholder": "Pesquisar atividade",
     "settled_up": "<b>{{name}}</b> quitou",
     "settled_up_in": "<b>{{name}}</b> quitou em <b>{{group}}</b>",
+    "you_paid_for": "Você pagou <b>{{expense}}</b>",
+    "you_deleted": "Você excluiu a despesa <s>{{expense}}</s>",
+    "you_settled_up": "Você quitou",
+    "you_settled_up_in": "Você quitou em <b>{{group}}</b>",
     "yesterday": "Ontem"
   },
   "auth": {

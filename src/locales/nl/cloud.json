@@ -1,9 +1,9 @@
 {
   "activity": {
-    "deleted_expense": "<name/> heeft de uitgave <expense/> verwijderd",
-    "paid_for": "<name/> heeft <expense/> betaald",
-    "settled_up": "<name/> heeft vereffend",
-    "settled_up_in": "<name/> heeft vereffend in <group/>"
+    "deleted_expense": "{actor, select, you {Je hebt de uitgave <expense/> verwijderd} other {<name/> heeft de uitgave <expense/> verwijderd}}",
+    "paid_for": "{actor, select, you {Je hebt <expense/> betaald} other {<name/> heeft <expense/> betaald}}",
+    "settled_up": "{actor, select, you {Je hebt vereffend} other {<name/> heeft vereffend}}",
+    "settled_up_in": "{actor, select, you {Je hebt vereffend in <group/>} other {<name/> heeft vereffend in <group/>}}"
   },
   "add": {
     "add_more_friends": "Meer vrienden toevoegen",

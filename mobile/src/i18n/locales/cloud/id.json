@@ -45,6 +45,10 @@
     "search_placeholder": "Cari aktivitas",
     "settled_up": "<b>{{name}}</b> melunasi",
     "settled_up_in": "<b>{{name}}</b> melunasi di <b>{{group}}</b>",
+    "you_paid_for": "Anda membayar <b>{{expense}}</b>",
+    "you_deleted": "Anda menghapus pengeluaran <s>{{expense}}</s>",
+    "you_settled_up": "Anda melunasi",
+    "you_settled_up_in": "Anda melunasi di <b>{{group}}</b>",
     "yesterday": "Kemarin"
   },
   "auth": {

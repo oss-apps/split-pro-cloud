@@ -14,12 +14,11 @@
     "write_review": "Escreve uma review"
   },
   "activity": {
-    "deleted_expense": "<name/> eliminou a despesa <expense/>",
+    "deleted_expense": "{actor, select, you {Tu eliminaste a despesa <expense/>} other {<name/> eliminou a despesa <expense/>}}",
     "empty": "Ainda sem atividade",
-    "paid_for": "<name/> pagou <expense/>",
-    "settled_up": "<name/> acertou contas",
-    "settled_up_in": "<name/> acertou contas em <group/>",
-    "you": "Tu",
+    "paid_for": "{actor, select, you {Tu pagaste <expense/>} other {<name/> pagou <expense/>}}",
+    "settled_up": "{actor, select, you {Tu acertaste contas} other {<name/> acertou contas}}",
+    "settled_up_in": "{actor, select, you {Tu acertaste contas em <group/>} other {<name/> acertou contas em <group/>}}",
     "you_paid": "Pagaste {amount}",
     "you_received": "Recebeste {amount}"
   },

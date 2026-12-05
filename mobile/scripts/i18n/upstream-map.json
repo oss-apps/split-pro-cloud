@@ -258,7 +258,6 @@
   "groups.remaining": "expense_details.add_expense_details.split_type_section.types.exact.remaining",
   "activity.empty": "ui.no_activity",
   "activity.today": "ui.today",
-  "activity.you": "actors.you",
   "activity.you_paid": "activity.you_paid_amount",
   "activity.you_received": "activity.you_received_amount",
   "activity.you_lent": "ui.expense.statements.you_lent_amount",

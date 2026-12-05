@@ -45,6 +45,10 @@
     "search_placeholder": "Aktivität durchsuchen",
     "settled_up": "<b>{{name}}</b> hat ausgeglichen",
     "settled_up_in": "<b>{{name}}</b> hat in <b>{{group}}</b> ausgeglichen",
+    "you_paid_for": "Du hast <b>{{expense}}</b> bezahlt",
+    "you_deleted": "Du hast die Ausgabe <s>{{expense}}</s> gelöscht",
+    "you_settled_up": "Du hast ausgeglichen",
+    "you_settled_up_in": "Du hast in <b>{{group}}</b> ausgeglichen",
     "yesterday": "Gestern"
   },
   "auth": {

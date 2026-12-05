@@ -44,11 +44,10 @@
     "you_paid": "You paid {amount}",
     "you_received": "You received {amount}",
     "empty": "No activities yet",
-    "you": "You",
-    "deleted_expense": "<name/> deleted the expense <expense/>",
-    "settled_up": "<name/> settled up",
-    "settled_up_in": "<name/> settled up in <group/>",
-    "paid_for": "<name/> paid for <expense/>"
+    "deleted_expense": "{actor, select, you {You deleted the expense <expense/>} other {<name/> deleted the expense <expense/>}}",
+    "settled_up": "{actor, select, you {You settled up} other {<name/> settled up}}",
+    "settled_up_in": "{actor, select, you {You settled up in <group/>} other {<name/> settled up in <group/>}}",
+    "paid_for": "{actor, select, you {You paid for <expense/>} other {<name/> paid for <expense/>}}"
   },
   "share": {
     "not_involved": "Not involved",

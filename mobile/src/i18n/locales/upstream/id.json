@@ -29,7 +29,6 @@
   "activity": {
     "empty": "Belum ada aktivitas",
     "today": "Hari ini",
-    "you": "Anda",
     "you_lent": "Anda meminjamkan {{amount}}",
     "you_owe": "Anda berutang {{amount}}",
     "you_paid": "Anda membayar {{amount}}",

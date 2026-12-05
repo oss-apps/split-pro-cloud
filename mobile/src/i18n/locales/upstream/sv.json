@@ -29,7 +29,6 @@
   "activity": {
     "empty": "Inga aktiviteter än",
     "today": "Idag",
-    "you": "Du",
     "you_lent": "Du lånade ut {{amount}}",
     "you_owe": "Du är skyldig {{amount}}",
     "you_paid": "Du betalade {{amount}}",

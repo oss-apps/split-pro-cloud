@@ -45,6 +45,10 @@
     "search_placeholder": "Rechercher dans l’activité",
     "settled_up": "<b>{{name}}</b> a remboursé",
     "settled_up_in": "<b>{{name}}</b> a remboursé dans <b>{{group}}</b>",
+    "you_paid_for": "Tu as payé <b>{{expense}}</b>",
+    "you_deleted": "Tu as supprimé la dépense <s>{{expense}}</s>",
+    "you_settled_up": "Tu as remboursé",
+    "you_settled_up_in": "Tu as remboursé dans <b>{{group}}</b>",
     "yesterday": "Hier"
   },
   "auth": {

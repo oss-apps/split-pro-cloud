@@ -21,7 +21,6 @@
   "account.star_github": "account.star_on_github",
   "account.write_review": "account.write_review",
   "activity.empty": "ui.no_activity",
-  "activity.you": "ui.expense.payer.current_user",
   "activity.you_paid": "activity.you_paid_amount",
   "activity.you_received": "activity.you_received_amount",
   "add.add_new": {

@@ -29,7 +29,6 @@
   "activity": {
     "empty": "Zatím žádná aktivita",
     "today": "Dnes",
-    "you": "Vy",
     "you_lent": "Půjčujete {{amount}}",
     "you_owe": "Dlužíte {{amount}}",
     "you_paid": "Vy: zaplaceno {{amount}}",

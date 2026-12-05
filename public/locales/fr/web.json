@@ -14,12 +14,11 @@
     "write_review": "Écrire un avis"
   },
   "activity": {
-    "deleted_expense": "<name/> a supprimé la dépense <expense/>",
+    "deleted_expense": "{actor, select, you {Tu as supprimé la dépense <expense/>} other {<name/> a supprimé la dépense <expense/>}}",
     "empty": "Aucune activité pour l'instant",
-    "paid_for": "<name/> a payé <expense/>",
-    "settled_up": "<name/> a remboursé",
-    "settled_up_in": "<name/> a remboursé dans <group/>",
-    "you": "Tu",
+    "paid_for": "{actor, select, you {Tu as payé <expense/>} other {<name/> a payé <expense/>}}",
+    "settled_up": "{actor, select, you {Tu as remboursé} other {<name/> a remboursé}}",
+    "settled_up_in": "{actor, select, you {Tu as remboursé dans <group/>} other {<name/> a remboursé dans <group/>}}",
     "you_paid": "Tu as payé {amount}",
     "you_received": "Tu as reçu {amount}"
   },

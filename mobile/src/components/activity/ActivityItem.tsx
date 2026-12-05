@@ -13,6 +13,8 @@ import { type RouterOutputs } from '@/lib/api';
 import { formatMoney } from '@/lib/money';
 import { type ColorName, colors, radii, spacing } from '@/theme/tokens';
 
+import { activitySentenceKey } from './activitySentence';
+
 export type ActivityEntry = RouterOutputs['user']['getAllExpenses'][number];
 
 const TONE_COLORS: Record<ShareTone, ColorName> = {
@@ -43,16 +45,16 @@ const bold = <Text weight="semibold" color="label" />;
 export const ActivityItem: React.FC<ActivityItemProps> = ({ entry, currentUserId, showDate }) => {
   const { t } = useTranslation();
   const { expense } = entry;
-  const nameOf = (person: { id: number; name: string | null; email: string | null }) =>
-    person.id === currentUserId ? t('activity.you') : getPersonName(person);
+  const paidByYou = expense.paidBy === currentUserId;
+  const sentenceKey = activitySentenceKey(expense, currentUserId);
   const isSettlement = SplitType.SETTLEMENT === expense.splitType;
   const isDeleted = !!expense.deletedBy;
 
   const sentence = expense.deletedByUser ? (
     <Text color="secondaryLabel" numberOfLines={2}>
       <Trans
-        i18nKey="activity.deleted"
-        values={{ name: nameOf(expense.deletedByUser), expense: expense.name }}
+        i18nKey={sentenceKey}
+        values={{ name: getPersonName(expense.deletedByUser), expense: expense.name }}
         components={{
           b: <Text weight="semibold" color="secondaryLabel" />,
           s: <Text color="secondaryLabel" style={styles.strike} />,
@@ -63,14 +65,14 @@ export const ActivityItem: React.FC<ActivityItemProps> = ({ entry, currentUserId
     <Text numberOfLines={2}>
       {isSettlement ? (
         <Trans
-          i18nKey={expense.group ? 'activity.settled_up_in' : 'activity.settled_up'}
-          values={{ name: nameOf(expense.paidByUser), group: expense.group?.name }}
+          i18nKey={sentenceKey}
+          values={{ name: getPersonName(expense.paidByUser), group: expense.group?.name }}
           components={{ b: bold }}
         />
       ) : (
         <Trans
-          i18nKey="activity.paid_for"
-          values={{ name: nameOf(expense.paidByUser), expense: expense.name }}
+          i18nKey={sentenceKey}
+          values={{ name: getPersonName(expense.paidByUser), expense: expense.name }}
           components={{ b: bold }}
         />
       )}
@@ -83,10 +85,9 @@ export const ActivityItem: React.FC<ActivityItemProps> = ({ entry, currentUserId
     }
 
     if (isSettlement) {
-      const youPaid = expense.paidBy === currentUserId;
       return (
-        <Text variant="subheadline" color={youPaid ? 'positive' : 'negative'}>
-          {t(youPaid ? 'activity.you_paid' : 'activity.you_received', {
+        <Text variant="subheadline" color={paidByYou ? 'positive' : 'negative'}>
+          {t(paidByYou ? 'activity.you_paid' : 'activity.you_received', {
             amount: formatMoney(expense.amount, expense.currency),
           })}
         </Text>

@@ -45,6 +45,10 @@
     "search_placeholder": "Cerca nell'attività",
     "settled_up": "<b>{{name}}</b> ha regolato",
     "settled_up_in": "<b>{{name}}</b> ha regolato in <b>{{group}}</b>",
+    "you_paid_for": "Hai pagato <b>{{expense}}</b>",
+    "you_deleted": "Hai eliminato la spesa <s>{{expense}}</s>",
+    "you_settled_up": "Hai regolato",
+    "you_settled_up_in": "Hai regolato in <b>{{group}}</b>",
     "yesterday": "Ieri"
   },
   "auth": {

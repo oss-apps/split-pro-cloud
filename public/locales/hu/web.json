@@ -14,12 +14,11 @@
     "write_review": "Írj véleményt"
   },
   "activity": {
-    "deleted_expense": "<name/> törölte ezt a költséget: <expense/>",
+    "deleted_expense": "{actor, select, you {Törölted ezt a költséget: <expense/>} other {<name/> törölte ezt a költséget: <expense/>}}",
     "empty": "Még nincsenek tevékenységek",
-    "paid_for": "<name/> kifizette ezt: <expense/>",
-    "settled_up": "<name/> kiegyenlített",
-    "settled_up_in": "<name/> kiegyenlített ebben a csoportban: <group/>",
-    "you": "Te",
+    "paid_for": "{actor, select, you {Kifizetted ezt: <expense/>} other {<name/> kifizette ezt: <expense/>}}",
+    "settled_up": "{actor, select, you {Kiegyenlítettél} other {<name/> kiegyenlített}}",
+    "settled_up_in": "{actor, select, you {Kiegyenlítettél ebben a csoportban: <group/>} other {<name/> kiegyenlített ebben a csoportban: <group/>}}",
     "you_paid": "Fizettél {amount}",
     "you_received": "Kaptál {amount}"
   },

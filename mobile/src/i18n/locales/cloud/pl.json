@@ -45,6 +45,10 @@
     "search_placeholder": "Szukaj w aktywności",
     "settled_up": "<b>{{name}}</b> rozliczył(a) się",
     "settled_up_in": "<b>{{name}}</b> rozliczył(a) się w grupie <b>{{group}}</b>",
+    "you_paid_for": "Zapłaciłeś(-aś) za <b>{{expense}}</b>",
+    "you_deleted": "Usunąłeś(-ęłaś) wydatek <s>{{expense}}</s>",
+    "you_settled_up": "Rozliczyłeś(-aś) się",
+    "you_settled_up_in": "Rozliczyłeś(-aś) się w grupie <b>{{group}}</b>",
     "yesterday": "Wczoraj",
     "you_lent": "Pożyczyłeś(-aś) {{amount}}"
   },

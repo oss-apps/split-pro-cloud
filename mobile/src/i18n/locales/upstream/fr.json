@@ -29,7 +29,6 @@
   "activity": {
     "empty": "Aucune activité pour l'instant",
     "today": "Aujourd'hui",
-    "you": "Tu",
     "you_lent": "Tu as prêté {{amount}}",
     "you_owe": "Tu dois {{amount}}",
     "you_paid": "Tu as payé {{amount}}",
