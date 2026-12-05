@@ -1,9 +1,9 @@
 {
   "activity": {
-    "deleted_expense": "<name/> raderade utgiften <expense/>",
-    "paid_for": "<name/> betalade <expense/>",
-    "settled_up": "<name/> gjorde kvitt",
-    "settled_up_in": "<name/> gjorde kvitt i <group/>"
+    "deleted_expense": "{actor, select, you {Du raderade utgiften <expense/>} other {<name/> raderade utgiften <expense/>}}",
+    "paid_for": "{actor, select, you {Du betalade <expense/>} other {<name/> betalade <expense/>}}",
+    "settled_up": "{actor, select, you {Du gjorde kvitt} other {<name/> gjorde kvitt}}",
+    "settled_up_in": "{actor, select, you {Du gjorde kvitt i <group/>} other {<name/> gjorde kvitt i <group/>}}"
   },
   "add": {
     "add_more_friends": "Lägg till fler vänner",

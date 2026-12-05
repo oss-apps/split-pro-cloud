@@ -29,7 +29,6 @@
   "activity": {
     "empty": "Még nincsenek tevékenységek",
     "today": "Ma",
-    "you": "Te",
     "you_lent": "Adtál {{amount}}",
     "you_owe": "Tartozol {{amount}}",
     "you_paid": "Fizettél {{amount}}",

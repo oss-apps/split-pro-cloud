@@ -29,7 +29,6 @@
   "activity": {
     "empty": "Nog geen activiteit",
     "today": "Vandaag",
-    "you": "Jij",
     "you_lent": "Je hebt {{amount}} uitgeleend",
     "you_owe": "Je bent {{amount}} verschuldigd",
     "you_paid": "Je betaalde {{amount}}",

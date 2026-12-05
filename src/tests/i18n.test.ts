@@ -9,7 +9,7 @@ import i18next, { type i18n as I18n } from 'i18next';
 import ICUModule from 'i18next-icu/cjs';
 import { createElement } from 'react';
 import { renderToString } from 'react-dom/server';
-import { useTranslation } from 'react-i18next';
+import { Trans, useTranslation } from 'react-i18next';
 
 import upstreamConfig from '../../scripts/i18n/upstream.json';
 import { matchLanguage, parseLanguageTag } from '~/utils/languageMatch';
@@ -198,7 +198,7 @@ void describe('i18n runtime', () => {
 
   void it('renders component placeholders for <Trans>', async () => {
     const pt = await createI18n('pt-PT');
-    assert.equal(pt.t('activity.paid_for'), '<name/> pagou <expense/>');
+    assert.equal(pt.t('activity.paid_for', { actor: 'other' }), '<name/> pagou <expense/>');
   });
 
   void it('keeps English with the old wording and ordinals', async () => {
@@ -208,6 +208,94 @@ void describe('i18n runtime', () => {
     assert.equal(
       en.t('add.default_split_added_equal', { names: 'Ana', count: 1 }),
       "Ana isn't in the default split yet and is included equally.",
+    );
+  });
+});
+
+/** The activity line for "you paid for Dinner" in each language: the verb agrees with "you". */
+const YOU_PAID_FOR: Record<string, string> = {
+  en: 'You paid for Dinner',
+  'pt-PT': 'Tu pagaste Dinner',
+  'pt-BR': 'Você pagou Dinner',
+  es: 'Pagaste Dinner',
+  'es-AR': 'Pagaste Dinner',
+  'es-MX': 'Pagaste Dinner',
+  fr: 'Tu as payé Dinner',
+  it: 'Hai pagato Dinner',
+  de: 'Du hast Dinner bezahlt',
+  nl: 'Je hebt Dinner betaald',
+  sv: 'Du betalade Dinner',
+  id: 'Anda membayar Dinner',
+  cs: 'Zaplatili jste Dinner',
+  pl: 'Zapłaciłeś(-aś) za Dinner',
+  hu: 'Kifizetted ezt: Dinner',
+};
+
+/** Renders an activity line the way src/pages/activity.tsx does. */
+const renderActivity = (i18n: I18n, i18nKey: string, actor: 'you' | 'other') =>
+  renderToString(
+    createElement(Trans, {
+      i18n,
+      t: i18n.t,
+      i18nKey,
+      values: { actor },
+      components: {
+        name: createElement('b', null, 'Ana'),
+        expense: createElement('i', null, 'Dinner'),
+        group: createElement('i', null, 'Trip'),
+      },
+    }),
+  );
+
+void describe('activity lines about you', () => {
+  const keys = [
+    'activity.paid_for',
+    'activity.deleted_expense',
+    'activity.settled_up',
+    'activity.settled_up_in',
+  ];
+
+  void it('has a "you" sentence for every language', () => {
+    assert.deepEqual(Object.keys(YOU_PAID_FOR).sort(), [...upstreamConfig.languages].sort());
+  });
+
+  ['en', ...LANGUAGES].forEach((lng) => {
+    void it(`conjugates for you in ${lng}, and names everyone else`, async () => {
+      const i18n = await createI18n(lng);
+      keys.forEach((key) => {
+        const you = renderActivity(i18n, key, 'you');
+        const other = renderActivity(i18n, key, 'other');
+        // Your line is its own sentence: no name slot filled with "You" before a 3rd-person verb
+        assert.ok(!you.includes('Ana'), `${lng} ${key} (you): ${you}`);
+        assert.ok(!/<\/?name|<\/?expense|<\/?group|\{/.test(you), `${lng} ${key} (you): ${you}`);
+        assert.ok(other.includes('<b>Ana</b>'), `${lng} ${key} (other): ${other}`);
+        assert.notEqual(you, other.replace('<b>Ana</b>', ''), `${lng} ${key}`);
+        if (key.endsWith('settled_up_in')) {
+          assert.ok(you.includes('<i>Trip</i>'), `${lng} ${key} (you): ${you}`);
+        } else if (!key.endsWith('settled_up')) {
+          assert.ok(you.includes('<i>Dinner</i>'), `${lng} ${key} (you): ${you}`);
+        }
+      });
+      const paid = renderActivity(i18n, 'activity.paid_for', 'you').replace(/<\/?i>/g, '');
+      assert.equal(paid, YOU_PAID_FOR[lng]);
+    });
+  });
+
+  void it('reads "Tu pagaste" in Portuguese (Portugal), as reviewed', async () => {
+    const pt = await createI18n('pt-PT');
+    assert.equal(renderActivity(pt, 'activity.paid_for', 'you'), 'Tu pagaste <i>Dinner</i>');
+    assert.equal(
+      renderActivity(pt, 'activity.paid_for', 'other'),
+      '<b>Ana</b> pagou <i>Dinner</i>',
+    );
+    assert.equal(
+      renderActivity(pt, 'activity.deleted_expense', 'you'),
+      'Tu eliminaste a despesa <i>Dinner</i>',
+    );
+    assert.equal(renderActivity(pt, 'activity.settled_up', 'you'), 'Tu acertaste contas');
+    assert.equal(
+      renderActivity(pt, 'activity.settled_up_in', 'you'),
+      'Tu acertaste contas em <i>Trip</i>',
     );
   });
 });

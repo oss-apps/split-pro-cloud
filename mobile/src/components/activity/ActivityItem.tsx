@@ -27,6 +27,11 @@ const SHARE_KEYS = {
   none: 'activity.no_balance',
 } as const;
 
+const SETTLED_KEYS = {
+  you: { plain: 'activity.you_settled_up', inGroup: 'activity.you_settled_up_in' },
+  other: { plain: 'activity.settled_up', inGroup: 'activity.settled_up_in' },
+} as const;
+
 export interface ActivityItemProps {
   entry: ActivityEntry;
   currentUserId: number;
@@ -43,16 +48,17 @@ const bold = <Text weight="semibold" color="label" />;
 export const ActivityItem: React.FC<ActivityItemProps> = ({ entry, currentUserId, showDate }) => {
   const { t } = useTranslation();
   const { expense } = entry;
-  const nameOf = (person: { id: number; name: string | null; email: string | null }) =>
-    person.id === currentUserId ? t('activity.you') : getPersonName(person);
+  // "You" gets its own sentences: most languages conjugate the verb for it ("Tu pagaste").
+  const deletedByYou = expense.deletedBy === currentUserId;
+  const paidByYou = expense.paidBy === currentUserId;
   const isSettlement = SplitType.SETTLEMENT === expense.splitType;
   const isDeleted = !!expense.deletedBy;
 
   const sentence = expense.deletedByUser ? (
     <Text color="secondaryLabel" numberOfLines={2}>
       <Trans
-        i18nKey="activity.deleted"
-        values={{ name: nameOf(expense.deletedByUser), expense: expense.name }}
+        i18nKey={deletedByYou ? 'activity.you_deleted' : 'activity.deleted'}
+        values={{ name: getPersonName(expense.deletedByUser), expense: expense.name }}
         components={{
           b: <Text weight="semibold" color="secondaryLabel" />,
           s: <Text color="secondaryLabel" style={styles.strike} />,
@@ -63,14 +69,14 @@ export const ActivityItem: React.FC<ActivityItemProps> = ({ entry, currentUserId
     <Text numberOfLines={2}>
       {isSettlement ? (
         <Trans
-          i18nKey={expense.group ? 'activity.settled_up_in' : 'activity.settled_up'}
-          values={{ name: nameOf(expense.paidByUser), group: expense.group?.name }}
+          i18nKey={SETTLED_KEYS[paidByYou ? 'you' : 'other'][expense.group ? 'inGroup' : 'plain']}
+          values={{ name: getPersonName(expense.paidByUser), group: expense.group?.name }}
           components={{ b: bold }}
         />
       ) : (
         <Trans
-          i18nKey="activity.paid_for"
-          values={{ name: nameOf(expense.paidByUser), expense: expense.name }}
+          i18nKey={paidByYou ? 'activity.you_paid_for' : 'activity.paid_for'}
+          values={{ name: getPersonName(expense.paidByUser), expense: expense.name }}
           components={{ b: bold }}
         />
       )}
@@ -83,10 +89,9 @@ export const ActivityItem: React.FC<ActivityItemProps> = ({ entry, currentUserId
     }
 
     if (isSettlement) {
-      const youPaid = expense.paidBy === currentUserId;
       return (
-        <Text variant="subheadline" color={youPaid ? 'positive' : 'negative'}>
-          {t(youPaid ? 'activity.you_paid' : 'activity.you_received', {
+        <Text variant="subheadline" color={paidByYou ? 'positive' : 'negative'}>
+          {t(paidByYou ? 'activity.you_paid' : 'activity.you_received', {
             amount: formatMoney(expense.amount, expense.currency),
           })}
         </Text>

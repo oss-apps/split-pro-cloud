@@ -1,9 +1,9 @@
 {
   "activity": {
-    "deleted_expense": "<name/> hat die Ausgabe <expense/> gelöscht",
-    "paid_for": "<name/> hat <expense/> bezahlt",
-    "settled_up": "<name/> hat ausgeglichen",
-    "settled_up_in": "<name/> hat in <group/> ausgeglichen"
+    "deleted_expense": "{actor, select, you {Du hast die Ausgabe <expense/> gelöscht} other {<name/> hat die Ausgabe <expense/> gelöscht}}",
+    "paid_for": "{actor, select, you {Du hast <expense/> bezahlt} other {<name/> hat <expense/> bezahlt}}",
+    "settled_up": "{actor, select, you {Du hast ausgeglichen} other {<name/> hat ausgeglichen}}",
+    "settled_up_in": "{actor, select, you {Du hast in <group/> ausgeglichen} other {<name/> hat in <group/> ausgeglichen}}"
   },
   "add": {
     "add_more_friends": "Weitere Freunde hinzufügen",

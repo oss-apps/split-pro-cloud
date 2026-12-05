@@ -1,9 +1,9 @@
 {
   "activity": {
-    "deleted_expense": "<name/> smazal(a) výdaj <expense/>",
-    "paid_for": "<name/> zaplatil(a) <expense/>",
-    "settled_up": "<name/> se vyrovnal(a)",
-    "settled_up_in": "<name/> se vyrovnal(a) ve skupině <group/>"
+    "deleted_expense": "{actor, select, you {Smazali jste výdaj <expense/>} other {<name/> smazal(a) výdaj <expense/>}}",
+    "paid_for": "{actor, select, you {Zaplatili jste <expense/>} other {<name/> zaplatil(a) <expense/>}}",
+    "settled_up": "{actor, select, you {Vyrovnali jste se} other {<name/> se vyrovnal(a)}}",
+    "settled_up_in": "{actor, select, you {Vyrovnali jste se ve skupině <group/>} other {<name/> se vyrovnal(a) ve skupině <group/>}}"
   },
   "add": {
     "add_more_friends": "Přidat další přátele",

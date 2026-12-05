@@ -45,6 +45,10 @@
     "search_placeholder": "Hledat v aktivitě",
     "settled_up": "<b>{{name}}</b> se vyrovnal(a)",
     "settled_up_in": "<b>{{name}}</b> se vyrovnal(a) ve skupině <b>{{group}}</b>",
+    "you_paid_for": "Zaplatili jste <b>{{expense}}</b>",
+    "you_deleted": "Smazali jste výdaj <s>{{expense}}</s>",
+    "you_settled_up": "Vyrovnali jste se",
+    "you_settled_up_in": "Vyrovnali jste se ve skupině <b>{{group}}</b>",
     "yesterday": "Včera",
     "you_lent": "Půjčili jste {{amount}}"
   },

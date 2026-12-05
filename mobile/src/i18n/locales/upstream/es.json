@@ -29,7 +29,6 @@
   "activity": {
     "empty": "Sin actividad",
     "today": "Hoy",
-    "you": "Tú",
     "you_lent": "Prestaste {{amount}}",
     "you_owe": "Debes {{amount}}",
     "you_paid": "Pagaste {{amount}}",

@@ -184,3 +184,63 @@ describe('translations at runtime', () => {
     assert.equal(de.t('balances.you_get'), 'Du bekommst');
   });
 });
+
+/** "You paid for Dinner" in each language: the verb agrees with "you". */
+const YOU_PAID_FOR: Record<string, string> = {
+  en: 'You paid for <b>Dinner</b>',
+  'pt-PT': 'Tu pagaste <b>Dinner</b>',
+  'pt-BR': 'Você pagou <b>Dinner</b>',
+  es: 'Pagaste <b>Dinner</b>',
+  'es-AR': 'Pagaste <b>Dinner</b>',
+  'es-MX': 'Pagaste <b>Dinner</b>',
+  fr: 'Tu as payé <b>Dinner</b>',
+  it: 'Hai pagato <b>Dinner</b>',
+  de: 'Du hast <b>Dinner</b> bezahlt',
+  nl: 'Je hebt <b>Dinner</b> betaald',
+  sv: 'Du betalade <b>Dinner</b>',
+  id: 'Anda membayar <b>Dinner</b>',
+  cs: 'Zaplatili jste <b>Dinner</b>',
+  pl: 'Zapłaciłeś(-aś) za <b>Dinner</b>',
+  hu: 'Kifizetted ezt: <b>Dinner</b>',
+};
+
+describe('activity lines about you', () => {
+  // What src/components/activity/ActivityItem.tsx picks when the actor is you, and otherwise
+  const lines = [
+    ['activity.you_paid_for', 'activity.paid_for'],
+    ['activity.you_deleted', 'activity.deleted'],
+    ['activity.you_settled_up', 'activity.settled_up'],
+    ['activity.you_settled_up_in', 'activity.settled_up_in'],
+  ] as const;
+  const values = { name: 'Ana', expense: 'Dinner', group: 'Trip' };
+
+  it('should have a "you" sentence for every language', () => {
+    assert.deepEqual(Object.keys(YOU_PAID_FOR).sort(), LANGUAGES.map((l) => l.code).sort());
+  });
+
+  ['en', ...Object.keys(loaders)].forEach((lng) => {
+    it(`should conjugate for you in ${lng}, and name everyone else`, async () => {
+      const i18n = await createI18n(lng);
+      const own = 'en' === lng ? flatten(en) : catalogOf(lng);
+      lines.forEach(([youKey, otherKey]) => {
+        // The language has its own "you" sentence, not English's
+        assert.ok(undefined !== own[youKey], `${lng}: ${youKey} missing`);
+        const you = i18n.t(youKey, values);
+        const other = i18n.t(otherKey, values);
+        assert.ok(!you.includes('Ana') && !you.includes('{{'), `${lng} ${youKey}: ${you}`);
+        assert.ok(other.includes('<b>Ana</b>'), `${lng} ${otherKey}: ${other}`);
+        assert.notEqual(you, other.replace('<b>Ana</b>', ''), `${lng} ${youKey}`);
+      });
+      assert.equal(i18n.t('activity.you_paid_for', values), YOU_PAID_FOR[lng]);
+    });
+  });
+
+  it('should read "Tu pagaste" in Portuguese (Portugal), as reviewed', async () => {
+    const pt = await createI18n('pt-PT');
+    assert.equal(pt.t('activity.you_paid_for', values), 'Tu pagaste <b>Dinner</b>');
+    assert.equal(pt.t('activity.paid_for', values), '<b>Ana</b> pagou <b>Dinner</b>');
+    assert.equal(pt.t('activity.you_deleted', values), 'Tu eliminaste a despesa <s>Dinner</s>');
+    assert.equal(pt.t('activity.you_settled_up', values), 'Tu acertaste contas');
+    assert.equal(pt.t('activity.you_settled_up_in', values), 'Tu acertaste contas em <b>Trip</b>');
+  });
+});

@@ -89,13 +89,11 @@ const ActivityPage: NextPageWithUser = ({ user }) => {
                             <Trans
                               t={t}
                               i18nKey="activity.deleted_expense"
+                              values={{ actor: e.expense.deletedBy === user.id ? 'you' : 'other' }}
                               components={{
                                 name: (
                                   <span className="  font-semibold ">
-                                    {e.expense.deletedBy === user.id
-                                      ? t('activity.you')
-                                      : e.expense.deletedByUser.name ??
-                                        e.expense.deletedByUser.email}
+                                    {e.expense.deletedByUser.name ?? e.expense.deletedByUser.email}
                                   </span>
                                 ),
                                 expense: <span className=" font-semibold ">{e.expense.name}</span>,
@@ -113,12 +111,11 @@ const ActivityPage: NextPageWithUser = ({ user }) => {
                                     : 'activity.settled_up'
                                   : 'activity.paid_for'
                               }
+                              values={{ actor: e.expense.paidBy === user.id ? 'you' : 'other' }}
                               components={{
                                 name: (
                                   <span className="  font-semibold text-gray-300">
-                                    {e.expense.paidBy === user.id
-                                      ? t('activity.you')
-                                      : e.expense.paidByUser.name ?? e.expense.paidByUser.email}
+                                    {e.expense.paidByUser.name ?? e.expense.paidByUser.email}
                                   </span>
                                 ),
                                 group: (

@@ -45,6 +45,10 @@
     "search_placeholder": "Sök i aktivitet",
     "settled_up": "<b>{{name}}</b> gjorde kvitt",
     "settled_up_in": "<b>{{name}}</b> gjorde kvitt i <b>{{group}}</b>",
+    "you_paid_for": "Du betalade <b>{{expense}}</b>",
+    "you_deleted": "Du raderade utgiften <s>{{expense}}</s>",
+    "you_settled_up": "Du gjorde kvitt",
+    "you_settled_up_in": "Du gjorde kvitt i <b>{{group}}</b>",
     "yesterday": "I går"
   },
   "auth": {

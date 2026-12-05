@@ -45,6 +45,10 @@
     "search_placeholder": "Activiteit zoeken",
     "settled_up": "<b>{{name}}</b> heeft vereffend",
     "settled_up_in": "<b>{{name}}</b> heeft vereffend in <b>{{group}}</b>",
+    "you_paid_for": "Je hebt <b>{{expense}}</b> betaald",
+    "you_deleted": "Je hebt de uitgave <s>{{expense}}</s> verwijderd",
+    "you_settled_up": "Je hebt vereffend",
+    "you_settled_up_in": "Je hebt vereffend in <b>{{group}}</b>",
     "yesterday": "Gisteren"
   },
   "auth": {

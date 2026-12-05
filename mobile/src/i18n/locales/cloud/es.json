@@ -45,6 +45,10 @@
     "search_placeholder": "Buscar actividad",
     "settled_up": "<b>{{name}}</b> liquidó la deuda",
     "settled_up_in": "<b>{{name}}</b> liquidó la deuda en <b>{{group}}</b>",
+    "you_paid_for": "Pagaste <b>{{expense}}</b>",
+    "you_deleted": "<s>{{expense}}</s>liminaste el gasto E",
+    "you_settled_up": "Liquidaste la deuda",
+    "you_settled_up_in": "Liquidaste la deuda en <b>{{group}}</b>",
     "yesterday": "Ayer"
   },
   "auth": {

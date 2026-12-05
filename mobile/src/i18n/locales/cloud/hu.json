@@ -45,6 +45,10 @@
     "search_placeholder": "Keresés a tevékenységek között",
     "settled_up": "<b>{{name}}</b> kiegyenlített",
     "settled_up_in": "<b>{{name}}</b> kiegyenlített ebben a csoportban: <b>{{group}}</b>",
+    "you_paid_for": "Kifizetted ezt: <b>{{expense}}</b>",
+    "you_deleted": "Törölted ezt a költséget: <s>{{expense}}</s>",
+    "you_settled_up": "Kiegyenlítettél",
+    "you_settled_up_in": "Kiegyenlítettél ebben a csoportban: <b>{{group}}</b>",
     "yesterday": "Tegnap",
     "you_lent": "Kölcsönadtál {{amount}}"
   },

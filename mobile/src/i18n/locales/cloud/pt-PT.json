@@ -45,6 +45,10 @@
     "search_placeholder": "Procurar atividade",
     "settled_up": "<b>{{name}}</b> acertou contas",
     "settled_up_in": "<b>{{name}}</b> acertou contas em <b>{{group}}</b>",
+    "you_paid_for": "Tu pagaste <b>{{expense}}</b>",
+    "you_deleted": "Tu eliminaste a despesa <s>{{expense}}</s>",
+    "you_settled_up": "Tu acertaste contas",
+    "you_settled_up_in": "Tu acertaste contas em <b>{{group}}</b>",
     "yesterday": "Ontem",
     "you_lent": "Emprestaste {{amount}}"
   },
