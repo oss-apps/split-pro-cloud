@@ -13,6 +13,8 @@ import { type RouterOutputs } from '@/lib/api';
 import { formatMoney } from '@/lib/money';
 import { type ColorName, colors, radii, spacing } from '@/theme/tokens';
 
+import { activitySentenceKey } from './activitySentence';
+
 export type ActivityEntry = RouterOutputs['user']['getAllExpenses'][number];
 
 const TONE_COLORS: Record<ShareTone, ColorName> = {
@@ -25,11 +27,6 @@ const SHARE_KEYS = {
   lent: 'activity.you_lent',
   owe: 'activity.you_owe',
   none: 'activity.no_balance',
-} as const;
-
-const SETTLED_KEYS = {
-  you: { plain: 'activity.you_settled_up', inGroup: 'activity.you_settled_up_in' },
-  other: { plain: 'activity.settled_up', inGroup: 'activity.settled_up_in' },
 } as const;
 
 export interface ActivityItemProps {
@@ -48,16 +45,15 @@ const bold = <Text weight="semibold" color="label" />;
 export const ActivityItem: React.FC<ActivityItemProps> = ({ entry, currentUserId, showDate }) => {
   const { t } = useTranslation();
   const { expense } = entry;
-  // "You" gets its own sentences: most languages conjugate the verb for it ("Tu pagaste").
-  const deletedByYou = expense.deletedBy === currentUserId;
   const paidByYou = expense.paidBy === currentUserId;
+  const sentenceKey = activitySentenceKey(expense, currentUserId);
   const isSettlement = SplitType.SETTLEMENT === expense.splitType;
   const isDeleted = !!expense.deletedBy;
 
   const sentence = expense.deletedByUser ? (
     <Text color="secondaryLabel" numberOfLines={2}>
       <Trans
-        i18nKey={deletedByYou ? 'activity.you_deleted' : 'activity.deleted'}
+        i18nKey={sentenceKey}
         values={{ name: getPersonName(expense.deletedByUser), expense: expense.name }}
         components={{
           b: <Text weight="semibold" color="secondaryLabel" />,
@@ -69,13 +65,13 @@ export const ActivityItem: React.FC<ActivityItemProps> = ({ entry, currentUserId
     <Text numberOfLines={2}>
       {isSettlement ? (
         <Trans
-          i18nKey={SETTLED_KEYS[paidByYou ? 'you' : 'other'][expense.group ? 'inGroup' : 'plain']}
+          i18nKey={sentenceKey}
           values={{ name: getPersonName(expense.paidByUser), group: expense.group?.name }}
           components={{ b: bold }}
         />
       ) : (
         <Trans
-          i18nKey={paidByYou ? 'activity.you_paid_for' : 'activity.paid_for'}
+          i18nKey={sentenceKey}
           values={{ name: getPersonName(expense.paidByUser), expense: expense.name }}
           components={{ b: bold }}
         />

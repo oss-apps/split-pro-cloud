@@ -1,6 +1,6 @@
 {
   "activity": {
-    "deleted_expense": "{actor, select, you {<expense/>liminaste el gasto E} other {<name/> eliminó el gasto <expense/>}}",
+    "deleted_expense": "{actor, select, you {Eliminaste el gasto <expense/>} other {<name/> eliminó el gasto <expense/>}}",
     "paid_for": "{actor, select, you {Pagaste <expense/>} other {<name/> pagó <expense/>}}",
     "settled_up": "{actor, select, you {Liquidaste} other {<name/> liquidó}}",
     "settled_up_in": "{actor, select, you {Liquidaste en <group/>} other {<name/> liquidó en <group/>}}"

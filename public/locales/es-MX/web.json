@@ -14,7 +14,7 @@
     "write_review": "Escribir una reseña"
   },
   "activity": {
-    "deleted_expense": "{actor, select, you {<expense/>liminaste el gasto E} other {<name/> eliminó el gasto <expense/>}}",
+    "deleted_expense": "{actor, select, you {Eliminaste el gasto <expense/>} other {<name/> eliminó el gasto <expense/>}}",
     "empty": "Aún no hay actividades",
     "paid_for": "{actor, select, you {Pagaste <expense/>} other {<name/> pagó <expense/>}}",
     "settled_up": "{actor, select, you {Liquidaste} other {<name/> liquidó}}",

@@ -16,7 +16,8 @@ import { RepeatIcon } from '~/components/Expense/RepeatIcon';
 import { Fragment } from 'react';
 import { AdSlot, isFeedAdPosition } from '~/components/Ads/AdSlot';
 import { type TFunction } from 'i18next';
-import { Trans, useTranslation } from 'react-i18next';
+import { useTranslation } from 'react-i18next';
+import { ActivitySentence } from '~/components/Activity/ActivitySentence';
 import { dateLocale } from '~/utils/i18nMessages';
 
 function getPaymentString(
@@ -86,50 +87,11 @@ const ActivityPage: NextPageWithUser = ({ user }) => {
                       <div>
                         {e.expense.deletedByUser ? (
                           <p className="text-red-500 opacity-70">
-                            <Trans
-                              t={t}
-                              i18nKey="activity.deleted_expense"
-                              values={{ actor: e.expense.deletedBy === user.id ? 'you' : 'other' }}
-                              components={{
-                                name: (
-                                  <span className="  font-semibold ">
-                                    {e.expense.deletedByUser.name ?? e.expense.deletedByUser.email}
-                                  </span>
-                                ),
-                                expense: <span className=" font-semibold ">{e.expense.name}</span>,
-                              }}
-                            />
+                            <ActivitySentence expense={e.expense} userId={user.id} />
                           </p>
                         ) : (
                           <p className="text-gray-300">
-                            <Trans
-                              t={t}
-                              i18nKey={
-                                e.expense.splitType === SplitType.SETTLEMENT
-                                  ? e.expense.group
-                                    ? 'activity.settled_up_in'
-                                    : 'activity.settled_up'
-                                  : 'activity.paid_for'
-                              }
-                              values={{ actor: e.expense.paidBy === user.id ? 'you' : 'other' }}
-                              components={{
-                                name: (
-                                  <span className="  font-semibold text-gray-300">
-                                    {e.expense.paidByUser.name ?? e.expense.paidByUser.email}
-                                  </span>
-                                ),
-                                group: (
-                                  <span className=" font-semibold text-gray-300">
-                                    {e.expense.group?.name}
-                                  </span>
-                                ),
-                                expense: (
-                                  <span className=" font-semibold text-gray-300">
-                                    {e.expense.name}
-                                  </span>
-                                ),
-                              }}
-                            />
+                            <ActivitySentence expense={e.expense} userId={user.id} />
                             {e.expense.splitType !== SplitType.SETTLEMENT &&
                             e.expense.recurringId ? (
                               <RepeatIcon className="ml-1 inline align-[-1px]" />

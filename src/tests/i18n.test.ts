@@ -9,9 +9,10 @@ import i18next, { type i18n as I18n } from 'i18next';
 import ICUModule from 'i18next-icu/cjs';
 import { createElement } from 'react';
 import { renderToString } from 'react-dom/server';
-import { Trans, useTranslation } from 'react-i18next';
+import { I18nextProvider, Trans, useTranslation } from 'react-i18next';
 
 import upstreamConfig from '../../scripts/i18n/upstream.json';
+import { ActivitySentence } from '~/components/Activity/ActivitySentence';
 import { matchLanguage, parseLanguageTag } from '~/utils/languageMatch';
 
 const ROOT = process.cwd();
@@ -231,7 +232,44 @@ const YOU_PAID_FOR: Record<string, string> = {
   hu: 'Kifizetted ezt: Dinner',
 };
 
-/** Renders an activity line the way src/pages/activity.tsx does. */
+/** All four "you" lines, word for word: [paid for, deleted, settled up, settled up in]. */
+const YOU_LINES: Record<string, [string, string, string, string]> = {
+  es: [
+    'Pagaste Dinner',
+    'Eliminaste el gasto Dinner',
+    'Liquidaste la deuda',
+    'Liquidaste la deuda en Trip',
+  ],
+  'es-AR': ['Pagaste Dinner', 'Eliminaste el gasto Dinner', 'Liquidaste', 'Liquidaste en Trip'],
+  'es-MX': ['Pagaste Dinner', 'Eliminaste el gasto Dinner', 'Liquidaste', 'Liquidaste en Trip'],
+  'pt-PT': [
+    'Tu pagaste Dinner',
+    'Tu eliminaste a despesa Dinner',
+    'Tu acertaste contas',
+    'Tu acertaste contas em Trip',
+  ],
+  de: [
+    'Du hast Dinner bezahlt',
+    'Du hast die Ausgabe Dinner gelöscht',
+    'Du hast ausgeglichen',
+    'Du hast in Trip ausgeglichen',
+  ],
+  fr: [
+    'Tu as payé Dinner',
+    'Tu as supprimé la dépense Dinner',
+    'Tu as remboursé',
+    'Tu as remboursé dans Trip',
+  ],
+};
+
+const ACTIVITY_KEYS = [
+  'activity.paid_for',
+  'activity.deleted_expense',
+  'activity.settled_up',
+  'activity.settled_up_in',
+] as const;
+
+/** Renders an activity line's message with stand-in components. */
 const renderActivity = (i18n: I18n, i18nKey: string, actor: 'you' | 'other') =>
   renderToString(
     createElement(Trans, {
@@ -247,14 +285,9 @@ const renderActivity = (i18n: I18n, i18nKey: string, actor: 'you' | 'other') =>
     }),
   );
 
-void describe('activity lines about you', () => {
-  const keys = [
-    'activity.paid_for',
-    'activity.deleted_expense',
-    'activity.settled_up',
-    'activity.settled_up_in',
-  ];
+const textOf = (html: string) => html.replace(/<[^>]+>/g, '');
 
+void describe('activity lines about you', () => {
   void it('has a "you" sentence for every language', () => {
     assert.deepEqual(Object.keys(YOU_PAID_FOR).sort(), [...upstreamConfig.languages].sort());
   });
@@ -262,7 +295,7 @@ void describe('activity lines about you', () => {
   ['en', ...LANGUAGES].forEach((lng) => {
     void it(`conjugates for you in ${lng}, and names everyone else`, async () => {
       const i18n = await createI18n(lng);
-      keys.forEach((key) => {
+      ACTIVITY_KEYS.forEach((key) => {
         const you = renderActivity(i18n, key, 'you');
         const other = renderActivity(i18n, key, 'other');
         // Your line is its own sentence: no name slot filled with "You" before a 3rd-person verb
@@ -276,8 +309,34 @@ void describe('activity lines about you', () => {
           assert.ok(you.includes('<i>Dinner</i>'), `${lng} ${key} (you): ${you}`);
         }
       });
-      const paid = renderActivity(i18n, 'activity.paid_for', 'you').replace(/<\/?i>/g, '');
-      assert.equal(paid, YOU_PAID_FOR[lng]);
+      assert.equal(textOf(renderActivity(i18n, 'activity.paid_for', 'you')), YOU_PAID_FOR[lng]);
+    });
+
+    void it(`has clean "you" lines in ${lng}`, async () => {
+      const i18n = await createI18n(lng);
+      ACTIVITY_KEYS.forEach((key) => {
+        const html = renderActivity(i18n, key, 'you');
+        const text = textOf(html);
+        const where = `${lng} ${key}: ${JSON.stringify(text)}`;
+        // A sentence: starts with a capital letter, no leftover single-letter stand-ins
+        assert.match(text, /^\p{Lu}/u, where);
+        assert.ok(!/(^|\s)[A-Z](\s|$)/.test(text), where);
+        // Words don't run into the inserted names
+        assert.ok(!/<\/i>\p{L}|\p{L}<i>/u.test(html), where);
+        // No word twice in a row, one script (Latin) only
+        assert.ok(!/\b(\p{L}+)\s+\1\b/iu.test(text), where);
+        assert.ok(!/(?=\p{L})\P{Script=Latin}/u.test(text), where);
+      });
+    });
+  });
+
+  Object.entries(YOU_LINES).forEach(([lng, lines]) => {
+    void it(`says every "you" line word for word in ${lng}`, async () => {
+      const i18n = await createI18n(lng);
+      assert.deepEqual(
+        ACTIVITY_KEYS.map((key) => textOf(renderActivity(i18n, key, 'you'))),
+        lines,
+      );
     });
   });
 
@@ -288,15 +347,58 @@ void describe('activity lines about you', () => {
       renderActivity(pt, 'activity.paid_for', 'other'),
       '<b>Ana</b> pagou <i>Dinner</i>',
     );
-    assert.equal(
-      renderActivity(pt, 'activity.deleted_expense', 'you'),
-      'Tu eliminaste a despesa <i>Dinner</i>',
+  });
+});
+
+void describe('ActivitySentence', () => {
+  const ana = { id: 1, name: 'Ana', email: null };
+  const bob = { id: 2, name: 'Bob', email: null };
+  const base = {
+    name: 'Dinner',
+    splitType: 'EQUAL' as const,
+    paidBy: ana.id,
+    deletedBy: null,
+    paidByUser: ana,
+    deletedByUser: null,
+    group: null,
+  };
+  type Expense = Parameters<typeof ActivitySentence>[0]['expense'];
+  const render = async (lng: string, expense: Expense, userId: number) => {
+    const i18n = await createI18n(lng);
+    return textOf(
+      renderToString(
+        createElement(
+          I18nextProvider,
+          { i18n },
+          createElement(ActivitySentence, { expense, userId }),
+        ),
+      ),
     );
-    assert.equal(renderActivity(pt, 'activity.settled_up', 'you'), 'Tu acertaste contas');
-    assert.equal(
-      renderActivity(pt, 'activity.settled_up_in', 'you'),
-      'Tu acertaste contas em <i>Trip</i>',
-    );
+  };
+
+  void it('uses the "you" sentence when the current user paid, and the name otherwise', async () => {
+    assert.equal(await render('pt-PT', base, ana.id), 'Tu pagaste Dinner');
+    assert.equal(await render('pt-PT', base, bob.id), 'Ana pagou Dinner');
+    assert.equal(await render('es', base, ana.id), 'Pagaste Dinner');
+    assert.equal(await render('es', base, bob.id), 'Ana pagó Dinner');
+    assert.equal(await render('en', base, ana.id), 'You paid for Dinner');
+    assert.equal(await render('en', base, bob.id), 'Ana paid for Dinner');
+  });
+
+  void it('goes by who deleted it, not who paid', async () => {
+    const deleted = { ...base, deletedBy: bob.id, deletedByUser: bob };
+    assert.equal(await render('es', deleted, bob.id), 'Eliminaste el gasto Dinner');
+    assert.equal(await render('es', deleted, ana.id), 'Bob eliminó el gasto Dinner');
+    assert.equal(await render('pt-PT', deleted, bob.id), 'Tu eliminaste a despesa Dinner');
+  });
+
+  void it('words settlements, in a group or not', async () => {
+    const settled = { ...base, splitType: 'SETTLEMENT' as const };
+    const inGroup = { ...settled, group: { name: 'Trip' } };
+    assert.equal(await render('pt-PT', settled, ana.id), 'Tu acertaste contas');
+    assert.equal(await render('pt-PT', settled, bob.id), 'Ana acertou contas');
+    assert.equal(await render('de', inGroup, ana.id), 'Du hast in Trip ausgeglichen');
+    assert.equal(await render('de', inGroup, bob.id), 'Ana hat in Trip ausgeglichen');
   });
 });
 
