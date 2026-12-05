@@ -15,6 +15,7 @@ import {
   sumRows,
   toAnchoredAmounts,
   toBalanceRows,
+  toHubTransfers,
   toTransfers,
 } from '~/utils/multiPayer';
 import { toFixedNumber, toInteger } from '~/utils/numbers';
@@ -111,6 +112,14 @@ void describe('multi-payer: the dinner example', () => {
       { from: 3, to: 2, amount: 500 },
       { from: 4, to: 1, amount: 2_500 },
       { from: 4, to: 2, amount: 500 },
+    ]);
+  });
+
+  void it('the hub alternative routes everything through the primary payer', () => {
+    assert.deepEqual(toHubTransfers(positions, 1), [
+      { from: 1, to: 2, amount: 1_000 },
+      { from: 3, to: 1, amount: 3_000 },
+      { from: 4, to: 1, amount: 3_000 },
     ]);
   });
 
@@ -216,6 +225,25 @@ void describe('multi-payer: invariants', () => {
         );
         // Deterministic whatever order the participants come in.
         assert.deepEqual(toTransfers([...positions].reverse()), transfers);
+
+        // The hub alternative: per-person totals match too, and it is exactly what today's
+        // `updateBalances` writes for the stored nets with `paidBy` = the primary payer.
+        const hubId = getPrimaryPayer(payers)!;
+        const hub = toHubTransfers(positions, hubId);
+        positions.forEach((p) => {
+          const received = sum(hub.filter((t) => t.to === p.userId).map((t) => t.amount));
+          const sent = sum(hub.filter((t) => t.from === p.userId).map((t) => t.amount));
+          assert.equal(received - sent, p.net);
+        });
+        assert.deepEqual(
+          sumRows(toBalanceRows(hub)),
+          sumRows(
+            legacyBalanceRows(
+              hubId,
+              positions.map((p) => ({ userId: p.userId, amount: p.net })),
+            ),
+          ),
+        );
       });
     });
   });

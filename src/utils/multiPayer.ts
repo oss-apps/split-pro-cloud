@@ -157,6 +157,25 @@ export const toTransfers = (positions: Pick<ParticipantPosition, 'userId' | 'net
   return transfers;
 };
 
+/**
+ * The alternative to `toTransfers`: everything goes through one hub, the primary payer stored in
+ * `Expense.paidBy`. Anyone with a negative net owes the hub; anyone else with a positive net is owed
+ * by the hub. This is exactly what `updateBalances` already writes for the stored nets, so
+ * balances, reversal, the balance repair and old app versions all keep working unchanged.
+ */
+export const toHubTransfers = (
+  positions: Pick<ParticipantPosition, 'userId' | 'net'>[],
+  hubId: number,
+): Transfer[] =>
+  positions
+    .filter((p) => p.userId !== hubId && 0 !== p.net)
+    .sort((a, b) => a.userId - b.userId)
+    .map((p) =>
+      0 > p.net
+        ? { from: p.userId, to: hubId, amount: -p.net }
+        : { from: hubId, to: p.userId, amount: p.net },
+    );
+
 /** The mirrored balance rows for a set of transfers, in `updateBalances`' write order. */
 export const toBalanceRows = (transfers: Transfer[], direction: 1 | -1 = 1): BalanceRow[] =>
   transfers
