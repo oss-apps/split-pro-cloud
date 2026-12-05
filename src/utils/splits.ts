@@ -3,7 +3,7 @@ import { SplitType } from '@prisma/client';
 import { AMOUNT_TOO_LARGE_MESSAGE, MAX_AMOUNT_CENTS, toFixedNumber, toInteger } from './numbers';
 
 // These split types can only give each person a share between zero and the full amount.
-const PROPORTIONAL_SPLIT_TYPES: SplitType[] = [
+export const PROPORTIONAL_SPLIT_TYPES: SplitType[] = [
   SplitType.EQUAL,
   SplitType.PERCENTAGE,
   SplitType.SHARE,

@@ -1,0 +1,18 @@
+{
+  "$schema": "https://raw.githubusercontent.com/stryker-mutator/stryker-js/master/packages/core/schema/stryker-schema.json",
+  "_comment": "Mutation testing of the multi-payer money code. Run with Node 22 and one database per worker (see run-tests.sh): MUTATION_DATABASE_PREFIX=postgresql://\u2026/mutation_w pnpm --package=@stryker-mutator/core@9 --package=typescript@5.3.3 dlx stryker run src/tests/mutation/stryker.money.json",
+  "testRunner": "command",
+  "commandRunner": {
+    "command": "FC_END_ON_FAILURE=1 MODEL_RUNS=60 FC_RUNS=400 sh src/tests/mutation/run-tests.sh src/tests/multiPayerProperties.test.ts src/tests/multiPayerDifferential.test.ts src/tests/balanceReconcile.test.ts src/tests/multiPayerGuard.integration.test.ts src/tests/multiPayerModel.integration.test.ts"
+  },
+  "mutate": ["src/utils/multiPayer.ts", "src/utils/multiPayerSplit.ts"],
+  "coverageAnalysis": "off",
+  "concurrency": 4,
+  "timeoutMS": 120000,
+  "reporters": ["clear-text", "progress", "json"],
+  "jsonReporter": {
+    "fileName": "reports/mutation/money.json"
+  },
+  "tempDirName": ".stryker-tmp",
+  "cleanTempDir": true
+}
