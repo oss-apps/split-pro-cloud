@@ -2,10 +2,12 @@ import { z } from 'zod';
 
 import { env } from '~/env';
 import { DRILLDOWN_KINDS, DRILLDOWN_MAX_LIMIT } from '~/scripts/balanceReconcileDrilldown';
+import { parsePair } from '~/scripts/balanceReconcilePair';
 import { AdminApiError, adminApiRoute } from '~/server/adminApi';
 import {
   RECONCILE_MISMATCH_LIMIT,
   runDrilldown,
+  runPairDetail,
   runReconcile,
 } from '~/server/api/services/adminReconcile';
 
@@ -23,6 +25,25 @@ const querySchema = z
     limit: count(DRILLDOWN_MAX_LIMIT).default(RECONCILE_MISMATCH_LIMIT),
     offset: count(10_000_000).default(0),
     breakdown: z.preprocess(one, z.enum(['0', '1']).default('1')),
+    pair: z.preprocess(
+      one,
+      z
+        .string()
+        .max(64)
+        .transform((raw, ctx) => {
+          const pair = parsePair(raw);
+          if (!pair) {
+            ctx.addIssue({ code: 'custom', message: 'pair is <userId>,<friendId>,<currency>' });
+            return z.NEVER;
+          }
+          return pair;
+        })
+        .optional(),
+    ),
+  })
+  .refine(({ kind, pair }) => undefined === kind || undefined === pair, {
+    message: 'kind and pair cannot be combined',
+    path: ['pair'],
   })
   .refine(({ kind, limit }) => undefined !== kind || limit <= SUMMARY_MAX_LIMIT, {
     message: `limit is at most ${SUMMARY_MAX_LIMIT} without a kind`,
@@ -38,13 +59,19 @@ const querySchema = z
  * `?kind=<kind>&limit=<=1000&offset=n&breakdown=0|1`: one kind of finding in detail instead, a
  * page of its rows with the facts that explain them and, unless `breakdown=0` (for later pages),
  * counts per fact value over every row. See `balanceReconcileDrilldown.ts`.
+ *
+ * `?pair=<userId>,<friendId>,<currency>`: one Balance pair in detail, every expense between the
+ * two (live and deleted) with both participant rows, their settlement allocations, GroupBalance
+ * and Balance rows. See `balanceReconcilePair.ts`.
  */
 export default adminApiRoute(['GET'], async (req, res) => {
-  const { kind, limit, offset, breakdown } = querySchema.parse(req.query ?? {});
+  const { kind, limit, offset, breakdown, pair } = querySchema.parse(req.query ?? {});
   const databaseUrl = env.DATABASE_URL;
-  const result = kind
-    ? await runDrilldown({ databaseUrl, kind, limit, offset, breakdown: '1' === breakdown })
-    : await runReconcile({ databaseUrl, limit });
+  const result = pair
+    ? await runPairDetail({ databaseUrl, pair })
+    : kind
+      ? await runDrilldown({ databaseUrl, kind, limit, offset, breakdown: '1' === breakdown })
+      : await runReconcile({ databaseUrl, limit });
   if (!result) {
     throw new AdminApiError(429, 'A reconciliation is already running');
   }
