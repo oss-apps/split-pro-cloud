@@ -6,6 +6,7 @@ import {
   type DrilldownKind,
   drilldownReconcile,
 } from '~/scripts/balanceReconcileDrilldown';
+import { type Pair, type PairDetail, pairDetail } from '~/scripts/balanceReconcilePair';
 
 /**
  * The read-only balance reconciliation (src/scripts/balanceReconcile.ts) behind
@@ -275,6 +276,38 @@ export const runDrilldown = async ({
       statementTimeoutMs: STATEMENT_TIMEOUT_MS,
       maxWaitMs: CONNECT_WAIT_MS,
       transactionTimeoutMs: TRANSACTION_TIMEOUT_MS,
+    });
+    return {
+      generatedAt: generatedAt.toISOString(),
+      durationMs: Date.now() - started,
+      ...result,
+    };
+  });
+
+export type PairDetailResponse = PairDetail & { generatedAt: string; durationMs: number };
+
+/**
+ * One Balance pair in detail: its expenses, allocations and group balances. Same isolation as
+ * `runReconcile`, and shares its one-run-at-a-time guard.
+ */
+export const runPairDetail = async ({
+  databaseUrl,
+  pair,
+  createClient = createReconcileClient,
+}: {
+  databaseUrl: string;
+  pair: Pair;
+  createClient?: (databaseUrl: string) => PrismaClient;
+}): Promise<PairDetailResponse | null> =>
+  withReconcileClient(databaseUrl, createClient, async (client) => {
+    const generatedAt = new Date();
+    const started = Date.now();
+    const result = await pairDetail(client, {
+      pair,
+      workMem: WORK_MEM,
+      statementTimeoutMs: STATEMENT_TIMEOUT_MS,
+      maxWaitMs: CONNECT_WAIT_MS,
+      transactionTimeoutMs: 60_000,
     });
     return {
       generatedAt: generatedAt.toISOString(),
