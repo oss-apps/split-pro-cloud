@@ -175,6 +175,52 @@ void describe('computePositions refuses', () => {
         ),
       'The split does not add up to the expense amount',
     );
+    // Adjustments over the amount: the shares shown still add up to it, but it isn't a split.
+    throwsWith(
+      () =>
+        save(
+          100,
+          [
+            { userId: 1, paid: 60 },
+            { userId: 2, paid: 40 },
+          ],
+          SplitType.ADJUSTMENT,
+          // Shown as 1.25 and -0.25, which add up to 1.00.
+          people([1.5, 0]),
+        ),
+      'The split does not add up to the expense amount',
+    );
+  });
+
+  void it('a net beyond int4: a payer whose negative adjustment lifts what they are owed', () => {
+    // Ana's adjustment makes her owe exactly -X (X = int4 max - 50), within int4; Ben and Cy
+    // owe (1.00 + X) / 2 each. Ana paid 0.99, so her net, 0.99 + X, would pass int4.
+    const x = MAX_AMOUNT_CENTS - 50;
+    const r = (100 + x) / 2;
+    assert.throws(
+      () =>
+        save(
+          100,
+          [
+            { userId: 1, paid: 99 },
+            { userId: 2, paid: 1 },
+          ],
+          SplitType.ADJUSTMENT,
+          people([toFixedNumber(-(x + r)), 0, 0]),
+        ),
+      TOO_LARGE,
+    );
+    // A net of exactly int4 max is fine: Ana paid it all and isn't in the split.
+    const positions = save(
+      MAX_AMOUNT_CENTS,
+      [{ userId: 1, paid: MAX_AMOUNT_CENTS }],
+      SplitType.EQUAL,
+      people([0, 1]),
+    );
+    assert.deepEqual(
+      positions.map((p) => p.net),
+      [MAX_AMOUNT_CENTS, -MAX_AMOUNT_CENTS],
+    );
   });
 
   void it('payers who paid nothing do not count: the primary payer is among those who paid', () => {
