@@ -20,7 +20,9 @@ export const useExpenseSearch = <T extends SearchableExpense>(
   expenses: T[] | undefined,
   getOtherText?: (expense: T) => (string | null | undefined)[],
 ) => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  // Numbers in the search are read as in the language shown ("1.234" is 1,234 in German)
+  const locale = i18n.language;
   // The filter the list shows. The search box updates it in a transition, so a long list
   // re-renders in the background while typing stays instant.
   const [filter, setFilter] = useState<ExpenseFilter>({ query: '', category: null });
@@ -30,8 +32,8 @@ export const useExpenseSearch = <T extends SearchableExpense>(
   const options = useMemo(() => getFilterOptions(expenses ?? [], t), [expenses, t]);
   // Built once per list and language; each search then only compares strings
   const applyFilter = useMemo(
-    () => (expenses ? createExpenseFilter(expenses, t, getOtherText) : undefined),
-    [expenses, t, getOtherText],
+    () => (expenses ? createExpenseFilter(expenses, t, getOtherText, locale) : undefined),
+    [expenses, t, getOtherText, locale],
   );
   const filtered = useMemo(() => applyFilter?.(filter), [applyFilter, filter]);
 

@@ -9,6 +9,7 @@ import {
   getFilterLabel,
   getFilterOptions,
   matchesExpenseQuery,
+  parseSearchAmount,
 } from '~/utils/expenseSearch';
 
 /** English as the app shows it: the key path looked up in en/cloud.json. */
@@ -65,19 +66,90 @@ void describe('expense search', () => {
     ]);
   });
 
-  void it('matches amounts typed with thousands grouped by either mark', () => {
-    const rent = expense('Rent', 'rent', 120000);
-    const deposit = expense('Deposit', 'rent', 120050);
-    ['1200', '1,200', '1.200', '1,200.', '1200.00', '1,200.00', '1.200,00'].forEach((term) =>
-      assert.ok(matchesExpenseQuery(rent, term, t), term),
-    );
-    ['1,200.50', '1.200,50', '1200,5', '1,200.5'].forEach((term) =>
-      assert.ok(matchesExpenseQuery(deposit, term, t), term),
-    );
-    ['1,2', '12,00', '1,200,00', '1.200.00', '1,20,0'].forEach((term) =>
-      assert.ok(!matchesExpenseQuery(rent, term, t), term),
-    );
-    assert.ok(matchesExpenseQuery(expense('Big', 'rent', 123456789), '1,234,567.89', t));
+  void describe('amounts typed in the search', () => {
+    const NBSP = ' ';
+    const NNBSP = ' ';
+    // [typed, language, amounts in cents it finds, amounts in cents it doesn't]
+    const cases: [string, string, number[], number[]][] = [
+      ['1200', 'en', [120000, 120099], [12000, 120]],
+      ['1,200', 'en', [120000], [120]],
+      ['1,200', 'de', [120000, 120], [12000]],
+      ['1,200', 'fr', [120000, 120], [12000]],
+      ['1.200', 'en', [120000, 120], [12000]],
+      ['1.200', 'de', [120000], [120]],
+      ['1.200', 'fr', [120000], [120]],
+      ['1 200', 'en', [120000], [120]],
+      ['1 200', 'fr', [120000], [120]],
+      [`1${NBSP}200`, 'en', [120000], [120]],
+      [`1${NNBSP}200`, 'fr', [120000], [120]],
+      ['1 200,50', 'fr', [120050], [120000, 12050]],
+      [`1${NNBSP}200,50`, 'fr', [120050], [120000]],
+      ['1.200,50', 'de', [120050], [120000]],
+      ['1.200,50', 'en', [120050], [120000]],
+      ['1,200.50', 'en', [120050], [120000]],
+      ['1,200.50', 'de', [120050], [120000]],
+      ["1'200.50", 'en', [120050], [120000]],
+      ['45,50', 'en', [4550], [4500, 455000]],
+      ['45,50', 'de', [4550], [4500]],
+      ['45.5', 'en', [4550, 4559], [4500, 455000]],
+      ['1,234.567', 'en', [], [123456700, 123456, 123400]],
+      ['1,234.567', 'de', [], [123456700, 123456]],
+      ['12,3456', 'en', [], [1234560000, 1234, 123456]],
+      ['12,3456', 'de', [], [1234560000, 1234]],
+      ['0,99', 'en', [99], [9900]],
+      ['.99', 'en', [99], [9900]],
+      ['-45', 'en', [4500, -4599], [450]],
+      ['1,200,00', 'en', [], [120000]],
+      ['1.200.00', 'de', [], [120000]],
+      ['1,20,0', 'en', [], [120000]],
+      ["1'20", 'en', [], [120, 12000]],
+      ['1,234,567.89', 'en', [123456789], [123456700]],
+      ['1.234.567,89', 'de', [123456789], [123456700]],
+      ['1,200.', 'en', [120000], [120]],
+    ];
+
+    cases.forEach(([typed, locale, finds, misses]) => {
+      void it(`"${typed}" in ${locale}`, () => {
+        finds.forEach((amount) =>
+          assert.ok(
+            matchesExpenseQuery(expense('X', 'general', amount), typed, t, [], locale),
+            `should find ${amount}`,
+          ),
+        );
+        misses.forEach((amount) =>
+          assert.ok(
+            !matchesExpenseQuery(expense('X', 'general', amount), typed, t, [], locale),
+            `should not find ${amount}`,
+          ),
+        );
+      });
+    });
+
+    void it('reads malformed grouping as text, not a number', () => {
+      ['1,234.567', '12,3456', '1,200,00', "1'20", '1..2', '12a'].forEach((typed) =>
+        assert.deepEqual(parseSearchAmount(typed, 'en'), [], typed),
+      );
+      assert.ok(matchesExpenseQuery(expense('Order 1,234.567', 'general', 100), '1,234.567', t));
+    });
+
+    void it('reads both meanings when the language makes a number ambiguous', () => {
+      assert.deepEqual(parseSearchAmount('1.234', 'en'), [
+        { units: '1234', cents: '' },
+        { units: '1', cents: '23' },
+      ]);
+      assert.deepEqual(parseSearchAmount('1.234', 'de'), [{ units: '1234', cents: '' }]);
+      assert.deepEqual(parseSearchAmount('1,234', 'de'), [
+        { units: '1234', cents: '' },
+        { units: '1', cents: '23' },
+      ]);
+    });
+
+    void it('keeps spaced digits as separate words too', () => {
+      const room = expense('Room 120', 'general', 4500);
+      assert.ok(matchesExpenseQuery(room, '45 120', t));
+      assert.ok(matchesExpenseQuery(expense('X', 'general', 4512000), '45 120', t));
+      assert.ok(matchesExpenseQuery(expense('Taxi', 'taxi', 4500), 'taxi 45', t));
+    });
   });
 
   void it('filters by category, with settlements as their own filter', () => {
