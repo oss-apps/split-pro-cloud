@@ -371,13 +371,13 @@ void test(
       assert.equal(first.total, expenses.total);
       assert.ok(String(first.rows[0]!.expenseId) < String(second.rows[0]!.expenseId));
       await assert.rejects(
-        drilldownReconcile(db, { kind: 'balance', limit: 5_001 }),
+        drilldownReconcile(db, { kind: 'balance', limit: 2_001 }),
         /Invalid limit/,
       );
       // Later pages can skip the counts per fact; the rows are the same
       const lean = await drilldownReconcile(db, {
         kind: 'expenseNotAddingUpToZero',
-        limit: 5_000,
+        limit: 2_000,
         breakdown: false,
       });
       assert.equal(lean.breakdown, null);
@@ -480,10 +480,10 @@ void test(
       // ---- The admin endpoint ----
       assert.equal((await call(route, { kind: 'balance' }, { authorization: 'x' })).status, 401);
       assert.equal((await call(route, { kind: 'nope' })).status, 400);
-      assert.equal((await call(route, { kind: 'balance', limit: '5001' })).status, 400);
+      assert.equal((await call(route, { kind: 'balance', limit: '2001' })).status, 400);
       assert.equal((await call(route, { limit: '1001' })).status, 400);
       assert.equal((await call(route, { kind: 'balance', breakdown: 'x' })).status, 400);
-      const leanServed = await call(route, { kind: 'balance', limit: '5000', breakdown: '0' });
+      const leanServed = await call(route, { kind: 'balance', limit: '2000', breakdown: '0' });
       assert.equal(leanServed.status, 200);
       assert.equal((leanServed.body as { breakdown: unknown }).breakdown, null);
       assert.equal((await call(route, { kind: 'balance', offset: '-1' })).status, 400);

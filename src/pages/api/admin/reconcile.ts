@@ -35,7 +35,7 @@ const querySchema = z
  * expenses and reports what differs (ids and cents only). One read-only snapshot on a connection
  * of its own; 429 while another run is in progress. See `adminReconcile.ts`.
  *
- * `?kind=<kind>&limit=<=5000&offset=n&breakdown=0|1`: one kind of finding in detail instead, a
+ * `?kind=<kind>&limit=<=2000&offset=n&breakdown=0|1`: one kind of finding in detail instead, a
  * page of its rows with the facts that explain them and, unless `breakdown=0` (for later pages),
  * counts per fact value over every row. See `balanceReconcileDrilldown.ts`.
  */

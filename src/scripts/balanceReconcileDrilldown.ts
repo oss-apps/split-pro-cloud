@@ -40,7 +40,8 @@ export type DrilldownKind = (typeof DRILLDOWN_KINDS)[number];
  */
 export const LEGACY_CUTOFF = '2026-10-11T00:00:00Z';
 
-export const DRILLDOWN_MAX_LIMIT = 5_000;
+/** Keeps a page under ~1.5 MB of JSON and the web process's memory small. */
+export const DRILLDOWN_MAX_LIMIT = 2_000;
 const MAX_VALUES_PER_FACT = 200;
 
 type Cell = string | number | boolean | null;
@@ -103,31 +104,64 @@ const balanceQuery = (): KindQuery => ({
       JOIN pairs s ON s.currency = e.currency
                   AND s.lo = least(e."paidBy", p."userId") AND s.hi = greatest(e."paidBy", p."userId")
     ),
-    -- Per mismatched row, each direction with its own delta: dc is what the expense adds to
-    -- Balance(userId -> friendId), compared with that row's own stored - expected
+    -- Per pair, once: what does not depend on the direction
+    "pairCounts" AS (
+      SELECT currency, lo, hi,
+             count(*) FILTER (WHERE live) AS "liveExpenses",
+             count(*) FILTER (WHERE NOT live) AS "deletedExpenses",
+             count(*) FILTER (WHERE live AND "groupId" IS NOT NULL) AS "liveGroupExpenses",
+             count(*) FILTER (
+               WHERE live AND "groupId" IS NULL AND 'SETTLEMENT' = "splitType"::text
+             ) AS "personalSettlements",
+             count(*) FILTER (WHERE edited) AS "editedExpenses",
+             ${Prisma.raw(month('min("createdAt")'))} AS "firstExpenseMonth",
+             ${Prisma.raw(month('max("createdAt") FILTER (WHERE live)'))} AS "lastExpenseMonth",
+             max("updatedAt") AS "lastExpenseWrite"
+      FROM "pairExpense" GROUP BY currency, lo, hi
+    ),
+    -- Per direction, with its own delta. t is the row's stored - expected turned to lo -> hi,
+    -- the orientation of c, so an expense explains the row when c = t (or undoes it when c = -t).
+    -- Equality joins on distinct amounts: hashed, never a scan per row.
+    "pairAmount" AS (SELECT DISTINCT currency, lo, hi, live, c FROM "pairExpense"),
+    "rowTarget" AS (
+      SELECT currency, "userId", "friendId", lo, hi,
+             CASE WHEN "userId" = lo THEN diff ELSE -diff END AS t
+      FROM sel
+    ),
+    "rowMatch" AS (
+      SELECT s.currency, s."userId", s."friendId",
+             bool_or(NOT a.live AND a.c = -s.t) AS "diffUndoesDeletedExpense",
+             bool_or(NOT a.live AND a.c = s.t) AS "diffIsDeletedExpense",
+             bool_or(a.live AND a.c = s.t) AS "diffIsLiveExpense",
+             bool_or(a.live AND a.c = -s.t) AS "diffUndoesLiveExpense"
+      FROM "rowTarget" s
+      JOIN "pairAmount" a ON a.currency = s.currency AND a.lo = s.lo AND a.hi = s.hi AND a.c = s.t
+      GROUP BY 1, 2, 3
+      UNION ALL
+      SELECT s.currency, s."userId", s."friendId", bool_or(NOT a.live), false, false, bool_or(a.live)
+      FROM "rowTarget" s
+      JOIN "pairAmount" a ON a.currency = s.currency AND a.lo = s.lo AND a.hi = s.hi AND a.c = -s.t
+      GROUP BY 1, 2, 3
+    ),
     "pairFacts" AS (
       SELECT s.currency, s."userId", s."friendId",
-             count(x.id) FILTER (WHERE x.live) AS "liveExpenses",
-             count(x.id) FILTER (WHERE NOT x.live) AS "deletedExpenses",
-             count(x.id) FILTER (WHERE x.live AND x."groupId" IS NOT NULL) AS "liveGroupExpenses",
-             count(x.id) FILTER (
-               WHERE x.live AND x."groupId" IS NULL AND 'SETTLEMENT' = x."splitType"::text
-             ) AS "personalSettlements",
-             count(x.id) FILTER (WHERE x.edited) AS "editedExpenses",
-             ${Prisma.raw(month('min(x."createdAt")'))} AS "firstExpenseMonth",
-             ${Prisma.raw(month('max(x."createdAt") FILTER (WHERE x.live)'))} AS "lastExpenseMonth",
-             max(x."updatedAt") AS "lastExpenseWrite",
-             coalesce(bool_or(NOT x.live AND x.dc = -s.diff), false) AS "diffUndoesDeletedExpense",
-             coalesce(bool_or(NOT x.live AND x.dc = s.diff), false) AS "diffIsDeletedExpense",
-             coalesce(bool_or(x.live AND x.dc = s.diff), false) AS "diffIsLiveExpense",
-             coalesce(bool_or(x.live AND x.dc = -s.diff), false) AS "diffUndoesLiveExpense"
-      FROM sel s
-      LEFT JOIN LATERAL (
-        SELECT y.*, CASE WHEN s."userId" = s.lo THEN y.c ELSE -y.c END AS dc
-        FROM "pairExpense" y
-        WHERE y.currency = s.currency AND y.lo = s.lo AND y.hi = s.hi
-      ) x ON true
-      GROUP BY s.currency, s."userId", s."friendId"
+             coalesce(n."liveExpenses", 0) AS "liveExpenses",
+             coalesce(n."deletedExpenses", 0) AS "deletedExpenses",
+             coalesce(n."liveGroupExpenses", 0) AS "liveGroupExpenses",
+             coalesce(n."personalSettlements", 0) AS "personalSettlements",
+             coalesce(n."editedExpenses", 0) AS "editedExpenses",
+             n."firstExpenseMonth", n."lastExpenseMonth", n."lastExpenseWrite",
+             coalesce(bool_or(x."diffUndoesDeletedExpense"), false) AS "diffUndoesDeletedExpense",
+             coalesce(bool_or(x."diffIsDeletedExpense"), false) AS "diffIsDeletedExpense",
+             coalesce(bool_or(x."diffIsLiveExpense"), false) AS "diffIsLiveExpense",
+             coalesce(bool_or(x."diffUndoesLiveExpense"), false) AS "diffUndoesLiveExpense"
+      FROM "rowTarget" s
+      LEFT JOIN "pairCounts" n ON n.currency = s.currency AND n.lo = s.lo AND n.hi = s.hi
+      LEFT JOIN "rowMatch" x
+        ON x.currency = s.currency AND x."userId" = s."userId" AND x."friendId" = s."friendId"
+      GROUP BY s.currency, s."userId", s."friendId", n."liveExpenses", n."deletedExpenses",
+               n."liveGroupExpenses", n."personalSettlements", n."editedExpenses",
+               n."firstExpenseMonth", n."lastExpenseMonth", n."lastExpenseWrite"
     ),
     "deletedGroupPair" AS (
       SELECT DISTINCT currency, least("userId", "friendId") AS lo, greatest("userId", "friendId") AS hi
@@ -235,9 +269,11 @@ const groupBalanceQuery = (): KindQuery => ({
     "resetFacts" AS (
       SELECT s."groupId", s.currency, s."userId", s."friendId", max(x."createdAt") AS "resetAt"
       FROM running x
-      JOIN sel s ON s."groupId" = x."groupId" AND s.currency = x.currency
-                AND s.lo = x.lo AND s.hi = x.hi
-      WHERE (CASE WHEN s."userId" = s.lo THEN x.cum ELSE -x.cum END) = -s.diff
+      JOIN (
+        -- The row's expected - stored, turned to lo -> hi like cum: a hashed equality join
+        SELECT *, CASE WHEN "userId" = lo THEN -diff ELSE diff END AS t FROM sel
+      ) s ON s."groupId" = x."groupId" AND s.currency = x.currency
+         AND s.lo = x.lo AND s.hi = x.hi AND x.cum = s.t
       GROUP BY s."groupId", s.currency, s."userId", s."friendId"
     ),
     -- Live personal (non-group) expenses between the pair, in any currency's row of their own
@@ -281,11 +317,7 @@ const groupBalanceQuery = (): KindQuery => ({
              (EXISTS (SELECT 1 FROM "GroupUser" u WHERE u."groupId" = m."groupId" AND u."userId" = m.lo)
               AND EXISTS (SELECT 1 FROM "GroupUser" u
                           WHERE u."groupId" = m."groupId" AND u."userId" = m.hi)) AS "bothMembers",
-             EXISTS (
-               SELECT 1 FROM "BalanceRepairLog" l
-               WHERE l."groupId" = m."groupId" AND l.currency = m.currency
-                 AND l."userId" = m."userId" AND l."friendId" = m."friendId"
-             ) AS repaired
+             rl."groupId" IS NOT NULL AS repaired
       FROM sel m
       LEFT JOIN "expenseFacts" f ON f."groupId" = m."groupId" AND f.currency = m.currency
                                 AND f.lo = m.lo AND f.hi = m.hi
@@ -298,6 +330,11 @@ const groupBalanceQuery = (): KindQuery => ({
         ON gb."groupId" = m."groupId" AND gb.currency = m.currency
        AND gb."userId" = m."userId" AND gb."firendId" = m."friendId"
       LEFT JOIN "Group" g ON g.id = m."groupId"
+      -- Rows the #8 repair touched: distinct keys, hashed (the log can be long)
+      LEFT JOIN (
+        SELECT DISTINCT "groupId", currency, "userId", "friendId" FROM "BalanceRepairLog"
+      ) rl ON rl."groupId" = m."groupId" AND rl.currency = m.currency
+          AND rl."userId" = m."userId" AND rl."friendId" = m."friendId"
     )`,
   order: `"groupId", currency COLLATE "C", "userId", "friendId"`,
   facts: [
