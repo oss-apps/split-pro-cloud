@@ -29,6 +29,7 @@ import Link from 'next/link';
 import { CURRENCIES } from '~/lib/currency';
 import { env } from '~/env';
 import { AMOUNT_TOO_LARGE_MESSAGE, isAmountWithinLimit } from '~/utils/numbers';
+import { SETTLEMENT_PARTIES_MESSAGE, isSettlementBetweenTwo } from '~/utils/splits';
 import { AdSlot } from '../Ads/AdSlot';
 import { useRecentCurrencies } from '~/hooks/useRecentCurrencies';
 import { SPLIT_WAITING_MESSAGE } from '~/utils/defaultSplit';
@@ -131,6 +132,18 @@ export const AddOrEditExpensePage: React.FC<{
     const { group, paidBy, splitType, fileKey, canSplitScreenClosed } =
       useAddExpenseStore.getState();
     if (!paidBy || isSaveDisabled || hasUnresolvedInvite(useAddExpenseStore.getState())) {
+      return;
+    }
+
+    // A payment edited to include more people can't be saved: say why, as the server would.
+    if (
+      SplitType.SETTLEMENT === splitType &&
+      !isSettlementBetweenTwo(
+        paidBy.id,
+        useAddExpenseStore.getState().participants.map((p) => p.id),
+      )
+    ) {
+      toast.error(translateMessage(t, SETTLEMENT_PARTIES_MESSAGE, i18n.language));
       return;
     }
 

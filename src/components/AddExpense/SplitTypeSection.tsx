@@ -395,7 +395,8 @@ const SplitByAdjustmentSection: React.FC = () => {
       addOrUpdateParticipant({ ...p, splitShare: 0 });
       return;
     }
-    addOrUpdateParticipant({ ...p, splitShare: parseFloat(value) });
+    // Adjustments are money: whole cents, like exact amounts.
+    addOrUpdateParticipant({ ...p, splitShare: parseFloat(parseFloat(value).toFixed(2)) });
   };
 
   const remainingPercentage = toFixedNumber(

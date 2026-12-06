@@ -4,7 +4,12 @@ import { getGroupTotalsWhere } from '~/utils/balances';
 import { createTRPCRouter, groupProcedure, protectedProcedure } from '~/server/api/trpc';
 import { db } from '~/server/db';
 import { runBalanceTransaction } from '../services/balanceTransaction';
-import { createGroupExpense, deleteExpense, editExpense } from '../services/splitService';
+import {
+  createGroupExpense,
+  deleteExpense,
+  editExpense,
+  getMultiPayerOptions,
+} from '../services/splitService';
 import { assertCanSaveGroupExpense, assertKnownUsers } from '../services/accessControl';
 import { TRPCError } from '@trpc/server';
 import { nanoid } from 'nanoid';
@@ -163,6 +168,8 @@ export const groupRouter = createTRPCRouter({
         ]),
         currency: z.string(),
         participants: z.array(z.object({ userId: z.number(), amount: z.number() })),
+        /** Who paid how much, when several people paid. Omitted: `paidBy` paid it all. */
+        payers: z.array(z.object({ userId: z.number(), amount: z.number() })).optional(),
         fileKey: z.string().optional(),
         expenseDate: z.date().optional(),
         expenseId: z.string().optional(),
@@ -188,6 +195,7 @@ export const groupRouter = createTRPCRouter({
               input.expenseDate ?? new Date(),
               input.fileKey,
               input.recurrence,
+              getMultiPayerOptions(input, ctx),
             )
           : await createGroupExpense(
               input.groupId,
@@ -202,6 +210,7 @@ export const groupRouter = createTRPCRouter({
               input.expenseDate ?? new Date(),
               input.fileKey,
               input.recurrence ?? undefined,
+              getMultiPayerOptions(input, ctx),
             );
 
         return expense;

@@ -25,12 +25,25 @@ const validState = {
   splitType: SplitType.EQUAL,
   manualSplit: undefined,
   pendingInviteSplit: {},
+  paidBy: createUser(1),
 } as unknown as Parameters<typeof getSaveProblem>[0];
 
 const reasonFor = (overrides: Partial<typeof validState>) =>
   getSaveProblem({ ...validState, ...overrides })?.reason;
 
 describe('getSaveProblem', () => {
+  it('should refuse a payment edited to include more than two people, saying why', () => {
+    const payment = { splitType: SplitType.SETTLEMENT, canSplitScreenClosed: false };
+    assert.equal(
+      reasonFor({ ...payment, participants: [createUser(1), createUser(2), createUser(3)] }),
+      'settlement_parties',
+    );
+    assert.equal(
+      reasonFor({ splitType: SplitType.SETTLEMENT, participants: [createUser(1), createUser(2)] }),
+      undefined,
+    );
+  });
+
   it('should allow a complete expense', () => {
     assert.equal(getSaveProblem(validState), undefined);
   });

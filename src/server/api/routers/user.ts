@@ -8,6 +8,7 @@ import {
   editExpense,
   getCompleteFriendsDetails,
   getCompleteGroupDetails,
+  getMultiPayerOptions,
   importGroupFromSplitwise,
   importUserBalanceFromSplitWise,
 } from '../services/splitService';
@@ -200,6 +201,8 @@ export const userRouter = createTRPCRouter({
         ]),
         currency: z.string(),
         participants: z.array(z.object({ userId: z.number(), amount: z.number() })),
+        /** Who paid how much, when several people paid. Omitted: `paidBy` paid it all. */
+        payers: z.array(z.object({ userId: z.number(), amount: z.number() })).optional(),
         fileKey: z.string().optional(),
         expenseDate: z.date().optional(),
         expenseId: z.string().optional(),
@@ -225,6 +228,7 @@ export const userRouter = createTRPCRouter({
               input.expenseDate ?? new Date(),
               input.fileKey,
               input.recurrence,
+              getMultiPayerOptions(input, ctx),
             )
           : await addUserExpense(
               input.paidBy,
@@ -238,6 +242,7 @@ export const userRouter = createTRPCRouter({
               input.expenseDate ?? new Date(),
               input.fileKey,
               input.recurrence ?? undefined,
+              getMultiPayerOptions(input, ctx),
             );
 
         return expense;

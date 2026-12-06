@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 
 import { MAX_AMOUNT_CENTS, isAmountWithinLimit, toUIString } from '~/utils/numbers';
+import { SETTLEMENT_PARTIES_MESSAGE } from '~/utils/splits';
 
 import { toast } from '@/components/ui';
 import { api } from '@/lib/api';
@@ -62,6 +63,9 @@ export const useSaveExpense = (
         return t('expense.validation.nobody_in_split');
       case 'split_mismatch':
         return t('expense.validation.split_mismatch');
+      case 'settlement_parties':
+        // The server's message, as the app showed it before when the save was refused.
+        return SETTLEMENT_PARTIES_MESSAGE;
     }
   };
 

@@ -12,7 +12,8 @@ import {
   isDefaultSplitType,
   resolveDefaultSplit,
 } from '~/utils/defaultSplit';
-import { sumHundredths, toFixedNumber, toInteger } from '~/utils/numbers';
+import { computeOwedCents } from '~/utils/exactSplit';
+import { MAX_AMOUNT_CENTS, sumHundredths, toFixedNumber, toInteger } from '~/utils/numbers';
 
 export type Participant = User & { amount?: number; splitShare?: number };
 
@@ -658,134 +659,45 @@ export const useAddExpenseStore = create<AddExpenseState>()((set) => ({
   },
 }));
 
-const sumSplitShares = (participants: Array<Participant>) =>
-  participants.reduce((acc, p) => acc + (p.splitShare ?? 0), 0);
-
 /** Remaining percentage to assign, compared in hundredths so float noise never blocks a split. */
 export function getRemainingPercentage(participants: Array<Participant>) {
   return (10_000 - sumHundredths(participants.map((p) => p.splitShare ?? 0))) / 100;
 }
 
+/**
+ * The participant amounts (major units) for a split: what each person is owed (+) or owes (-)
+ * with `paidBy` paying the amount. The shares come from the exact calculator in
+ * ~/utils/exactSplit.ts (integer cents, largest remainders, ties to the lower user id), so they
+ * never depend on the order of `participants` and no rounding correction crosses zero.
+ */
 export function calculateParticipantSplit(
   amount: number,
   participants: Array<Participant>,
   splitType: SplitType,
   paidBy?: User,
 ) {
-  let canSplitScreenClosed = true;
-  if (amount === 0) return { participants, canSplitScreenClosed };
+  if (amount === 0) return { participants, canSplitScreenClosed: true };
 
-  // Shares are worked out on the absolute amount. A refund (negative amount) gets its sign back
-  // once, when the shares become participant amounts below.
-  const sign = 0 > amount ? -1 : 1;
-  const absAmount = Math.abs(amount);
-  let updatedParticipants = participants;
+  const amountCents = toInteger(amount);
+  const { owed, canSplitScreenClosed } = computeOwedCents(
+    amountCents,
+    participants,
+    splitType,
+    paidBy?.id,
+  );
+  const nets = participants.map((p, index) =>
+    p.id === paidBy?.id ? amountCents - owed[index]! : 0 - owed[index]!,
+  );
+  // A net beyond int4 can't be saved (an adjustment can make the payer's exceed the amount).
+  const fits = nets.every((net) => Math.abs(net) <= MAX_AMOUNT_CENTS);
 
-  switch (splitType) {
-    case SplitType.EQUAL:
-      const totalParticipants = participants.filter((p) => p.splitShare !== 0).length;
-      updatedParticipants = participants.map((p) => ({
-        ...p,
-        amount: p.splitShare === 0 ? 0 : absAmount / totalParticipants,
-      }));
-      canSplitScreenClosed = !!updatedParticipants.find((p) => p.splitShare);
-      break;
-    case SplitType.PERCENTAGE:
-      updatedParticipants = participants.map((p) => ({
-        ...p,
-        amount: ((p.splitShare ?? 0) / 100) * absAmount,
-      }));
-
-      canSplitScreenClosed = 0 === getRemainingPercentage(participants);
-      break;
-    case SplitType.SHARE:
-      const totalShare = sumSplitShares(participants);
-      canSplitScreenClosed = Number.isFinite(totalShare) && 0 < totalShare;
-      updatedParticipants = participants.map((p) => ({
-        ...p,
-        amount: canSplitScreenClosed ? ((p.splitShare ?? 0) * absAmount) / totalShare : 0,
-      }));
-      break;
-    case SplitType.EXACT:
-      canSplitScreenClosed = toInteger(absAmount) === toInteger(sumSplitShares(participants));
-      updatedParticipants = participants.map((p) => ({ ...p, amount: p.splitShare ?? 0 }));
-      break;
-    case SplitType.ADJUSTMENT:
-      const totalAdjustment = sumSplitShares(participants);
-      if (toInteger(totalAdjustment) > toInteger(absAmount)) {
-        canSplitScreenClosed = false;
-      }
-      const remainingAmountShare = (absAmount - totalAdjustment) / participants.length;
-      updatedParticipants = participants.map((p) => ({
-        ...p,
-        amount: remainingAmountShare + (p.splitShare ?? 0),
-      }));
-      break;
-    case SplitType.SETTLEMENT:
-      // The payer gets the whole amount back from the other person.
-      const receivers = participants.filter((p) => p.id !== paidBy?.id).length;
-      updatedParticipants = participants.map((p) => ({
-        ...p,
-        amount: p.id === paidBy?.id || 0 === receivers ? 0 : absAmount / receivers,
-      }));
-      break;
-  }
-
-  const participantsToAdjust = updatedParticipants
-    .filter((participant) => 0 !== participant.amount)
-    .map((participant) => participant.id)
-    .sort((a, b) => a - b);
-
-  updatedParticipants = updatedParticipants.map((p) => {
-    const share = sign * (p.amount ?? 0);
-    if (p.id === paidBy?.id) {
-      return { ...p, amount: amount - share };
-    }
-    return { ...p, amount: 0 - share };
-  });
-
-  if (updatedParticipants.some((participant) => !Number.isFinite(participant.amount))) {
-    return {
-      participants: updatedParticipants.map((participant) => ({ ...participant, amount: 0 })),
-      canSplitScreenClosed: false,
-    };
-  }
-
-  if (canSplitScreenClosed && participantsToAdjust.length) {
-    const amounts = new Map(
-      updatedParticipants.map((participant) => [
-        participant.id,
-        toInteger(participant.amount ?? 0),
-      ]),
-    );
-    let imbalance = [...amounts.values()].reduce((total, participantAmount) => {
-      return total + participantAmount;
-    }, 0);
-    let index = 0;
-
-    if (!Number.isFinite(imbalance)) {
-      return { participants: updatedParticipants, canSplitScreenClosed: false };
-    }
-
-    while (0 !== imbalance) {
-      const participantId = participantsToAdjust[index % participantsToAdjust.length];
-      if (undefined === participantId) {
-        break;
-      }
-
-      const correction = 0 < imbalance ? -1 : 1;
-      amounts.set(participantId, (amounts.get(participantId) ?? 0) + correction);
-      imbalance += correction;
-      index += 1;
-    }
-
-    updatedParticipants = updatedParticipants.map((participant) => ({
-      ...participant,
-      amount: toFixedNumber(amounts.get(participant.id) ?? 0),
-    }));
-  }
-
-  return { participants: updatedParticipants, canSplitScreenClosed };
+  return {
+    participants: participants.map((p, index) => ({
+      ...p,
+      amount: fits ? toFixedNumber(nets[index]!) || 0 : 0,
+    })),
+    canSplitScreenClosed: canSplitScreenClosed && fits,
+  };
 }
 
 type ExpenseToEdit = {

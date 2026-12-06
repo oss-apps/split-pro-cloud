@@ -3,6 +3,7 @@ import { db } from '~/server/db';
 import { getDevicePushTokens, sendExpoPushNotifications } from '~/server/expoPush';
 import { pushNotification } from '~/server/notification';
 import { type NativePushData, getExpensePushUrl } from '~/utils/expoPush';
+import { formatPayerNames, isMultiPayer, orderPayers } from '~/utils/multiPayer';
 import { toFixedNumber } from '~/utils/numbers';
 
 /** Every notification goes out here, to the users' web subscriptions and native app devices. */
@@ -17,6 +18,27 @@ const sendToUsers = async (userIds: number[], pushData: NativePushData) => {
     ...subscriptions.map((s) => pushNotification(s.subscription, webPushData)),
     sendExpoPushNotifications(deviceTokens, pushData),
   ]);
+};
+
+/** Who paid an expense, e.g. "Alice" or, when several people paid, "Alice and Bob". */
+const getPayersText = (expense: {
+  paidByUser: { name: string | null; email: string | null };
+  expenseParticipants: {
+    userId: number;
+    paid: number | null;
+    user: { name: string | null; email: string | null };
+  }[];
+}) => {
+  // A deleted account keeps its rows without a name or email.
+  const nameOf = (user: { name: string | null; email: string | null }) =>
+    user.name ?? user.email ?? 'Someone';
+  if (!isMultiPayer(expense.expenseParticipants)) {
+    return nameOf(expense.paidByUser);
+  }
+
+  // The primary payer first, then everyone else who paid the most.
+  const payers = orderPayers(expense.expenseParticipants);
+  return formatPayerNames(payers.map((payer) => nameOf(payer.user)));
 };
 
 export async function sendExpensePushNotification(expenseId: string) {
@@ -43,6 +65,8 @@ export async function sendExpensePushNotification(expenseId: string) {
       expenseParticipants: {
         select: {
           userId: true,
+          paid: true,
+          user: { select: { name: true, email: true } },
         },
       },
       paidByUser: {
@@ -91,7 +115,7 @@ export async function sendExpensePushNotification(expenseId: string) {
           }
         : {
             title: `${expense.addedByUser.name ?? expense.addedByUser.email}`,
-            message: `${expense.paidByUser.name ?? expense.paidByUser.email} paid  ${expense.currency} ${toFixedNumber(expense.amount)} for ${expense.name}`,
+            message: `${getPayersText(expense)} paid  ${expense.currency} ${toFixedNumber(expense.amount)} for ${expense.name}`,
           };
 
   await sendToUsers(participants, { ...pushData, url: getExpensePushUrl(expense) });
