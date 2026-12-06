@@ -12,32 +12,38 @@ import { readOnlySnapshot } from '~/scripts/balanceReconcile';
  * emails, expense names or notes.
  */
 
-/** A pair has at most a few thousand expenses; more than this is not a pair worth reading here. */
-export const PAIR_MAX_EXPENSES = 5_000;
+/** The most rows each list holds; the totals always cover every row. */
+export const PAIR_LIST_LIMIT = 1_000;
 
 export type Pair = { userId: number; friendId: number; currency: string };
 
 /** Timestamps come back as Dates and are serialised as ISO strings. */
 type Cell = string | number | boolean | Date | null;
 
+type List = { rows: Record<string, Cell>[]; total: number; truncated: boolean };
+
 export type PairDetail = {
   snapshotAt: string;
   pair: Pair;
   payerChecks: boolean;
-  /** Balance(userId -> friendId) and the mirror row, or null when absent. */
+  limit: number;
+  /** Balance(userId -> friendId) and the mirror row, when present. */
   balances: Record<string, Cell>[];
-  /** What the live expenses add to Balance(userId -> friendId), in cents. */
-  expectedFromLiveExpenses: number;
   /**
-   * What allocations of groups deleted since add to Balance(userId -> friendId): their group
-   * expenses are gone but the settlement still moved the balance. The reconciler's expected value
-   * is the sum of both.
+   * What the reconciler expects in Balance(userId -> friendId), over every row (not just the
+   * lists): live expenses paid by one of the two with a participant row for the other, plus
+   * allocations of groups deleted since (their expenses are gone, the settlement still counts).
    */
-  expectedFromDeletedGroupAllocations: number;
-  expenses: Record<string, Cell>[];
-  truncated: boolean;
-  settlementAllocations: Record<string, Cell>[];
-  groupBalances: Record<string, Cell>[];
+  expected: { total: number; fromLiveExpenses: number; fromDeletedGroupAllocations: number };
+  /**
+   * Every expense paid by one of the two with the other as a participant, and every expense both
+   * are participants of (paid by someone else, it moves nothing between them: `pairEffect` 0).
+   * Oldest first.
+   */
+  expenses: List;
+  /** Both directions, oldest first. */
+  settlementAllocations: List;
+  groupBalances: List;
 };
 
 const CURRENCY = /^[A-Z0-9]{2,10}$/;
@@ -63,22 +69,33 @@ export const parsePair = (raw: string): Pair | null => {
   return { userId, friendId, currency };
 };
 
+const list = (rows: Record<string, Cell>[], total: bigint | number | undefined, limit: number) => ({
+  rows: rows.slice(0, limit),
+  total: Number(total ?? 0),
+  truncated: Number(total ?? 0) > Math.min(rows.length, limit),
+});
+
 export const pairDetail = async (
   db: PrismaClient,
   {
     pair,
+    limit = PAIR_LIST_LIMIT,
     statementTimeoutMs = 30_000,
     workMem,
     maxWaitMs = 10_000,
     transactionTimeoutMs = 60_000,
   }: {
     pair: Pair;
+    limit?: number;
     statementTimeoutMs?: number;
     workMem?: string;
     maxWaitMs?: number;
     transactionTimeoutMs?: number;
   },
 ): Promise<PairDetail> => {
+  if (!Number.isInteger(limit) || 0 > limit || PAIR_LIST_LIMIT < limit) {
+    throw new Error(`Invalid limit ${limit}`);
+  }
   const { userId, friendId, currency } = pair;
   return db.$transaction(
     async (tx) => {
@@ -103,79 +120,123 @@ export const pairDetail = async (
             OR ("userId" = ${friendId} AND "friendId" = ${userId}))
         ORDER BY "userId" = ${userId} DESC`;
 
-      // u is the user, f the friend. What an expense adds to Balance(user -> friend): when the
-      // user paid, -f.amount (the friend owes them); when the friend paid, u.amount. Multi-payer
-      // expenses use the participant amounts the same way: the reconciler's model.
-      const expenses = await tx.$queryRaw<Record<string, Cell>[]>`
-        SELECT e.id, e."createdAt", e."updatedAt", e."deletedAt", e."deletedBy", e."updatedBy",
-               e."addedBy", e."expenseDate", e."splitType"::text AS "splitType", e.amount,
-               e."paidBy", e."groupId", e."groupId" IS NOT NULL AND g.id IS NULL AS "groupDeleted",
-               e."recurringId", e."occurrenceDate", e."settlementAllocationVersion",
-               (SELECT count(*)::int FROM "ExpenseParticipant" p WHERE p."expenseId" = e.id)
-                 AS participants,
-               u.amount AS "userAmount", ${paid('u')} AS "userPaid",
-               f.amount AS "friendAmount", ${paid('f')} AS "friendPaid",
-               CASE WHEN e."paidBy" = ${userId} THEN -f.amount
-                    WHEN e."paidBy" = ${friendId} THEN u.amount
-                    ELSE 0 END AS "pairEffect",
-               (SELECT count(*)::int FROM "SettlementAllocation" a WHERE a."settlementExpenseId" = e.id)
-                 AS allocations
-        FROM "Expense" e
-        JOIN "ExpenseParticipant" u ON u."expenseId" = e.id AND u."userId" = ${userId}
-        JOIN "ExpenseParticipant" f ON f."expenseId" = e.id AND f."userId" = ${friendId}
-        LEFT JOIN "Group" g ON g.id = e."groupId"
-        WHERE e.currency = ${currency}
-        ORDER BY e."createdAt", e.id
-        LIMIT ${PAIR_MAX_EXPENSES + 1}`;
-      const truncated = expenses.length > PAIR_MAX_EXPENSES;
-      const page = expenses.slice(0, PAIR_MAX_EXPENSES);
+      // The reconciler's model (balanceReconcile.ts, contrib): an expense moves Balance(payer ->
+      // other) by -other.amount, whether or not the payer has a participant row. So towards
+      // Balance(user -> friend): -f.amount when the user paid, u.amount when the friend paid, and
+      // nothing when someone else paid (everything goes through `paidBy`, several payers too).
+      const [expenses] = await tx.$queryRaw<
+        {
+          rows: Record<string, Cell>[] | null;
+          total: bigint;
+          fromLiveExpenses: bigint | null;
+        }[]
+      >`
+        WITH pe AS MATERIALIZED (
+          SELECT e.id, e."createdAt", e."updatedAt", e."deletedAt", e."deletedBy", e."updatedBy",
+                 e."addedBy", e."expenseDate", e."splitType"::text AS "splitType", e.amount,
+                 e."paidBy", e."groupId",
+                 e."groupId" IS NOT NULL AND g.id IS NULL AS "groupDeleted",
+                 e."recurringId", e."occurrenceDate", e."settlementAllocationVersion",
+                 e."deletedAt" IS NULL AND e."deletedBy" IS NULL AS live,
+                 u.amount AS "userAmount", ${paid('u')} AS "userPaid",
+                 f.amount AS "friendAmount", ${paid('f')} AS "friendPaid",
+                 CASE WHEN e."paidBy" = ${userId} THEN -coalesce(f.amount, 0)
+                      WHEN e."paidBy" = ${friendId} THEN coalesce(u.amount, 0)
+                      ELSE 0 END::bigint AS "pairEffect"
+          FROM "Expense" e
+          LEFT JOIN "ExpenseParticipant" u ON u."expenseId" = e.id AND u."userId" = ${userId}
+          LEFT JOIN "ExpenseParticipant" f ON f."expenseId" = e.id AND f."userId" = ${friendId}
+          LEFT JOIN "Group" g ON g.id = e."groupId"
+          WHERE e.currency = ${currency}
+            AND e.id IN (
+              SELECT "expenseId" FROM "ExpenseParticipant"
+              WHERE "userId" IN (${userId}, ${friendId})
+              UNION
+              SELECT id FROM "Expense" WHERE "paidBy" IN (${userId}, ${friendId})
+            )
+            AND ((e."paidBy" = ${userId} AND f."userId" IS NOT NULL)
+              OR (e."paidBy" = ${friendId} AND u."userId" IS NOT NULL)
+              OR (u."userId" IS NOT NULL AND f."userId" IS NOT NULL))
+        ),
+        page AS (
+          SELECT pe.*,
+                 (SELECT count(*)::int FROM "ExpenseParticipant" p WHERE p."expenseId" = pe.id)
+                   AS participants,
+                 (SELECT count(*)::int FROM "SettlementAllocation" a
+                  WHERE a."settlementExpenseId" = pe.id) AS allocations
+          FROM pe ORDER BY "createdAt", id LIMIT ${limit}
+        )
+        SELECT (SELECT json_agg(page ORDER BY "createdAt", id) FROM page) AS rows,
+               (SELECT count(*) FROM pe) AS total,
+               (SELECT sum("pairEffect") FILTER (WHERE live) FROM pe) AS "fromLiveExpenses"`;
 
-      const settlementAllocations = await tx.$queryRaw<Record<string, Cell>[]>`
-        SELECT a."settlementExpenseId", a."groupId", g.id IS NULL AS "groupDeleted", a.currency,
-               a."userId", a."friendId", a.amount, a."createdAt",
-               e."deletedAt" AS "settlementDeletedAt", e."paidBy" AS "settlementPaidBy",
-               e."groupId" AS "settlementGroupId"
-        FROM "SettlementAllocation" a
-        JOIN "Expense" e ON e.id = a."settlementExpenseId"
-        LEFT JOIN "Group" g ON g.id = a."groupId"
-        WHERE a.currency = ${currency}
-          AND ((a."userId" = ${userId} AND a."friendId" = ${friendId})
-            OR (a."userId" = ${friendId} AND a."friendId" = ${userId}))
-        ORDER BY a."createdAt", a."settlementExpenseId", a."groupId"`;
+      // Same join as the reconciler's `allocation`: rows of deleted payments still count.
+      const [allocations] = await tx.$queryRaw<
+        { rows: Record<string, Cell>[] | null; total: bigint; fromDeletedGroups: bigint | null }[]
+      >`
+        WITH pa AS MATERIALIZED (
+          SELECT a."settlementExpenseId", a."groupId", g.id IS NULL AS "groupDeleted", a.currency,
+                 a."userId", a."friendId", a.amount, a."createdAt",
+                 e."deletedAt" AS "settlementDeletedAt", e."paidBy" AS "settlementPaidBy",
+                 e."groupId" AS "settlementGroupId"
+          FROM "SettlementAllocation" a
+          JOIN "Expense" e ON e.id = a."settlementExpenseId"
+          LEFT JOIN "Group" g ON g.id = a."groupId"
+          WHERE a.currency = ${currency}
+            AND ((a."userId" = ${userId} AND a."friendId" = ${friendId})
+              OR (a."userId" = ${friendId} AND a."friendId" = ${userId}))
+        ),
+        page AS (
+          SELECT * FROM pa ORDER BY "createdAt", "settlementExpenseId", "groupId", "userId"
+          LIMIT ${limit}
+        )
+        SELECT (SELECT json_agg(page ORDER BY "createdAt", "settlementExpenseId", "groupId",
+                                "userId") FROM page) AS rows,
+               (SELECT count(*) FROM pa) AS total,
+               -- Stored in both directions, like the balances: this direction's rows only
+               (SELECT sum(amount)::bigint FROM pa WHERE "groupDeleted" AND "userId" = ${userId})
+                 AS "fromDeletedGroups"`;
 
-      const groupBalances = await tx.$queryRaw<Record<string, Cell>[]>`
-        SELECT gb."groupId", gb.currency, gb."userId", gb."firendId" AS "friendId", gb.amount,
-               gb."updatedAt",
-               EXISTS (SELECT 1 FROM "GroupUser" x WHERE x."groupId" = gb."groupId"
-                       AND x."userId" = gb."userId") AS "userInGroup",
-               EXISTS (SELECT 1 FROM "GroupUser" x WHERE x."groupId" = gb."groupId"
-                       AND x."userId" = gb."firendId") AS "friendInGroup"
-        FROM "GroupBalance" gb
-        WHERE gb.currency = ${currency}
-          AND ((gb."userId" = ${userId} AND gb."firendId" = ${friendId})
-            OR (gb."userId" = ${friendId} AND gb."firendId" = ${userId}))
-        ORDER BY gb."groupId", gb."userId" = ${userId} DESC`;
+      const [groupBalances] = await tx.$queryRaw<
+        { rows: Record<string, Cell>[] | null; total: bigint }[]
+      >`
+        WITH pg AS MATERIALIZED (
+          SELECT gb."groupId", gb.currency, gb."userId", gb."firendId" AS "friendId", gb.amount,
+                 gb."updatedAt"
+          FROM "GroupBalance" gb
+          WHERE gb.currency = ${currency}
+            AND ((gb."userId" = ${userId} AND gb."firendId" = ${friendId})
+              OR (gb."userId" = ${friendId} AND gb."firendId" = ${userId}))
+        ),
+        page AS (
+          SELECT pg.*,
+                 EXISTS (SELECT 1 FROM "GroupUser" x WHERE x."groupId" = pg."groupId"
+                         AND x."userId" = pg."userId") AS "userInGroup",
+                 EXISTS (SELECT 1 FROM "GroupUser" x WHERE x."groupId" = pg."groupId"
+                         AND x."userId" = pg."friendId") AS "friendInGroup"
+          FROM pg ORDER BY "groupId", "userId" = ${userId} DESC LIMIT ${limit}
+        )
+        SELECT (SELECT json_agg(page ORDER BY "groupId", "userId" = ${userId} DESC) FROM page)
+                 AS rows,
+               (SELECT count(*) FROM pg) AS total`;
 
-      const expectedFromLiveExpenses = page
-        .filter((e) => null === e.deletedAt && null === e.deletedBy)
-        .reduce((sum, e) => sum + Number(e.pairEffect ?? 0), 0);
-
-      const expectedFromDeletedGroupAllocations = settlementAllocations
-        // Stored in both directions, like the balances: the reconciler sums this one's rows
-        .filter((a) => true === a.groupDeleted && a.userId === userId)
-        .reduce((sum, a) => sum + Number(a.amount ?? 0), 0);
+      const fromLiveExpenses = Number(expenses?.fromLiveExpenses ?? 0);
+      const fromDeletedGroupAllocations = Number(allocations?.fromDeletedGroups ?? 0);
 
       return {
         snapshotAt: snapshotAt.toISOString(),
         pair,
         payerChecks,
+        limit,
         balances,
-        expectedFromLiveExpenses,
-        expectedFromDeletedGroupAllocations,
-        expenses: page,
-        truncated,
-        settlementAllocations,
-        groupBalances,
+        expected: {
+          total: fromLiveExpenses + fromDeletedGroupAllocations,
+          fromLiveExpenses,
+          fromDeletedGroupAllocations,
+        },
+        expenses: list(expenses?.rows ?? [], expenses?.total, limit),
+        settlementAllocations: list(allocations?.rows ?? [], allocations?.total, limit),
+        groupBalances: list(groupBalances?.rows ?? [], groupBalances?.total, limit),
       };
     },
     {

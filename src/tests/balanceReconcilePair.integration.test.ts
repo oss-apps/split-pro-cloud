@@ -49,7 +49,7 @@ void test('parsePair: two distinct positive ids and a currency', () => {
 });
 
 void test(
-  'reconciliation pair detail: expenses, allocations and balances of one pair',
+  'reconciliation pair detail: capped lists, totals over every row, same expected as the summary',
   { skip: !databaseUrl },
   async () => {
     assert.match(new URL(databaseUrl!).pathname, /test/i, 'Refusing to use a non-test database');
@@ -57,22 +57,29 @@ void test(
     process.env.SKIP_ENV_VALIDATION = '1';
     process.env.ADMIN_API_TOKEN = TOKEN;
 
-    const [{ db }, { appRouter }, { pairDetail }, { default: route }] = await Promise.all([
-      import('~/server/db'),
-      import('~/server/api/root'),
-      import('~/scripts/balanceReconcilePair'),
-      import('~/pages/api/admin/reconcile'),
-    ]);
+    const [{ db }, { appRouter }, { pairDetail }, { reconcileBalances }, { drilldownReconcile }] =
+      await Promise.all([
+        import('~/server/db'),
+        import('~/server/api/root'),
+        import('~/scripts/balanceReconcilePair'),
+        import('~/scripts/balanceReconcile'),
+        import('~/scripts/balanceReconcileDrilldown'),
+      ]);
+    const { default: route } = await import('~/pages/api/admin/reconcile');
 
     const log = console.log;
+    const warn = console.warn;
     console.log = () => undefined;
+    console.warn = () => undefined;
     const suffix = `${Date.now()}-${Math.random()}`;
-    const [ana, ben, cy] = await Promise.all(
-      ['Ana', 'Ben', 'Cy'].map((name) =>
-        db.user.create({ data: { email: `${name.toLowerCase()}-${suffix}@example.com`, name } }),
-      ),
-    );
-    assert.ok(ana && ben && cy);
+    const people = (
+      await Promise.all(
+        ['Ana', 'Ben', 'Cy'].map((name) =>
+          db.user.create({ data: { email: `${name.toLowerCase()}-${suffix}@example.com`, name } }),
+        ),
+      )
+    ).sort((a, b) => a.id - b.id);
+    const [ana, ben, cy] = [people[0]!, people[1]!, people[2]!];
     const caller = (user: typeof ana) =>
       appRouter.createCaller({
         db,
@@ -82,17 +89,24 @@ void test(
           user: { id: user.id, name: user.name, email: user.email, currency: 'USD' },
         },
       });
+    const pair = { userId: ana.id, friendId: ben.id, currency: 'PHP' };
 
     try {
-      const group = await db.group.create({
-        data: { name: 'Trip', publicId: `trip-${suffix}`, userId: ana.id },
-      });
-      await db.groupUser.createMany({
-        data: [ana, ben, cy].map((p) => ({ groupId: group.id, userId: p.id })),
-      });
-      // Group expense paid by Ana, Ben owes 10
+      const makeGroup = async (name: string) => {
+        const group = await db.group.create({
+          data: { name, publicId: `${name}-${suffix}`, userId: ana.id },
+        });
+        await db.groupUser.createMany({
+          data: [ana, ben, cy].map((p) => ({ groupId: group.id, userId: p.id })),
+        });
+        return group;
+      };
+      const trip = await makeGroup('Trip');
+      const camp = await makeGroup('Camp');
+
+      // Group expenses paid by Ana: Ben owes 10 in each group
       const dinner = (await caller(ana).group.addOrEditExpense({
-        groupId: group.id,
+        groupId: trip.id,
         name: 'Dinner',
         category: 'food',
         amount: 30,
@@ -105,7 +119,36 @@ void test(
           { userId: cy.id, amount: -10 },
         ],
       })) as { id: string };
-      // Personal expense paid by Ben, Ana owes 4, then deleted
+      await caller(ana).group.addOrEditExpense({
+        groupId: camp.id,
+        name: 'Tent',
+        category: 'general',
+        amount: 20,
+        currency: 'PHP',
+        splitType: 'EQUAL',
+        paidBy: ana.id,
+        participants: [
+          { userId: ana.id, amount: 10 },
+          { userId: ben.id, amount: -10 },
+        ],
+      });
+      // Ben settles everything with Ana: both group balances are allocated to the payment
+      const settlement = (await caller(ben).user.addOrEditExpense({
+        name: 'Settle up',
+        category: 'general',
+        amount: 20,
+        currency: 'PHP',
+        splitType: 'SETTLEMENT',
+        paidBy: ben.id,
+        participants: [
+          { userId: ben.id, amount: 20 },
+          { userId: ana.id, amount: -20 },
+        ],
+      })) as { id: string };
+      // Camp is deleted: its expense goes, its allocation stays in the expected Balance
+      await caller(ana).group.delete({ groupId: camp.id });
+
+      // A personal expense paid by Ben, then deleted
       const taxi = (await caller(ben).user.addOrEditExpense({
         name: 'Taxi',
         category: 'travel',
@@ -119,67 +162,137 @@ void test(
         ],
       })) as { id: string };
       await caller(ben).user.deleteExpense({ expenseId: taxi.id });
-      // Ben settles up with Ana: the group balance is allocated to the settlement
-      const settlement = (await caller(ben).user.addOrEditExpense({
-        name: 'Settle up',
-        category: 'general',
-        amount: 10,
+      // Paid by Cy: listed, moves nothing between Ana and Ben
+      const ferry = (await caller(cy).group.addOrEditExpense({
+        groupId: trip.id,
+        name: 'Ferry',
+        category: 'travel',
+        amount: 30,
         currency: 'PHP',
-        splitType: 'SETTLEMENT',
-        paidBy: ben.id,
+        splitType: 'EQUAL',
+        paidBy: cy.id,
         participants: [
-          { userId: ben.id, amount: 10 },
+          { userId: cy.id, amount: 20 },
           { userId: ana.id, amount: -10 },
+          { userId: ben.id, amount: -10 },
         ],
       })) as { id: string };
-
-      const detail = await pairDetail(db, {
-        pair: { userId: ana.id, friendId: ben.id, currency: 'PHP' },
+      // Legacy shape: paid by Ana, who has no participant row. Still moves Ana -> Ben by 100
+      const legacy = await db.expense.create({
+        data: {
+          paidBy: ana.id,
+          addedBy: ana.id,
+          name: 'Legacy',
+          category: 'general',
+          amount: 100,
+          currency: 'PHP',
+          splitType: 'EXACT',
+          createdAt: new Date(Date.now() + 60_000),
+          expenseParticipants: {
+            create: [
+              { userId: ben.id, amount: -100 },
+              { userId: cy.id, amount: 100 },
+            ],
+          },
+        },
       });
+      // Off by 7 in Balance, so the pair is a finding of the summary and the drilldown
+      await db.balance.update({
+        where: { userId_currency_friendId: { userId: ana.id, currency: 'PHP', friendId: ben.id } },
+        data: { amount: { increment: 7 } },
+      });
+      await db.balance.update({
+        where: { userId_currency_friendId: { userId: ben.id, currency: 'PHP', friendId: ana.id } },
+        data: { amount: { decrement: 7 } },
+      });
+
+      const report = await reconcileBalances(db, { limit: null });
+      const summary = report.mismatches.find(
+        (m) =>
+          'Balance' === m.table &&
+          'PHP' === m.currency &&
+          m.userId === ana.id &&
+          m.friendId === ben.id,
+      );
+      assert.ok(summary, 'the pair is a summary finding');
+      const drilldown = (await drilldownReconcile(db, { kind: 'balance', limit: 1_000 })).rows.find(
+        (r) => 'PHP' === r.currency && r.userId === ana.id && r.friendId === ben.id,
+      );
+      assert.ok(drilldown, 'the pair is a drilldown finding');
+
+      const detail = await pairDetail(db, { pair });
+      // dinner +1000, settlement -2000, ferry 0, legacy +100, Camp's allocation +1000
+      assert.deepEqual(detail.expected, {
+        total: 100,
+        fromLiveExpenses: -900,
+        fromDeletedGroupAllocations: 1000,
+      });
+      assert.equal(detail.expected.total, summary.expected);
+      assert.equal(detail.expected.total, Number(drilldown.expected));
+      // The legacy row was written without touching Balance: stored is only the 7
+      assert.equal(summary.stored, 7);
       assert.deepEqual(
-        detail.expenses.map((e) => [
-          e.id,
-          e.splitType,
-          e.groupId,
-          null !== e.deletedAt,
-          e.userAmount,
-          e.friendAmount,
-          e.pairEffect,
-        ]),
+        detail.expenses.rows.map((e) => [e.id, e.live, e.pairEffect]),
         [
-          [dinner.id, 'EQUAL', group.id, false, 2000, -1000, 1000],
-          [taxi.id, 'EQUAL', null, true, -400, 400, -400],
-          [settlement.id, 'SETTLEMENT', null, false, -1000, 1000, -1000],
+          [dinner.id, true, 1000],
+          [settlement.id, true, -2000],
+          [taxi.id, false, -400],
+          [ferry.id, true, 0],
+          [legacy.id, true, 100],
         ],
       );
-      assert.equal(detail.expectedFromLiveExpenses, 0);
-      assert.equal(detail.expectedFromDeletedGroupAllocations, 0);
+      assert.equal(detail.expenses.rows[4]!.userAmount, null);
+      assert.deepEqual([detail.expenses.total, detail.expenses.truncated], [5, false]);
       assert.deepEqual(
         detail.balances.map((b) => [b.userId, b.friendId, b.amount]),
         [
-          [ana.id, ben.id, 0],
-          [ben.id, ana.id, 0],
+          [ana.id, ben.id, 7],
+          [ben.id, ana.id, -7],
         ],
       );
-      assert.ok(detail.balances.every((b) => b.updatedAt instanceof Date));
+      assert.equal(detail.settlementAllocations.total, 4);
       assert.deepEqual(
-        detail.settlementAllocations
-          .map((a) => [a.settlementExpenseId, a.groupId, a.userId, a.friendId, a.amount])
-          .sort((a, b) => Number(a[2]) - Number(b[2])),
+        detail.settlementAllocations.rows
+          .filter((a) => a.userId === ana.id)
+          .map((a) => [a.settlementExpenseId, a.groupId, a.groupDeleted, a.amount])
+          .sort((a, b) => Number(a[1]) - Number(b[1])),
         [
-          [settlement.id, group.id, ana.id, ben.id, 1000],
-          [settlement.id, group.id, ben.id, ana.id, -1000],
-        ].sort((a, b) => Number(a[2]) - Number(b[2])),
-      );
-      assert.deepEqual(
-        detail.groupBalances.map((g) => [g.groupId, g.userId, g.friendId, g.amount, g.userInGroup]),
-        [
-          [group.id, ana.id, ben.id, 0, true],
-          [group.id, ben.id, ana.id, 0, true],
+          [settlement.id, trip.id, false, 1000],
+          [settlement.id, camp.id, true, 1000],
         ],
       );
-      // Cy is not part of the pair
-      assert.ok(!JSON.stringify(detail.groupBalances).includes(`"friendId":${cy.id}`));
+      assert.deepEqual(
+        detail.groupBalances.rows.map((g) => [g.groupId, g.userId, g.friendId, g.amount]),
+        [
+          [trip.id, ana.id, ben.id, 0],
+          [trip.id, ben.id, ana.id, 0],
+        ],
+      );
+
+      // Capped lists: the totals and the expected balance still cover every row
+      const capped = await pairDetail(db, { pair, limit: 1 });
+      assert.deepEqual(capped.expected, detail.expected);
+      assert.deepEqual(
+        [capped.expenses.rows.length, capped.expenses.total, capped.expenses.truncated],
+        [1, 5, true],
+      );
+      assert.deepEqual(
+        [
+          capped.settlementAllocations.rows.length,
+          capped.settlementAllocations.total,
+          capped.settlementAllocations.truncated,
+        ],
+        [1, 4, true],
+      );
+      assert.deepEqual(
+        [
+          capped.groupBalances.rows.length,
+          capped.groupBalances.total,
+          capped.groupBalances.truncated,
+        ],
+        [1, 2, true],
+      );
+      await assert.rejects(pairDetail(db, { pair, limit: 1_001 }), /Invalid limit/);
 
       // The endpoint: admin only, validated, ids, cents and timestamps only
       const unauthorised = await call(
@@ -195,14 +308,22 @@ void test(
       );
       const served = await call(route, { pair: `${ana.id},${ben.id},php` });
       assert.equal(served.status, 200);
-      const body = served.body as { pair: unknown; expenses: unknown[]; durationMs: number };
-      assert.deepEqual(body.pair, { userId: ana.id, friendId: ben.id, currency: 'PHP' });
-      assert.equal(body.expenses.length, 3);
+      const body = served.body as {
+        pair: unknown;
+        limit: number;
+        expected: { total: number };
+        expenses: { total: number };
+      };
+      assert.deepEqual(body.pair, pair);
+      assert.equal(body.limit, 1_000);
+      assert.equal(body.expected.total, summary.expected);
+      assert.equal(body.expenses.total, 5);
       const text = JSON.stringify(body);
       assert.ok(!text.includes('@example.com') && !text.includes('Ana') && !text.includes('Trip'));
-      assert.ok(!text.includes('Dinner') && !text.includes('Taxi'));
+      assert.ok(!text.includes('Dinner') && !text.includes('Legacy'));
     } finally {
       console.log = log;
+      console.warn = warn;
       await db.$disconnect();
     }
   },
