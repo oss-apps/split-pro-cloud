@@ -292,6 +292,26 @@ void describe('old app versions and multi-payer expenses', () => {
     await t.db.$disconnect();
   });
 
+  void it('a client without the header cannot change who paid, even with nothing else changed', async () => {
+    const t = await setup();
+    const { id } = await t.addDinner();
+    const before = await t.snapshot(id);
+    await rejectsWith(
+      t.oldApp().group.addOrEditExpense({
+        ...t.dinner,
+        expenseId: id,
+        groupId: t.group.id,
+        payers: [
+          { userId: t.ana.id, amount: 70 },
+          { userId: t.ben.id, amount: 50 },
+        ],
+      }),
+      MULTI_PAYER_UPDATE_MESSAGE,
+    );
+    assert.deepEqual(await t.snapshot(id), before);
+    await t.db.$disconnect();
+  });
+
   void it('an old app can still rename it, recategorise it and change its date', async () => {
     const t = await setup();
     const { id } = await t.addDinner();

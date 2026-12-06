@@ -15,6 +15,7 @@ import {
   getStoredPayers,
   MULTI_PAYER_UPDATE_MESSAGE,
   isMultiPayer,
+  orderPayers,
   normalizePayers,
   toStoredParticipants,
 } from '~/utils/multiPayer';
@@ -393,6 +394,34 @@ void describe('small helpers', () => {
     assert.equal(isMultiPayer([{ paid: null }, { paid: null }]), false);
     assert.equal(isMultiPayer([{ paid: null }, { paid: 0 }]), true);
     assert.deepEqual(getStoredPayers([{ userId: 1, amount: 0, paid: null }]), null);
+  });
+
+  void it('orderPayers: most paid first, ties by lowest id, refunds by size, no one who paid 0', () => {
+    const rows = [
+      { userId: 7, paid: 40 },
+      { userId: 3, paid: 0 },
+      { userId: 5, paid: 40 },
+      { userId: 9, paid: 80 },
+      { userId: 2, paid: null },
+      { userId: 4, paid: 40 },
+    ];
+    const expected = [9, 4, 5, 7];
+    fc.assert(
+      fc.property(fc.shuffledSubarray(rows, { minLength: rows.length }), (shuffled) => {
+        assert.deepEqual(
+          orderPayers(shuffled).map((row) => row.userId),
+          expected,
+        );
+      }),
+      fcOptions(200),
+    );
+    assert.deepEqual(
+      orderPayers([
+        { userId: 1, paid: -10 },
+        { userId: 2, paid: -30 },
+      ]).map((row) => row.userId),
+      [2, 1],
+    );
   });
 
   void it('formatPayerNames of nobody is empty', () => {

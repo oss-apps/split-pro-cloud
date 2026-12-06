@@ -3,7 +3,7 @@ import { db } from '~/server/db';
 import { getDevicePushTokens, sendExpoPushNotifications } from '~/server/expoPush';
 import { pushNotification } from '~/server/notification';
 import { type NativePushData, getExpensePushUrl } from '~/utils/expoPush';
-import { formatPayerNames, isMultiPayer } from '~/utils/multiPayer';
+import { formatPayerNames, isMultiPayer, orderPayers } from '~/utils/multiPayer';
 import { toFixedNumber } from '~/utils/numbers';
 
 /** Every notification goes out here, to the users' web subscriptions and native app devices. */
@@ -37,9 +37,7 @@ const getPayersText = (expense: {
   }
 
   // The primary payer first, then everyone else who paid the most.
-  const payers = expense.expenseParticipants
-    .filter((participant) => 0 !== (participant.paid ?? 0))
-    .sort((a, b) => Math.abs(b.paid ?? 0) - Math.abs(a.paid ?? 0) || a.userId - b.userId);
+  const payers = orderPayers(expense.expenseParticipants);
   return formatPayerNames(payers.map((payer) => nameOf(payer.user)));
 };
 

@@ -226,6 +226,12 @@ export const getBalanceRows = (
     ])
     .sort((a, b) => a.userId - b.userId || a.friendId - b.friendId);
 
+/** Payers in the order to name them: who paid the most first, the lowest user id on a tie. */
+export const orderPayers = <T extends { userId: number; paid: number | null }>(rows: T[]) =>
+  rows
+    .filter((row) => 0 !== (row.paid ?? 0))
+    .sort((a, b) => Math.abs(b.paid ?? 0) - Math.abs(a.paid ?? 0) || a.userId - b.userId);
+
 /** Display text for the payers of an expense, e.g. "Alice and Bob" or "Alice, Bob and 2 others". */
 export const formatPayerNames = (names: string[]) => {
   if (names.length <= 1) {
