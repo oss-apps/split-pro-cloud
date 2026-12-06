@@ -59,6 +59,7 @@ void test(
       import('./helpers/balanceReconcileReference'),
       import('~/pages/api/admin/reconcile'),
     ]);
+    const { runReconcile } = await import('~/server/api/services/adminReconcile');
 
     const log = console.log;
     console.log = () => undefined;
@@ -403,6 +404,23 @@ void test(
       assert.ok(!JSON.stringify(body).includes('@example.com'));
       assert.ok(!JSON.stringify(body).includes('Ana'));
       // The run is over: the next one is allowed again.
+      assert.equal((await call(route)).status, 200);
+
+      // ---- A failed construction or connection never leaves the guard held ----
+      await assert.rejects(
+        runReconcile({
+          databaseUrl: databaseUrl!,
+          createClient: () => {
+            throw new Error('constructor failed');
+          },
+        }),
+        /constructor failed/,
+      );
+      const closedPort = new URL(databaseUrl!);
+      closedPort.port = '1';
+      await assert.rejects(runReconcile({ databaseUrl: closedPort.toString() }));
+      const after = await runReconcile({ databaseUrl: databaseUrl! });
+      assert.ok(after, 'a run after failures must not be turned away');
       assert.equal((await call(route)).status, 200);
 
       // ---- It cannot write ----

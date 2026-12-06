@@ -185,22 +185,32 @@ export const isReconcileRunning = () => running;
  * Runs the reconciliation on a dedicated single-connection client, or returns null when one is
  * already running in this process.
  */
+/** A client of its own: one connection, opened for the run and closed after. */
+const createReconcileClient = (databaseUrl: string) =>
+  new PrismaClient({
+    datasources: { db: { url: singleConnectionUrl(databaseUrl) } },
+    log: ['error'],
+  });
+
 export const runReconcile = async ({
   databaseUrl,
   limit = RECONCILE_MISMATCH_LIMIT,
+  createClient = createReconcileClient,
 }: {
   databaseUrl: string;
   limit?: number;
+  /** For tests. */
+  createClient?: (databaseUrl: string) => PrismaClient;
 }): Promise<ReconcileResponse | null> => {
   if (running) {
     return null;
   }
   running = true;
-  const client = new PrismaClient({
-    datasources: { db: { url: singleConnectionUrl(databaseUrl) } },
-    log: ['error'],
-  });
+  let client: PrismaClient | null = null;
+  // Everything that can throw, the client's construction included, is inside the try: the guard
+  // must always be released, or every later call would get 429.
   try {
+    client = createClient(databaseUrl);
     const generatedAt = new Date();
     const started = Date.now();
     const report = await reconcileBalances(client, {
@@ -212,7 +222,8 @@ export const runReconcile = async ({
     });
     return toReconcileResponse(report, { generatedAt, durationMs: Date.now() - started, limit });
   } finally {
-    await client.$disconnect().catch(() => undefined);
+    // Released only once the connection is closed, so two runs never hold two connections.
+    await client?.$disconnect().catch(() => undefined);
     running = false;
   }
 };

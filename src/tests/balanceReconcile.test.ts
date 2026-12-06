@@ -8,7 +8,7 @@ import { idRanges } from './helpers/balanceReconcileReference';
 process.env.SKIP_ENV_VALIDATION = '1';
 process.env.DATABASE_URL ??= 'postgresql://unused:unused@localhost:1/unused';
 
-const { isReconcileClean, singleConnectionUrl, toReconcileResponse } = await import(
+const { isReconcileClean, runReconcile, singleConnectionUrl, toReconcileResponse } = await import(
   '~/server/api/services/adminReconcile'
 );
 
@@ -241,5 +241,53 @@ void describe('singleConnectionUrl', () => {
     assert.equal(url.searchParams.get('pool_timeout'), '5');
     assert.equal(url.searchParams.get('schema'), 'public');
     assert.equal(url.pathname, '/app');
+  });
+});
+
+void describe('runReconcile', () => {
+  const databaseUrl = 'postgresql://unused:unused@localhost:1/unused';
+  /** A client whose connection fails, as Prisma's does when the database can't be reached. */
+  const unreachable = () =>
+    ({
+      $transaction: () => Promise.reject(new Error('connect failed')),
+      $disconnect: () => Promise.resolve(),
+    }) as never;
+
+  void it('releases the one-run guard when the client cannot even be made', async () => {
+    await assert.rejects(
+      runReconcile({
+        databaseUrl,
+        createClient: () => {
+          throw new Error('bad url');
+        },
+      }),
+      /bad url/,
+    );
+    // Not 429 (null): the next run starts, and fails on its own connection.
+    await assert.rejects(
+      runReconcile({ databaseUrl, createClient: unreachable }),
+      /connect failed/,
+    );
+    await assert.rejects(
+      runReconcile({ databaseUrl, createClient: unreachable }),
+      /connect failed/,
+    );
+  });
+
+  void it('turns a second run away while one is in progress, then lets the next one in', async () => {
+    let fail: (error: Error) => void = () => undefined;
+    const slow = () =>
+      ({
+        $transaction: () => new Promise((_, reject) => (fail = reject)),
+        $disconnect: () => Promise.resolve(),
+      }) as never;
+    const first = runReconcile({ databaseUrl, createClient: slow });
+    assert.equal(await runReconcile({ databaseUrl, createClient: unreachable }), null);
+    fail(new Error('done'));
+    await assert.rejects(first, /done/);
+    await assert.rejects(
+      runReconcile({ databaseUrl, createClient: unreachable }),
+      /connect failed/,
+    );
   });
 });
