@@ -5,6 +5,7 @@ import { cn } from '~/lib/utils';
 import { Input } from '~/components/ui/input';
 import { Button } from '~/components/ui/button';
 import {
+  MAX_SEARCH_LENGTH,
   type ExpenseFilter,
   type SearchableExpense,
   createExpenseFilter,
@@ -79,6 +80,7 @@ export const ExpenseSearch: React.FC<{
           ref={inputRef}
           type="search"
           inputMode="search"
+          maxLength={MAX_SEARCH_LENGTH}
           placeholder={t('expense_search.placeholder')}
           aria-label={t('expense_search.placeholder')}
           value={filter.query}

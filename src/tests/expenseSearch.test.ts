@@ -9,6 +9,10 @@ import {
   getFilterLabel,
   getFilterOptions,
   MAX_AMOUNT_LENGTH,
+  MAX_SEARCH_LENGTH,
+  MAX_SEARCH_TERMS,
+  createExpenseFilter,
+  getSearchTerms,
   matchesExpenseQuery,
   parseSearchAmount,
 } from '~/utils/expenseSearch';
@@ -154,6 +158,43 @@ void describe('expense search', () => {
       const anExpense = expense('X', 'general', 100);
       assert.ok(elapsed(() => matchesExpenseQuery(anExpense, spaced, t)) < 50, 'spaced groups');
       assert.ok(elapsed(() => matchesExpenseQuery(anExpense, longDigits, t)) < 50, 'query');
+    });
+
+    void it('uses at most 8 different terms from the first 100 characters', () => {
+      assert.deepEqual(getSearchTerms('45 45 taxi TAXI 45'), ['45', 'taxi']);
+      // Spaced digit groups stay one term, so repeated groups inside it aren't merged
+      assert.deepEqual(getSearchTerms('1 000 000 rent'), ['1 000 000', 'rent']);
+      const many = Array.from({ length: 50 }, (_, i) => `w${i}`).join(' ');
+      assert.equal(getSearchTerms(many).length, MAX_SEARCH_TERMS);
+      assert.deepEqual(getSearchTerms(many).slice(0, 2), ['w0', 'w1']);
+      assert.deepEqual(getSearchTerms(`${'a'.repeat(MAX_SEARCH_LENGTH)} b`), [
+        'a'.repeat(MAX_SEARCH_LENGTH),
+      ]);
+      // 100 characters of it end in a cut-off "1.23"
+      assert.deepEqual(getSearchTerms('1.234 '.repeat(10_000)), ['1.234', '1.23']);
+    });
+
+    void it('filters 4,000 expenses with a worst-case 100-character search in < 50 ms', () => {
+      const list = Array.from({ length: 4000 }, (_, i) =>
+        expense(`Expense ${i} café`, 'groceries', 100 + ((i * 7919) % 500000)),
+      );
+      const filter = createExpenseFilter(list, t, () => ['Alice Example', 'Bob Example'], 'de');
+      // Distinct ambiguous amounts and spaced groups: every term is read as numbers and text
+      const worst = Array.from({ length: 20 }, (_, i) => `1,${String(100 + i)}`)
+        .join(' ')
+        .padEnd(MAX_SEARCH_LENGTH, ' 1 000')
+        .slice(0, MAX_SEARCH_LENGTH);
+      assert.equal(worst.length, MAX_SEARCH_LENGTH);
+      assert.equal(getSearchTerms(worst).length, MAX_SEARCH_TERMS);
+      filter({ query: worst, category: null }); // warm up
+      const start = performance.now();
+      filter({ query: worst, category: null });
+      assert.ok(performance.now() - start < 50, `took ${performance.now() - start} ms`);
+      // Far longer queries cost the same: only the first 100 characters count
+      const huge = '4 '.repeat(10_000) + worst;
+      const hugeStart = performance.now();
+      filter({ query: huge, category: null });
+      assert.ok(performance.now() - hugeStart < 50);
     });
 
     void it('reads only short words as amounts', () => {

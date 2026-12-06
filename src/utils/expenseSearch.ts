@@ -177,27 +177,46 @@ const continuesSpacedNumber = (run: string[], word: string) => {
   );
 };
 
+/** The longest search read, as the search box allows. */
+export const MAX_SEARCH_LENGTH = 100;
+
+/** The most search terms used; more would only make each keystroke slower. */
+export const MAX_SEARCH_TERMS = 8;
+
 /**
- * The query's words. Digit groups split by spaces are read both as one number and as separate
- * words, so "1 200,50" finds 1,200.50 and "45 120" still finds 45.00 in "Room 120".
+ * The query's terms, as typed: words, with digit groups split by spaces kept together ("1 200,50").
+ * Only the first `MAX_SEARCH_LENGTH` characters count, repeated terms count once, and only the
+ * first `MAX_SEARCH_TERMS` are used, so the work per expense stays small whatever is typed.
+ */
+export const getSearchTerms = (query: string) =>
+  [
+    ...new Set(
+      normalize(query.slice(0, MAX_SEARCH_LENGTH))
+        .split(/\s+/)
+        .filter(Boolean)
+        .reduce<string[][]>((runs, word) => {
+          const run = runs.at(-1);
+          if (run && continuesSpacedNumber(run, word)) {
+            run.push(word);
+          } else {
+            runs.push([word]);
+          }
+          return runs;
+        }, [])
+        .map((run) => run.join(' ')),
+    ),
+  ].slice(0, MAX_SEARCH_TERMS);
+
+/**
+ * The query's terms, ready to match. Digit groups split by spaces are read both as one number and
+ * as separate words, so "1 200,50" finds 1,200.50 and "45 120" still finds 45.00 in "Room 120".
  */
 const parseQuery = (query: string, locale: string): SearchClause[] =>
-  normalize(query)
-    .split(/\s+/)
-    .filter(Boolean)
-    .reduce<string[][]>((runs, word) => {
-      const run = runs.at(-1);
-      if (run && continuesSpacedNumber(run, word)) {
-        run.push(word);
-      } else {
-        runs.push([word]);
-      }
-      return runs;
-    }, [])
-    .map((run) => {
-      const separate = run.map((word) => toTerm(word, locale));
-      return 1 < run.length ? [separate, [toTerm(run.join(' '), locale)]] : [separate];
-    });
+  getSearchTerms(query).map((term) => {
+    const words = term.split(' ');
+    const separate = words.map((word) => toTerm(word, locale));
+    return 1 < words.length ? [separate, [toTerm(term, locale)]] : [separate];
+  });
 
 /** The text a query is matched against: the name, the category and `otherText`, normalized. */
 const getSearchText = (
