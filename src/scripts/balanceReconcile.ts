@@ -92,6 +92,133 @@ export type ReconcileReport = {
 
 type Tx = Prisma.TransactionClient;
 
+/**
+ * Expected Balance and GroupBalance rows (see the top of this file) and the stored rows that
+ * differ from them, as CTEs: `contrib`, `allocation`, `expectedBalance`, `expectedGroup`,
+ * `balanceMismatch` and `groupMismatch`. Shared with the drilldown, so both always agree.
+ */
+export const mismatchCtes = Prisma.sql`
+  contrib AS MATERIALIZED (
+    SELECT e.currency, e."paidBy" AS payer, p."userId" AS other, e."groupId",
+           sum(p.amount)::bigint AS total
+    FROM "Expense" e
+    JOIN "ExpenseParticipant" p ON p."expenseId" = e.id
+    WHERE e."deletedAt" IS NULL AND e."deletedBy" IS NULL
+      AND p."userId" <> e."paidBy"
+    GROUP BY e.currency, e."paidBy", p."userId", e."groupId"
+  ),
+  allocation AS MATERIALIZED (
+    SELECT a."groupId", a.currency, a."userId", a."friendId", a.amount::bigint AS amount,
+           EXISTS (SELECT 1 FROM "Group" g WHERE g.id = a."groupId") AS "groupExists"
+    FROM "SettlementAllocation" a
+    JOIN "Expense" e ON e.id = a."settlementExpenseId"
+  ),
+  "expectedBalance" AS (
+    SELECT currency, "userId", "friendId", sum(amount) AS amount FROM (
+      SELECT currency, payer AS "userId", other AS "friendId", -total AS amount FROM contrib
+      UNION ALL
+      SELECT currency, other, payer, total FROM contrib
+      UNION ALL
+      SELECT currency, "userId", "friendId", amount FROM allocation WHERE NOT "groupExists"
+    ) x
+    GROUP BY currency, "userId", "friendId"
+  ),
+  "expectedGroup" AS (
+    SELECT "groupId", currency, "userId", "friendId", sum(amount) AS amount FROM (
+      SELECT "groupId", currency, payer AS "userId", other AS "friendId", -total AS amount
+      FROM contrib WHERE "groupId" IS NOT NULL
+      UNION ALL
+      SELECT "groupId", currency, other, payer, total
+      FROM contrib WHERE "groupId" IS NOT NULL
+      UNION ALL
+      SELECT "groupId", currency, "userId", "friendId", -amount
+      FROM allocation WHERE "groupExists"
+    ) x
+    GROUP BY "groupId", currency, "userId", "friendId"
+  ),
+  "balanceMismatch" AS MATERIALIZED (
+    SELECT NULL::int AS "groupId",
+           coalesce(b.currency, x.currency) AS currency,
+           coalesce(b."userId", x."userId") AS "userId",
+           coalesce(b."friendId", x."friendId") AS "friendId",
+           coalesce(b.amount, 0)::bigint AS stored,
+           coalesce(x.amount, 0)::bigint AS expected,
+           coalesce(b."importedFromSplitwise", false) AS imported
+    FROM "expectedBalance" x
+    FULL JOIN "Balance" b
+      ON b."userId" = x."userId" AND b."friendId" = x."friendId" AND b.currency = x.currency
+    WHERE coalesce(b.amount, 0) <> coalesce(x.amount, 0)
+  ),
+  "groupMismatch" AS MATERIALIZED (
+    SELECT coalesce(b."groupId", x."groupId") AS "groupId",
+           coalesce(b.currency, x.currency) AS currency,
+           coalesce(b."userId", x."userId") AS "userId",
+           coalesce(b."firendId", x."friendId") AS "friendId",
+           coalesce(b.amount, 0)::bigint AS stored,
+           coalesce(x.amount, 0)::bigint AS expected,
+           false AS imported
+    FROM "expectedGroup" x
+    FULL JOIN "GroupBalance" b
+      ON b."groupId" = x."groupId" AND b.currency = x.currency
+     AND b."userId" = x."userId" AND b."firendId" = x."friendId"
+    WHERE coalesce(b.amount, 0) <> coalesce(x.amount, 0)
+  )`;
+
+/** Stored rows that are not the exact opposite of their mirror: `balanceOff` and `groupOff`. */
+export const mirrorCtes = Prisma.sql`
+  "balanceOff" AS MATERIALIZED (
+    SELECT b.currency, b."userId", b."friendId"
+    FROM "Balance" b
+    LEFT JOIN "Balance" m
+      ON m."userId" = b."friendId" AND m."friendId" = b."userId" AND m.currency = b.currency
+    WHERE b.amount::bigint + coalesce(m.amount, 0) <> 0
+  ),
+  "groupOff" AS MATERIALIZED (
+    SELECT b."groupId", b.currency, b."userId", b."firendId" AS "friendId"
+    FROM "GroupBalance" b
+    LEFT JOIN "GroupBalance" m
+      ON m."groupId" = b."groupId" AND m.currency = b.currency
+     AND m."userId" = b."firendId" AND m."firendId" = b."userId"
+    WHERE b.amount::bigint + coalesce(m.amount, 0) <> 0
+  )`;
+
+/**
+ * Multi-payer expenses (`per`) and the invalid ones (`invalid`). Reads `paid`, so only parses
+ * after the multi-payer migration.
+ */
+export const invalidPayerCtes = Prisma.sql`
+  ids AS (
+    SELECT DISTINCT "expenseId" AS id FROM "ExpenseParticipant" WHERE paid IS NOT NULL
+  ),
+  per AS (
+    SELECT e.id, e.amount, e."paidBy",
+           count(*) AS rows,
+           count(p.paid) AS "paidRows",
+           sum(p.paid) AS "paidSum",
+           count(*) FILTER (WHERE p.paid IS NOT NULL AND 0 <> p.paid) AS payers,
+           (array_agg(p."userId" ORDER BY abs(p.paid) DESC, p."userId")
+             FILTER (WHERE p.paid IS NOT NULL AND 0 <> p.paid))[1] AS "primary"
+    FROM ids
+    JOIN "Expense" e ON e.id = ids.id
+    JOIN "ExpenseParticipant" p ON p."expenseId" = e.id
+    GROUP BY e.id
+  ),
+  invalid AS MATERIALIZED (
+    SELECT id, 0 AS rank, 'some rows have no paid amount' AS reason
+    FROM per WHERE "paidRows" <> rows
+    UNION ALL
+    SELECT id, 1 AS rank, reason FROM (
+      SELECT id, concat_ws('; ',
+               CASE WHEN "paidSum" <> amount
+                    THEN 'paid amounts do not add up to the amount' END,
+               CASE WHEN "primary" IS DISTINCT FROM "paidBy"
+                    THEN 'paidBy is not the largest payer' END,
+               CASE WHEN payers < 2 THEN 'fewer than two payers' END) AS reason
+      FROM per
+    ) r
+    WHERE '' <> reason
+  )`;
+
 /** Counts come back as BigInt; every value here fits a JS number exactly. */
 const num = (value: bigint | number | null | undefined) => Number(value ?? 0);
 
@@ -209,37 +336,7 @@ export const reconcileBalances = async (
             rows: { expenseId: string; reason: string }[] | null;
           }[]
         >(Prisma.sql`
-          WITH ids AS (
-            SELECT DISTINCT "expenseId" AS id FROM "ExpenseParticipant" WHERE paid IS NOT NULL
-          ),
-          per AS (
-            SELECT e.id, e.amount, e."paidBy",
-                   count(*) AS rows,
-                   count(p.paid) AS "paidRows",
-                   sum(p.paid) AS "paidSum",
-                   count(*) FILTER (WHERE p.paid IS NOT NULL AND 0 <> p.paid) AS payers,
-                   (array_agg(p."userId" ORDER BY abs(p.paid) DESC, p."userId")
-                     FILTER (WHERE p.paid IS NOT NULL AND 0 <> p.paid))[1] AS "primary"
-            FROM ids
-            JOIN "Expense" e ON e.id = ids.id
-            JOIN "ExpenseParticipant" p ON p."expenseId" = e.id
-            GROUP BY e.id
-          ),
-          invalid AS MATERIALIZED (
-            SELECT id, 0 AS rank, 'some rows have no paid amount' AS reason
-            FROM per WHERE "paidRows" <> rows
-            UNION ALL
-            SELECT id, 1 AS rank, reason FROM (
-              SELECT id, concat_ws('; ',
-                       CASE WHEN "paidSum" <> amount
-                            THEN 'paid amounts do not add up to the amount' END,
-                       CASE WHEN "primary" IS DISTINCT FROM "paidBy"
-                            THEN 'paidBy is not the largest payer' END,
-                       CASE WHEN payers < 2 THEN 'fewer than two payers' END) AS reason
-              FROM per
-            ) r
-            WHERE '' <> reason
-          )
+          WITH ${invalidPayerCtes}
           SELECT (SELECT count(*) FROM per) AS "multiPayer",
                  (SELECT count(*) FROM invalid) AS invalid,
                  (SELECT json_agg(json_build_object('expenseId', id, 'reason', reason)) FROM (
@@ -261,71 +358,7 @@ export const reconcileBalances = async (
           groupRows: MismatchRow[] | null;
         }[]
       >`
-        WITH contrib AS MATERIALIZED (
-          SELECT e.currency, e."paidBy" AS payer, p."userId" AS other, e."groupId",
-                 sum(p.amount)::bigint AS total
-          FROM "Expense" e
-          JOIN "ExpenseParticipant" p ON p."expenseId" = e.id
-          WHERE e."deletedAt" IS NULL AND e."deletedBy" IS NULL
-            AND p."userId" <> e."paidBy"
-          GROUP BY e.currency, e."paidBy", p."userId", e."groupId"
-        ),
-        allocation AS MATERIALIZED (
-          SELECT a."groupId", a.currency, a."userId", a."friendId", a.amount::bigint AS amount,
-                 EXISTS (SELECT 1 FROM "Group" g WHERE g.id = a."groupId") AS "groupExists"
-          FROM "SettlementAllocation" a
-          JOIN "Expense" e ON e.id = a."settlementExpenseId"
-        ),
-        "expectedBalance" AS (
-          SELECT currency, "userId", "friendId", sum(amount) AS amount FROM (
-            SELECT currency, payer AS "userId", other AS "friendId", -total AS amount FROM contrib
-            UNION ALL
-            SELECT currency, other, payer, total FROM contrib
-            UNION ALL
-            SELECT currency, "userId", "friendId", amount FROM allocation WHERE NOT "groupExists"
-          ) x
-          GROUP BY currency, "userId", "friendId"
-        ),
-        "expectedGroup" AS (
-          SELECT "groupId", currency, "userId", "friendId", sum(amount) AS amount FROM (
-            SELECT "groupId", currency, payer AS "userId", other AS "friendId", -total AS amount
-            FROM contrib WHERE "groupId" IS NOT NULL
-            UNION ALL
-            SELECT "groupId", currency, other, payer, total
-            FROM contrib WHERE "groupId" IS NOT NULL
-            UNION ALL
-            SELECT "groupId", currency, "userId", "friendId", -amount
-            FROM allocation WHERE "groupExists"
-          ) x
-          GROUP BY "groupId", currency, "userId", "friendId"
-        ),
-        "balanceMismatch" AS MATERIALIZED (
-          SELECT NULL::int AS "groupId",
-                 coalesce(b.currency, x.currency) AS currency,
-                 coalesce(b."userId", x."userId") AS "userId",
-                 coalesce(b."friendId", x."friendId") AS "friendId",
-                 coalesce(b.amount, 0)::bigint AS stored,
-                 coalesce(x.amount, 0)::bigint AS expected,
-                 coalesce(b."importedFromSplitwise", false) AS imported
-          FROM "expectedBalance" x
-          FULL JOIN "Balance" b
-            ON b."userId" = x."userId" AND b."friendId" = x."friendId" AND b.currency = x.currency
-          WHERE coalesce(b.amount, 0) <> coalesce(x.amount, 0)
-        ),
-        "groupMismatch" AS MATERIALIZED (
-          SELECT coalesce(b."groupId", x."groupId") AS "groupId",
-                 coalesce(b.currency, x.currency) AS currency,
-                 coalesce(b."userId", x."userId") AS "userId",
-                 coalesce(b."firendId", x."friendId") AS "friendId",
-                 coalesce(b.amount, 0)::bigint AS stored,
-                 coalesce(x.amount, 0)::bigint AS expected,
-                 false AS imported
-          FROM "expectedGroup" x
-          FULL JOIN "GroupBalance" b
-            ON b."groupId" = x."groupId" AND b.currency = x.currency
-           AND b."userId" = x."userId" AND b."firendId" = x."friendId"
-          WHERE coalesce(b.amount, 0) <> coalesce(x.amount, 0)
-        )
+        WITH ${mismatchCtes}
         SELECT (SELECT count(*) FROM "balanceMismatch" WHERE NOT imported) AS "balanceCount",
                (SELECT count(*) FROM "balanceMismatch" WHERE imported) AS "balanceImported",
                (SELECT count(*) FROM "groupMismatch") AS "groupCount",
@@ -348,21 +381,7 @@ export const reconcileBalances = async (
           groupRows: Unmirrored[] | null;
         }[]
       >`
-        WITH "balanceOff" AS MATERIALIZED (
-          SELECT b.currency, b."userId", b."friendId"
-          FROM "Balance" b
-          LEFT JOIN "Balance" m
-            ON m."userId" = b."friendId" AND m."friendId" = b."userId" AND m.currency = b.currency
-          WHERE b.amount::bigint + coalesce(m.amount, 0) <> 0
-        ),
-        "groupOff" AS MATERIALIZED (
-          SELECT b."groupId", b.currency, b."userId", b."firendId" AS "friendId"
-          FROM "GroupBalance" b
-          LEFT JOIN "GroupBalance" m
-            ON m."groupId" = b."groupId" AND m.currency = b.currency
-           AND m."userId" = b."firendId" AND m."firendId" = b."userId"
-          WHERE b.amount::bigint + coalesce(m.amount, 0) <> 0
-        )
+        WITH ${mirrorCtes}
         SELECT (SELECT count(*) FROM "balanceOff") AS "balanceCount",
                (SELECT count(*) FROM "groupOff") AS "groupCount",
                (SELECT json_agg(json_build_object(

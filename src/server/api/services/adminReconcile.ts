@@ -1,6 +1,11 @@
 import { PrismaClient } from '@prisma/client';
 
 import { type ReconcileReport, reconcileBalances } from '~/scripts/balanceReconcile';
+import {
+  type Drilldown,
+  type DrilldownKind,
+  drilldownReconcile,
+} from '~/scripts/balanceReconcileDrilldown';
 
 /**
  * The read-only balance reconciliation (src/scripts/balanceReconcile.ts) behind
@@ -181,16 +186,38 @@ let running = false;
 /** Whether a run is in progress in this process. */
 export const isReconcileRunning = () => running;
 
-/**
- * Runs the reconciliation on a dedicated single-connection client, or returns null when one is
- * already running in this process.
- */
 /** A client of its own: one connection, opened for the run and closed after. */
 const createReconcileClient = (databaseUrl: string) =>
   new PrismaClient({
     datasources: { db: { url: singleConnectionUrl(databaseUrl) } },
     log: ['error'],
   });
+
+/**
+ * Runs `run` on a dedicated single-connection client, or returns null when a run (reconciliation
+ * or drilldown) is already in progress in this process.
+ */
+const withReconcileClient = async <T>(
+  databaseUrl: string,
+  createClient: (databaseUrl: string) => PrismaClient,
+  run: (client: PrismaClient) => Promise<T>,
+): Promise<T | null> => {
+  if (running) {
+    return null;
+  }
+  running = true;
+  let client: PrismaClient | null = null;
+  // Everything that can throw, the client's construction included, is inside the try: the guard
+  // must always be released, or every later call would get 429.
+  try {
+    client = createClient(databaseUrl);
+    return await run(client);
+  } finally {
+    // Released only once the connection is closed, so two runs never hold two connections.
+    await client?.$disconnect().catch(() => undefined);
+    running = false;
+  }
+};
 
 export const runReconcile = async ({
   databaseUrl,
@@ -201,16 +228,8 @@ export const runReconcile = async ({
   limit?: number;
   /** For tests. */
   createClient?: (databaseUrl: string) => PrismaClient;
-}): Promise<ReconcileResponse | null> => {
-  if (running) {
-    return null;
-  }
-  running = true;
-  let client: PrismaClient | null = null;
-  // Everything that can throw, the client's construction included, is inside the try: the guard
-  // must always be released, or every later call would get 429.
-  try {
-    client = createClient(databaseUrl);
+}): Promise<ReconcileResponse | null> =>
+  withReconcileClient(databaseUrl, createClient, async (client) => {
     const generatedAt = new Date();
     const started = Date.now();
     const report = await reconcileBalances(client, {
@@ -221,9 +240,42 @@ export const runReconcile = async ({
       transactionTimeoutMs: TRANSACTION_TIMEOUT_MS,
     });
     return toReconcileResponse(report, { generatedAt, durationMs: Date.now() - started, limit });
-  } finally {
-    // Released only once the connection is closed, so two runs never hold two connections.
-    await client?.$disconnect().catch(() => undefined);
-    running = false;
-  }
-};
+  });
+
+export type DrilldownResponse = Drilldown & { generatedAt: string; durationMs: number };
+
+/**
+ * One kind of finding in detail: a page of its rows with their facts, and counts per fact value.
+ * Same isolation as `runReconcile`, and shares its one-run-at-a-time guard.
+ */
+export const runDrilldown = async ({
+  databaseUrl,
+  kind,
+  limit = RECONCILE_MISMATCH_LIMIT,
+  offset = 0,
+  createClient = createReconcileClient,
+}: {
+  databaseUrl: string;
+  kind: DrilldownKind;
+  limit?: number;
+  offset?: number;
+  createClient?: (databaseUrl: string) => PrismaClient;
+}): Promise<DrilldownResponse | null> =>
+  withReconcileClient(databaseUrl, createClient, async (client) => {
+    const generatedAt = new Date();
+    const started = Date.now();
+    const result = await drilldownReconcile(client, {
+      kind,
+      limit,
+      offset,
+      workMem: WORK_MEM,
+      statementTimeoutMs: STATEMENT_TIMEOUT_MS,
+      maxWaitMs: CONNECT_WAIT_MS,
+      transactionTimeoutMs: TRANSACTION_TIMEOUT_MS,
+    });
+    return {
+      generatedAt: generatedAt.toISOString(),
+      durationMs: Date.now() - started,
+      ...result,
+    };
+  });

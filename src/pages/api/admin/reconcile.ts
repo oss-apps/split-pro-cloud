@@ -1,18 +1,41 @@
+import { z } from 'zod';
+
 import { env } from '~/env';
+import { DRILLDOWN_KINDS, DRILLDOWN_MAX_LIMIT } from '~/scripts/balanceReconcileDrilldown';
 import { AdminApiError, adminApiRoute } from '~/server/adminApi';
-import { runReconcile } from '~/server/api/services/adminReconcile';
+import {
+  RECONCILE_MISMATCH_LIMIT,
+  runDrilldown,
+  runReconcile,
+} from '~/server/api/services/adminReconcile';
 
 // Read by `adminApiRoute`, once the request is authorised
 export const config = { api: { bodyParser: false } };
+
+const one = (value: unknown): unknown => (Array.isArray(value) ? (value[0] as unknown) : value);
+const count = (max: number) => z.preprocess(one, z.coerce.number().int().min(0).max(max));
+
+const querySchema = z.object({
+  kind: z.preprocess(one, z.enum(DRILLDOWN_KINDS).optional()),
+  limit: count(DRILLDOWN_MAX_LIMIT).default(RECONCILE_MISMATCH_LIMIT),
+  offset: count(10_000_000).default(0),
+});
 
 /**
  * GET /api/admin/reconcile
  * Read-only balance reconciliation: recomputes every Balance and GroupBalance row from the
  * expenses and reports what differs (ids and cents only). One read-only snapshot on a connection
  * of its own; 429 while another run is in progress. See `adminReconcile.ts`.
+ *
+ * `?kind=<kind>&limit=<=1000&offset=n`: one kind of finding in detail instead, a page of its rows
+ * with the facts that explain them and counts per fact value. See `balanceReconcileDrilldown.ts`.
  */
-export default adminApiRoute(['GET'], async (_req, res) => {
-  const result = await runReconcile({ databaseUrl: env.DATABASE_URL });
+export default adminApiRoute(['GET'], async (req, res) => {
+  const { kind, limit, offset } = querySchema.parse(req.query ?? {});
+  const databaseUrl = env.DATABASE_URL;
+  const result = kind
+    ? await runDrilldown({ databaseUrl, kind, limit, offset })
+    : await runReconcile({ databaseUrl, limit });
   if (!result) {
     throw new AdminApiError(429, 'A reconciliation is already running');
   }
