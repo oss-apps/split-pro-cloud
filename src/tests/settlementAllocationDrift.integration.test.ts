@@ -138,3 +138,56 @@ void test(
     }
   },
 );
+
+void test(
+  'concurrent double deletes and edit + delete races never drift balances',
+  { skip: !databaseUrl },
+  async () => {
+    const { db, ana, ben, caller, mismatches } = await setup();
+    try {
+      const add = async (amount: number) =>
+        (await caller(ana).user.addOrEditExpense({
+          name: 'Race',
+          category: 'general',
+          amount,
+          currency: 'EUR',
+          splitType: 'EQUAL',
+          paidBy: ana.id,
+          participants: [
+            { userId: ana.id, amount: amount / 2 },
+            { userId: ben.id, amount: -amount / 2 },
+          ],
+        })) as { id: string };
+      for (let i = 0; i < 10; i += 1) {
+        const a = await add(10 + i);
+        // Two people delete the same expense at once
+        await Promise.allSettled([
+          caller(ana).user.deleteExpense({ expenseId: a.id }),
+          caller(ben).user.deleteExpense({ expenseId: a.id }),
+          caller(ana).user.deleteExpense({ expenseId: a.id }),
+        ]);
+        const b = await add(20 + i);
+        // One edits while the other deletes
+        await Promise.allSettled([
+          caller(ana).user.addOrEditExpense({
+            expenseId: b.id,
+            name: 'Race edited',
+            category: 'general',
+            amount: 50,
+            currency: 'EUR',
+            splitType: 'EXACT',
+            paidBy: ana.id,
+            participants: [
+              { userId: ana.id, amount: 10 },
+              { userId: ben.id, amount: -40 },
+            ],
+          }),
+          caller(ben).user.deleteExpense({ expenseId: b.id }),
+        ]);
+      }
+      assert.deepEqual(await mismatches(), []);
+    } finally {
+      await db.$disconnect();
+    }
+  },
+);
