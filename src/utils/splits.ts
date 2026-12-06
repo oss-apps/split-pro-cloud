@@ -11,6 +11,18 @@ export const PROPORTIONAL_SPLIT_TYPES: SplitType[] = [
 
 export class InvalidExpenseError extends Error {}
 
+export const SETTLEMENT_PARTIES_MESSAGE = 'A settlement must be between two people';
+
+/**
+ * A settlement (payment) is between exactly two people: the payer and one other participant.
+ * The one rule for it: the server, the split calculator and the add/edit forms all use this.
+ */
+export const isSettlementBetweenTwo = (paidBy: number | undefined, participantIds: number[]) =>
+  undefined !== paidBy &&
+  participantIds.includes(paidBy) &&
+  1 === new Set(participantIds.filter((id) => id !== paidBy)).size &&
+  2 === participantIds.length;
+
 /**
  * A group settlement is a payment from the payer to exactly one other member: the payer is owed
  * the full amount (+amount) and the other person owes it (-amount).
@@ -86,11 +98,16 @@ export const toBalancedParticipants = (
   }
 
   if (SplitType.SETTLEMENT === splitType) {
-    const others = storedParticipants.filter((participant) => participant.userId !== paidBy);
-    const [receiver] = others;
+    const [receiver] = storedParticipants.filter((participant) => participant.userId !== paidBy);
 
-    if (!receiver || 1 !== others.length) {
-      throw new InvalidExpenseError('A settlement must be between two people');
+    if (
+      !receiver ||
+      !isSettlementBetweenTwo(
+        paidBy,
+        storedParticipants.map((participant) => participant.userId),
+      )
+    ) {
+      throw new InvalidExpenseError(SETTLEMENT_PARTIES_MESSAGE);
     }
 
     return [

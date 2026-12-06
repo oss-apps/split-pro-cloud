@@ -7,7 +7,20 @@
 import { SplitType, type User } from '@prisma/client';
 
 import { type Participant } from '~/store/addStore';
-import { sumHundredths, toFixedNumber, toInteger } from '~/utils/numbers';
+
+// FROZEN COPY of main's float helpers (src/utils/numbers.ts at fe8bc5a), so this calculator never
+// depends on production code. Do not edit.
+function toFixedNumber(num: number) {
+  return num / 100;
+}
+
+function toInteger(num: number) {
+  return Math.round(num * 100);
+}
+
+function sumHundredths(values: number[]) {
+  return Math.round(values.reduce((total, value) => total + value, 0) * 100);
+}
 
 const sumSplitShares = (participants: Array<Participant>) =>
   participants.reduce((acc, p) => acc + (p.splitShare ?? 0), 0);

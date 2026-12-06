@@ -9,12 +9,17 @@
 /* eslint-disable */
 import { SplitType } from '@prisma/client';
 
-import {
-  AMOUNT_TOO_LARGE_MESSAGE,
-  MAX_AMOUNT_CENTS,
-  toFixedNumber,
-  toInteger,
-} from '~/utils/numbers';
+// FROZEN COPY of main's helpers (src/utils/numbers.ts at fe8bc5a). Do not edit.
+const MAX_AMOUNT_CENTS = 2_147_483_647;
+const AMOUNT_TOO_LARGE_MESSAGE = `This amount is too large. Amounts and balances can be at most ${(
+  MAX_AMOUNT_CENTS / 100
+).toLocaleString('en-US', { minimumFractionDigits: 2 })}.`;
+function toFixedNumber(num: number) {
+  return num / 100;
+}
+function toInteger(num: number) {
+  return Math.round(num * 100);
+}
 import { InvalidExpenseError } from '~/utils/splits';
 
 // These split types can only give each person a share between zero and the full amount.

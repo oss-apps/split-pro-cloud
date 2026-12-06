@@ -4,7 +4,7 @@ import { type Participant } from '~/store/addStore';
 import { computeOwedCents, isValidOwed } from './exactSplit';
 import { type Payer, getPrimaryPayer } from './multiPayer';
 import { AMOUNT_TOO_LARGE_MESSAGE, MAX_AMOUNT_CENTS, isWholeCents, toFixedNumber } from './numbers';
-import { InvalidExpenseError } from './splits';
+import { InvalidExpenseError, SETTLEMENT_PARTIES_MESSAGE, isSettlementBetweenTwo } from './splits';
 
 /**
  * The client side of an expense paid by several people: from the split inputs and what each
@@ -55,6 +55,15 @@ export const computePositions = (
   const paying = payers.filter((payer) => 0 !== payer.paid);
   if (SplitType.SETTLEMENT === splitType && 1 < paying.length) {
     throw new InvalidExpenseError('A payment has only one payer');
+  }
+  if (
+    SplitType.SETTLEMENT === splitType &&
+    !isSettlementBetweenTwo(
+      getPrimaryPayer(paying),
+      participants.map((p) => p.id),
+    )
+  ) {
+    throw new InvalidExpenseError(SETTLEMENT_PARTIES_MESSAGE);
   }
 
   // Who owes what doesn't depend on who paid (except that a payment's payer owes nothing).

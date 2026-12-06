@@ -36,6 +36,8 @@ import {
  * on the order they are listed in, nor on who paid.
  */
 
+import { isSettlementBetweenTwo } from './splits';
+
 export { type Rational, toRational } from './numbers';
 
 const add = (a: Rational, b: Rational): Rational => ({ n: a.n * b.d + b.n * a.d, d: a.d * b.d });
@@ -132,8 +134,14 @@ const getIdealShares = (
     }
     case SplitType.SETTLEMENT: {
       const weights = participants.map((p) => ({ n: p.id === payerId ? 0n : 1n, d: 1n }));
-      // A payment needs someone to receive it.
-      return { complete: weights.some((w) => 0n < w.n), ideals: proportional(weights) };
+      // A payment is from the payer to exactly one other person (the server's rule).
+      return {
+        complete: isSettlementBetweenTwo(
+          payerId,
+          participants.map((p) => p.id),
+        ),
+        ideals: proportional(weights),
+      };
     }
     default:
       return null;

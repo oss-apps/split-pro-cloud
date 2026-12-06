@@ -18,7 +18,11 @@ import { computeOwedCents, isValidOwed, toRational } from '~/utils/exactSplit';
 import { normalizePayers, toStoredParticipants } from '~/utils/multiPayer';
 import { computePositions, toExpenseInput } from '~/utils/multiPayerSplit';
 import { MAX_AMOUNT_CENTS, sumHundredths, toFixedNumber, toInteger } from '~/utils/numbers';
-import { InvalidExpenseError, toBalancedParticipants } from '~/utils/splits';
+import {
+  InvalidExpenseError,
+  SETTLEMENT_PARTIES_MESSAGE,
+  toBalancedParticipants,
+} from '~/utils/splits';
 
 import auditCases from './fixtures/auditCases.json';
 import { legacyCalculateParticipantSplit } from './fixtures/legacyCalculator';
@@ -307,6 +311,108 @@ void describe('the math re-audit: completeness is exact too', () => {
         },
       ),
       fcOptions(10_000),
+    );
+  });
+});
+
+void describe('the math re-audit: a payment is between exactly two people', () => {
+  void it('SETTLEMENT 1.00 with three people: refused by the client as by the server', () => {
+    const people = [1, 2, 3].map((id) => ({ ...createUser(id), splitShare: 0 }));
+    assert.equal(
+      computeOwedCents(100, people, SplitType.SETTLEMENT, 1).canSplitScreenClosed,
+      false,
+    );
+    assert.throws(
+      () => computePositions(100, people, SplitType.SETTLEMENT, [{ userId: 1, paid: 100 }]),
+      (error: Error) => SETTLEMENT_PARTIES_MESSAGE === error.message,
+    );
+    assert.throws(
+      () =>
+        toStoredParticipants({
+          amount: 1,
+          paidBy: 1,
+          participants: [
+            { userId: 1, amount: 1 },
+            { userId: 2, amount: -0.5 },
+            { userId: 3, amount: -0.5 },
+          ],
+          payers: null,
+          splitType: SplitType.SETTLEMENT,
+        }),
+      (error: Error) => SETTLEMENT_PARTIES_MESSAGE === error.message,
+    );
+    assert.equal(
+      calculateParticipantSplit(1, people, SplitType.SETTLEMENT, people[0]).canSplitScreenClosed,
+      false,
+    );
+  });
+
+  void it('client and server agree on every payment, whatever the number of people', () => {
+    fc.assert(
+      fc.property(
+        fc.uniqueArray(fc.integer({ min: 1, max: 1_000 }), { minLength: 1, maxLength: 6 }),
+        fc.integer({ min: 1, max: 10_000_000 }),
+        fc.boolean(),
+        fc.nat(),
+        fc.boolean(),
+        (ids, abs, refund, payerAt, payerInSplit) => {
+          const amount = refund ? -abs : abs;
+          const people = ids.map((id) => ({ ...createUser(id), splitShare: 0 }));
+          const payerId = payerInSplit ? ids[payerAt % ids.length]! : 9_999;
+          const paidBy = people.find((p) => p.id === payerId);
+
+          // The split screen and computePositions decide the same way.
+          const single = calculateParticipantSplit(
+            amount / 100,
+            people,
+            SplitType.SETTLEMENT,
+            paidBy,
+          );
+          let positions: ReturnType<typeof computePositions> | undefined;
+          try {
+            positions = computePositions(amount, people, SplitType.SETTLEMENT, [
+              { userId: payerId, paid: amount },
+            ]);
+          } catch (error) {
+            assert.ok(error instanceof InvalidExpenseError);
+          }
+          assert.equal(undefined !== positions, single.canSplitScreenClosed);
+
+          // The server, sent what the client would send (or what an old app sent): accepted
+          // exactly when the client accepts, with the same cents; else refused.
+          const request = ids.map((id) => ({
+            userId: id,
+            amount: id === payerId ? amount / 100 : -amount / 100 / Math.max(1, ids.length - 1),
+          }));
+          let stored: { userId: number; amount: number }[] | undefined;
+          let refusal: string | undefined;
+          try {
+            stored = toStoredParticipants({
+              amount: amount / 100,
+              paidBy: payerId,
+              participants: positions
+                ? positions.map((p) => ({ userId: p.userId, amount: p.net / 100 }))
+                : request,
+              payers: null,
+              splitType: SplitType.SETTLEMENT,
+            });
+          } catch (error) {
+            assert.ok(error instanceof InvalidExpenseError);
+            refusal = error.message;
+          }
+          assert.equal(undefined !== stored, undefined !== positions);
+          if (positions && stored) {
+            assert.deepEqual(
+              byUser(stored).map((r) => r.amount),
+              byUser(positions).map((p) => p.net || 0),
+            );
+          }
+          if (payerInSplit && !positions) {
+            assert.equal(refusal, SETTLEMENT_PARTIES_MESSAGE);
+          }
+        },
+      ),
+      fcOptions(5_000),
     );
   });
 });
