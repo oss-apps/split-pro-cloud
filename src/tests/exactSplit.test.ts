@@ -209,6 +209,16 @@ void describe('the math re-audit: completeness is exact too', () => {
     });
   });
 
+  void it('EXACT and ADJUSTMENT need every value in whole cents, even when the total adds up', () => {
+    // 0.005 + 0.995 is exactly 1.00, but neither is whole cents.
+    assert.equal(owedOf(100, SplitType.EXACT, [0.005, 0.995]).canSplitScreenClosed, false);
+    assert.equal(owedOf(100, SplitType.EXACT, [0.01, 0.99]).canSplitScreenClosed, true);
+    assert.equal(owedOf(100, SplitType.EXACT, [0.995, 0.005, 0]).canSplitScreenClosed, false);
+    assert.equal(owedOf(100, SplitType.ADJUSTMENT, [0.005, 0]).canSplitScreenClosed, false);
+    assert.equal(owedOf(100, SplitType.ADJUSTMENT, [0.01, 0]).canSplitScreenClosed, true);
+    assert.equal(owedOf(100, SplitType.ADJUSTMENT, [0, 0.005]).canSplitScreenClosed, false);
+  });
+
   void it('PERCENTAGE 0.001 / 0.001 / 99.993: the same answer in any order', () => {
     const shares = [0.001, 0.001, 99.993];
     const people = shares.map((splitShare, i) => ({ ...createUser(i + 1), splitShare }));
@@ -226,6 +236,11 @@ void describe('the math re-audit: completeness is exact too', () => {
     assert.equal(sumHundredths([0.03, 0.004, 0.001]), 4);
     assert.equal(sumHundredths([33.33, 33.33, 33.34]), 10_000);
     assert.ok(Number.isNaN(sumHundredths([1, Number.NaN])));
+    // Rounded like Math.round (halves up), for negative sums too.
+    assert.deepEqual(
+      [0.013, 0.015, -0.013, -0.015, -0.017, -0.005, 0.005].map((v) => sumHundredths([v])),
+      [1, 2, -1, -1, -2, 0, 1],
+    );
     fc.assert(
       fc.property(
         fc.array(
