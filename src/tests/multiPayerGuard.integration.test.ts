@@ -174,6 +174,16 @@ void describe('the API context', () => {
     assert.deepEqual((await contextFor({})).clientFeatures, []);
     assert.deepEqual((await contextFor({ 'x-other': 'multi-payer' })).clientFeatures, []);
   });
+
+  void it('treats a context without a feature list as an old client', async () => {
+    const { getMultiPayerOptions } = await import('~/server/api/services/splitService');
+    assert.equal(getMultiPayerOptions({}, {}).supportsMultiPayer, false);
+    assert.equal(getMultiPayerOptions({}, { clientFeatures: [] }).supportsMultiPayer, false);
+    assert.equal(
+      getMultiPayerOptions({}, { clientFeatures: [MULTI_PAYER_FEATURE] }).supportsMultiPayer,
+      true,
+    );
+  });
 });
 
 void describe('old app versions and multi-payer expenses', () => {
