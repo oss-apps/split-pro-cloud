@@ -120,7 +120,7 @@ void test(
       });
 
       const groupResult = await all('groupBalance');
-      const groupRows = groupResult.rows.filter(mine);
+      const groupRows = groupResult.rows.filter((r) => mine(r) && 'USD' === r.currency);
       assert.deepEqual(
         groupRows.map((r) => [r.groupId, r.userId, r.friendId, r.stored, r.expected, r.cause]),
         [
@@ -133,12 +133,48 @@ void test(
       assert.equal(groupRows[0]!.friendBalanceZero, false);
       assert.match(String(groupRows[0]!.resetMonth), /^\d{4}-\d{2}$/);
       // Counts per fact cover every row, including this test's two
-      const causes = groupResult.breakdown.cause!;
+      const causes = groupResult.breakdown!.cause!;
       assert.equal(
         causes.reduce((sum, e) => sum + e.count, 0),
         groupResult.total,
       );
       assert.ok(causes.some((e) => 'resetToZero' === e.value && e.count >= 2 && e.cents! >= 4000));
+
+      // ---- Each direction of a group pair is judged on its own delta ----
+      // Ana -> Ben was reset, Ben -> Ana is 100 off: only Ana's side is a reset.
+      await caller(ana).group.addOrEditExpense({
+        groupId: group.id,
+        name: 'Ferry',
+        category: 'travel',
+        amount: 40,
+        currency: 'CAD',
+        splitType: 'EQUAL',
+        paidBy: ana.id,
+        participants: [
+          { userId: ana.id, amount: 20 },
+          { userId: ben.id, amount: -20 },
+        ],
+      });
+      const cadRow = (userId: number, friendId: number) => ({
+        groupId_currency_firendId_userId: {
+          groupId: group.id,
+          currency: 'CAD',
+          userId,
+          firendId: friendId,
+        },
+      });
+      await db.groupBalance.update({ where: cadRow(ana.id, ben.id), data: { amount: 0 } });
+      await db.groupBalance.update({ where: cadRow(ben.id, ana.id), data: { amount: -1900 } });
+      const cadRows = (await all('groupBalance')).rows.filter(
+        (r) => mine(r) && 'CAD' === r.currency,
+      );
+      assert.deepEqual(
+        cadRows.map((r) => [r.userId, r.stored, r.expected, r.cause, r.resetMonth === null]),
+        [
+          [ana.id, 0, 2000, 'resetToZero', false],
+          [ben.id, -1900, -2000, 'other', true],
+        ],
+      );
 
       // ---- A deleted expense reverted twice (no guard before #2) ----
       const taxi = (await caller(cy).user.addOrEditExpense({
@@ -200,6 +236,77 @@ void test(
       assert.equal(byPair(ana, eve)?.imported, true);
       // The group dinner itself is consistent at the friend level
       assert.equal(byPair(ana, ben), undefined);
+
+      // ---- Astra's case: each direction of a friend pair is judged on its own delta ----
+      // Ana pays 20 for Dee (Balance(ana -> dee) = 1000), then Ana's side gets 1000 more and Dee's
+      // side 100 more. Ana's side is the expense applied twice; Dee's 100 is not that expense.
+      await caller(ana).user.addOrEditExpense({
+        name: 'Tickets',
+        category: 'general',
+        amount: 20,
+        currency: 'CHF',
+        splitType: 'EXACT',
+        paidBy: ana.id,
+        participants: [
+          { userId: ana.id, amount: 10 },
+          { userId: dee.id, amount: -10 },
+        ],
+      });
+      await db.balance.update({
+        where: { userId_currency_friendId: { userId: ana.id, currency: 'CHF', friendId: dee.id } },
+        data: { amount: { increment: 1000 } },
+      });
+      await db.balance.update({
+        where: { userId_currency_friendId: { userId: dee.id, currency: 'CHF', friendId: ana.id } },
+        data: { amount: { increment: 100 } },
+      });
+      const chf = (await all('balance')).rows.filter((r) => mine(r) && 'CHF' === r.currency);
+      assert.deepEqual(
+        chf.map((r) => [r.userId, r.diff, r.cause, r.diffIsLiveExpense]),
+        [
+          [ana.id, 1000, 'liveExpenseAppliedTwice', true],
+          [dee.id, 100, 'other', false],
+        ],
+      );
+      await db.balance.update({
+        where: { userId_currency_friendId: { userId: ana.id, currency: 'CHF', friendId: dee.id } },
+        data: { amount: { decrement: 1000 } },
+      });
+      await db.balance.update({
+        where: { userId_currency_friendId: { userId: dee.id, currency: 'CHF', friendId: ana.id } },
+        data: { amount: { decrement: 100 } },
+      });
+
+      // ---- A group deleted before #2, unsettled: its expenses went, the friend balance stayed ----
+      const old = await db.group.create({
+        data: { name: 'Old', publicId: `old-${suffix}`, userId: cy.id },
+      });
+      await db.groupUser.createMany({
+        data: [cy, eve].map((p) => ({ groupId: old.id, userId: p.id })),
+      });
+      await caller(cy).group.addOrEditExpense({
+        groupId: old.id,
+        name: 'Hut',
+        category: 'general',
+        amount: 60,
+        currency: 'JPY',
+        splitType: 'EQUAL',
+        paidBy: cy.id,
+        participants: [
+          { userId: cy.id, amount: 30 },
+          { userId: eve.id, amount: -30 },
+        ],
+      });
+      // The 2024 delete: no balance check
+      await db.group.delete({ where: { id: old.id } });
+      const jpy = (await all('balance')).rows.filter((r) => mine(r) && 'JPY' === r.currency);
+      assert.deepEqual(
+        jpy.map((r) => [r.userId, r.stored, r.expected, r.cause]),
+        [
+          [cy.id, 3000, 0, 'noExpensesBetweenPair'],
+          [eve.id, -3000, 0, 'noExpensesBetweenPair'],
+        ],
+      );
 
       // ---- Expenses whose rows do not add up to zero ----
       const rounded = (await caller(ben).user.addOrEditExpense({
@@ -264,9 +371,17 @@ void test(
       assert.equal(first.total, expenses.total);
       assert.ok(String(first.rows[0]!.expenseId) < String(second.rows[0]!.expenseId));
       await assert.rejects(
-        drilldownReconcile(db, { kind: 'balance', limit: 1_001 }),
+        drilldownReconcile(db, { kind: 'balance', limit: 5_001 }),
         /Invalid limit/,
       );
+      // Later pages can skip the counts per fact; the rows are the same
+      const lean = await drilldownReconcile(db, {
+        kind: 'expenseNotAddingUpToZero',
+        limit: 5_000,
+        breakdown: false,
+      });
+      assert.equal(lean.breakdown, null);
+      assert.deepEqual(lean.rows, expenses.rows);
 
       // ---- One side of a friend balance moved alone ----
       await db.balance.update({
@@ -321,6 +436,39 @@ void test(
       );
       assert.ok(0 < allocations.length);
       assert.ok(allocations.every((r) => false === r.balanceMismatched && true === r.paymentLive));
+      // A balance off between people whose deleted group left allocations
+      const gbpRow = (userId: number, friendId: number) => ({
+        userId_currency_friendId: { userId, currency: 'GBP', friendId },
+      });
+      await db.balance.update({
+        where: gbpRow(ben.id, eve.id),
+        data: { amount: { increment: 700 } },
+      });
+      await db.balance.update({
+        where: gbpRow(eve.id, ben.id),
+        data: { amount: { decrement: 700 } },
+      });
+      const gbp = (await all('balance')).rows.filter(
+        (r) =>
+          'GBP' === r.currency &&
+          [ben.id, eve.id].includes(r.userId as number) &&
+          [ben.id, eve.id].includes(r.friendId as number),
+      );
+      assert.deepEqual(
+        gbp.map((r) => [r.userId, r.diff, r.cause, r.deletedGroupAllocation]).sort(),
+        [
+          [ben.id, 700, 'deletedGroupAllocation', true],
+          [eve.id, -700, 'deletedGroupAllocation', true],
+        ].sort(),
+      );
+      await db.balance.update({
+        where: gbpRow(ben.id, eve.id),
+        data: { amount: { decrement: 700 } },
+      });
+      await db.balance.update({
+        where: gbpRow(eve.id, ben.id),
+        data: { amount: { increment: 700 } },
+      });
 
       // Before the multi-payer migration there is nothing to check, and nothing breaks
       const payers = await drilldownReconcile(db, { kind: 'invalidMultiPayerExpense' });
@@ -332,7 +480,12 @@ void test(
       // ---- The admin endpoint ----
       assert.equal((await call(route, { kind: 'balance' }, { authorization: 'x' })).status, 401);
       assert.equal((await call(route, { kind: 'nope' })).status, 400);
-      assert.equal((await call(route, { kind: 'balance', limit: '1001' })).status, 400);
+      assert.equal((await call(route, { kind: 'balance', limit: '5001' })).status, 400);
+      assert.equal((await call(route, { limit: '1001' })).status, 400);
+      assert.equal((await call(route, { kind: 'balance', breakdown: 'x' })).status, 400);
+      const leanServed = await call(route, { kind: 'balance', limit: '5000', breakdown: '0' });
+      assert.equal(leanServed.status, 200);
+      assert.equal((leanServed.body as { breakdown: unknown }).breakdown, null);
       assert.equal((await call(route, { kind: 'balance', offset: '-1' })).status, 400);
       const served = await call(route, { kind: 'groupBalance', limit: '1000', offset: '0' });
       assert.equal(served.status, 200);
@@ -341,13 +494,13 @@ void test(
         total: number;
         limit: number;
         rows: Record<string, unknown>[];
-        breakdown: Record<string, unknown[]>;
+        breakdown: Record<string, unknown[]> | null;
         durationMs: number;
       };
       assert.equal(body.kind, 'groupBalance');
       assert.equal(body.limit, 1000);
-      assert.ok(body.rows.filter(mine).length === 2);
-      assert.ok(Array.isArray(body.breakdown.resetMonth));
+      assert.equal(body.rows.filter((r) => mine(r) && 'USD' === r.currency).length, 2);
+      assert.ok(Array.isArray(body.breakdown?.resetMonth));
       // Ids, cents, flags and months only
       const text = JSON.stringify(body);
       assert.ok(!text.includes('@example.com') && !text.includes('Ana') && !text.includes('Trip'));

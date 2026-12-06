@@ -40,7 +40,7 @@ export type DrilldownKind = (typeof DRILLDOWN_KINDS)[number];
  */
 export const LEGACY_CUTOFF = '2026-10-11T00:00:00Z';
 
-export const DRILLDOWN_MAX_LIMIT = 1_000;
+export const DRILLDOWN_MAX_LIMIT = 5_000;
 const MAX_VALUES_PER_FACT = 200;
 
 type Cell = string | number | boolean | null;
@@ -60,8 +60,11 @@ export type Drilldown = {
   offset: number;
   limit: number;
   rows: Record<string, Cell>[];
-  /** Per fact, the number of rows with each value: months in order, the rest most common first. */
-  breakdown: Record<string, BreakdownEntry[]>;
+  /**
+   * Per fact, the number of rows with each value: months in order, the rest most common first.
+   * Null when not asked for (later pages: the breakdown covers every row, not just the page).
+   */
+  breakdown: Record<string, BreakdownEntry[]> | null;
   context: { groups: number; maxGroupId: number; legacyCutoff: string; payerChecks: boolean };
 };
 
@@ -87,13 +90,8 @@ const balanceQuery = (): KindQuery => ({
              least(m."userId", m."friendId") AS lo, greatest(m."userId", m."friendId") AS hi
       FROM "balanceMismatch" m
     ),
-    -- One row per pair, with stored - expected of Balance(lo -> hi)
-    pairs AS MATERIALIZED (
-      SELECT currency, lo, hi,
-             coalesce(max(diff) FILTER (WHERE "userId" = lo),
-                      -max(diff) FILTER (WHERE "userId" = hi)) AS diff
-      FROM sel GROUP BY currency, lo, hi
-    ),
+    -- The pairs, only to find their expenses: the evidence is per direction (see pairFacts)
+    pairs AS MATERIALIZED (SELECT DISTINCT currency, lo, hi FROM sel),
     -- Every expense between the pair, live or deleted; c is what it adds to Balance(lo -> hi)
     "pairExpense" AS MATERIALIZED (
       SELECT e.id, s.currency, s.lo, s.hi,
@@ -105,8 +103,10 @@ const balanceQuery = (): KindQuery => ({
       JOIN pairs s ON s.currency = e.currency
                   AND s.lo = least(e."paidBy", p."userId") AND s.hi = greatest(e."paidBy", p."userId")
     ),
+    -- Per mismatched row, each direction with its own delta: dc is what the expense adds to
+    -- Balance(userId -> friendId), compared with that row's own stored - expected
     "pairFacts" AS (
-      SELECT s.currency, s.lo, s.hi,
+      SELECT s.currency, s."userId", s."friendId",
              count(x.id) FILTER (WHERE x.live) AS "liveExpenses",
              count(x.id) FILTER (WHERE NOT x.live) AS "deletedExpenses",
              count(x.id) FILTER (WHERE x.live AND x."groupId" IS NOT NULL) AS "liveGroupExpenses",
@@ -117,13 +117,17 @@ const balanceQuery = (): KindQuery => ({
              ${Prisma.raw(month('min(x."createdAt")'))} AS "firstExpenseMonth",
              ${Prisma.raw(month('max(x."createdAt") FILTER (WHERE x.live)'))} AS "lastExpenseMonth",
              max(x."updatedAt") AS "lastExpenseWrite",
-             coalesce(bool_or(NOT x.live AND x.c = -s.diff), false) AS "diffUndoesDeletedExpense",
-             coalesce(bool_or(NOT x.live AND x.c = s.diff), false) AS "diffIsDeletedExpense",
-             coalesce(bool_or(x.live AND x.c = s.diff), false) AS "diffIsLiveExpense",
-             coalesce(bool_or(x.live AND x.c = -s.diff), false) AS "diffUndoesLiveExpense"
-      FROM pairs s
-      LEFT JOIN "pairExpense" x ON x.currency = s.currency AND x.lo = s.lo AND x.hi = s.hi
-      GROUP BY s.currency, s.lo, s.hi
+             coalesce(bool_or(NOT x.live AND x.dc = -s.diff), false) AS "diffUndoesDeletedExpense",
+             coalesce(bool_or(NOT x.live AND x.dc = s.diff), false) AS "diffIsDeletedExpense",
+             coalesce(bool_or(x.live AND x.dc = s.diff), false) AS "diffIsLiveExpense",
+             coalesce(bool_or(x.live AND x.dc = -s.diff), false) AS "diffUndoesLiveExpense"
+      FROM sel s
+      LEFT JOIN LATERAL (
+        SELECT y.*, CASE WHEN s."userId" = s.lo THEN y.c ELSE -y.c END AS dc
+        FROM "pairExpense" y
+        WHERE y.currency = s.currency AND y.lo = s.lo AND y.hi = s.hi
+      ) x ON true
+      GROUP BY s.currency, s."userId", s."friendId"
     ),
     "deletedGroupPair" AS (
       SELECT DISTINCT currency, least("userId", "friendId") AS lo, greatest("userId", "friendId") AS hi
@@ -161,7 +165,8 @@ const balanceQuery = (): KindQuery => ({
              f."diffUndoesDeletedExpense", f."diffIsDeletedExpense",
              f."diffIsLiveExpense", f."diffUndoesLiveExpense"
       FROM sel m
-      JOIN "pairFacts" f ON f.currency = m.currency AND f.lo = m.lo AND f.hi = m.hi
+      JOIN "pairFacts" f
+        ON f.currency = m.currency AND f."userId" = m."userId" AND f."friendId" = m."friendId"
       LEFT JOIN "Balance" b
         ON b."userId" = m."userId" AND b."friendId" = m."friendId" AND b.currency = m.currency
       LEFT JOIN "deletedGroupPair" dg ON dg.currency = m.currency AND dg.lo = m.lo AND dg.hi = m.hi
@@ -197,13 +202,8 @@ const groupBalanceQuery = (): KindQuery => ({
              least(m."userId", m."friendId") AS lo, greatest(m."userId", m."friendId") AS hi
       FROM "groupMismatch" m
     ),
-    -- One row per pair, with expected - stored of GroupBalance(lo -> hi)
-    pairs AS MATERIALIZED (
-      SELECT "groupId", currency, lo, hi,
-             coalesce(-max(diff) FILTER (WHERE "userId" = lo),
-                      max(diff) FILTER (WHERE "userId" = hi)) AS target
-      FROM sel GROUP BY "groupId", currency, lo, hi
-    ),
+    -- The pairs, only to find their expenses: the evidence is per direction (see resetFacts)
+    pairs AS MATERIALIZED (SELECT DISTINCT "groupId", currency, lo, hi FROM sel),
     "pairExpense" AS MATERIALIZED (
       SELECT e.id, s."groupId", s.currency, s.lo, s.hi,
              (CASE WHEN e."paidBy" = s.lo THEN -p.amount ELSE p.amount END)::bigint AS c,
@@ -230,13 +230,15 @@ const groupBalanceQuery = (): KindQuery => ({
                           ORDER BY "createdAt", id ROWS UNBOUNDED PRECEDING) AS cum
       FROM "pairExpense" WHERE live
     ),
+    -- Per mismatched row, in its own direction: the running total (cum is for lo -> hi) that
+    -- equals that row's own expected - stored
     "resetFacts" AS (
-      SELECT x."groupId", x.currency, x.lo, x.hi, max(x."createdAt") AS "resetAt"
+      SELECT s."groupId", s.currency, s."userId", s."friendId", max(x."createdAt") AS "resetAt"
       FROM running x
-      JOIN pairs s ON s."groupId" = x."groupId" AND s.currency = x.currency
-                  AND s.lo = x.lo AND s.hi = x.hi
-      WHERE x.cum = s.target
-      GROUP BY x."groupId", x.currency, x.lo, x.hi
+      JOIN sel s ON s."groupId" = x."groupId" AND s.currency = x.currency
+                AND s.lo = x.lo AND s.hi = x.hi
+      WHERE (CASE WHEN s."userId" = s.lo THEN x.cum ELSE -x.cum END) = -s.diff
+      GROUP BY s."groupId", s.currency, s."userId", s."friendId"
     ),
     -- Live personal (non-group) expenses between the pair, in any currency's row of their own
     "personalPair" AS (
@@ -288,7 +290,7 @@ const groupBalanceQuery = (): KindQuery => ({
       LEFT JOIN "expenseFacts" f ON f."groupId" = m."groupId" AND f.currency = m.currency
                                 AND f.lo = m.lo AND f.hi = m.hi
       LEFT JOIN "resetFacts" rf ON rf."groupId" = m."groupId" AND rf.currency = m.currency
-                               AND rf.lo = m.lo AND rf.hi = m.hi
+                               AND rf."userId" = m."userId" AND rf."friendId" = m."friendId"
       LEFT JOIN "personalPair" pp ON pp.currency = m.currency AND pp.lo = m.lo AND pp.hi = m.hi
       LEFT JOIN "Balance" fb
         ON fb."userId" = m."userId" AND fb."friendId" = m."friendId" AND fb.currency = m.currency
@@ -543,6 +545,8 @@ export type DrilldownOptions = {
   kind: DrilldownKind;
   limit?: number;
   offset?: number;
+  /** False skips the counts per fact value, for later pages. */
+  breakdown?: boolean;
   statementTimeoutMs?: number;
   workMem?: string;
   maxWaitMs?: number;
@@ -555,6 +559,7 @@ export const drilldownReconcile = async (
     kind,
     limit = 200,
     offset = 0,
+    breakdown = true,
     statementTimeoutMs = 30_000,
     workMem,
     maxWaitMs = 10_000,
@@ -598,7 +603,7 @@ export const drilldownReconcile = async (
           offset,
           limit,
           rows: [],
-          breakdown: toBreakdown(query.facts, []),
+          breakdown: breakdown ? toBreakdown(query.facts, []) : null,
           context,
         };
       }
@@ -617,7 +622,7 @@ export const drilldownReconcile = async (
           SELECT * FROM r ORDER BY ${Prisma.raw(query.order)}
           LIMIT ${Prisma.raw(String(limit))} OFFSET ${Prisma.raw(String(offset))}
         ),
-        facts AS (${breakdownSql(query)})
+        facts AS (${breakdown ? breakdownSql(query) : Prisma.sql`SELECT 1 WHERE false`})
         SELECT (SELECT count(*) FROM r) AS total,
                (SELECT json_agg(page) FROM page) AS rows,
                (SELECT json_agg(facts) FROM facts) AS breakdown`);
@@ -629,7 +634,7 @@ export const drilldownReconcile = async (
         offset,
         limit,
         rows: result?.rows ?? [],
-        breakdown: toBreakdown(query.facts, result?.breakdown ?? []),
+        breakdown: breakdown ? toBreakdown(query.facts, result?.breakdown ?? []) : null,
         context,
       };
     },

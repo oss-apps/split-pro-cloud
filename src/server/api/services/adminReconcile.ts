@@ -253,12 +253,14 @@ export const runDrilldown = async ({
   kind,
   limit = RECONCILE_MISMATCH_LIMIT,
   offset = 0,
+  breakdown = true,
   createClient = createReconcileClient,
 }: {
   databaseUrl: string;
   kind: DrilldownKind;
   limit?: number;
   offset?: number;
+  breakdown?: boolean;
   createClient?: (databaseUrl: string) => PrismaClient;
 }): Promise<DrilldownResponse | null> =>
   withReconcileClient(databaseUrl, createClient, async (client) => {
@@ -268,6 +270,7 @@ export const runDrilldown = async ({
       kind,
       limit,
       offset,
+      breakdown,
       workMem: WORK_MEM,
       statementTimeoutMs: STATEMENT_TIMEOUT_MS,
       maxWaitMs: CONNECT_WAIT_MS,
