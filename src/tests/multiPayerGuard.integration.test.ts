@@ -28,11 +28,16 @@ const setup = async () => {
     import('~/server/api/services/recurringService'),
   ]);
   const suffix = `${Date.now()}-${Math.random()}`;
-  const people = await Promise.all(
-    ['Ana', 'Ben', 'Cy', 'Dee'].map((name) =>
-      db.user.create({ data: { email: `${name.toLowerCase()}-${suffix}@example.com`, name } }),
-    ),
-  );
+  // One at a time, so user ids follow this order (Ana < Ben < Cy < Dee): tests can then tell an
+  // order by amount from an order by id.
+  const people: Awaited<ReturnType<typeof db.user.create>>[] = [];
+  for (const name of ['Ana', 'Ben', 'Cy', 'Dee']) {
+    people.push(
+      await db.user.create({
+        data: { email: `${name.toLowerCase()}-${suffix}@example.com`, name },
+      }),
+    );
+  }
   const [ana, ben, cy, dee] = people as [
     (typeof people)[number],
     (typeof people)[number],
@@ -292,7 +297,7 @@ void describe('old app versions and multi-payer expenses', () => {
     const { id } = await t.addDinner();
     const before = await t.snapshot(id);
     const expenseDate = new Date('2026-11-01T12:00:00Z');
-    await t.oldApp(t.cy).group.addOrEditExpense({
+    const renamed = await t.oldApp(t.cy).group.addOrEditExpense({
       ...t.dinner,
       payers: undefined,
       expenseId: id,
@@ -307,8 +312,35 @@ void describe('old app versions and multi-payer expenses', () => {
       category: 'entertainment',
       date: expenseDate,
     });
+    assert.deepEqual(renamed, { id });
     // Who paid what, the rows and every balance are untouched.
     assert.deepEqual({ ...after, meta: null }, { ...before, meta: null });
+    await t.db.$disconnect();
+  });
+
+  void it('an old app can still send a personal payment in any shape, as before', async () => {
+    const t = await setup();
+    // Older apps sent zeros; the server always stored the canonical shape.
+    const { id } = (await t.oldApp(t.cy).user.addOrEditExpense({
+      name: 'Settle up',
+      category: 'general',
+      amount: 25,
+      currency: 'USD',
+      splitType: 'SETTLEMENT',
+      paidBy: t.cy.id,
+      participants: [
+        { userId: t.cy.id, amount: 0 },
+        { userId: t.ana.id, amount: 0 },
+      ],
+    })) as { id: string };
+    const s = await t.snapshot(id);
+    assert.deepEqual(
+      s.participants,
+      byUser([
+        [t.cy.id, 2_500, null],
+        [t.ana.id, -2_500, null],
+      ]),
+    );
     await t.db.$disconnect();
   });
 
@@ -406,6 +438,85 @@ void describe('what new apps can do with several payers', () => {
     assert.equal(balance(t.ben.id, t.ana.id), -1_000);
     assert.equal(balance(t.ben.id, t.cy.id), 3_000);
     assert.equal(balance(t.ana.id, t.cy.id), 0);
+    await t.db.$disconnect();
+  });
+
+  void it('change who paid and the shares while every net stays the same', async () => {
+    // Ana paid 80 owing 30, Ben 40 owing 30 (nets +50 and +10). Now Ana paid 60 owing 10 and
+    // Ben 60 owing 50: the same nets, the same paidBy (a tie goes to Ana, the lower id), so
+    // the balances don't move, but who paid what does and must be saved.
+    const t = await setup();
+    const { id } = await t.addDinner();
+    const before = await t.snapshot(id);
+    await t.newApp().group.addOrEditExpense({
+      ...t.dinner,
+      splitType: 'EXACT',
+      expenseId: id,
+      groupId: t.group.id,
+      payers: [
+        { userId: t.ana.id, amount: 60 },
+        { userId: t.ben.id, amount: 60 },
+      ],
+    });
+    const after = await t.snapshot(id);
+    assert.deepEqual(
+      after.participants,
+      byUser([
+        [t.ana.id, 5_000, 6_000],
+        [t.ben.id, 1_000, 6_000],
+        [t.cy.id, -3_000, 0],
+        [t.dee.id, -3_000, 0],
+      ]),
+    );
+    assert.equal(after.money.splitType, 'EXACT');
+    assert.deepEqual(after.balances, before.balances);
+    await t.db.$disconnect();
+  });
+
+  void it('turn it into a single-payer expense with the same nets', async () => {
+    // Ana paid 90 owing 30 (+60), Ben paid 30 owing 30 (0), Cy and Dee owe 30. Then: Ana paid
+    // all 120 owing 60 (+60), Ben owes nothing (0). Same nets, so only `paid` changes.
+    const t = await setup();
+    const multi = {
+      ...t.dinner,
+      splitType: 'EXACT' as const,
+      groupId: t.group.id,
+      participants: [
+        { userId: t.ana.id, amount: 60 },
+        { userId: t.ben.id, amount: 0 },
+        { userId: t.cy.id, amount: -30 },
+        { userId: t.dee.id, amount: -30 },
+      ],
+      payers: [
+        { userId: t.ana.id, amount: 90 },
+        { userId: t.ben.id, amount: 30 },
+      ],
+    };
+    const { id } = (await t.newApp().group.addOrEditExpense(multi)) as { id: string };
+    await t.newApp().group.addOrEditExpense({ ...multi, payers: undefined, expenseId: id });
+    const s = await t.snapshot(id);
+    assert.ok(s.participants.every(([, , paid]) => null === paid));
+    await t.db.$disconnect();
+  });
+
+  void it('refuse invalid payers even when nothing else changes', async () => {
+    const t = await setup();
+    const { id } = await t.addDinner();
+    const before = await t.snapshot(id);
+    await rejectsWith(
+      t.newApp().group.addOrEditExpense({
+        ...t.dinner,
+        expenseId: id,
+        groupId: t.group.id,
+        name: 'Renamed',
+        payers: [
+          { userId: t.ana.id, amount: 80 },
+          { userId: t.ben.id, amount: 39.99 },
+        ],
+      }),
+      'Paid amounts must add up to the expense amount',
+    );
+    assert.deepEqual(await t.snapshot(id), before);
     await t.db.$disconnect();
   });
 
@@ -524,8 +635,9 @@ void describe('what new apps can do with several payers', () => {
       ],
       recurrence: { frequency: 'MONTHLY', timezone: 'UTC' },
     })) as { id: string; recurringId: number };
-    await t.db.expenseParticipant.updateMany({
-      where: { expenseId: repeating.id },
+    // One row with a paid amount is enough.
+    await t.db.expenseParticipant.update({
+      where: { expenseId_userId: { expenseId: repeating.id, userId: t.dee.id } },
       data: { paid: 0 },
     });
     const rule = await t.db.recurringExpense.findUniqueOrThrow({
@@ -573,7 +685,7 @@ void describe('notifications for several payers', () => {
     };
     const bodiesForCy = () => sent.filter((m) => m.to === token).map((m) => m.body);
 
-    // Ben paid more than Ana here, so he is named first; Ana added it.
+    // Ben paid more than Ana here, so he is named first although Ana's id is lower; Ana added it.
     await t.newApp().group.addOrEditExpense({
       ...t.dinner,
       groupId: t.group.id,
@@ -616,6 +728,15 @@ void describe('notifications for several payers', () => {
       `${first!.name}, ${second!.name} and 1 other paid  USD 120 for Dinner`,
     );
 
+    // A deleted account that paid has no name or email left.
+    await t.db.user.update({ where: { id: t.ben.id }, data: { name: null, email: null } });
+    await t.newApp().group.addOrEditExpense({
+      ...t.dinner,
+      groupId: t.group.id,
+    });
+    await until(() => 3 === bodiesForCy().length);
+    assert.equal(bodiesForCy()[2], 'Ana and Someone paid  USD 120 for Dinner');
+
     // A single payer reads exactly as before.
     await t.newApp().group.addOrEditExpense({
       ...t.dinner,
@@ -628,8 +749,8 @@ void describe('notifications for several payers', () => {
         { userId: t.dee.id, amount: -30 },
       ],
     });
-    await until(() => 3 === bodiesForCy().length);
-    assert.equal(bodiesForCy()[2], 'Ana paid  USD 120 for Dinner');
+    await until(() => 4 === bodiesForCy().length);
+    assert.equal(bodiesForCy()[3], 'Ana paid  USD 120 for Dinner');
     await t.db.$disconnect();
   });
 });

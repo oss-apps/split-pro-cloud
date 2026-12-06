@@ -457,7 +457,11 @@ void describe('edit round trip', () => {
         let positions;
         try {
           positions = computePositions(c.amount, c.participants, c.splitType, c.payers);
-        } catch {
+        } catch (error) {
+          // Only a split the split screen would refuse is skipped; anything else is a bug.
+          if (!(error instanceof InvalidExpenseError)) {
+            throw error;
+          }
           fc.pre(false);
           return;
         }

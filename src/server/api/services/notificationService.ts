@@ -29,8 +29,9 @@ const getPayersText = (expense: {
     user: { name: string | null; email: string | null };
   }[];
 }) => {
+  // A deleted account keeps its rows without a name or email.
   const nameOf = (user: { name: string | null; email: string | null }) =>
-    user.name ?? user.email ?? '';
+    user.name ?? user.email ?? 'Someone';
   if (!isMultiPayer(expense.expenseParticipants)) {
     return nameOf(expense.paidByUser);
   }

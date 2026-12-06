@@ -108,6 +108,7 @@ type ModelExpense = {
   amount: number;
   rows: Row[];
   deleted: boolean;
+  name: string;
 };
 type Allocation = {
   groupId: number;
@@ -176,13 +177,15 @@ void test('model-based: random sequences keep Balance and GroupBalance exactly r
       async (ops) => {
         runIndex += 1;
         const suffix = `${Date.now()}-${runIndex}-${Math.random()}`;
-        const people = await Promise.all(
-          ['Ana', 'Ben', 'Cy', 'Dee', 'Eli'].map((name) =>
-            db.user.create({
+        // One at a time, so ids (which the split's cent rounding depends on) keep this order.
+        const people: Awaited<ReturnType<typeof db.user.create>>[] = [];
+        for (const name of ['Ana', 'Ben', 'Cy', 'Dee', 'Eli']) {
+          people.push(
+            await db.user.create({
               data: { email: `${name.toLowerCase()}-${suffix}@example.com`, name },
             }),
-          ),
-        );
+          );
+        }
         const userIds = people.map((p) => p.id);
         const createGroup = async (name: string, members: number[]) => {
           const group = await db.group.create({
@@ -292,17 +295,40 @@ void test('model-based: random sequences keep Balance and GroupBalance exactly r
 
         // ---- Checks against the database ----
         const check = async (step: string) => {
-          const [balances, groupBalances, participants, storedAllocations] = await Promise.all([
-            db.balance.findMany({ where: { userId: { in: userIds } } }),
-            db.groupBalance.findMany({ where: { groupId: { in: groups.map((g) => g.id) } } }),
-            db.expenseParticipant.findMany({
-              where: { expenseId: { in: expenses.map((e) => e.id) } },
-              orderBy: [{ expenseId: 'asc' }, { userId: 'asc' }],
-            }),
-            db.settlementAllocation.findMany({
-              where: { settlementExpenseId: { in: expenses.map((e) => e.id) } },
-            }),
-          ]);
+          const [balances, groupBalances, participants, storedAllocations, storedExpenses] =
+            await Promise.all([
+              db.balance.findMany({ where: { userId: { in: userIds } } }),
+              db.groupBalance.findMany({ where: { groupId: { in: groups.map((g) => g.id) } } }),
+              db.expenseParticipant.findMany({
+                where: { expenseId: { in: expenses.map((e) => e.id) } },
+                orderBy: [{ expenseId: 'asc' }, { userId: 'asc' }],
+              }),
+              db.settlementAllocation.findMany({
+                where: { settlementExpenseId: { in: expenses.map((e) => e.id) } },
+              }),
+              db.expense.findMany({ where: { id: { in: expenses.map((e) => e.id) } } }),
+            ]);
+
+          // Every expense row as the ledger has it: name, money fields, and whether it is deleted.
+          const expenseRow = (e: {
+            id: string;
+            name: string;
+            groupId: number | null;
+            currency: string;
+            paidBy: number;
+            splitType: string;
+            amount: number;
+            deleted: boolean;
+          }) => [e.id, e.name, e.groupId, e.currency, e.paidBy, e.splitType, e.amount, e.deleted];
+          assert.deepStrictEqual(
+            storedExpenses
+              .map((e) =>
+                expenseRow({ ...e, deleted: null !== e.deletedAt && null !== e.deletedBy }),
+              )
+              .sort(),
+            expenses.map(expenseRow).sort(),
+            `Expense rows after ${step}`,
+          );
 
           const stored = new Map(
             balances.map((b) => [`${b.currency}:${b.userId}:${b.friendId}`, b.amount]),
@@ -515,6 +541,7 @@ void test('model-based: random sequences keep Balance and GroupBalance exactly r
                 amount: toCents(resolved.request.amount),
                 rows: sortRows(resolved.rows),
                 deleted: false,
+                name: 'Thing',
               });
               count(resolved.multi ? 'create multi' : 'create single');
               break;
@@ -546,6 +573,7 @@ void test('model-based: random sequences keep Balance and GroupBalance exactly r
               const wasMulti = target.rows.some((r) => null !== r.paid);
               allocations.delete(target.id);
               Object.assign(target, {
+                name: 'Thing',
                 currency: op.spec.currency,
                 paidBy: resolved.request.paidBy,
                 splitType: op.spec.splitType,
@@ -588,6 +616,7 @@ void test('model-based: random sequences keep Balance and GroupBalance exactly r
                 },
                 op.oldApp,
               );
+              target.name = `Renamed ${index}`;
               count(op.oldApp ? 'rename by old app' : 'rename');
               break;
             }
@@ -627,9 +656,11 @@ void test('model-based: random sequences keep Balance and GroupBalance exactly r
                 break;
               }
               await save(target.groupId, actor, body, true);
+              target.name = 'Thing';
               if (!sameMoney) {
                 allocations.delete(target.id);
                 Object.assign(target, {
+                  name: 'Thing',
                   currency: op.spec.currency,
                   paidBy: resolved.request.paidBy,
                   splitType: op.spec.splitType,
@@ -729,6 +760,7 @@ void test('model-based: random sequences keep Balance and GroupBalance exactly r
                   { userId: receiver, amount: -cents, paid: null },
                 ]),
                 deleted: false,
+                name: 'Thing',
               };
               expenses.push(expense);
               if (null === groupId) {
