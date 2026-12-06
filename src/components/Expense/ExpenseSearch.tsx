@@ -1,4 +1,4 @@
-import React, { useDeferredValue, useMemo, useRef, useState } from 'react';
+import React, { useDeferredValue, useMemo, useState } from 'react';
 import { SearchIcon, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { cn } from '~/lib/utils';
@@ -7,11 +7,15 @@ import { Button } from '~/components/ui/button';
 import {
   type ExpenseFilter,
   type SearchableExpense,
-  filterExpenses,
+  createExpenseFilter,
   getFilterOptions,
 } from '~/utils/expenseSearch';
 
-/** Search and category filter state for an expense list, kept on the page while it is open. */
+/**
+ * Search and category filter state for an expense list, kept on the page while it is open.
+ * Pass a stable `expenses` array and `getOtherText` (useMemo/useCallback): the search text is
+ * rebuilt when either changes.
+ */
 export const useExpenseSearch = <T extends SearchableExpense>(
   expenses: T[] | undefined,
   getOtherText?: (expense: T) => (string | null | undefined)[],
@@ -20,17 +24,14 @@ export const useExpenseSearch = <T extends SearchableExpense>(
   const [filter, setFilter] = useState<ExpenseFilter>({ query: '', category: null });
   // Typing stays responsive on long lists: the list filters with the last query React had time for
   const deferredFilter = useDeferredValue(filter);
-  const otherTextRef = useRef(getOtherText);
-  otherTextRef.current = getOtherText;
 
   const options = useMemo(() => getFilterOptions(expenses ?? [], t), [expenses, t]);
-  const filtered = useMemo(
-    () =>
-      expenses
-        ? filterExpenses(expenses, deferredFilter, t, (e) => otherTextRef.current?.(e) ?? [])
-        : undefined,
-    [expenses, deferredFilter, t],
+  // Built once per list and language; each keystroke then only compares strings
+  const applyFilter = useMemo(
+    () => (expenses ? createExpenseFilter(expenses, t, getOtherText) : undefined),
+    [expenses, t, getOtherText],
   );
+  const filtered = useMemo(() => applyFilter?.(deferredFilter), [applyFilter, deferredFilter]);
 
   return {
     filter,

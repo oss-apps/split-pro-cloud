@@ -54,6 +54,23 @@ const matchesAmount = (term: string, amount: number) => {
   return units === String(Number(match[1])) && (cents ?? '').startsWith(match[2] ?? '');
 };
 
+const getSearchTerms = (query: string) => normalize(query).split(/\s+/).filter(Boolean);
+
+/** The text a query is matched against: the name, the category and `otherText`, normalized. */
+const getSearchText = (
+  expense: SearchableExpense,
+  t: Translate,
+  otherText: (string | null | undefined)[] = [],
+) =>
+  normalize(
+    [expense.name, getFilterLabel(getFilterKey(expense), t), ...otherText]
+      .filter(Boolean)
+      .join('\n'),
+  );
+
+const matchesTerms = (terms: string[], text: string, amount: number) =>
+  terms.every((term) => text.includes(term) || matchesAmount(term, amount));
+
 /**
  * Whether every word of the query is found in the expense name, its category, one of `otherText`
  * (payer, group…) or its amount.
@@ -63,19 +80,27 @@ export const matchesExpenseQuery = (
   query: string,
   t: Translate,
   otherText: (string | null | undefined)[] = [],
+) => matchesTerms(getSearchTerms(query), getSearchText(expense, t, otherText), expense.amount);
+
+/**
+ * Prepares a list for searching: each expense's text is normalized once, so a keystroke only
+ * compares strings.
+ */
+export const createExpenseFilter = <T extends SearchableExpense>(
+  expenses: T[],
+  t: Translate,
+  getOtherText?: (expense: T) => (string | null | undefined)[],
 ) => {
-  const terms = normalize(query).split(/\s+/).filter(Boolean);
-  if (0 === terms.length) {
-    return true;
-  }
+  const texts = expenses.map((expense) => getSearchText(expense, t, getOtherText?.(expense)));
 
-  const text = normalize(
-    [expense.name, getFilterLabel(getFilterKey(expense), t), ...otherText]
-      .filter(Boolean)
-      .join('\n'),
-  );
-
-  return terms.every((term) => text.includes(term) || matchesAmount(term, expense.amount));
+  return (filter: ExpenseFilter) => {
+    const terms = getSearchTerms(filter.query);
+    return expenses.filter(
+      (expense, index) =>
+        (null === filter.category || getFilterKey(expense) === filter.category) &&
+        matchesTerms(terms, texts[index] ?? '', expense.amount),
+    );
+  };
 };
 
 export const filterExpenses = <T extends SearchableExpense>(
@@ -83,12 +108,7 @@ export const filterExpenses = <T extends SearchableExpense>(
   filter: ExpenseFilter,
   t: Translate,
   getOtherText?: (expense: T) => (string | null | undefined)[],
-) =>
-  expenses.filter(
-    (expense) =>
-      (null === filter.category || getFilterKey(expense) === filter.category) &&
-      matchesExpenseQuery(expense, filter.query, t, getOtherText?.(expense)),
-  );
+) => createExpenseFilter(expenses, t, getOtherText)(filter);
 
 /** The filter keys found in a list, most used first, for the category chips. */
 export const getFilterOptions = (expenses: SearchableExpense[], t: Translate) => {

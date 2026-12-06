@@ -5,7 +5,7 @@ import { api } from '~/utils/api';
 import { UserAvatar } from '~/components/ui/avatar';
 import Link from 'next/link';
 import { ChevronLeftIcon, PlusIcon, Trash, Trash2 } from 'lucide-react';
-import { Fragment } from 'react';
+import { Fragment, useCallback, useMemo } from 'react';
 import { Separator } from '~/components/ui/separator';
 import { Button } from '~/components/ui/button';
 import { SettleUp } from '~/components/Friend/Settleup';
@@ -54,11 +54,19 @@ const FriendPage: NextPageWithUser = ({ user }) => {
   );
 
   // The export keeps every expense; the list skips those where neither owes the other anything.
-  const listedExpenses = expenses.data?.filter((e) => hasShareWithFriend(e, user.id, _friendId));
-  const expenseSearch = useExpenseSearch(listedExpenses, (e) => [
-    e.paidBy === user.id ? t('expense_search.you') : friendQuery.data?.name,
-    e.group?.name,
-  ]);
+  const listedExpenses = useMemo(
+    () => expenses.data?.filter((e) => hasShareWithFriend(e, user.id, _friendId)),
+    [expenses.data, user.id, _friendId],
+  );
+  const friendName = friendQuery.data?.name;
+  const getExpenseOtherText = useCallback(
+    (e: NonNullable<typeof listedExpenses>[number]) => [
+      e.paidBy === user.id ? t('expense_search.you') : friendName,
+      e.group?.name,
+    ],
+    [user.id, t, friendName],
+  );
+  const expenseSearch = useExpenseSearch(listedExpenses, getExpenseOtherText);
 
   const youLent = balances.data?.filter((b) => b.amount > 0);
   const youOwe = balances.data?.filter((b) => b.amount < 0);
