@@ -2,7 +2,7 @@
  * The read-only reconciliation (src/scripts/balanceReconcile.ts): balances written by the real
  * service reconcile, every kind of corruption is reported precisely, and it cannot write.
  * The test database is shared with other tests, so checks are limited to this test's own ids.
- * This runs on today's schema (no ExpenseParticipant.paid yet), so the multi-payer checks are off.
+ * With ExpenseParticipant.paid (multi-payer), the multi-payer checks are on and exercised too.
  * The admin endpoint is checked at the end: auth, one run at a time, and its response.
  */
 import assert from 'node:assert/strict';
@@ -60,6 +60,7 @@ void test(
       import('~/pages/api/admin/reconcile'),
     ]);
     const { runReconcile } = await import('~/server/api/services/adminReconcile');
+    const { MULTI_PAYER_FEATURE } = await import('~/utils/multiPayer');
 
     const log = console.log;
     console.log = () => undefined;
@@ -86,6 +87,7 @@ void test(
       appRouter.createCaller({
         db,
         ip: 'test',
+        clientFeatures: [MULTI_PAYER_FEATURE],
         session: {
           expires: new Date(Date.now() + 60_000).toISOString(),
           user: { id: user.id, name: user.name, email: user.email, currency: 'USD' },
@@ -107,6 +109,27 @@ void test(
         { userId: ben.id, amount: -30 },
         { userId: cy.id, amount: -30 },
         { userId: dee.id, amount: -30 },
+      ],
+    })) as { id: string };
+    // Brunch EUR 120.00 paid by two: Ana 80, Ben 40, split equally among four (in EUR, so it
+    // leaves the USD balances the checks below look at alone).
+    const brunch = (await caller(ana).group.addOrEditExpense({
+      groupId: group.id,
+      name: 'Brunch',
+      category: 'food',
+      amount: 120,
+      currency: 'EUR',
+      splitType: 'EQUAL',
+      paidBy: ana.id,
+      participants: [
+        { userId: ana.id, amount: 50 },
+        { userId: ben.id, amount: 10 },
+        { userId: cy.id, amount: -30 },
+        { userId: dee.id, amount: -30 },
+      ],
+      payers: [
+        { userId: ana.id, amount: 80 },
+        { userId: ben.id, amount: 40 },
       ],
     })) as { id: string };
     await caller(ben).user.addOrEditExpense({
@@ -252,10 +275,11 @@ void test(
       assert.deepEqual(clean.mismatches, []);
       assert.deepEqual(clean.unmirrored, []);
       assert.ok(!clean.report.expensesNotAddingUpToZero.includes(dinner.id));
-      assert.equal(clean.report.counts.multiPayerExpenses, 0);
+      assert.ok(1 <= clean.report.counts.multiPayerExpenses);
+      assert.deepEqual(clean.invalidMultiPayerExpenses, []);
       assert.ok(!clean.report.allocationsOfDeletedPayments.includes(payment.id));
       assert.ok(clean.report.counts.allocationsOfDeletedGroups >= 2);
-      assert.equal(clean.report.payerChecks, false);
+      assert.equal(clean.report.payerChecks, true);
       // Ids and cents only: nothing in the report is a name or an email.
       assert.ok(!JSON.stringify(clean.report).includes('@example.com'));
       assert.ok(!JSON.stringify(clean.report).includes('Ana'));
@@ -355,9 +379,29 @@ void test(
       assert.ok(0 < found.report.counts.deletedAtDeletedByDisagree);
       await db.expense.update({ where: { id: payment.id }, data: { deletedAt: null } });
 
+      // ---- A multi-payer expense whose paidBy is not the largest payer, or paid not adding up ----
+      await db.expense.update({ where: { id: brunch.id }, data: { paidBy: ben.id } });
+      found = await ours();
+      assert.deepEqual(
+        found.invalidMultiPayerExpenses.map((e) => [e.expenseId, e.reason]),
+        [[brunch.id, 'paidBy is not the largest payer']],
+      );
+      await db.expense.update({ where: { id: brunch.id }, data: { paidBy: ana.id } });
+      const benBrunch = { expenseId_userId: { expenseId: brunch.id, userId: ben.id } };
+      await db.expenseParticipant.update({ where: benBrunch, data: { paid: 3_999 } });
+      found = await ours();
+      assert.deepEqual(
+        found.invalidMultiPayerExpenses.map((e) => [e.expenseId, e.reason]),
+        [[brunch.id, 'paid amounts do not add up to the amount']],
+      );
+      await db.expenseParticipant.update({ where: benBrunch, data: { paid: 4_000 } });
+
       // ---- Back to clean ----
       const again = await ours();
-      assert.deepEqual([again.mismatches, again.unmirrored], [[], []]);
+      assert.deepEqual(
+        [again.mismatches, again.unmirrored, again.invalidMultiPayerExpenses],
+        [[], [], []],
+      );
       assert.ok(!again.report.expensesNotAddingUpToZero.includes(dinner.id));
 
       // ---- The admin endpoint ----
@@ -389,7 +433,7 @@ void test(
       };
       assert.ok(!Number.isNaN(Date.parse(body.generatedAt)));
       assert.equal(body.clean, false);
-      assert.equal(body.payerChecks, false);
+      assert.equal(body.payerChecks, true);
       assert.ok(body.mismatches.length <= 200 && body.total >= body.mismatches.length);
       const balanceHit = body.mismatches.find(
         (m) => 'balance' === m.kind && m.ids.userId === ben.id && m.ids.friendId === ana.id,
