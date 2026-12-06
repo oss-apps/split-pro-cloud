@@ -17,7 +17,7 @@ import { calculateParticipantSplit } from '~/store/addStore';
 import { computeOwedCents, isValidOwed, toRational } from '~/utils/exactSplit';
 import { normalizePayers, toStoredParticipants } from '~/utils/multiPayer';
 import { computePositions, toExpenseInput } from '~/utils/multiPayerSplit';
-import { MAX_AMOUNT_CENTS, toFixedNumber, toInteger } from '~/utils/numbers';
+import { MAX_AMOUNT_CENTS, sumHundredths, toFixedNumber, toInteger } from '~/utils/numbers';
 import { InvalidExpenseError, toBalancedParticipants } from '~/utils/splits';
 
 import auditCases from './fixtures/auditCases.json';
@@ -181,6 +181,118 @@ void describe('the math audit, as regressions', () => {
       );
       assert.deepEqual(byUser(reversed), byUser(positions));
     });
+  });
+});
+
+void describe('the math re-audit: completeness is exact too', () => {
+  void it('EXACT 3 cents as 0.001 / 0.004 / 0.030: refused in any order, with a clear reason', () => {
+    const shares = [0.001, 0.004, 0.03];
+    const people = shares.map((splitShare, i) => ({ ...createUser(i + 1), splitShare }));
+    const payers = [
+      { userId: 1, paid: 1 },
+      { userId: 3, paid: 2 },
+    ];
+    [people, [...people].reverse()].forEach((order) => {
+      assert.equal(computeOwedCents(3, order, SplitType.EXACT).canSplitScreenClosed, false);
+      assert.throws(
+        () => computePositions(3, order, SplitType.EXACT, payers),
+        /at most 2 decimals/,
+      );
+    });
+    // The same values in whole cents (0.00 / 0.00 / 0.03) add up and work in any order.
+    const cents = [0, 0, 0.03].map((splitShare, i) => ({ ...createUser(i + 1), splitShare }));
+    [cents, [...cents].reverse()].forEach((order) => {
+      assert.deepEqual(
+        byUser(computePositions(3, order, SplitType.EXACT, payers)).map((p) => p.owed),
+        [0, 0, 3],
+      );
+    });
+  });
+
+  void it('PERCENTAGE 0.001 / 0.001 / 99.993: the same answer in any order', () => {
+    const shares = [0.001, 0.001, 99.993];
+    const people = shares.map((splitShare, i) => ({ ...createUser(i + 1), splitShare }));
+    const forward = computeOwedCents(10_000, people, SplitType.PERCENTAGE);
+    const backward = computeOwedCents(10_000, [...people].reverse(), SplitType.PERCENTAGE);
+    // 99.995% rounds to 100.00% in hundredths, exactly: complete either way.
+    assert.equal(forward.canSplitScreenClosed, true);
+    assert.deepEqual([...backward.owed].reverse(), forward.owed);
+    assert.equal(sumHundredths(shares), sumHundredths([...shares].reverse()));
+    assert.equal(sumHundredths(shares), 10_000);
+  });
+
+  void it('sums hundredths exactly, whatever the order', () => {
+    assert.equal(sumHundredths([0.001, 0.004, 0.03]), 4);
+    assert.equal(sumHundredths([0.03, 0.004, 0.001]), 4);
+    assert.equal(sumHundredths([33.33, 33.33, 33.34]), 10_000);
+    assert.ok(Number.isNaN(sumHundredths([1, Number.NaN])));
+    fc.assert(
+      fc.property(
+        fc.array(
+          fc.oneof(
+            fc.integer({ min: -100_000, max: 100_000 }).map((n) => n / 1_000),
+            fc.double({ min: -1e4, max: 1e4, noNaN: true }),
+          ),
+          { maxLength: 12 },
+        ),
+        fc.nat(),
+        (values, seed) => {
+          const shuffled = [...values].sort(
+            (a, b) => ((a * 7919 + seed) % 13) - ((b * 7919 + seed) % 13),
+          );
+          assert.equal(sumHundredths(shuffled), sumHundredths(values));
+          assert.equal(sumHundredths([...values].reverse()), sumHundredths(values));
+        },
+      ),
+      fcOptions(3_000),
+    );
+  });
+
+  void it('acceptance and results never depend on the order, for every split type and precision', () => {
+    // Values at and beyond the precision each type allows: cents (and thousandths, refused) for
+    // EXACT and ADJUSTMENT, thousandths and arbitrary decimals for percentages and shares, near
+    // the completeness boundaries.
+    const valueArb = fc.oneof(
+      fc.integer({ min: -100, max: 10_000 }).map((n) => n / 100),
+      fc.integer({ min: 0, max: 100_000 }).map((n) => n / 1_000),
+      fc.double({ min: 0, max: 100, noNaN: true }),
+      fc.constantFrom(0, 0.001, 0.005, 0.004, 0.03, 33.333, 33.334, 99.993, 99.995),
+    );
+    fc.assert(
+      fc.property(
+        fc.constantFrom(...Object.values(SplitType)),
+        fc.integer({ min: -100_000, max: 100_000 }),
+        fc.uniqueArray(fc.integer({ min: 1, max: 1_000 }), { minLength: 1, maxLength: 8 }),
+        fc.array(valueArb, { minLength: 8, maxLength: 8 }),
+        fc.boolean(),
+        fc.nat(),
+        (type, amount, ids, values, complete, payerAt) => {
+          const shares = values.slice(0, ids.length);
+          // Often make the values add up exactly, to sit on the completeness boundary.
+          if (complete && SplitType.PERCENTAGE === type) {
+            shares[0] =
+              Math.round((100 - shares.slice(1).reduce((a, b) => a + b, 0)) * 1000) / 1000;
+          }
+          if (complete && SplitType.EXACT === type) {
+            shares[0] =
+              Math.round(
+                (Math.abs(amount) / 100 - shares.slice(1).reduce((a, b) => a + b, 0)) * 1000,
+              ) / 1000;
+          }
+          const people = ids.map((id, i) => ({ ...createUser(id), splitShare: shares[i] }));
+          const payerId = ids[payerAt % ids.length];
+          const result = computeOwedCents(amount, people, type, payerId);
+          const reversed = computeOwedCents(amount, [...people].reverse(), type, payerId);
+          assert.equal(reversed.canSplitScreenClosed, result.canSplitScreenClosed);
+          assert.deepEqual([...reversed.owed].reverse(), result.owed);
+          const rotated = [...people.slice(1), ...people.slice(0, 1)];
+          const r2 = computeOwedCents(amount, rotated, type, payerId);
+          assert.equal(r2.canSplitScreenClosed, result.canSplitScreenClosed);
+          assert.deepEqual([...r2.owed.slice(-1), ...r2.owed.slice(0, -1)], result.owed);
+        },
+      ),
+      fcOptions(10_000),
+    );
   });
 });
 
@@ -492,6 +604,11 @@ void describe('exact calculator edges', () => {
     assert.deepEqual(owedOf(100, SplitType.ADJUSTMENT, []), {
       canSplitScreenClosed: false,
       owed: [],
+    });
+    // A payment with nobody but the payer in it.
+    assert.deepEqual(owedOf(100, SplitType.SETTLEMENT, [0], 1), {
+      canSplitScreenClosed: false,
+      owed: [0],
     });
     assert.deepEqual(owedOf(100, SplitType.SHARE, [1, Number.NaN]), {
       canSplitScreenClosed: false,

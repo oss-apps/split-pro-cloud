@@ -1,6 +1,12 @@
 import { SplitType } from '@prisma/client';
 
-import { MAX_AMOUNT_CENTS, sumHundredths, toInteger } from './numbers';
+import {
+  MAX_AMOUNT_CENTS,
+  type Rational,
+  isWholeCents,
+  sumHundredths,
+  toRational,
+} from './numbers';
 
 /**
  * The split calculator: what each person owes of an expense, in whole cents, with exact integer
@@ -30,28 +36,7 @@ import { MAX_AMOUNT_CENTS, sumHundredths, toInteger } from './numbers';
  * on the order they are listed in, nor on who paid.
  */
 
-export type Rational = { n: bigint; d: bigint };
-
-/** The exact value of a number as written in decimal (its shortest round-trip form). */
-export const toRational = (value: number): Rational | null => {
-  if (!Number.isFinite(value)) {
-    return null;
-  }
-  const match = /^(-?)(\d+)(?:\.(\d+))?(?:e([+-]?\d+))?$/i.exec(String(value));
-  if (!match) {
-    return null;
-  }
-  const [, sign, whole, fraction = '', exponent = '0'] = match;
-  let n = BigInt(`${whole}${fraction}`);
-  let d = 10n ** BigInt(fraction.length);
-  const e = Number(exponent);
-  if (0 < e) {
-    n *= 10n ** BigInt(e);
-  } else if (0 > e) {
-    d *= 10n ** BigInt(-e);
-  }
-  return { n: '-' === sign ? -n : n, d };
-};
+export { type Rational, toRational } from './numbers';
 
 const add = (a: Rational, b: Rational): Rational => ({ n: a.n * b.d + b.n * a.d, d: a.d * b.d });
 const sum = (values: Rational[]) => values.reduce(add, { n: 0n, d: 1n });
@@ -126,15 +111,12 @@ const getIdealShares = (
       return { complete, ideals: complete ? proportional(exact) : zero };
     }
     case SplitType.EXACT: {
-      // As the split screen checks it: the values add up to the amount, to the cent.
+      // Money: whole cents only, adding up to the amount exactly.
+      const cents = exact.map((v) => ({ n: 100n * v.n, d: v.d }));
+      const total = sum(cents);
       const complete =
-        toInteger(Number(abs) / 100) ===
-        toInteger(participants.reduce((acc, p) => acc + (p.splitShare ?? 0), 0));
-      // Incomplete: each value as entered (values are in major units, cents are 100 times them).
-      return {
-        complete,
-        ideals: complete ? proportional(exact) : exact.map((v) => ({ n: 100n * v.n, d: v.d })),
-      };
+        participants.every((p) => isWholeCents(p.splitShare ?? 0)) && abs * total.d === total.n;
+      return { complete, ideals: cents };
     }
     case SplitType.ADJUSTMENT: {
       const adjustments = exact.map((v) => ({ n: 100n * v.n, d: v.d }));
@@ -142,13 +124,16 @@ const getIdealShares = (
       // (abs - total) / count + adjustment
       const rest = { n: abs * total.d - total.n, d: total.d * count };
       return {
-        complete: abs * total.d >= total.n,
+        // Money: whole cents only, adding up to at most the amount.
+        complete:
+          participants.every((p) => isWholeCents(p.splitShare ?? 0)) && abs * total.d >= total.n,
         ideals: adjustments.map((a) => add(rest, a)),
       };
     }
     case SplitType.SETTLEMENT: {
       const weights = participants.map((p) => ({ n: p.id === payerId ? 0n : 1n, d: 1n }));
-      return { complete: true, ideals: proportional(weights) };
+      // A payment needs someone to receive it.
+      return { complete: weights.some((w) => 0n < w.n), ideals: proportional(weights) };
     }
     default:
       return null;

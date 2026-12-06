@@ -193,9 +193,10 @@ void describe('computePositions refuses', () => {
   });
 
   void it('a net beyond int4: a payer whose negative adjustment lifts what they are owed', () => {
-    // Ana's adjustment makes her owe exactly -X (X = int4 max - 50), within int4; Ben and Cy
+    // Ana's adjustment makes her owe exactly -X (X = int4 max - 51), within int4; Ben and Cy
     // owe (1.00 + X) / 2 each. Ana paid 0.99, so her net, 0.99 + X, would pass int4.
-    const x = MAX_AMOUNT_CENTS - 50;
+    // x is chosen so that (1.00 + x) / 2 is whole cents: adjustments are money.
+    const x = MAX_AMOUNT_CENTS - 51;
     const r = (100 + x) / 2;
     assert.throws(
       () =>

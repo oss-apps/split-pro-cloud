@@ -3,7 +3,7 @@ import { SplitType } from '@prisma/client';
 import { type Participant } from '~/store/addStore';
 import { computeOwedCents, isValidOwed } from './exactSplit';
 import { type Payer, getPrimaryPayer } from './multiPayer';
-import { AMOUNT_TOO_LARGE_MESSAGE, MAX_AMOUNT_CENTS, toFixedNumber } from './numbers';
+import { AMOUNT_TOO_LARGE_MESSAGE, MAX_AMOUNT_CENTS, isWholeCents, toFixedNumber } from './numbers';
 import { InvalidExpenseError } from './splits';
 
 /**
@@ -45,6 +45,12 @@ export const computePositions = (
   }
   if (payers.reduce((sum, payer) => sum + payer.paid, 0) !== amountCents) {
     throw new InvalidExpenseError('Paid amounts must add up to the expense amount');
+  }
+  if (
+    (SplitType.EXACT === splitType || SplitType.ADJUSTMENT === splitType) &&
+    participants.some((p) => !isWholeCents(p.splitShare ?? 0))
+  ) {
+    throw new InvalidExpenseError('Amounts in a split can have at most 2 decimals');
   }
   const paying = payers.filter((payer) => 0 !== payer.paid);
   if (SplitType.SETTLEMENT === splitType && 1 < paying.length) {
