@@ -24,6 +24,7 @@ import {
   legacyToBalancedParticipants,
   legacyToStoredParticipants,
 } from './fixtures/legacySplit';
+import { legacyCalculateParticipantSplit } from './fixtures/legacyCalculator';
 import { createUser, expenseCaseArb, fcOptions } from './helpers/multiPayerArbitraries';
 
 type Input = {
@@ -144,6 +145,33 @@ const clientInputArb = expenseCaseArb({ maxPayers: 1 })
   .filter((v) => v.canSplitScreenClosed)
   .map((v) => v.input);
 
+/**
+ * What app versions 1.0.0–1.0.4 (and web builds before this PR) send: the split screen's amounts
+ * from main's float calculator, frozen in ./fixtures/legacyCalculator.ts.
+ */
+const oldAppInputArb = expenseCaseArb({ maxPayers: 1 })
+  .map((c) => {
+    const payer = c.participants.find((p) => p.id === c.payers[0]!.userId)!;
+    const { participants, canSplitScreenClosed } = legacyCalculateParticipantSplit(
+      toFixedNumber(c.amount),
+      c.participants,
+      c.splitType,
+      payer,
+    );
+    return {
+      canSplitScreenClosed,
+      input: {
+        amount: toFixedNumber(c.amount),
+        paidBy: payer.id,
+        participants: participants.map((p) => ({ userId: p.id, amount: p.amount ?? 0 })),
+        splitType: c.splitType,
+      },
+    };
+  })
+  // The old split screen only lets a complete split be saved.
+  .filter((v) => v.canSplitScreenClosed)
+  .map((v) => v.input);
+
 /** Old clients rounded each person on their own, leaving a few cents of drift. */
 const driftedInputArb = clientInputArb.chain((input) =>
   fc
@@ -243,6 +271,27 @@ void describe('single payer: byte-identical to origin/main', () => {
     compared = { accepted: 0, rejected: 0 };
     fc.assert(fc.property(clientInputArb, assertSameAsMain), fcOptions(5_000));
     assert.ok(compared.accepted > compared.rejected * 10, JSON.stringify(compared));
+  });
+
+  void it("for what old apps send (main's float calculator): every request kept exactly", () => {
+    const seen = { accepted: 0, rejected: 0 };
+    fc.assert(
+      fc.property(oldAppInputArb, (input) => {
+        const expected = legacy(input);
+        const { outcome, paid } = current(input);
+        // No exception here: main accepted -> accepted with the same cents; rejected -> rejected.
+        assert.deepStrictEqual(outcome, expected);
+        if (expected.ok) {
+          seen.accepted += 1;
+          assert.ok(paid.every((value) => null === value));
+        } else {
+          seen.rejected += 1;
+        }
+      }),
+      fcOptions(100_000),
+    );
+    console.info(`old app requests: ${JSON.stringify(seen)}, every outcome identical to main`);
+    assert.ok(seen.accepted > seen.rejected * 50, JSON.stringify(seen));
   });
 
   void it('for old clients with rounding drift', () => {
