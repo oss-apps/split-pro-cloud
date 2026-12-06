@@ -80,9 +80,24 @@ const current = (input: Input, payers?: PayerInput[]) => {
 
 let compared = { accepted: 0, rejected: 0 };
 
+/**
+ * The one difference allowed: main's drift correction could push the payer's row past int4
+ * (math audit, bug 3), and stored it; now that is refused as too large.
+ */
+let overflowsFixed = 0;
+const isOverflowFix = (expected: Outcome, outcome: Outcome) =>
+  expected.ok &&
+  !outcome.ok &&
+  expected.rows.some((row) => MAX_AMOUNT_CENTS < Math.abs(row.amount)) &&
+  /This amount is too large/.test(outcome.message);
+
 const assertSameAsMain = (input: Input) => {
   const expected = legacy(input);
   const { outcome, paid } = current(input);
+  if (isOverflowFix(expected, outcome)) {
+    overflowsFixed += 1;
+    return;
+  }
   assert.deepStrictEqual(outcome, expected);
 
   // A new client naming the one payer explicitly saves exactly the same.
@@ -231,7 +246,9 @@ void describe('single payer: byte-identical to origin/main', () => {
   });
 
   void it('for old clients with rounding drift', () => {
+    overflowsFixed = 0;
     fc.assert(fc.property(driftedInputArb, assertSameAsMain), fcOptions(3_000));
+    console.info(`drift: ${overflowsFixed} of 3000 differ, all main storing a row beyond int4`);
   });
 
   void it('for personal and group payments (settlements) of any shape', () => {

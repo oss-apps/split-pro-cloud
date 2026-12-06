@@ -123,27 +123,15 @@ void describe('multi-payer properties: client positions', () => {
       fc.property(expenseCaseArb(), (c) => {
         const positions = positionsOf(c);
         fc.pre(undefined !== positions);
-        const isMulti = 1 < c.payers.filter((p) => 0 !== p.paid).length;
+        // The exact calculator never gives a share of the wrong sign or beyond the amount, so the
+        // server accepts every split the client can compute (math audit, bug 1).
         const sign = Math.sign(c.amount);
-        // The split screen's rounding can, for refunds with tiny percentages, give someone a share
-        // of the wrong sign (as for one payer, see the PR). The server must refuse those.
-        const outOfBounds =
-          PROPORTIONAL_SPLIT_TYPES.includes(c.splitType) &&
-          positions.some((p) => 0 > p.owed * sign || Math.abs(c.amount) < p.owed * sign);
-        if (isMulti && outOfBounds) {
-          assert.throws(() => storeOnServer(c, positions), InvalidExpenseError);
-          return;
+        if (PROPORTIONAL_SPLIT_TYPES.includes(c.splitType)) {
+          assert.ok(
+            positions.every((p) => 0 <= p.owed * sign && p.owed * sign <= Math.abs(c.amount)),
+          );
         }
-        let saved;
-        try {
-          saved = storeOnServer(c, positions);
-        } catch (error) {
-          // One payer: exactly today's validation, compared with main in the differential test.
-          if (!isMulti && error instanceof InvalidExpenseError) {
-            return;
-          }
-          throw error;
-        }
+        const saved = storeOnServer(c, positions);
         const { input, payers, stored } = saved;
 
         assert.equal(input.paidBy, getPrimaryPayer(c.payers.filter((p) => 0 !== p.paid)));

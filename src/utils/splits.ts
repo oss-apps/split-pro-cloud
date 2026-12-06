@@ -112,6 +112,11 @@ export const toBalancedParticipants = (
   // Old clients rounded each participant independently. Correct only that bounded rounding drift.
   payer.amount -= imbalance;
 
+  // The correction can push the payer's amount past int4 (e.g. 21,474,836.47 plus one cent).
+  if (MAX_AMOUNT_CENTS < Math.abs(payer.amount)) {
+    throw new InvalidExpenseError(AMOUNT_TOO_LARGE_MESSAGE);
+  }
+
   if (PROPORTIONAL_SPLIT_TYPES.includes(splitType)) {
     const sign = 0 > storedAmount ? -1 : 1;
     const tolerance = storedParticipants.length;

@@ -1,0 +1,16 @@
+{
+  "$schema": "https://raw.githubusercontent.com/stryker-mutator/stryker-js/master/packages/core/schema/stryker-schema.json",
+  "_comment": "Mutation testing of the exact split calculator. Run with Node 22, MUTATION_DATABASE_PREFIX and 5 migrated databases (see run-tests.sh): pnpm --package=@stryker-mutator/core@9 --package=typescript@5.3.3 dlx stryker run src/tests/mutation/stryker.calculator.json",
+  "testRunner": "command",
+  "commandRunner": {
+    "command": "FC_END_ON_FAILURE=1 FC_RUNS=500 sh src/tests/mutation/run-tests.sh src/tests/exactSplit.test.ts src/tests/legacyExpenseEdit.test.ts src/tests/multiPayerUnits.test.ts src/tests/multiPayerProperties.test.ts src/tests/editSnapshot.test.ts src/tests/splits.test.ts src/tests/splitRoundTrip.test.ts src/tests/addFlow.test.ts"
+  },
+  "mutate": ["src/utils/exactSplit.ts", "src/store/addStore.ts:673-701"],
+  "coverageAnalysis": "off",
+  "concurrency": 5,
+  "timeoutMS": 120000,
+  "reporters": ["clear-text", "progress", "json"],
+  "jsonReporter": { "fileName": "reports/mutation/calculator.json" },
+  "tempDirName": ".stryker-tmp-calc",
+  "cleanTempDir": true
+}

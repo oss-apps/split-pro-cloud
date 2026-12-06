@@ -463,12 +463,15 @@ void test('model-based: random sequences keep Balance and GroupBalance exactly r
           } catch {
             return undefined;
           }
+          // The exact calculator never gives a share the server would refuse.
           const sign2 = Math.sign(amountCents);
-          if (
-            ['EQUAL', 'PERCENTAGE', 'SHARE'].includes(spec.splitType) &&
-            positions.some((p) => 0 > p.owed * sign2 || Math.abs(amountCents) < p.owed * sign2)
-          ) {
-            return undefined; // refused by the server, see the property tests
+          if (['EQUAL', 'PERCENTAGE', 'SHARE'].includes(spec.splitType)) {
+            assert.ok(
+              positions.every(
+                (p) => 0 <= p.owed * sign2 && p.owed * sign2 <= Math.abs(amountCents),
+              ),
+              'a computed share out of bounds',
+            );
           }
           const input = toExpenseInput(positions);
           return {

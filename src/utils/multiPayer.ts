@@ -1,7 +1,8 @@
 import { SplitType } from '@prisma/client';
 
+import { isValidOwed } from './exactSplit';
 import { AMOUNT_TOO_LARGE_MESSAGE, MAX_AMOUNT_CENTS, toInteger } from './numbers';
-import { InvalidExpenseError, PROPORTIONAL_SPLIT_TYPES, toBalancedParticipants } from './splits';
+import { InvalidExpenseError, toBalancedParticipants } from './splits';
 
 /**
  * Expenses paid by several people.
@@ -193,16 +194,15 @@ export const toStoredParticipants = ({
     paid: paidById.get(participant.userId) ?? 0,
   }));
 
-  if (PROPORTIONAL_SPLIT_TYPES.includes(splitType)) {
-    const sign = 0 > storedAmount ? -1 : 1;
-    if (
-      rows.some((row) => {
-        const share = (row.paid - row.amount) * sign;
-        return 0 > share || Math.abs(storedAmount) < share;
-      })
-    ) {
-      throw new InvalidExpenseError('Participant amounts do not match the expense amount');
-    }
+  // The same check the calculator's own output passes (~/utils/exactSplit.ts).
+  if (
+    !isValidOwed(
+      storedAmount,
+      rows.map((row) => row.paid - row.amount),
+      splitType,
+    )
+  ) {
+    throw new InvalidExpenseError('Participant amounts do not match the expense amount');
   }
 
   return rows;

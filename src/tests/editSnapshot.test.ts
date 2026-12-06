@@ -240,7 +240,9 @@ void describe('editing an expense saved with an older cent distribution', () => 
 
     setAmount(20);
     assert.deepEqual(savedCents(), storeCents());
-    assert.equal(savedCents()[2], 1333);
+    // 20.00 in thirds: the two leftover cents go to the lowest ids (Alice, Bob), so Carol, who
+    // paid, owes 6.66 and is owed 13.34 (the exact calculator; it used to depend on the payer).
+    assert.equal(savedCents()[2], 1334);
     setAmount(10);
     setPaidBy(alice);
     assert.deepEqual(savedCents(), storeCents());

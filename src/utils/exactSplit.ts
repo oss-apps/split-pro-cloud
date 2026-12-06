@@ -1,0 +1,257 @@
+import { SplitType } from '@prisma/client';
+
+import { MAX_AMOUNT_CENTS, sumHundredths, toInteger } from './numbers';
+
+/**
+ * The split calculator: what each person owes of an expense, in whole cents, with exact integer
+ * arithmetic (BigInt). No floating point touches money here.
+ *
+ * Policy (the same on the web, in the app and on the server):
+ * 1. Every input is read as the exact decimal it was written as: 33.33 is 3333/100, never the
+ *    float nearest to it. Amounts are integer cents.
+ * 2. Each person's ideal share of the absolute amount is an exact rational:
+ *    - EQUAL: the amount over the number of people in the split;
+ *    - PERCENTAGE, SHARE, EXACT: the amount times their value over the sum of all values (for
+ *      EXACT values that add up to the amount, that is exactly their value);
+ *    - ADJUSTMENT: (amount - all adjustments) / people + their adjustment;
+ *    - SETTLEMENT: the amount over the people other than the payer.
+ * 3. Everyone gets the floor of their ideal share. The cents left over (fewer than the number of
+ *    people) go one each to the largest fractional remainders; equal remainders go to the lower
+ *    user id first. So a share is always its ideal rounded down or up, never further, and a
+ *    zero share is exactly zero: no rounding correction can ever cross zero.
+ * 4. A refund (negative amount) gives everyone the same cents with the sign flipped.
+ * The result depends on who is in the split and their values, never on the order they are listed
+ * in, nor on who paid.
+ */
+
+export type Rational = { n: bigint; d: bigint };
+
+/** The exact value of a number as written in decimal (its shortest round-trip form). */
+export const toRational = (value: number): Rational | null => {
+  if (!Number.isFinite(value)) {
+    return null;
+  }
+  const match = /^(-?)(\d+)(?:\.(\d+))?(?:e([+-]?\d+))?$/i.exec(String(value));
+  if (!match) {
+    return null;
+  }
+  const [, sign, whole, fraction = '', exponent = '0'] = match;
+  let n = BigInt(`${whole}${fraction}`);
+  let d = 10n ** BigInt(fraction.length);
+  const e = Number(exponent);
+  if (0 < e) {
+    n *= 10n ** BigInt(e);
+  } else if (0 > e) {
+    d *= 10n ** BigInt(-e);
+  }
+  return { n: '-' === sign ? -n : n, d };
+};
+
+const add = (a: Rational, b: Rational): Rational => ({ n: a.n * b.d + b.n * a.d, d: a.d * b.d });
+const sum = (values: Rational[]) => values.reduce(add, { n: 0n, d: 1n });
+
+/** floor(n / d) for d > 0, rounding toward minus infinity also for negative n. */
+const floorDiv = (n: bigint, d: bigint) => {
+  const q = n / d;
+  return n % d !== 0n && n < 0n ? q - 1n : q;
+};
+
+export type SplitInput = { id: number; splitShare?: number };
+
+export type OwedResult =
+  /** `owed` is in cents, signed like the amount, in the order of the input. */
+  | { canSplitScreenClosed: true; owed: number[] }
+  /** The split doesn't add up: `owed` is each ideal share rounded on its own, for display. */
+  | { canSplitScreenClosed: false; owed: number[] };
+
+/**
+ * Ideal shares of `abs` cents, as rationals, and whether the inputs make a complete split
+ * (exactly as the split screen decides it, so its save button behaves as before).
+ */
+const getIdealShares = (
+  abs: bigint,
+  participants: SplitInput[],
+  splitType: SplitType,
+  payerId: number | undefined,
+): { complete: boolean; ideals: Rational[] } | null => {
+  const zero = participants.map(() => ({ n: 0n, d: 1n }));
+  const values = participants.map((p) => toRational(p.splitShare ?? 0));
+  if (values.some((v) => null === v)) {
+    return null;
+  }
+  const exact = values as Rational[];
+  const count = BigInt(participants.length);
+
+  /**
+   * Shares in proportion to `weights`, adding up to exactly `abs`. Only used for complete splits,
+   * whose weights add up to more than nothing (or for a zero amount, where every share is 0).
+   */
+  const proportional = (weights: Rational[]) => {
+    const total = sum(weights);
+    if (0n >= total.n) {
+      return zero;
+    }
+    // abs * w / total = abs * w.n * total.d / (w.d * total.n); every denominator is positive.
+    return weights.map((w) => ({ n: abs * w.n * total.d, d: w.d * total.n }));
+  };
+
+  switch (splitType) {
+    case SplitType.EQUAL: {
+      // Someone without a value is in the split; a 0 takes them out.
+      const weights = participants.map((p) => ({ n: 0 === p.splitShare ? 0n : 1n, d: 1n }));
+      return {
+        complete: participants.some((p) => !!p.splitShare),
+        ideals: proportional(weights),
+      };
+    }
+    case SplitType.PERCENTAGE: {
+      const complete = 10_000 === sumHundredths(participants.map((p) => p.splitShare ?? 0));
+      // Incomplete: each percentage of the amount, for display.
+      return {
+        complete,
+        ideals: complete
+          ? proportional(exact)
+          : exact.map((p) => ({ n: abs * p.n, d: 100n * p.d })),
+      };
+    }
+    case SplitType.SHARE: {
+      const total = sum(exact);
+      const complete = 0n < total.n;
+      return { complete, ideals: complete ? proportional(exact) : zero };
+    }
+    case SplitType.EXACT: {
+      // As the split screen checks it: the values add up to the amount, to the cent.
+      const complete =
+        toInteger(Number(abs) / 100) ===
+        toInteger(participants.reduce((acc, p) => acc + (p.splitShare ?? 0), 0));
+      // Incomplete: each value as entered (values are in major units, cents are 100 times them).
+      return {
+        complete,
+        ideals: complete ? proportional(exact) : exact.map((v) => ({ n: 100n * v.n, d: v.d })),
+      };
+    }
+    case SplitType.ADJUSTMENT: {
+      const adjustments = exact.map((v) => ({ n: 100n * v.n, d: v.d }));
+      const total = sum(adjustments);
+      // (abs - total) / count + adjustment
+      const rest = { n: abs * total.d - total.n, d: total.d * count };
+      return {
+        complete: abs * total.d >= total.n,
+        ideals: adjustments.map((a) => add(rest, a)),
+      };
+    }
+    case SplitType.SETTLEMENT: {
+      const weights = participants.map((p) => ({ n: p.id === payerId ? 0n : 1n, d: 1n }));
+      return { complete: true, ideals: proportional(weights) };
+    }
+    default:
+      return null;
+  }
+};
+
+/**
+ * Splits `ideals` (which add up to exactly `abs`) into whole cents: floors, then the leftover
+ * cents to the largest remainders, ties to the lower user id. Each result is its ideal rounded
+ * down or up.
+ */
+const allocate = (abs: bigint, ideals: Rational[], ids: number[]) => {
+  const floors = ideals.map((r) => floorDiv(r.n, r.d));
+  const remainders = ideals.map((r, i) => ({ n: r.n - floors[i]! * r.d, d: r.d, i }));
+  let leftover = abs - floors.reduce((total, f) => total + f, 0n);
+  const order = [...remainders].sort((a, b) => {
+    // Larger remainder first: compare a.n/a.d with b.n/b.d exactly.
+    const diff = b.n * a.d - a.n * b.d;
+    if (0n !== diff) {
+      return 0n < diff ? 1 : -1;
+    }
+    return ids[a.i]! - ids[b.i]!;
+  });
+  const result = [...floors];
+  for (const { i, n } of order) {
+    if (0n >= leftover || 0n === n) {
+      break;
+    }
+    result[i] = result[i]! + 1n;
+    leftover -= 1n;
+  }
+  if (0n !== leftover) {
+    throw new Error('Split shares do not add up to the amount');
+  }
+  return result;
+};
+
+/** An ideal rounded to the nearest cent on its own (halves away from zero), for display only. */
+const roundAlone = (r: Rational) =>
+  0n > r.n ? -floorDiv(-2n * r.n + r.d, 2n * r.d) : floorDiv(2n * r.n + r.d, 2n * r.d);
+
+const MAX_CENTS = BigInt(MAX_AMOUNT_CENTS);
+
+/**
+ * What each person owes of `amountCents`, in cents with the amount's sign, in input order.
+ * `payerId` only matters for a settlement, where the payer owes nothing.
+ */
+export const computeOwedCents = (
+  amountCents: number,
+  participants: SplitInput[],
+  splitType: SplitType,
+  payerId?: number,
+): OwedResult => {
+  if (!Number.isSafeInteger(amountCents)) {
+    return { canSplitScreenClosed: false, owed: participants.map(() => 0) };
+  }
+  const amount = BigInt(amountCents);
+  const sign = 0n > amount ? -1n : 1n;
+  const abs = amount * sign;
+  const shares = getIdealShares(abs, participants, splitType, payerId);
+  if (!shares) {
+    return { canSplitScreenClosed: false, owed: participants.map(() => 0) };
+  }
+
+  // Beyond int4 nothing can be saved: show nothing rather than a number that can't be stored.
+  const signed = (cents: bigint[]) =>
+    cents.some((c) => MAX_CENTS < c || -MAX_CENTS > c)
+      ? null
+      : cents.map((c) => Number(c * sign) || 0);
+  if (!shares.complete || 0 === participants.length || MAX_CENTS < abs) {
+    return {
+      canSplitScreenClosed: false,
+      owed: signed(shares.ideals.map(roundAlone)) ?? participants.map(() => 0),
+    };
+  }
+
+  const owed = signed(
+    allocate(
+      abs,
+      shares.ideals,
+      participants.map((p) => p.id),
+    ),
+  );
+  return owed
+    ? { canSplitScreenClosed: true, owed }
+    : { canSplitScreenClosed: false, owed: participants.map(() => 0) };
+};
+
+/**
+ * Whether owed cents are a valid split of `amountCents`: whole cents that add up to the amount,
+ * each within int4, and for EQUAL, PERCENTAGE and SHARE each between nothing and the whole
+ * amount, with the amount's sign. The server applies this to what it is sent; the calculator's
+ * own output always passes.
+ */
+export const isValidOwed = (amountCents: number, owed: number[], splitType: SplitType) => {
+  if (
+    !Number.isSafeInteger(amountCents) ||
+    MAX_AMOUNT_CENTS < Math.abs(amountCents) ||
+    owed.some((o) => !Number.isSafeInteger(o) || MAX_AMOUNT_CENTS < Math.abs(o))
+  ) {
+    return false;
+  }
+  if (owed.reduce((total, o) => total + o, 0) !== amountCents) {
+    return false;
+  }
+  const proportional: SplitType[] = [SplitType.EQUAL, SplitType.PERCENTAGE, SplitType.SHARE];
+  if (!proportional.includes(splitType)) {
+    return true;
+  }
+  const sign = 0 > amountCents ? -1 : 1;
+  return owed.every((o) => 0 <= o * sign && o * sign <= Math.abs(amountCents));
+};

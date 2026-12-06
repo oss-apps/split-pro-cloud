@@ -319,15 +319,18 @@ void describe('toStoredParticipants with several payers', () => {
     );
     assert.throws(() => save(dinner, SplitType.EQUAL, (MAX_AMOUNT_CENTS + 1) / 100), TOO_LARGE);
     // One row beyond int4 among valid ones; a row of exactly int4 max is fine.
-    const big = (rows: { userId: number; amount: number }[]) =>
+    const big = (
+      rows: { userId: number; amount: number }[],
+      payers = [
+        { userId: 1, paid: MAX_AMOUNT_CENTS - 1 },
+        { userId: 2, paid: 1 },
+      ],
+    ) =>
       toStoredParticipants({
         amount: MAX_AMOUNT_CENTS / 100,
         paidBy: 1,
         participants: rows,
-        payers: [
-          { userId: 1, paid: MAX_AMOUNT_CENTS - 1 },
-          { userId: 2, paid: 1 },
-        ],
+        payers,
         splitType: SplitType.EXACT,
       });
     assert.throws(
@@ -339,12 +342,28 @@ void describe('toStoredParticipants with several payers', () => {
         ]),
       TOO_LARGE,
     );
+    // A row of exactly int4 max (Ana paid it all and owes nothing; Ben owes it all) is fine.
     assert.deepEqual(
-      big([
-        { userId: 1, amount: MAX_AMOUNT_CENTS / 100 },
-        { userId: 2, amount: -MAX_AMOUNT_CENTS / 100 },
-      ]).map((row) => row.amount),
+      big(
+        [
+          { userId: 1, amount: MAX_AMOUNT_CENTS / 100 },
+          { userId: 2, amount: -MAX_AMOUNT_CENTS / 100 },
+        ],
+        [
+          { userId: 1, paid: MAX_AMOUNT_CENTS },
+          { userId: 2, paid: 0 },
+        ],
+      ).map((row) => row.amount),
       [MAX_AMOUNT_CENTS, -MAX_AMOUNT_CENTS],
+    );
+    // A share beyond int4 (Ben owing more than the largest amount) is refused.
+    throwsWith(
+      () =>
+        big([
+          { userId: 1, amount: MAX_AMOUNT_CENTS / 100 },
+          { userId: 2, amount: -MAX_AMOUNT_CENTS / 100 },
+        ]),
+      'Participant amounts do not match the expense amount',
     );
     throwsWith(
       () => save([...dinner, { userId: 4, amount: 0 }]),

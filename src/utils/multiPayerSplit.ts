@@ -1,8 +1,9 @@
-import { SplitType, type User } from '@prisma/client';
+import { SplitType } from '@prisma/client';
 
-import { type Participant, calculateParticipantSplit } from '~/store/addStore';
+import { type Participant } from '~/store/addStore';
+import { computeOwedCents, isValidOwed } from './exactSplit';
 import { type Payer, getPrimaryPayer } from './multiPayer';
-import { AMOUNT_TOO_LARGE_MESSAGE, MAX_AMOUNT_CENTS, toFixedNumber, toInteger } from './numbers';
+import { AMOUNT_TOO_LARGE_MESSAGE, MAX_AMOUNT_CENTS, toFixedNumber } from './numbers';
 import { InvalidExpenseError } from './splits';
 
 /**
@@ -13,11 +14,9 @@ import { InvalidExpenseError } from './splits';
 export type ParticipantPosition = { userId: number; paid: number; owed: number; net: number };
 
 /**
- * Each participant's paid, owed and net cents for an expense split by `splitType`.
- *
- * The shares come from the same `calculateParticipantSplit` the web and app use for one payer,
- * computed against one of the payers, so the rounding is the same: with a single payer the nets
- * are exactly what is stored today.
+ * Each participant's paid, owed and net cents for an expense split by `splitType`. The shares
+ * come from the exact calculator (~/utils/exactSplit.ts) that `calculateParticipantSplit` uses
+ * for one payer too, so who owes what never depends on who paid or on the order of anyone.
  */
 export const computePositions = (
   amountCents: number,
@@ -52,15 +51,12 @@ export const computePositions = (
     throw new InvalidExpenseError('A payment has only one payer');
   }
 
-  // Shares are computed against the primary payer, the one stored as `paidBy`, so a single-payer
-  // expense gets exactly today's cents and the rounding never depends on input order.
-  const anchorId = getPrimaryPayer(paying)!;
-  const anchor = participants.find((participant) => participant.id === anchorId) as User;
-  const { participants: split, canSplitScreenClosed } = calculateParticipantSplit(
-    toFixedNumber(amountCents),
+  // Who owes what doesn't depend on who paid (except that a payment's payer owes nothing).
+  const { owed, canSplitScreenClosed } = computeOwedCents(
+    amountCents,
     participants,
     splitType,
-    anchor,
+    getPrimaryPayer(paying),
   );
 
   if (!canSplitScreenClosed) {
@@ -68,14 +64,19 @@ export const computePositions = (
   }
 
   const paidById = new Map(payers.map((payer) => [payer.userId, payer.paid]));
-
-  return split.map((participant) => {
-    const singlePayerNet = toInteger(participant.amount ?? 0);
-    // Undo the single-payer convention to get each person's share.
-    const owed = participant.id === anchorId ? amountCents - singlePayerNet : -singlePayerNet;
+  const positions = participants.map((participant, index) => {
     const paid = paidById.get(participant.id) ?? 0;
-    return { userId: participant.id, paid, owed, net: paid - owed };
+    return { userId: participant.id, paid, owed: owed[index]!, net: paid - owed[index]! };
   });
+
+  // What the server will check, so it never refuses what this computed.
+  if (positions.some((p) => MAX_AMOUNT_CENTS < Math.abs(p.net))) {
+    throw new InvalidExpenseError(AMOUNT_TOO_LARGE_MESSAGE);
+  }
+  if (!isValidOwed(amountCents, owed, splitType)) {
+    throw new InvalidExpenseError('The split does not add up to the expense amount');
+  }
+  return positions;
 };
 
 /**
