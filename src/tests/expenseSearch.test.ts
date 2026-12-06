@@ -8,6 +8,7 @@ import {
   filterExpenses,
   getFilterLabel,
   getFilterOptions,
+  MAX_AMOUNT_LENGTH,
   matchesExpenseQuery,
   parseSearchAmount,
 } from '~/utils/expenseSearch';
@@ -67,8 +68,8 @@ void describe('expense search', () => {
   });
 
   void describe('amounts typed in the search', () => {
-    const NBSP = ' ';
-    const NNBSP = ' ';
+    const NBSP = '\u00A0';
+    const NNBSP = '\u202F';
     // [typed, language, amounts in cents it finds, amounts in cents it doesn't]
     const cases: [string, string, number[], number[]][] = [
       ['1200', 'en', [120000, 120099], [12000, 120]],
@@ -106,6 +107,13 @@ void describe('expense search', () => {
       ['1,234,567.89', 'en', [123456789], [123456700]],
       ['1.234.567,89', 'de', [123456789], [123456700]],
       ['1,200.', 'en', [120000], [120]],
+      ['.99.', 'en', [], [99, 9900]],
+      ['.99,', 'en', [], [99]],
+      [',.99', 'en', [], [99]],
+      ['..99', 'en', [], [99]],
+      ['99..', 'en', [], [9900]],
+      ['.45.50', 'en', [], [4550]],
+      ['1,200..', 'en', [], [120000]],
     ];
 
     cases.forEach(([typed, locale, finds, misses]) => {
@@ -126,10 +134,35 @@ void describe('expense search', () => {
     });
 
     void it('reads malformed grouping as text, not a number', () => {
-      ['1,234.567', '12,3456', '1,200,00', "1'20", '1..2', '12a'].forEach((typed) =>
-        assert.deepEqual(parseSearchAmount(typed, 'en'), [], typed),
+      ['1,234.567', '12,3456', '1,200,00', "1'20", '1..2', '12a', '.99.', ',.99', '.'].forEach(
+        (typed) => assert.deepEqual(parseSearchAmount(typed, 'en'), [], typed),
       );
       assert.ok(matchesExpenseQuery(expense('Order 1,234.567', 'general', 100), '1,234.567', t));
+    });
+
+    void it('stays fast on very long searches', () => {
+      const elapsed = (run: () => unknown) => {
+        const start = performance.now();
+        run();
+        return performance.now() - start;
+      };
+      const longDigits = '1'.repeat(100_000) + 'x';
+      assert.ok(elapsed(() => parseSearchAmount(longDigits)) < 50, '100k digits + "x"');
+      assert.deepEqual(parseSearchAmount(longDigits), []);
+      assert.ok(elapsed(() => parseSearchAmount('1,'.repeat(50_000) + 'x')) < 50, '"1," × 50k');
+      const spaced = '1' + ' 000'.repeat(25_000);
+      const anExpense = expense('X', 'general', 100);
+      assert.ok(elapsed(() => matchesExpenseQuery(anExpense, spaced, t)) < 50, 'spaced groups');
+      assert.ok(elapsed(() => matchesExpenseQuery(anExpense, longDigits, t)) < 50, 'query');
+    });
+
+    void it('reads only short words as amounts', () => {
+      assert.deepEqual(parseSearchAmount('1'.repeat(MAX_AMOUNT_LENGTH)), [
+        { units: '1'.repeat(MAX_AMOUNT_LENGTH), cents: '' },
+      ]);
+      assert.deepEqual(parseSearchAmount('1'.repeat(MAX_AMOUNT_LENGTH + 1)), []);
+      // Spaced groups join while the result stays within the limit
+      assert.ok(matchesExpenseQuery(expense('X', 'general', 100000000000), '1 000 000 000', t));
     });
 
     void it('reads both meanings when the language makes a number ambiguous', () => {

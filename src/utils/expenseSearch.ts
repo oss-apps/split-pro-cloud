@@ -66,6 +66,9 @@ const getDecimalMark = (locale: string) => {
 
 const withoutLeadingZeros = (digits: string) => digits.replace(/^0+(?=\d)/, '');
 
+/** The longest word read as an amount, e.g. "1,000,000,000.00" with room to spare. */
+export const MAX_AMOUNT_LENGTH = 32;
+
 /** Digit groups that form a whole number: one group, or thousands all split by the same mark. */
 const isWholeNumber = (groups: string[], marks: string[]) =>
   0 === marks.length ||
@@ -81,8 +84,14 @@ const isWholeNumber = (groups: string[], marks: string[]) =>
  * followed by three digits, "1.234" in English, both readings count: 1,234 and 1.23.
  */
 export const parseSearchAmount = (word: string, locale = 'en'): AmountReading[] => {
-  const text = word.replace(/^[-−+]/, '').replace(/[  ]/g, ' ');
-  if (!/^[\d,.' ]*\d[\d,.' ]*[.,]?$/.test(text)) {
+  // Longer words are text: no amount is written with this many characters, and every step
+  // below stays cheap however long the search is
+  if (MAX_AMOUNT_LENGTH < word.length) {
+    return [];
+  }
+  const text = word.replace(/^[-−+]/, '').replace(/[\u00A0\u202F]/g, ' ');
+  // Two linear checks: only digits and marks, with at least one digit
+  if (!/^[\d,.' ]+$/.test(text) || !/\d/.test(text)) {
     return [];
   }
 
@@ -95,9 +104,12 @@ export const parseSearchAmount = (word: string, locale = 'en'): AmountReading[] 
   const lastMark = marks.at(-1);
   const whole = (digits: string[]) => withoutLeadingZeros(digits.join(''));
 
-  // ".99" or ",99"
+  // ".99" or ",99", but not ".99." or ",.99"
   if ('' === groups[0]) {
-    return 2 === groups.length && /^[.,]$/.test(lastMark ?? '') && /^\d{1,2}$/.test(last)
+    return !typingMark &&
+      2 === groups.length &&
+      /^[.,]$/.test(lastMark ?? '') &&
+      /^\d{1,2}$/.test(last)
       ? [{ units: '0', cents: last }]
       : [];
   }
@@ -149,11 +161,21 @@ const toTerm = (text: string, locale: string): SearchTerm => ({
   amounts: parseSearchAmount(text, locale),
 });
 
-/** Whether `word` continues digit groups split by spaces, as in "1 200" or "1 200,50". */
-const continuesSpacedNumber = (run: string[], word: string) =>
-  /^[-−+]?\d{1,3}$/.test(run[0] ?? '') &&
-  run.slice(1).every((group) => /^\d{3}$/.test(group)) &&
-  /^\d{3}(?:[.,]\d{0,2})?$/.test(word);
+/**
+ * Whether `word` continues digit groups split by spaces, as in "1 200" or "1 200,50". Checks only
+ * the run's first and last words, which is enough as the run is built one word at a time.
+ */
+const continuesSpacedNumber = (run: string[], word: string) => {
+  const first = run[0] ?? '';
+  const last = run.at(-1) ?? '';
+  return (
+    /^[-−+]?\d{1,3}$/.test(first) &&
+    (1 === run.length || /^\d{3}$/.test(last)) &&
+    /^\d{3}(?:[.,]\d{0,2})?$/.test(word) &&
+    // The joined words, with their spaces, stay short enough to be read as an amount
+    run.length * 4 + word.length <= MAX_AMOUNT_LENGTH
+  );
+};
 
 /**
  * The query's words. Digit groups split by spaces are read both as one number and as separate
