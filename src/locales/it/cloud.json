@@ -48,10 +48,10 @@
     "code_sent": "Inserisci il codice che abbiamo inviato a {email} per eliminare il tuo account.",
     "code_title": "Controlla la tua email",
     "enter_code": "Inserisci il codice di {length} caratteri",
-    "group_deleted": "Verrà eliminato",
+    "group_archived": "Verrà archiviato",
     "group_next_owner": "Passa a {name}",
     "groups": "Gruppi che hai creato",
-    "groups_footer": "I gruppi passano a un altro membro e quelli in cui ci sei solo tu vengono eliminati. Resti nei gruppi in cui hai ancora un saldo, così può essere regolato.",
+    "groups_footer": "I gruppi passano a un altro membro e quelli in cui ci sei solo tu vengono archiviati. Resti nei gruppi in cui hai ancora un saldo, così può essere regolato.",
     "permanent": "Questa azione è irreversibile.",
     "removed": "Il tuo nome e la tua email vengono rimossi e vieni disconnesso da tutti i dispositivi.",
     "resend_code": "Invia di nuovo il codice",
@@ -82,6 +82,12 @@
     "in_group": "in {group}"
   },
   "group": {
+    "archive": "Archivia",
+    "archive_confirm": "I gruppi archiviati sono nascosti dal tuo elenco. Puoi estrarli dall'archivio in qualsiasi momento. I saldi non cambiano.",
+    "archive_confirm_title": "Archiviare questo gruppo?",
+    "archive_group": "Archivia gruppo",
+    "archived_notice": "Questo gruppo è archiviato. Estrailo dall'archivio per aggiungere o modificare spese.",
+    "cannot_archive": "Impossibile archiviare il gruppo finché tutti non regolano il saldo",
     "change_default_split": "Cambia divisione predefinita",
     "default_split_description": "Le nuove spese in {name} partono con questa divisione. Si può comunque cambiare per ogni spesa.",
     "default_split_equally": "Equamente tra {names}",
@@ -94,9 +100,12 @@
     "member_shares": "Condivisioni di {name}",
     "remove_default_split": "Rimuovi divisione predefinita",
     "set_default_split": "Imposta divisione predefinita",
-    "share_count": "{count, plural, one {# condivisione} other {# condivisioni}}"
+    "share_count": "{count, plural, one {# condivisione} other {# condivisioni}}",
+    "unarchive": "Estrai dall'archivio",
+    "unarchive_group": "Estrai gruppo dall'archivio"
   },
   "groups": {
+    "archived_groups": "Gruppi archiviati",
     "currency": "Valuta",
     "currency_hint": "Le nuove spese di questo gruppo la usano come predefinita."
   },
@@ -154,7 +163,8 @@
     "settled_in_groups": "Regolato in totale, aperto nei gruppi",
     "you_get_amount": "ti devono {amount}",
     "you_are_paying": "Stai pagando {name}",
-    "is_paying_you": "{name} ti sta pagando"
+    "is_paying_you": "{name} ti sta pagando",
+    "archived_group_hint": "Questo gruppo è archiviato"
   },
   "share": {
     "no_balance": "Nessun saldo"

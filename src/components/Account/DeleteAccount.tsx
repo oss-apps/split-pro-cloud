@@ -314,8 +314,8 @@ export const DeleteAccount: React.FC = () => {
                   <p className="shrink-0 text-xs text-gray-500">
                     {group.nextOwnerName
                       ? t('delete_account.group_next_owner', { name: group.nextOwnerName })
-                      : group.willBeDeleted
-                        ? t('delete_account.group_deleted')
+                      : group.willBeArchived
+                        ? t('delete_account.group_archived')
                         : null}
                   </p>
                 </div>

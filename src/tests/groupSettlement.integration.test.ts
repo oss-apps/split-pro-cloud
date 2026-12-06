@@ -640,16 +640,16 @@ void test(
         total: 1100,
         nonGroup: 300,
         groups: [
-          { groupId: trip.id, name: 'Trip', amount: 1000, canSettle: true },
-          { groupId: flat.id, name: 'Flat', amount: -400, canSettle: true },
-          { groupId: old.id, name: 'Old', amount: 200, canSettle: false },
+          { groupId: trip.id, name: 'Trip', amount: 1000, canSettle: true, archived: false },
+          { groupId: flat.id, name: 'Flat', amount: -400, canSettle: true, archived: false },
+          { groupId: old.id, name: 'Old', amount: 200, canSettle: false, archived: false },
         ],
       },
       {
         currency: 'EUR',
         total: 700,
         nonGroup: 0,
-        groups: [{ groupId: trip.id, name: 'Trip', amount: 700, canSettle: true }],
+        groups: [{ groupId: trip.id, name: 'Trip', amount: 700, canSettle: true, archived: false }],
       },
     ]);
 

@@ -18,6 +18,7 @@ import { toFixedNumber, toInteger } from '~/utils/numbers';
 import { InvalidExpenseError, assertGroupSettlement } from '~/utils/splits';
 import { captureSettlementAllocations, restoreSettlementAllocations } from './balanceProjection';
 import { runBalanceTransaction } from './balanceTransaction';
+import { assertGroupNotArchived } from './groupArchiveGuard';
 import {
   sendExpensePushNotification,
   sendRecurringStatusPushNotification,
@@ -239,11 +240,9 @@ export async function joinGroup(userId: number, publicGroupId: string) {
     throw new Error('Group not found');
   }
 
-  await db.groupUser.create({
-    data: {
-      groupId: group.id,
-      userId,
-    },
+  await db.$transaction(async (tx) => {
+    await assertGroupNotArchived(tx, group.id);
+    await tx.groupUser.create({ data: { groupId: group.id, userId } });
   });
 
   return group;
@@ -260,6 +259,7 @@ export const insertExpense = async (
   input: ExpenseInput,
   occurrence?: { recurringId: number; occurrenceDate: Date },
 ) => {
+  await assertGroupNotArchived(tx, groupId);
   const participants = getBalancedParticipants(groupId, input);
   if (occurrence && isMultiPayer(participants)) {
     throw new TRPCError({ code: 'BAD_REQUEST', message: REPEATING_MULTI_PAYER_MESSAGE });
@@ -415,6 +415,7 @@ export async function deleteExpense(expenseId: string, deletedBy: number) {
     if (expense.deletedAt) {
       return { deleted: false };
     }
+    await assertGroupNotArchived(tx, expense.groupId);
 
     const { count } = await tx.expense.updateMany({
       where: { id: expenseId, deletedAt: null },
@@ -478,6 +479,7 @@ const updateExpense = async (
   if (expense.deletedAt) {
     throw new TRPCError({ code: 'BAD_REQUEST', message: 'Deleted expenses cannot be edited' });
   }
+  await assertGroupNotArchived(tx, expense.groupId);
 
   // Renaming or changing the date, category or receipt never touches balances, so it must work
   // for old expenses that would not pass today's validations, and from app versions that don't

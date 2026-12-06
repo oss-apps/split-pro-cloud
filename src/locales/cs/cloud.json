@@ -48,10 +48,10 @@
     "code_sent": "Zadejte kód, který jsme poslali na {email}, a smažte tak svůj účet.",
     "code_title": "Zkontrolujte e-mail",
     "enter_code": "Zadejte {length}místný kód",
-    "group_deleted": "Bude smazána",
+    "group_archived": "Bude archivována",
     "group_next_owner": "Přejde na: {name}",
     "groups": "Skupiny, které jste vytvořili",
-    "groups_footer": "Skupiny přejdou na jiného člena a ty, ve kterých jste sami, budou smazány. Ve skupinách, kde ještě máte zůstatek, zůstanete, aby se dal vyrovnat.",
+    "groups_footer": "Skupiny přejdou na jiného člena a ty, ve kterých jste sami, budou archivovány. Ve skupinách, kde ještě máte zůstatek, zůstanete, aby se dal vyrovnat.",
     "permanent": "Tuto akci nelze vrátit zpět.",
     "removed": "Vaše jméno a e-mail budou odstraněny a budete odhlášeni na všech zařízeních.",
     "resend_code": "Znovu poslat kód",
@@ -83,6 +83,12 @@
     "you_lent": "Půjčili jste"
   },
   "group": {
+    "archive": "Archivovat",
+    "archive_confirm": "Archivované skupiny jsou skryté z vašeho seznamu. Archivaci můžete kdykoli zrušit. Zůstatky se nezmění.",
+    "archive_confirm_title": "Archivovat tuto skupinu?",
+    "archive_group": "Archivovat skupinu",
+    "archived_notice": "Tato skupina je archivovaná. Zrušte archivaci, abyste mohli přidávat nebo měnit výdaje.",
+    "cannot_archive": "Skupinu nelze archivovat, dokud všichni nevyrovnají zůstatek",
     "change_default_split": "Změnit výchozí rozdělení",
     "default_split_description": "Nové výdaje ve skupině {name} začínají s tímto rozdělením. U každého výdaje ho lze ještě změnit.",
     "default_split_equally": "Rovnoměrně mezi: {names}",
@@ -95,9 +101,12 @@
     "member_shares": "Podíly: {name}",
     "remove_default_split": "Odebrat výchozí rozdělení",
     "set_default_split": "Nastavit výchozí rozdělení",
-    "share_count": "{count, plural, one {# podíl} few {# podíly} many {# podílu} other {# podílů}}"
+    "share_count": "{count, plural, one {# podíl} few {# podíly} many {# podílu} other {# podílů}}",
+    "unarchive": "Zrušit archivaci",
+    "unarchive_group": "Zrušit archivaci skupiny"
   },
   "groups": {
+    "archived_groups": "Archivované skupiny",
     "currency": "Měna",
     "currency_hint": "Nové výdaje v této skupině ji používají jako výchozí.",
     "you_lent": "půjčili jste"
@@ -140,6 +149,7 @@
   "settle": {
     "all_balances": "Všechny zůstatky",
     "all_balances_hint": "Zaplacením všeho se vyrovnají i všechny skupiny",
+    "archived_group_hint": "Tato skupina je archivovaná",
     "changed_currency": "Zůstatky se změnily. Znovu vyberte, co vyrovnat.",
     "changed_destination": "Zůstatky se změnily. Znovu vyberte, kam tato platba patří.",
     "changed_member": "Zůstatky se změnily. Znovu vyberte, s kým se vyrovnat.",

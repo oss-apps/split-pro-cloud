@@ -430,7 +430,8 @@ void test(
           { userId: ben.id, amount: -45 },
         ],
       });
-      await caller(ben).group.delete({ groupId: lodge.id });
+      // Groups are archived now; ones deleted before that are still in the data
+      await db.group.delete({ where: { id: lodge.id } });
       const allocations = (await all('allocationOfDeletedGroup')).rows.filter(
         (r) => r.groupId === lodge.id,
       );

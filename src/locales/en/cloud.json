@@ -63,7 +63,8 @@
     "create_title": "Create a group",
     "name_placeholder": "Group name",
     "currency": "Currency",
-    "currency_hint": "New expenses in this group use it by default."
+    "currency_hint": "New expenses in this group use it by default.",
+    "archived_groups": "Archived groups"
   },
   "balances": {
     "share_text": "Check out SplitPro. It's an open source free alternative for Splitwise",
@@ -130,11 +131,11 @@
     "balances": "Outstanding balances",
     "balances_footer": "These stay with your friends. You may want to settle up first.",
     "groups": "Groups you created",
-    "groups_footer": "Groups pass to another member, and ones only you are in are deleted. You stay in groups where you still have a balance, so it can be settled.",
+    "groups_footer": "Groups pass to another member, and ones only you are in are archived. You stay in groups where you still have a balance, so it can be settled.",
     "group_next_owner": "Goes to {name}",
-    "group_deleted": "Will be deleted",
     "code_hint": "We'll email a code to {email} to confirm.",
-    "code_hint_no_email": "We'll email you a code to confirm."
+    "code_hint_no_email": "We'll email you a code to confirm.",
+    "group_archived": "Will be archived"
   },
   "add": {
     "form_error": "This expense form could not be loaded.",
@@ -322,7 +323,8 @@
     "changed_member": "Balances changed. Choose who to settle up with again.",
     "left_member": "Someone who left the group",
     "left_member_hint": "Settle up with them from their friend page",
-    "group_settled": "You're all settled up in this group"
+    "group_settled": "You're all settled up in this group",
+    "archived_group_hint": "This group is archived"
   },
   "friend": {
     "delete_failed": "Failed to delete user",
@@ -362,9 +364,7 @@
     "members": "Members",
     "created": "Group created",
     "actions": "Actions",
-    "delete_group": "Delete group",
     "cannot_be_reversed": "This action cannot be reversed",
-    "cannot_delete": "Can't delete the group until everyone settles up the balance",
     "leave_group": "Leave group",
     "cannot_leave": "Can't leave the group until your outstanding balance is settled",
     "leave": "Leave",
@@ -372,7 +372,15 @@
     "you_paid_to": "You paid {receiver} {amount}",
     "user_paid_you": "{name} paid you {amount}",
     "user_paid_to": "{name} paid {receiver} {amount}",
-    "empty_alt": "Empty"
+    "empty_alt": "Empty",
+    "archive_group": "Archive group",
+    "unarchive_group": "Unarchive group",
+    "archive": "Archive",
+    "unarchive": "Unarchive",
+    "archive_confirm_title": "Archive this group?",
+    "archive_confirm": "Archived groups are hidden from your list. You can unarchive them anytime. Balances don't change.",
+    "cannot_archive": "Can't archive the group until everyone settles up the balance",
+    "archived_notice": "This group is archived. Unarchive it to add or change expenses."
   },
   "import": {
     "error": "Error importing file",

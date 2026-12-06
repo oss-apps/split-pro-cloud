@@ -19,6 +19,7 @@ import {
   toDbDate,
 } from '~/utils/recurrence';
 import { getKnownUserIds } from './accessControl';
+import { assertGroupNotArchived } from './groupArchiveGuard';
 import { runBalanceTransaction } from './balanceTransaction';
 
 export { recurrenceInputSchema };
@@ -29,6 +30,8 @@ export const ACCOUNT_GONE_REASON = "Someone in this expense doesn't have an acco
 export const CREATOR_GONE_REASON = "The person who set it up doesn't have an account anymore";
 export const SOURCE_DELETED_REASON = 'The first expense was deleted';
 export const LATEST_DELETED_REASON = 'The latest expense was deleted';
+/** Archived groups are read-only, so their repeating expenses pause until unarchived. */
+export const GROUP_ARCHIVED_REASON = 'The group was archived';
 export const NOT_IN_EXPENSE_MESSAGE = 'Only people in this expense can change how it repeats';
 
 type RuleProblem = { status: RecurringStatus; reason: string };
@@ -289,6 +292,13 @@ export async function checkRule(
   names.set(creatorId, nameOf(creator));
 
   if (null !== rule.groupId) {
+    const group = await tx.group.findUnique({
+      where: { id: rule.groupId },
+      select: { archivedAt: true },
+    });
+    if (group?.archivedAt) {
+      return paused(GROUP_ARCHIVED_REASON);
+    }
     const members = await tx.groupUser.findMany({
       where: { groupId: rule.groupId, userId: { in: [...userIds, creatorId] } },
       select: { userId: true },
@@ -632,6 +642,10 @@ const lockManageableRule = async (
   if (!(await canManageRule(tx, callerId, rule))) {
     throw new TRPCError({ code: 'FORBIDDEN', message: NOT_IN_EXPENSE_MESSAGE });
   }
+  // Archived groups are read-only: their rules aren't paused, resumed or deleted (deleting one
+  // unlinks its expenses), so a rule keeps the reason it was paused for. Rule, then group, like
+  // archiving.
+  await assertGroupNotArchived(tx, rule.groupId);
   return rule;
 };
 

@@ -935,7 +935,7 @@ void test(
 );
 
 void test(
-  'deleting a group removes its rules and tells their creators',
+  'archiving a group pauses its rules and tells their creators',
   { skip: !databaseUrl },
   async () => {
     const t = await setup();
@@ -953,9 +953,10 @@ void test(
       const { id: ruleId } = await t.getRule(source.id);
       await settle();
       notifiedUserIds.length = 0;
-      await t.callerFor(alice).group.delete({ groupId: group.id });
+      await t.callerFor(alice).group.archive({ groupId: group.id });
       await settle();
-      assert.equal(await t.db.recurringExpense.count({ where: { id: ruleId } }), 0);
+      const rule = await t.db.recurringExpense.findUniqueOrThrow({ where: { id: ruleId } });
+      assert.deepEqual([rule.status, rule.statusReason], ['PAUSED', 'The group was archived']);
       assert.deepEqual(notifiedUserIds, [bob.id]);
     } finally {
       await t.cleanUp();
@@ -1795,7 +1796,7 @@ void test(
 );
 
 void test(
-  'removing an account and deleting its group at once never deadlock, with several rules',
+  'removing an account and archiving its group at once never deadlock, with several rules',
   { skip: !databaseUrl },
   async () => {
     const t = await setup();
@@ -1827,15 +1828,15 @@ void test(
         ).id,
       );
       assert.ok(lower.id < higher.id);
-      // Only a group without balances can be deleted.
+      // Only a group without balances can be archived.
       await t.db.groupBalance.deleteMany({ where: { groupId: group.id } });
 
-      // The account delete has its rules and the account; the group delete waits for the rules.
+      // The account delete has its rules and the account; the archive waits for the rules.
       const result = await whileHeldAfter(
         t,
         (query) => query.includes('"User"') && query.includes('FOR UPDATE'),
         () => t.deleteUserAccount(owner.id),
-        () => t.callerFor(owner).group.delete({ groupId: group.id }),
+        () => t.callerFor(owner).group.archive({ groupId: group.id }),
       );
       assert.deepEqual(result.deadlocks, []);
       assert.ok(result.held.ok, 'the account is removed');
@@ -1845,9 +1846,10 @@ void test(
         await t.db.recurringExpense.count({ where: { id: { in: [lower.id, higher.id] } } }),
         0,
       );
-      // The group was already gone by the time the group delete could look at it.
+      // Removing the account (not anonymising it) takes the groups it created with it, so the
+      // group was already gone by the time the archive could look at it.
       if (!result.contender.ok) {
-        assert.ok(t.isTrpcError('UNAUTHORIZED')(result.contender.error));
+        assert.ok(t.isTrpcError('NOT_FOUND')(result.contender.error));
       }
     } finally {
       await t.cleanUp();

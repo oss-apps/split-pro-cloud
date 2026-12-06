@@ -146,7 +146,8 @@ void test(
         ],
       })) as { id: string };
       // Camp is deleted: its expense goes, its allocation stays in the expected Balance
-      await caller(ana).group.delete({ groupId: camp.id });
+      // Groups are archived now; ones deleted before that are still in the data
+      await db.group.delete({ where: { id: camp.id } });
 
       // A personal expense paid by Ben, then deleted
       const taxi = (await caller(ben).user.addOrEditExpense({

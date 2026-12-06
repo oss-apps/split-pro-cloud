@@ -48,10 +48,10 @@
     "code_sent": "Voer de code in die we naar {email} hebben gestuurd om je account te verwijderen.",
     "code_title": "Bekijk je e-mail",
     "enter_code": "Voer de code van {length} tekens in",
-    "group_deleted": "Wordt verwijderd",
+    "group_archived": "Wordt gearchiveerd",
     "group_next_owner": "Gaat naar {name}",
     "groups": "Groepen die je hebt gemaakt",
-    "groups_footer": "Groepen gaan over naar een ander lid en groepen met alleen jou worden verwijderd. Je blijft in groepen waar je nog een saldo hebt, zodat het vereffend kan worden.",
+    "groups_footer": "Groepen gaan over naar een ander lid en groepen met alleen jou worden gearchiveerd. Je blijft in groepen waar je nog een saldo hebt, zodat het vereffend kan worden.",
     "permanent": "Dit kan niet ongedaan worden gemaakt.",
     "removed": "Je naam en e-mailadres worden verwijderd en je wordt op alle apparaten uitgelogd.",
     "resend_code": "Code opnieuw sturen",
@@ -82,6 +82,12 @@
     "in_group": "in {group}"
   },
   "group": {
+    "archive": "Archiveren",
+    "archive_confirm": "Gearchiveerde groepen zijn verborgen in je lijst. Je kunt ze altijd weer uit het archief halen. Saldi veranderen niet.",
+    "archive_confirm_title": "Deze groep archiveren?",
+    "archive_group": "Groep archiveren",
+    "archived_notice": "Deze groep is gearchiveerd. Haal hem uit het archief om uitgaven toe te voegen of te wijzigen.",
+    "cannot_archive": "De groep kan pas worden gearchiveerd als iedereen het saldo heeft vereffend",
     "change_default_split": "Standaardsplitsing wijzigen",
     "default_split_description": "Nieuwe uitgaven in {name} beginnen met deze splitsing. Per uitgave kan die nog worden aangepast.",
     "default_split_equally": "Gelijk verdeeld tussen {names}",
@@ -94,9 +100,12 @@
     "member_shares": "Aandelen van {name}",
     "remove_default_split": "Standaardsplitsing verwijderen",
     "set_default_split": "Standaardsplitsing instellen",
-    "share_count": "{count, plural, one {# aandeel} other {# aandelen}}"
+    "share_count": "{count, plural, one {# aandeel} other {# aandelen}}",
+    "unarchive": "Uit archief halen",
+    "unarchive_group": "Groep uit archief halen"
   },
   "groups": {
+    "archived_groups": "Gearchiveerde groepen",
     "currency": "Valuta",
     "currency_hint": "Nieuwe uitgaven in deze groep gebruiken deze standaard."
   },
@@ -138,6 +147,7 @@
   "settle": {
     "all_balances": "Alle saldo's",
     "all_balances_hint": "Alles betalen vereffent ook elke groep",
+    "archived_group_hint": "Deze groep is gearchiveerd",
     "changed_currency": "De saldo's zijn gewijzigd. Kies opnieuw wat je wilt vereffenen.",
     "changed_destination": "De saldo's zijn gewijzigd. Kies opnieuw waar deze betaling naartoe gaat.",
     "changed_member": "De saldo's zijn gewijzigd. Kies opnieuw met wie je wilt vereffenen.",

@@ -13,7 +13,7 @@ import { useTranslation } from 'react-i18next';
 import { env } from 'process';
 import { Button } from '~/components/ui/button';
 
-const ExpensesPage: NextPageWithUser<{ storagePublicUrl?: string }> = ({
+const ExpensesPage: NextPageWithUser<{ storagePublicUrl: string | null }> = ({
   user,
   storagePublicUrl,
 }) => {
@@ -40,7 +40,7 @@ const ExpensesPage: NextPageWithUser<{ storagePublicUrl?: string }> = ({
         }
         actions={
           <div className="flex items-center gap-1">
-            {!expenseQuery.data?.deletedBy ? (
+            {!expenseQuery.data?.deletedBy && !expenseQuery.data?.group?.archivedAt ? (
               <div className="flex items-center gap-1">
                 <DeleteExpense expenseId={expenseId} />
                 <Link href={`/add?expenseId=${expenseId}`}>
@@ -57,7 +57,7 @@ const ExpensesPage: NextPageWithUser<{ storagePublicUrl?: string }> = ({
           <ExpenseDetails
             user={user}
             expense={expenseQuery.data}
-            storagePublicUrl={storagePublicUrl}
+            storagePublicUrl={storagePublicUrl ?? undefined}
           />
         ) : null}
       </MainLayout>
@@ -70,7 +70,8 @@ ExpensesPage.auth = true;
 export async function getServerSideProps() {
   return {
     props: {
-      storagePublicUrl: env.R2_PUBLIC_URL,
+      // Props must be JSON: undefined (no public storage URL set) crashes the page
+      storagePublicUrl: env.R2_PUBLIC_URL ?? null,
     },
   };
 }

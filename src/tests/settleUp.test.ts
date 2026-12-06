@@ -70,6 +70,27 @@ void describe('getSettleUpDestinations', () => {
       ],
     );
   });
+
+  void it('says why a group cannot be settled: left or archived', () => {
+    const destinations = getSettleUpDestinations({
+      currency: 'USD',
+      total: 500,
+      nonGroup: 0,
+      groups: [
+        group(OLD, 200, false),
+        { groupId: TRIP, name: 'Trip', amount: 300, canSettle: false, archived: true },
+      ],
+    });
+
+    assert.deepEqual(
+      destinations.map((d) => [d.id, d.label, d.hint, d.disabled]),
+      [
+        ['all', 'All balances', 'Paying it all settles every group too', false],
+        [OLD, 'A group you left', 'Not in this group anymore', true],
+        [TRIP, 'Trip', 'This group is archived', true],
+      ],
+    );
+  });
 });
 
 void describe('getSettleableCurrencies', () => {

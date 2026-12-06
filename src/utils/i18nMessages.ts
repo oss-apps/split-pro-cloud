@@ -31,6 +31,7 @@ const KNOWN_MESSAGES: Record<string, string> = {
   'Paying it all settles every group too': 'settle.all_balances_hint',
   'A group you left': 'settle.group_you_left',
   'Not in this group anymore': 'settle.left_group_hint',
+  'This group is archived': 'settle.archived_group_hint',
 };
 
 export const translateMessage = (t: TFunction, message: string, language: string) => {

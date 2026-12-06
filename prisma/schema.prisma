@@ -60,6 +60,7 @@ model User {
     sessions            Session[]
     groups              Group[]              @relation("GroupCreatedBy")
     defaultSplitGroups  Group[]              @relation("GroupDefaultSplitBy")
+    archivedGroups      Group[]              @relation("GroupArchivedBy")
     associatedGroups    GroupUser[]
     expenseParticipants ExpenseParticipant[]
     expenseNotes        ExpenseNote[]
@@ -125,8 +126,12 @@ model Group {
     defaultSplitShares Json?
     defaultSplitById   Int?
     defaultSplitAt     DateTime?
+    /// Archived groups are hidden from lists and pickers and read-only. Nothing in them is erased.
+    archivedAt       DateTime?
+    archivedById     Int?
     createdBy        User           @relation("GroupCreatedBy", fields: [userId], references: [id], onDelete: Cascade)
     defaultSplitBy   User?          @relation("GroupDefaultSplitBy", fields: [defaultSplitById], references: [id], onDelete: SetNull)
+    archivedBy       User?          @relation("GroupArchivedBy", fields: [archivedById], references: [id], onDelete: SetNull)
     groupUsers       GroupUser[]
     expenses         Expense[]
     groupBalances    GroupBalance[]
