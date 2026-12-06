@@ -49,7 +49,7 @@ export const getSplitStatus = (
 
 /**
  * A typed split value as the form stores it: empty or invalid text counts as 0, and exact amounts
- * are rounded to cents, like the web's inputs.
+ * and adjustments (money) are rounded to cents, like the web's inputs.
  */
 export const parseSplitValue = (text: string, splitType: SplitType) => {
   const value = parseFloat(text.replace(',', '.'));
@@ -57,7 +57,9 @@ export const parseSplitValue = (text: string, splitType: SplitType) => {
     return 0;
   }
 
-  return SplitType.EXACT === splitType ? parseFloat(value.toFixed(2)) : value;
+  return SplitType.EXACT === splitType || SplitType.ADJUSTMENT === splitType
+    ? parseFloat(value.toFixed(2))
+    : value;
 };
 
 /** The text a split input starts with. Exact amounts show as stored, the others rounded. */

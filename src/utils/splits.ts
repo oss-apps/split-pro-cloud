@@ -3,13 +3,25 @@ import { SplitType } from '@prisma/client';
 import { AMOUNT_TOO_LARGE_MESSAGE, MAX_AMOUNT_CENTS, toFixedNumber, toInteger } from './numbers';
 
 // These split types can only give each person a share between zero and the full amount.
-const PROPORTIONAL_SPLIT_TYPES: SplitType[] = [
+export const PROPORTIONAL_SPLIT_TYPES: SplitType[] = [
   SplitType.EQUAL,
   SplitType.PERCENTAGE,
   SplitType.SHARE,
 ];
 
 export class InvalidExpenseError extends Error {}
+
+export const SETTLEMENT_PARTIES_MESSAGE = 'A settlement must be between two people';
+
+/**
+ * A settlement (payment) is between exactly two people: the payer and one other participant.
+ * The one rule for it: the server, the split calculator and the add/edit forms all use this.
+ */
+export const isSettlementBetweenTwo = (paidBy: number | undefined, participantIds: number[]) =>
+  undefined !== paidBy &&
+  participantIds.includes(paidBy) &&
+  1 === new Set(participantIds.filter((id) => id !== paidBy)).size &&
+  2 === participantIds.length;
 
 /**
  * A group settlement is a payment from the payer to exactly one other member: the payer is owed
@@ -86,11 +98,16 @@ export const toBalancedParticipants = (
   }
 
   if (SplitType.SETTLEMENT === splitType) {
-    const others = storedParticipants.filter((participant) => participant.userId !== paidBy);
-    const [receiver] = others;
+    const [receiver] = storedParticipants.filter((participant) => participant.userId !== paidBy);
 
-    if (!receiver || 1 !== others.length) {
-      throw new InvalidExpenseError('A settlement must be between two people');
+    if (
+      !receiver ||
+      !isSettlementBetweenTwo(
+        paidBy,
+        storedParticipants.map((participant) => participant.userId),
+      )
+    ) {
+      throw new InvalidExpenseError(SETTLEMENT_PARTIES_MESSAGE);
     }
 
     return [
@@ -111,6 +128,11 @@ export const toBalancedParticipants = (
 
   // Old clients rounded each participant independently. Correct only that bounded rounding drift.
   payer.amount -= imbalance;
+
+  // The correction can push the payer's amount past int4 (e.g. 21,474,836.47 plus one cent).
+  if (MAX_AMOUNT_CENTS < Math.abs(payer.amount)) {
+    throw new InvalidExpenseError(AMOUNT_TOO_LARGE_MESSAGE);
+  }
 
   if (PROPORTIONAL_SPLIT_TYPES.includes(splitType)) {
     const sign = 0 > storedAmount ? -1 : 1;

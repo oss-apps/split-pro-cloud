@@ -296,7 +296,11 @@ model BalanceRepairLog {
 model ExpenseParticipant {
     expenseId String
     userId    Int
+    /// What this person is owed (positive) or owes (negative) on the expense: paid minus share.
     amount    Int
+    /// What this person paid, only for expenses paid by several people (0 for those who paid
+    /// nothing). Null on single-payer expenses, where `Expense.paidBy` paid the whole amount.
+    paid      Int?
     user      User    @relation(fields: [userId], references: [id], onDelete: Cascade)
     expense   Expense @relation(fields: [expenseId], references: [id], onDelete: Cascade)
 

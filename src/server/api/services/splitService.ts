@@ -3,8 +3,19 @@ import { TRPCError } from '@trpc/server';
 import { nanoid } from 'nanoid';
 import { db } from '~/server/db';
 import { type SplitwiseGroup, type SplitwiseUser } from '~/types';
+import {
+  type PayerInput,
+  type StoredParticipant,
+  MULTI_PAYER_FEATURE,
+  MULTI_PAYER_UPDATE_MESSAGE,
+  getBalanceRows,
+  getStoredPayers,
+  isMultiPayer,
+  normalizePayers,
+  toStoredParticipants,
+} from '~/utils/multiPayer';
 import { toFixedNumber, toInteger } from '~/utils/numbers';
-import { InvalidExpenseError, assertGroupSettlement, toBalancedParticipants } from '~/utils/splits';
+import { InvalidExpenseError, assertGroupSettlement } from '~/utils/splits';
 import { captureSettlementAllocations, restoreSettlementAllocations } from './balanceProjection';
 import { runBalanceTransaction } from './balanceTransaction';
 import {
@@ -22,8 +33,6 @@ import {
   syncRuleTemplate,
 } from './recurringService';
 
-type StoredParticipant = { userId: number; amount: number };
-
 export type ExpenseInput = {
   paidBy: number;
   name: string;
@@ -35,27 +44,29 @@ export type ExpenseInput = {
   currentUserId: number;
   expenseDate: Date;
   fileKey?: string;
+  /** Who paid how much, for an expense paid by several people. Omitted: `paidBy` paid it all. */
+  payers?: PayerInput[];
+  /** Whether the client can show and edit expenses paid by several people. */
+  supportsMultiPayer?: boolean;
 };
+
+/** Multi-payer options of the API, passed through to the service. */
+export type MultiPayerOptions = Pick<ExpenseInput, 'payers' | 'supportsMultiPayer'>;
+
+/** The multi-payer options of an API request: its payers and what the client supports. */
+export const getMultiPayerOptions = (
+  input: { payers?: PayerInput[] },
+  ctx: { clientFeatures?: string[] },
+): MultiPayerOptions => ({
+  payers: input.payers,
+  supportsMultiPayer: ctx.clientFeatures?.includes(MULTI_PAYER_FEATURE) ?? false,
+});
 
 const SETTLEMENT_ALLOCATION_VERSION = 1;
 
-const toStoredParticipants = (participants: { userId: number; amount: number }[]) =>
-  participants.map((participant) => ({
-    userId: participant.userId,
-    amount: toInteger(participant.amount),
-  }));
-
-const getBalancedParticipants = (groupId: number | null, input: ExpenseInput) => {
+const toBadRequest = <T>(validate: () => T) => {
   try {
-    // Personal settlements keep accepting any sign and are normalized below. Group settlements are
-    // new, so they must already have the canonical shape.
-    if (null !== groupId && SplitType.SETTLEMENT === input.splitType) {
-      assertGroupSettlement(input.amount, input.paidBy, input.participants);
-    }
-
-    return toStoredParticipants(
-      toBalancedParticipants(input.amount, input.paidBy, input.participants, input.splitType),
-    );
+    return validate();
   } catch (error) {
     if (error instanceof InvalidExpenseError) {
       throw new TRPCError({ code: 'BAD_REQUEST', message: error.message });
@@ -63,6 +74,44 @@ const getBalancedParticipants = (groupId: number | null, input: ExpenseInput) =>
     throw error;
   }
 };
+
+/** The payers sent with an expense, in cents, or null when one person paid it all. */
+const getInputPayers = (input: ExpenseInput) =>
+  toBadRequest(() =>
+    normalizePayers(
+      input.amount,
+      input.paidBy,
+      input.participants.map((participant) => participant.userId),
+      input.payers,
+    ),
+  );
+
+const getBalancedParticipants = (groupId: number | null, input: ExpenseInput) =>
+  toBadRequest(() => {
+    // Personal settlements keep accepting any sign and are normalized below. Group settlements are
+    // new, so they must already have the canonical shape.
+    if (null !== groupId && SplitType.SETTLEMENT === input.splitType) {
+      assertGroupSettlement(input.amount, input.paidBy, input.participants);
+    }
+
+    const payers = getInputPayers(input);
+    if (payers && !input.supportsMultiPayer) {
+      throw new InvalidExpenseError(MULTI_PAYER_UPDATE_MESSAGE);
+    }
+
+    return toStoredParticipants({
+      amount: input.amount,
+      paidBy: input.paidBy,
+      participants: input.participants,
+      payers,
+      splitType: input.splitType,
+    });
+  });
+
+const REPEATING_MULTI_PAYER_MESSAGE = 'Repeating expenses can only have one payer for now';
+
+const isStoredMultiPayer = async (tx: Prisma.TransactionClient, expenseId: string) =>
+  0 < (await tx.expenseParticipant.count({ where: { expenseId, paid: { not: null } } }));
 
 /**
  * Applies (direction 1) or reverts (direction -1) an expense on the precomputed balances.
@@ -80,18 +129,12 @@ const updateBalances = async (
     groupId: number | null;
     paidBy: number;
     currency: string;
-    participants: StoredParticipant[];
+    participants: { userId: number; amount: number }[];
   },
   direction: 1 | -1,
 ) => {
-  const rows = participants
-    .filter((participant) => participant.userId !== paidBy)
-    .flatMap((participant) => [
-      { userId: paidBy, friendId: participant.userId, amount: -participant.amount * direction },
-      { userId: participant.userId, friendId: paidBy, amount: participant.amount * direction },
-    ])
-    // A stable write order keeps concurrent transactions from deadlocking on each other.
-    .sort((a, b) => a.userId - b.userId || a.friendId - b.friendId);
+  // With several payers too, everything goes through `paidBy`, the primary payer: see multiPayer.ts.
+  const rows = getBalanceRows(paidBy, participants, direction);
 
   await Promise.all(
     rows.map((row) =>
@@ -133,6 +176,11 @@ const updateBalances = async (
   );
 };
 
+/**
+ * Whether an edit leaves the money exactly as it is. A client that can't handle several payers
+ * sends none, which means "unchanged" there; a client that can always sends them, so sending none
+ * means one person paid it all.
+ */
 const hasSameFinancialEffect = (
   expense: {
     amount: number;
@@ -143,7 +191,24 @@ const hasSameFinancialEffect = (
   },
   input: ExpenseInput,
 ) => {
-  const participants = toStoredParticipants(input.participants);
+  const participants = input.participants.map((participant) => ({
+    userId: participant.userId,
+    amount: toInteger(participant.amount),
+  }));
+
+  if (true === input.supportsMultiPayer || undefined !== input.payers) {
+    let inputPayers;
+    try {
+      inputPayers = getInputPayers(input);
+    } catch {
+      // Invalid payers are reported by the full validation of the edit.
+      return false;
+    }
+    const storedPayers = getStoredPayers(expense.expenseParticipants);
+    if (JSON.stringify(inputPayers) !== JSON.stringify(storedPayers)) {
+      return false;
+    }
+  }
 
   if (
     expense.amount !== toInteger(input.amount) ||
@@ -196,6 +261,9 @@ export const insertExpense = async (
   occurrence?: { recurringId: number; occurrenceDate: Date },
 ) => {
   const participants = getBalancedParticipants(groupId, input);
+  if (occurrence && isMultiPayer(participants)) {
+    throw new TRPCError({ code: 'BAD_REQUEST', message: REPEATING_MULTI_PAYER_MESSAGE });
+  }
   // Only personal settlements clear group balances, so only they track allocations.
   const tracksAllocations = SplitType.SETTLEMENT === input.splitType && null === groupId;
 
@@ -277,10 +345,12 @@ export async function createGroupExpense(
   expenseDate: Date,
   fileKey?: string,
   recurrence?: RecurrenceInput,
+  multiPayer?: MultiPayerOptions,
 ) {
   return createExpense(
     groupId,
     {
+      ...multiPayer,
       paidBy,
       name,
       category,
@@ -308,10 +378,12 @@ export async function addUserExpense(
   expenseDate: Date,
   fileKey?: string,
   recurrence?: RecurrenceInput,
+  multiPayer?: MultiPayerOptions,
 ) {
   return createExpense(
     null,
     {
+      ...multiPayer,
       paidBy,
       name,
       category,
@@ -408,7 +480,8 @@ const updateExpense = async (
   }
 
   // Renaming or changing the date, category or receipt never touches balances, so it must work
-  // for old expenses that would not pass today's validations.
+  // for old expenses that would not pass today's validations, and from app versions that don't
+  // know about several payers.
   if (hasSameFinancialEffect(expense, input)) {
     await tx.expense.update({
       where: { id: expenseId },
@@ -417,7 +490,15 @@ const updateExpense = async (
     return { id: expenseId };
   }
 
+  // An app that doesn't know about several payers would save its own single-payer reading of them.
+  if (isMultiPayer(expense.expenseParticipants) && !input.supportsMultiPayer) {
+    throw new TRPCError({ code: 'BAD_REQUEST', message: MULTI_PAYER_UPDATE_MESSAGE });
+  }
+
   const newParticipants = getBalancedParticipants(expense.groupId, input);
+  if (null !== expense.recurringId && isMultiPayer(newParticipants)) {
+    throw new TRPCError({ code: 'BAD_REQUEST', message: REPEATING_MULTI_PAYER_MESSAGE });
+  }
   const isSettlement = SplitType.SETTLEMENT === splitType;
   // Settlements created before allocations existed keep their original semantics: they only
   // ever change `Balance`, never `GroupBalance`. Group settlements never track allocations.
@@ -488,8 +569,10 @@ export async function editExpense(
   expenseDate: Date,
   fileKey?: string,
   recurrence?: RecurrenceInput | null,
+  multiPayer?: MultiPayerOptions,
 ) {
   const input: ExpenseInput = {
+    ...multiPayer,
     paidBy,
     name,
     category,
@@ -511,6 +594,9 @@ export async function editExpense(
     const edited = await updateExpense(tx, expenseId, input);
     const changedRuleIds = await syncRuleTemplate(tx, expenseId, recurringId);
     if (changesRecurrence) {
+      if (recurrence && (await isStoredMultiPayer(tx, expenseId))) {
+        throw new TRPCError({ code: 'BAD_REQUEST', message: REPEATING_MULTI_PAYER_MESSAGE });
+      }
       await setExpenseRecurrence(tx, expenseId, recurrence, currentUserId);
     }
     return { edited, changedRuleIds };

@@ -21,6 +21,7 @@ import { findMobileSession } from '~/server/mobileAuth';
 import { getBearerToken, hasBearerAuthorization } from '~/server/mobileAuthTokens';
 import { classifyPlatform, recordPlatformDay } from '~/server/platformActivity';
 import { RateLimitedError } from '~/server/rateLimit';
+import { CLIENT_FEATURES_HEADER, parseClientFeatures } from '~/utils/multiPayer';
 
 /**
  * 1. CONTEXT
@@ -37,6 +38,8 @@ interface CreateContextOptions {
   ip?: string;
   /** The app the request came from, by its user agent, for the platform stats. */
   platform?: ClientPlatform | null;
+  /** Features the client says it supports, from the `x-splitpro-features` header. */
+  clientFeatures?: string[];
 }
 
 /**
@@ -57,6 +60,7 @@ const createInnerTRPCContext = (
     mobileSessionId: opts.mobileSessionId,
     ip: opts.ip ?? 'unknown',
     platform: opts.platform ?? null,
+    clientFeatures: opts.clientFeatures ?? [],
     db,
   };
 };
@@ -73,6 +77,7 @@ export const createTRPCContext = async (opts: CreateNextContextOptions) => {
   // Bearer token for the native app, used exclusively when sent; cookie session for the web
   const { authorization } = req.headers;
   const platform = classifyPlatform(req.headers['user-agent']);
+  const clientFeatures = parseClientFeatures(req.headers[CLIENT_FEATURES_HEADER]);
 
   if (hasBearerAuthorization(authorization)) {
     const mobileSession = await findMobileSession(getBearerToken(authorization));
@@ -82,6 +87,7 @@ export const createTRPCContext = async (opts: CreateNextContextOptions) => {
       mobileSessionId: mobileSession?.id,
       ip: getClientIp(req),
       platform,
+      clientFeatures,
     });
   }
 
@@ -89,6 +95,7 @@ export const createTRPCContext = async (opts: CreateNextContextOptions) => {
     session: await getServerAuthSession({ req, res }),
     ip: getClientIp(req),
     platform,
+    clientFeatures,
   });
 };
 

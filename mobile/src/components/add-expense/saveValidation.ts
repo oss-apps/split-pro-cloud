@@ -1,6 +1,7 @@
 import { SplitType } from '@prisma/client';
 
 import { isAmountWithinLimit } from '~/utils/numbers';
+import { isSettlementBetweenTwo } from '~/utils/splits';
 
 import { hasUnresolvedInvite, type useAddExpenseStore } from '@/store/addExpenseStore';
 
@@ -13,6 +14,7 @@ export type SaveProblem =
   | { reason: 'no_description'; field: 'description' }
   | { reason: 'receipt_uploading' }
   | { reason: 'invite_pending' }
+  | { reason: 'settlement_parties'; field: 'participants' }
   | { reason: 'nobody_in_split'; field: 'split' }
   | { reason: 'split_mismatch'; field: 'split' };
 
@@ -27,6 +29,7 @@ type SaveValidationState = Pick<
   | 'splitType'
   | 'manualSplit'
   | 'pendingInviteSplit'
+  | 'paidBy'
 >;
 
 /**
@@ -56,6 +59,17 @@ export const getSaveProblem = (state: SaveValidationState): SaveProblem | undefi
 
   if (hasUnresolvedInvite(state)) {
     return { reason: 'invite_pending' };
+  }
+
+  // A payment edited to include more people: the split screen has no payment tab to fix it.
+  if (
+    SplitType.SETTLEMENT === state.splitType &&
+    !isSettlementBetweenTwo(
+      state.paidBy?.id,
+      state.participants.map((p) => p.id),
+    )
+  ) {
+    return { reason: 'settlement_parties', field: 'participants' };
   }
 
   if (!state.canSplitScreenClosed) {

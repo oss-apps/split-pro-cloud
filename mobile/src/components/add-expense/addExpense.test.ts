@@ -144,9 +144,11 @@ describe('parseSplitValue', () => {
     assert.equal(parseSplitValue('abc', SplitType.SHARE), 0);
   });
 
-  it('should round exact amounts to cents only', () => {
+  it('should round exact amounts and adjustments (money) to cents only', () => {
     assert.equal(parseSplitValue('3.456', SplitType.EXACT), 3.46);
+    assert.equal(parseSplitValue('1.234', SplitType.ADJUSTMENT), 1.23);
     assert.equal(parseSplitValue('33.333', SplitType.PERCENTAGE), 33.333);
+    assert.equal(parseSplitValue('1.125', SplitType.SHARE), 1.125);
   });
 
   it('should accept a decimal comma', () => {

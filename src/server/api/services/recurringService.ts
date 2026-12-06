@@ -272,6 +272,11 @@ export async function checkRule(
     return paused("Payments can't repeat");
   }
 
+  // Saving one is refused; this only guards against copying one as a single-payer expense.
+  if (template.expenseParticipants.some((p) => null !== p.paid)) {
+    return paused("Expenses paid by several people can't repeat yet");
+  }
+
   const creatorId = rule.createdById;
   const names = new Map(template.expenseParticipants.map((p) => [p.userId, nameOf(p.user)]));
   const creator = await tx.user.findUnique({
