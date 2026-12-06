@@ -172,5 +172,9 @@
   "balances": {
     "you_get": "Odzyskujesz",
     "you_get_short": "odzyskujesz"
+  },
+  "expense_search": {
+    "no_matches": "Żadne wydatki nie pasują do wyszukiwania",
+    "settlements": "Rozliczenia"
   }
 }

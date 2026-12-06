@@ -111,6 +111,7 @@
     "furniture": "Mobília",
     "games": "Jogos",
     "gas": "Gás",
+    "general": "Geral",
     "gifts": "Presentes",
     "groceries": "Mercearia",
     "home": "Casa",
@@ -202,6 +203,13 @@
     "you_owe": "Tu deves {amount}",
     "you_paid": "Pagaste {amount}",
     "you_received": "Recebeste {amount}"
+  },
+  "expense_search": {
+    "clear": "Limpar pesquisa",
+    "no_matches": "Nenhuma despesa corresponde à tua pesquisa",
+    "placeholder": "Pesquisar despesas",
+    "settlements": "Acertos de contas",
+    "you": "Tu"
   },
   "feedback": {
     "drawer_title": "Submeter feedback",

@@ -5,7 +5,7 @@ import { api } from '~/utils/api';
 import { UserAvatar } from '~/components/ui/avatar';
 import Link from 'next/link';
 import { ChevronLeftIcon, PlusIcon, Trash, Trash2 } from 'lucide-react';
-import { Fragment } from 'react';
+import { Fragment, useCallback, useMemo } from 'react';
 import { Separator } from '~/components/ui/separator';
 import { Button } from '~/components/ui/button';
 import { SettleUp } from '~/components/Friend/Settleup';
@@ -24,6 +24,11 @@ import { DeleteFriend } from '~/components/Friend/DeleteFriend';
 import { Export } from '~/components/Friend/Export';
 import { DateColumn, MonthHeader } from '~/components/Expense/ExpenseListDate';
 import { RepeatIcon } from '~/components/Expense/RepeatIcon';
+import {
+  ExpenseSearch,
+  NoMatchingExpenses,
+  useExpenseSearch,
+} from '~/components/Expense/ExpenseSearch';
 import { isNewMonth } from '~/utils/dates';
 import { useTranslation } from 'react-i18next';
 
@@ -49,7 +54,19 @@ const FriendPage: NextPageWithUser = ({ user }) => {
   );
 
   // The export keeps every expense; the list skips those where neither owes the other anything.
-  const listedExpenses = expenses.data?.filter((e) => hasShareWithFriend(e, user.id, _friendId));
+  const listedExpenses = useMemo(
+    () => expenses.data?.filter((e) => hasShareWithFriend(e, user.id, _friendId)),
+    [expenses.data, user.id, _friendId],
+  );
+  const friendName = friendQuery.data?.name;
+  const getExpenseOtherText = useCallback(
+    (e: NonNullable<typeof listedExpenses>[number]) => [
+      e.paidBy === user.id ? t('expense_search.you') : friendName,
+      e.group?.name,
+    ],
+    [user.id, t, friendName],
+  );
+  const expenseSearch = useExpenseSearch(listedExpenses, getExpenseOtherText);
 
   const youLent = balances.data?.filter((b) => b.amount > 0);
   const youOwe = balances.data?.filter((b) => b.amount < 0);
@@ -163,7 +180,18 @@ const FriendPage: NextPageWithUser = ({ user }) => {
             </div>
             <Separator className="px-4" />
             <div className="mx-4 mt-4 flex  flex-col gap-3">
-              {listedExpenses?.map((e, index, expenseList) => {
+              {listedExpenses?.length ? (
+                <ExpenseSearch
+                  key={expenseSearch.resetKey}
+                  onChange={expenseSearch.setFilter}
+                  options={expenseSearch.options}
+                  className="px-2"
+                />
+              ) : null}
+              {expenseSearch.isFiltering && !expenseSearch.filtered?.length ? (
+                <NoMatchingExpenses onClear={expenseSearch.clear} />
+              ) : null}
+              {expenseSearch.filtered?.map((e, index, expenseList) => {
                 const youPaid = e.paidBy === user.id;
                 const yourShare = getNetShareLabel(getNetWithFriend(e, user.id, _friendId));
                 const isSettlement = e.splitType === SplitType.SETTLEMENT;

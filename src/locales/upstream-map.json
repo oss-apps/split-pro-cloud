@@ -81,6 +81,7 @@
   "categories.furniture": "categories:categories_list.home.items.furniture",
   "categories.games": "categories:categories_list.entertainment.items.games",
   "categories.gas": "categories:categories_list.utilities.items.gas",
+  "categories.general": "categories:categories_list.general.name",
   "categories.gifts": "categories:categories_list.life.items.gifts",
   "categories.groceries": "categories:categories_list.food.items.groceries",
   "categories.home": "categories:categories_list.home.name",
@@ -189,6 +190,9 @@
   "expense.you_owe": "ui.expense.statements.you_owe_amount",
   "expense.you_paid": "activity.you_paid_amount",
   "expense.you_received": "activity.you_received_amount",
+  "expense_search.clear": "ui.clear_search",
+  "expense_search.placeholder": "ui.search_expenses_placeholder",
+  "expense_search.you": "actors.you",
   "feedback.drawer_title": {
     "key": "account.submit_feedback_details.title",
     "approx": true

@@ -111,6 +111,7 @@
     "furniture": "Bútor",
     "games": "Játékok",
     "gas": "Gáz",
+    "general": "Általános",
     "gifts": "Ajándékok",
     "groceries": "Élelmiszer",
     "home": "Otthon",
@@ -202,6 +203,13 @@
     "you_owe": "Tartozol {amount}",
     "you_paid": "Fizettél {amount}",
     "you_received": "Kaptál {amount}"
+  },
+  "expense_search": {
+    "clear": "Keresés törlése",
+    "no_matches": "Egy költség sem felel meg a keresésnek",
+    "placeholder": "Költségek keresése",
+    "settlements": "Kiegyenlítések",
+    "you": "Te"
   },
   "feedback": {
     "drawer_title": "Visszajelzés küldése",

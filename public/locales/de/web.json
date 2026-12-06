@@ -111,6 +111,7 @@
     "furniture": "Möbel",
     "games": "Spiele",
     "gas": "Gas",
+    "general": "Allgemein",
     "gifts": "Geschenke",
     "groceries": "Lebensmittel",
     "home": "Zuhause",
@@ -202,6 +203,13 @@
     "you_owe": "Du schuldest {amount}",
     "you_paid": "Du hast {amount} bezahlt",
     "you_received": "Du hast {amount} erhalten"
+  },
+  "expense_search": {
+    "clear": "Suche löschen",
+    "no_matches": "Keine Ausgaben passen zu deiner Suche",
+    "placeholder": "Ausgaben suchen",
+    "settlements": "Ausgleichszahlungen",
+    "you": "Du"
   },
   "feedback": {
     "drawer_title": "Feedback senden",

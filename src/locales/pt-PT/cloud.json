@@ -173,5 +173,9 @@
   "balances": {
     "you_get": "Tens a receber",
     "you_get_short": "tens a receber"
+  },
+  "expense_search": {
+    "no_matches": "Nenhuma despesa corresponde à tua pesquisa",
+    "settlements": "Acertos de contas"
   }
 }

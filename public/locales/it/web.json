@@ -111,6 +111,7 @@
     "furniture": "Mobili",
     "games": "Giochi",
     "gas": "Gas",
+    "general": "Generale",
     "gifts": "Regali",
     "groceries": "Spesa",
     "home": "Casa",
@@ -202,6 +203,13 @@
     "you_owe": "Devi {amount}",
     "you_paid": "Hai pagato {amount}",
     "you_received": "Hai ricevuto {amount}"
+  },
+  "expense_search": {
+    "clear": "Cancella ricerca",
+    "no_matches": "Nessuna spesa corrisponde alla ricerca",
+    "placeholder": "Cerca spese",
+    "settlements": "Saldi",
+    "you": "Tu"
   },
   "feedback": {
     "drawer_title": "Invia feedback",

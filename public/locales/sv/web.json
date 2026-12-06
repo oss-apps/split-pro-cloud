@@ -111,6 +111,7 @@
     "furniture": "Möbler",
     "games": "Spel",
     "gas": "Gas",
+    "general": "Allmänt",
     "gifts": "Gåvor",
     "groceries": "Matvaror",
     "home": "Hem",
@@ -202,6 +203,13 @@
     "you_owe": "Du är skyldig {amount}",
     "you_paid": "Du betalade {amount}",
     "you_received": "Du fick {amount}"
+  },
+  "expense_search": {
+    "clear": "Rensa sökning",
+    "no_matches": "Inga utgifter matchar din sökning",
+    "placeholder": "Sök utgifter",
+    "settlements": "Kvittningar",
+    "you": "Du"
   },
   "feedback": {
     "drawer_title": "Skicka feedback",

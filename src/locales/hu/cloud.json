@@ -172,5 +172,9 @@
   "balances": {
     "you_get": "Jár neked",
     "you_get_short": "jár neked"
+  },
+  "expense_search": {
+    "no_matches": "Egy költség sem felel meg a keresésnek",
+    "settlements": "Kiegyenlítések"
   }
 }

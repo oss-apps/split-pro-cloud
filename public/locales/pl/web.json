@@ -111,6 +111,7 @@
     "furniture": "Meble",
     "games": "Gry",
     "gas": "Gaz",
+    "general": "Ogólne",
     "gifts": "Prezenty",
     "groceries": "Zakupy spożywcze",
     "home": "Dom",
@@ -202,6 +203,13 @@
     "you_owe": "Masz do oddania {amount}",
     "you_paid": "Płacisz {amount}",
     "you_received": "Dostajesz {amount}"
+  },
+  "expense_search": {
+    "clear": "Wyczyść wyszukiwanie",
+    "no_matches": "Żadne wydatki nie pasują do wyszukiwania",
+    "placeholder": "Szukaj wydatków",
+    "settlements": "Rozliczenia",
+    "you": "Ty"
   },
   "feedback": {
     "drawer_title": "Prześlij opinię",
