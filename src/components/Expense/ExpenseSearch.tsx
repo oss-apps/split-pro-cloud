@@ -1,4 +1,4 @@
-import React, { useDeferredValue, useMemo, useState } from 'react';
+import React, { startTransition, useCallback, useMemo, useRef, useState } from 'react';
 import { SearchIcon, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { cn } from '~/lib/utils';
@@ -21,53 +21,77 @@ export const useExpenseSearch = <T extends SearchableExpense>(
   getOtherText?: (expense: T) => (string | null | undefined)[],
 ) => {
   const { t } = useTranslation();
+  // The filter the list shows. The search box updates it in a transition, so a long list
+  // re-renders in the background while typing stays instant.
   const [filter, setFilter] = useState<ExpenseFilter>({ query: '', category: null });
-  // Typing stays responsive on long lists: the list filters with the last query React had time for
-  const deferredFilter = useDeferredValue(filter);
+  // Changing it remounts the search box, emptying its own text and chip
+  const [resetKey, setResetKey] = useState(0);
 
   const options = useMemo(() => getFilterOptions(expenses ?? [], t), [expenses, t]);
-  // Built once per list and language; each keystroke then only compares strings
+  // Built once per list and language; each search then only compares strings
   const applyFilter = useMemo(
     () => (expenses ? createExpenseFilter(expenses, t, getOtherText) : undefined),
     [expenses, t, getOtherText],
   );
-  const filtered = useMemo(() => applyFilter?.(deferredFilter), [applyFilter, deferredFilter]);
+  const filtered = useMemo(() => applyFilter?.(filter), [applyFilter, filter]);
+
+  const clear = useCallback(() => {
+    setFilter({ query: '', category: null });
+    setResetKey((key) => key + 1);
+  }, []);
 
   return {
     filter,
     setFilter,
+    clear,
+    resetKey,
     options,
     filtered,
-    isFiltering: '' !== deferredFilter.query.trim() || null !== deferredFilter.category,
+    isFiltering: '' !== filter.query.trim() || null !== filter.category,
   };
 };
 
+/**
+ * The search box and category chips. They keep their own state, so typing re-renders only them;
+ * the list gets each change through `onChange` in a transition.
+ */
 export const ExpenseSearch: React.FC<{
-  filter: ExpenseFilter;
   onChange: (filter: ExpenseFilter) => void;
   options: { key: string; label: string }[];
   className?: string;
-}> = ({ filter, onChange, options, className }) => {
+}> = ({ onChange, options, className }) => {
   const { t } = useTranslation();
+  const [filter, setFilter] = useState<ExpenseFilter>({ query: '', category: null });
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  const update = (next: ExpenseFilter) => {
+    setFilter(next);
+    startTransition(() => onChange(next));
+  };
+
   return (
     <div className={cn('flex flex-col gap-2', className)}>
       <div className="relative">
         <SearchIcon className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-500" />
         <Input
+          ref={inputRef}
           type="search"
           inputMode="search"
           placeholder={t('expense_search.placeholder')}
           aria-label={t('expense_search.placeholder')}
           value={filter.query}
-          onChange={(e) => onChange({ ...filter, query: e.target.value })}
-          className="h-9 pl-9 pr-9 text-base [&::-webkit-search-cancel-button]:hidden"
+          onChange={(e) => update({ ...filter, query: e.target.value })}
+          className="h-9 pl-9 pr-11 text-base [&::-webkit-search-cancel-button]:hidden"
         />
         {filter.query ? (
           <button
             type="button"
             aria-label={t('expense_search.clear')}
-            onClick={() => onChange({ ...filter, query: '' })}
-            className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500"
+            onClick={() => {
+              update({ ...filter, query: '' });
+              inputRef.current?.focus();
+            }}
+            className="absolute right-0 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center text-gray-500"
           >
             <X className="h-4 w-4" />
           </button>
@@ -82,7 +106,7 @@ export const ExpenseSearch: React.FC<{
                 key={option.key}
                 type="button"
                 aria-pressed={isSelected}
-                onClick={() => onChange({ ...filter, category: isSelected ? null : option.key })}
+                onClick={() => update({ ...filter, category: isSelected ? null : option.key })}
                 className={cn(
                   'shrink-0 rounded-full border px-3 py-1 text-xs',
                   isSelected

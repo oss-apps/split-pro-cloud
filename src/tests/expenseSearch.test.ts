@@ -65,6 +65,21 @@ void describe('expense search', () => {
     ]);
   });
 
+  void it('matches amounts typed with thousands grouped by either mark', () => {
+    const rent = expense('Rent', 'rent', 120000);
+    const deposit = expense('Deposit', 'rent', 120050);
+    ['1200', '1,200', '1.200', '1,200.', '1200.00', '1,200.00', '1.200,00'].forEach((term) =>
+      assert.ok(matchesExpenseQuery(rent, term, t), term),
+    );
+    ['1,200.50', '1.200,50', '1200,5', '1,200.5'].forEach((term) =>
+      assert.ok(matchesExpenseQuery(deposit, term, t), term),
+    );
+    ['1,2', '12,00', '1,200,00', '1.200.00', '1,20,0'].forEach((term) =>
+      assert.ok(!matchesExpenseQuery(rent, term, t), term),
+    );
+    assert.ok(matchesExpenseQuery(expense('Big', 'rent', 123456789), '1,234,567.89', t));
+  });
+
   void it('filters by category, with settlements as their own filter', () => {
     assert.deepEqual(names(filterExpenses(expenses, { query: '', category: 'groceries' }, t)), [
       'Weekly groceries',

@@ -182,16 +182,14 @@ const FriendPage: NextPageWithUser = ({ user }) => {
             <div className="mx-4 mt-4 flex  flex-col gap-3">
               {listedExpenses?.length ? (
                 <ExpenseSearch
-                  filter={expenseSearch.filter}
+                  key={expenseSearch.resetKey}
                   onChange={expenseSearch.setFilter}
                   options={expenseSearch.options}
                   className="px-2"
                 />
               ) : null}
               {expenseSearch.isFiltering && !expenseSearch.filtered?.length ? (
-                <NoMatchingExpenses
-                  onClear={() => expenseSearch.setFilter({ query: '', category: null })}
-                />
+                <NoMatchingExpenses onClear={expenseSearch.clear} />
               ) : null}
               {expenseSearch.filtered?.map((e, index, expenseList) => {
                 const youPaid = e.paidBy === user.id;

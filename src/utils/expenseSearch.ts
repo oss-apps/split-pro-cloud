@@ -41,17 +41,21 @@ export const getFilterLabel = (key: string, t: Translate) => {
 };
 
 /**
- * Whether a number typed in the search matches an amount in cents. "45" matches 45.00 to 45.99,
- * "45.5" matches 45.50 to 45.59 and "45,50" matches 45.50, whatever the sign of the amount.
+ * Whether a number typed in the search matches an amount in cents, whatever its sign. "45" matches
+ * 45.00 to 45.99, "45.5" matches 45.50 to 45.59 and "45,50" matches 45.50. Thousands may be
+ * grouped with either mark: "1,200", "1.200" and "1200" all match 1,200.xx, and "1,200.50" or
+ * "1.200,50" match 1,200.50. A mark followed by exactly three digits groups thousands.
  */
 const matchesAmount = (term: string, amount: number) => {
-  const match = /^(\d+)(?:[.,](\d{0,2}))?$/.exec(term);
-  if (!match) {
+  const match = /^(\d{1,3}(?:([.,])\d{3})+|\d+)(?:([.,])(\d{0,2}))?$/.exec(term);
+  // The same mark can't both group thousands and start the cents ("1,200,50")
+  if (!match || (match[2] && match[2] === match[3])) {
     return false;
   }
 
+  const typedUnits = (match[1] ?? '').replace(/[.,]/g, '');
   const [units, cents] = (Math.abs(amount) / 100).toFixed(2).split('.');
-  return units === String(Number(match[1])) && (cents ?? '').startsWith(match[2] ?? '');
+  return units === String(Number(typedUnits)) && (cents ?? '').startsWith(match[4] ?? '');
 };
 
 const getSearchTerms = (query: string) => normalize(query).split(/\s+/).filter(Boolean);

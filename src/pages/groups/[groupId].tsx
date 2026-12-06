@@ -404,16 +404,14 @@ const BalancePage: NextPageWithUser<{
         )}
         {expensesQuery.data?.length ? (
           <ExpenseSearch
-            filter={expenseSearch.filter}
+            key={expenseSearch.resetKey}
             onChange={expenseSearch.setFilter}
             options={expenseSearch.options}
             className="mb-2 px-2"
           />
         ) : null}
         {expenseSearch.isFiltering && !expenseSearch.filtered?.length ? (
-          <NoMatchingExpenses
-            onClear={() => expenseSearch.setFilter({ query: '', category: null })}
-          />
+          <NoMatchingExpenses onClear={expenseSearch.clear} />
         ) : null}
         {expenseSearch.filtered?.map((e, index, expenses) => {
           const youPaid = e.paidBy === user.id;
