@@ -1,9 +1,10 @@
 /**
  * The exact split calculator (src/utils/exactSplit.ts) and everything built on it:
  * - the math audit's failing inputs, as regressions;
- * - properties against an independent oracle (./helpers/splitOracle.ts): exact largest-remainder
- *   rounding, ties to the lower id, no sign crossing, permutation invariance, payer
- *   independence, and the server accepting whatever the client computes;
+ * - properties against an independent oracle (./helpers/splitOracle.ts): the app's established
+ *   rounding (nearest cent, halves toward minus infinity, total fixed at ascending ids) done
+ *   exactly, no sign crossing, order independence, and the server accepting whatever the client
+ *   computes;
  * - a classified differential against main's calculator (./fixtures/legacyCalculator.ts): every
  *   difference must be one of main's known defects, or the test fails.
  */
@@ -24,6 +25,7 @@ import { legacyCalculateParticipantSplit } from './fixtures/legacyCalculator';
 import { createUser, fcOptions } from './helpers/multiPayerArbitraries';
 import {
   type UnitCase,
+  isPolicyWithTiesFlipped,
   oracleBounds,
   oracleOwed,
   toSplitShares,
@@ -101,7 +103,8 @@ void describe('the math audit, as regressions', () => {
         { userId: 3, paid: sign },
         { userId: 4, paid: sign },
       ]);
-      // The two cents go to the two largest shares; nobody gets a cent back from a positive share.
+      // Rounded: 0, 1, 1, 1 (3 cents); the extra cent comes off the lowest id rounded up
+      // (person 2), never off person 1, who has a positive share and was rounded to 0.
       assert.deepEqual(
         positions.map((p) => p.owed),
         [0, 0, sign, sign],
@@ -124,7 +127,8 @@ void describe('the math audit, as regressions', () => {
     ];
     const forward = computePositions(8, people, c.type, payers);
     const backward = computePositions(8, [...people].reverse(), c.type, [...payers].reverse());
-    // Ideal shares 1.5, 2.5, 3.5 and 0.5: all remainders tie, so the lower ids get the cents.
+    // Ideal shares 1.5, 2.5, 3.5 and 0.5 all round down (6 cents); the 2 missing cents go to the
+    // lowest ids.
     assert.deepEqual(
       byUser(forward).map((p) => p.owed),
       [2, 3, 3, 0],
@@ -181,7 +185,7 @@ void describe('the math audit, as regressions', () => {
 });
 
 void describe('exact calculator properties', () => {
-  void it('equals the independent oracle: floors, then largest remainders, ties to the lower id', () => {
+  void it('equals the independent oracle: nearest cent, halves down, total fixed at ascending ids', () => {
     fc.assert(
       fc.property(unitCaseArb(), (c) => {
         const result = computeOwedCents(c.amount, participantsOf(c), c.type);
@@ -250,19 +254,29 @@ void describe('exact calculator properties', () => {
     );
   });
 
-  void it('does not depend on who paid (single payer), except who a payment is from', () => {
+  void it('for a fixed payer, the order of the people never changes anything', () => {
     fc.assert(
-      fc.property(unitCaseArb({ maxAmount: 10_000_000 }), fc.nat(), fc.nat(), (c, a, b) => {
-        const people = participantsOf(c);
-        const owedWith = (payerIndex: number) => {
+      fc.property(
+        unitCaseArb({ maxAmount: 10_000_000 }).chain((c) =>
+          fc.tuple(
+            fc.constant(c),
+            fc.nat(),
+            fc.shuffledSubarray(
+              c.ids.map((_, i) => i),
+              { minLength: c.ids.length, maxLength: c.ids.length },
+            ),
+          ),
+        ),
+        ([c, payerIndex, order]) => {
+          const people = participantsOf(c);
           const payer = people[payerIndex % people.length]!;
-          const { participants } = calculateParticipantSplit(c.amount / 100, people, c.type, payer);
-          return participants.map(
-            (p) => (p.id === payer.id ? c.amount : 0) - toInteger(p.amount ?? 0),
-          );
-        };
-        assert.deepEqual(owedWith(a), owedWith(b));
-      }),
+          const netsOf = (list: typeof people) =>
+            calculateParticipantSplit(c.amount / 100, list, c.type, payer)
+              .participants.map((p) => [p.id, toInteger(p.amount ?? 0)])
+              .sort((a, b) => a[0]! - b[0]!);
+          assert.deepEqual(netsOf(order.map((i) => people[i]!)), netsOf(people));
+        },
+      ),
       fcOptions(3_000),
     );
   });
@@ -333,8 +347,9 @@ void describe('exact calculator properties', () => {
  * - sign: a share of the wrong sign, or a cent for someone with no share;
  * - beyond-rounding: a share further than one rounding step from its exact value;
  * - order: main's own result changes when the people are listed in reverse;
- * - remainder: a valid rounding, with the leftover cents given to others than the largest
- *   remainders / lower ids (main's corrections went by payer-relative rounding).
+ * - float-tie: an exact half cent rounded the other way because of float noise
+ *   (0.545 * 100 is 54.50000000000001), i.e. exactly the policy with some ties flipped.
+ * There is no class for "leftover cents placed differently": the policy is main's convention.
  */
 const classify = (c: UnitCase, payerIndex: number) => {
   const people = participantsOf(c);
@@ -381,8 +396,8 @@ const classify = (c: UnitCase, payerIndex: number) => {
   if (JSON.stringify(reversedOwed) !== JSON.stringify(legacy.owed)) {
     return 'order';
   }
-  if (legacy.owed.reduce((s, o) => s + o, 0) === c.amount) {
-    return 'remainder';
+  if (isPolicyWithTiesFlipped(c, legacy.owed)) {
+    return 'float-tie';
   }
   return 'unclassified';
 };
@@ -406,9 +421,27 @@ const runDifferential = (arb: fc.Arbitrary<UnitCase>, runs: number, label: strin
   return counts;
 };
 
-void describe('differential vs main: every difference is one of main defects', () => {
+void describe('single payer: equal to main except for its classified defects', () => {
   void it('realistic expenses: 2–8 people, up to 1,000.00', () => {
     runDifferential(unitCaseArb({ maxPeople: 8, maxAmount: 100_000 }), 20_000, 'realistic');
+  });
+
+  void it('everyday: an equal split of 1.00–500.00 among 2–6 people, everyone in', () => {
+    runDifferential(
+      fc
+        .record({
+          ids: fc.uniqueArray(fc.integer({ min: 1, max: 100_000 }), { minLength: 2, maxLength: 6 }),
+          amount: fc.integer({ min: 100, max: 50_000 }),
+        })
+        .map(({ ids, amount }) => ({
+          amount,
+          type: SplitType.EQUAL,
+          ids,
+          units: ids.map(() => 1),
+        })),
+      20_000,
+      'everyday equal',
+    );
   });
 
   void it('anything: 1–12 people, 1 cent to int4, refunds', () => {

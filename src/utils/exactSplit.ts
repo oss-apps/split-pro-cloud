@@ -15,13 +15,19 @@ import { MAX_AMOUNT_CENTS, sumHundredths, toInteger } from './numbers';
  *      EXACT values that add up to the amount, that is exactly their value);
  *    - ADJUSTMENT: (amount - all adjustments) / people + their adjustment;
  *    - SETTLEMENT: the amount over the people other than the payer.
- * 3. Everyone gets the floor of their ideal share. The cents left over (fewer than the number of
- *    people) go one each to the largest fractional remainders; equal remainders go to the lower
- *    user id first. So a share is always its ideal rounded down or up, never further, and a
- *    zero share is exactly zero: no rounding correction can ever cross zero.
- * 4. A refund (negative amount) gives everyone the same cents with the sign flipped.
- * The result depends on who is in the split and their values, never on the order they are listed
- * in, nor on who paid.
+ * 3. Everyone's share is rounded to the nearest cent; an exact half cent rounds toward minus
+ *    infinity in signed terms (down for an expense, up in size for a refund). This is the
+ *    convention the app has always used (`Math.round` on each participant's amount).
+ * 4. If the rounded shares don't add up to the amount, the difference is fixed one cent at a
+ *    time in ascending user id, only among the people rounded the way that needs undoing: a
+ *    missing cent goes to someone rounded down, an extra cent comes off someone rounded up.
+ *    There are always enough of them (each rounding moved a share by at most half a cent).
+ *    This is the app's established correction (ascending ids), done exactly: the app used to
+ *    apply it to anyone with a share, which could move a share past its rounding step or below
+ *    zero, and float noise could break exact half-cent ties either way.
+ * So a share is always its ideal rounded down or up, never further, and a zero share is exactly
+ * zero: nothing crosses zero. The result depends on who is in the split and their values, never
+ * on the order they are listed in, nor on who paid.
  */
 
 export type Rational = { n: bigint; d: bigint };
@@ -150,31 +156,33 @@ const getIdealShares = (
 };
 
 /**
- * Splits `ideals` (which add up to exactly `abs`) into whole cents: floors, then the leftover
- * cents to the largest remainders, ties to the lower user id. Each result is its ideal rounded
- * down or up.
+ * Splits `ideals` (which add up to exactly `abs`) into whole cents (steps 3 and 4 above).
+ * `refund` decides which way an exact half cent goes: down in size for an expense, up for a
+ * refund, i.e. toward minus infinity once the sign is applied.
  */
-const allocate = (abs: bigint, ideals: Rational[], ids: number[]) => {
-  const floors = ideals.map((r) => floorDiv(r.n, r.d));
-  const remainders = ideals.map((r, i) => ({ n: r.n - floors[i]! * r.d, d: r.d, i }));
-  let leftover = abs - floors.reduce((total, f) => total + f, 0n);
-  const order = [...remainders].sort((a, b) => {
-    // Larger remainder first: compare a.n/a.d with b.n/b.d exactly.
-    const diff = b.n * a.d - a.n * b.d;
-    if (0n !== diff) {
-      return 0n < diff ? 1 : -1;
-    }
-    return ids[a.i]! - ids[b.i]!;
-  });
-  const result = [...floors];
-  for (const { i, n } of order) {
-    if (0n >= leftover || 0n === n) {
+const allocate = (abs: bigint, ideals: Rational[], ids: number[], refund: boolean) => {
+  // Nearest cent: floor(x + 1/2) rounds halves up, ceil(x - 1/2) rounds them down.
+  const rounded = ideals.map((r) =>
+    refund ? floorDiv(2n * r.n + r.d, 2n * r.d) : -floorDiv(r.d - 2n * r.n, 2n * r.d),
+  );
+  let missing = abs - rounded.reduce((total, x) => total + x, 0n);
+  const byId = ideals.map((_, i) => i).sort((a, b) => ids[a]! - ids[b]!);
+  const result = [...rounded];
+  for (const i of byId) {
+    if (0n === missing) {
       break;
     }
-    result[i] = result[i]! + 1n;
-    leftover -= 1n;
+    // How far rounding moved this share: ideal - rounded, over the ideal's denominator.
+    const error = ideals[i]!.n - rounded[i]! * ideals[i]!.d;
+    if (0n < missing && 0n < error) {
+      result[i] = result[i]! + 1n;
+      missing -= 1n;
+    } else if (0n > missing && 0n > error) {
+      result[i] = result[i]! - 1n;
+      missing += 1n;
+    }
   }
-  if (0n !== leftover) {
+  if (0n !== missing) {
     throw new Error('Split shares do not add up to the amount');
   }
   return result;
@@ -224,6 +232,7 @@ export const computeOwedCents = (
       abs,
       shares.ideals,
       participants.map((p) => p.id),
+      0n > amount,
     ),
   );
   return owed
