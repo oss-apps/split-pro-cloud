@@ -20,6 +20,8 @@ import { useTranslation } from 'react-i18next';
 const BalancePage: NextPageWithUser = () => {
   const { t } = useTranslation();
   const groupQuery = api.group.getAllGroupsWithBalances.useQuery();
+  const archivedQuery = api.group.getAllGroupsWithBalances.useQuery({ archived: true });
+  const archivedGroups = archivedQuery.data ?? [];
 
   return (
     <>
@@ -41,7 +43,10 @@ const BalancePage: NextPageWithUser = () => {
               <motion.div
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
-                className="mt-[30vh] flex flex-col items-center justify-center gap-20"
+                className={clsx(
+                  'flex flex-col items-center justify-center gap-20',
+                  archivedGroups.length ? 'my-8' : 'mt-[30vh]',
+                )}
               >
                 <CreateGroup>
                   <Button>
@@ -73,6 +78,21 @@ const BalancePage: NextPageWithUser = () => {
                 );
               })
             )}
+            {archivedGroups.length ? (
+              <section className="flex flex-col gap-6" aria-labelledby="archived-groups">
+                <h2 id="archived-groups" className="text-sm font-semibold text-gray-500">
+                  {t('groups.archived_groups')}
+                </h2>
+                {archivedGroups.map((g) => (
+                  <Link key={g.id} href={`/groups/${g.id}`} className="opacity-70">
+                    <div className="flex items-center gap-3">
+                      <GroupAvatar name={g.name} size={40} />
+                      <div className="text-foreground">{g.name}</div>
+                    </div>
+                  </Link>
+                ))}
+              </section>
+            ) : null}
           </div>
         </div>
       </MainLayout>

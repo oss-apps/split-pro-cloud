@@ -1,4 +1,4 @@
-import { type Prisma, RecurringStatus } from '@prisma/client';
+import { type Prisma } from '@prisma/client';
 import { TRPCError } from '@trpc/server';
 import { timingSafeEqual } from 'crypto';
 
@@ -20,10 +20,8 @@ import {
 } from '~/server/rateLimit';
 import { getAppleRevokeConfig, revokeAppleAuthorization } from '~/server/appleRevoke';
 
-import {
-  sendRecurringGroupDeletedPushNotification,
-  sendRecurringStatusPushNotification,
-} from './notificationService';
+import { sendRecurringStatusPushNotification } from './notificationService';
+import { archiveGroupIn } from './groupArchive';
 import { lockAndPrepareAccountRemoval } from './recurringService';
 
 /** What other people see in place of someone who deleted their account. */
@@ -113,6 +111,7 @@ export const getAccountDeletionInfo = async (userId: number) => {
           select: { user: { select: { name: true, email: true } } },
         },
         groupBalances: { where: { amount: { not: 0 } }, take: 1, select: { amount: true } },
+        archivedAt: true,
       },
     }),
     db.account.count({ where: { userId, provider: 'apple' } }),
@@ -129,7 +128,9 @@ export const getAccountDeletionInfo = async (userId: number) => {
         id: group.id,
         name: group.name,
         nextOwnerName: nextOwner ? nextOwner.name ?? nextOwner.email : null,
-        willBeDeleted: !nextOwner && 0 === group.groupBalances.length,
+        willBeArchived: !nextOwner && 0 === group.groupBalances.length && !group.archivedAt,
+        /** Read by app versions before archiving (1.0.4 and older): nothing is deleted any more. */
+        willBeDeleted: false,
       };
     }),
     hasAppleAccount: 0 < appleAccounts,
@@ -292,44 +293,36 @@ const lockNextOwner = async (tx: Prisma.TransactionClient, groupId: number, user
 
 /**
  * Groups the account created pass to the member who has been around longest (lowest id). A group
- * nobody else is in any more goes, like deleting it would, if it's settled. Returns the deleted
- * groups with their recurring expenses, whose creators should be told.
+ * nobody else is in any more is archived, like the archive action, if it's settled: nothing in it
+ * is erased. Returns the repeating expenses that paused with them, whose creators should be told.
  */
 const handOverGroups = async (tx: Prisma.TransactionClient, userId: number) => {
   // Read once the account is locked, so this includes any a member deleted meanwhile passed to it,
-  // and no more can be. Locked, so none is deleted meanwhile either.
+  // and no more can be. Locked, so none is archived meanwhile either.
   const groupIds = await tx.$queryRaw<Array<{ id: number }>>`
     SELECT id FROM "Group" WHERE "userId" = ${userId} ORDER BY id FOR NO KEY UPDATE`;
   const groups = await tx.group.findMany({
     where: { id: { in: groupIds.map((group) => group.id) } },
     select: {
       id: true,
-      name: true,
+      archivedAt: true,
       groupBalances: { where: { amount: { not: 0 } }, take: 1, select: { amount: true } },
-      recurringExpenses: {
-        where: { status: { not: RecurringStatus.STOPPED }, createdById: { not: userId } },
-        select: {
-          createdById: true,
-          occurrences: { orderBy: { occurrenceDate: 'desc' }, take: 1, select: { name: true } },
-        },
-      },
     },
   });
 
-  const deleted: typeof groups = [];
+  const pausedIds: number[] = [];
 
   for (const group of groups) {
     const nextOwnerId = await lockNextOwner(tx, group.id, userId);
 
     if (undefined !== nextOwnerId) {
       await tx.group.update({ where: { id: group.id }, data: { userId: nextOwnerId } });
-    } else if (0 === group.groupBalances.length) {
-      await tx.group.delete({ where: { id: group.id } });
-      deleted.push(group);
+    } else if (0 === group.groupBalances.length && null === group.archivedAt) {
+      pausedIds.push(...((await archiveGroupIn(tx, group.id, userId)) ?? []));
     }
   }
 
-  return deleted;
+  return pausedIds;
 };
 
 /**
@@ -363,7 +356,7 @@ const anonymiseAccount = async (
     userId,
     await findNextOwners(tx, userId),
   );
-  const deletedGroups = await handOverGroups(tx, userId);
+  const archivedPausedIds = await handOverGroups(tx, userId);
   await leaveSettledGroups(tx, userId);
 
   await tx.friendship.deleteMany({ where: { OR: [{ userId }, { friendId: userId }] } });
@@ -402,7 +395,7 @@ const anonymiseAccount = async (
     },
   });
 
-  return { pausedIds, deletedGroups };
+  return { pausedIds: [...new Set([...pausedIds, ...archivedPausedIds])] };
 };
 
 /**
@@ -426,7 +419,7 @@ export const deleteAccount = async (
 
   // Balances don't change, so not serializable like balance changes: that would conflict with
   // them for nothing. The rules and the account are locked row by row instead.
-  const { pausedIds, deletedGroups } = await db.$transaction(async (tx) => {
+  const { pausedIds } = await db.$transaction(async (tx) => {
     const { count } = await tx.verificationToken.deleteMany({
       where: { identifier: deleteCodeIdentifier(userId), token: hash, expires: { gt: new Date() } },
     });
@@ -446,21 +439,6 @@ export const deleteAccount = async (
 
   pausedIds.forEach((id) => {
     sendRecurringStatusPushNotification(id).catch(console.error);
-  });
-  deletedGroups.forEach((group) => {
-    sendRecurringGroupDeletedPushNotification(
-      group.recurringExpenses.flatMap((rule) =>
-        null === rule.createdById
-          ? []
-          : [
-              {
-                createdById: rule.createdById,
-                name: rule.occurrences[0]?.name ?? 'A recurring expense',
-              },
-            ],
-      ),
-      group.name,
-    ).catch(console.error);
   });
 
   if (email && !isReviewLoginEmail(email)) {

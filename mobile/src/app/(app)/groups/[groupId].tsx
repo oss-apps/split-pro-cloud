@@ -12,6 +12,7 @@ import {
   MonthHeader,
   useCurrentUser,
 } from '@/components/expense';
+import { ArchivedNotice } from '@/components/group/ArchivedNotice';
 import { GroupStatsSheet } from '@/components/group/GroupStatsSheet';
 import { GroupBalances, GroupSummary } from '@/components/group/GroupSummary';
 import { NoMembers } from '@/components/group/NoMembers';
@@ -104,25 +105,29 @@ const GroupDetail = () => {
                   icon: icons.stats,
                   onPress: () => setStatsOpen(true),
                 },
+                // An archived group is read-only
+                ...(exit.isArchived
+                  ? []
+                  : [
+                      {
+                        label: t('groups.add_members'),
+                        icon: icons.groupAdd,
+                        onPress: () =>
+                          router.push({ pathname: '/groups/[groupId]/add-members', params }),
+                      },
+                      {
+                        label: t('groups.share_invite_link'),
+                        icon: icons.share,
+                        onPress: () => void shareInviteLink(group, t),
+                      },
+                    ]),
                 {
-                  label: t('groups.add_members'),
-                  icon: icons.groupAdd,
-                  onPress: () => router.push({ pathname: '/groups/[groupId]/add-members', params }),
-                },
-                {
-                  label: t('groups.share_invite_link'),
-                  icon: icons.share,
-                  onPress: () => void shareInviteLink(group, t),
-                },
-                {
-                  items: [
-                    {
-                      label: exit.label,
-                      icon: exit.icon,
-                      destructive: true,
-                      onPress: exit.onPress,
-                    },
-                  ],
+                  items: exit.actions.map((action) => ({
+                    label: action.label,
+                    icon: action.icon,
+                    destructive: action.destructive,
+                    onPress: action.onPress,
+                  })),
                 },
               ],
             },
@@ -158,32 +163,39 @@ const GroupDetail = () => {
 
   const members = group.groupUsers.map((groupUser) => groupUser.user);
   const hasNoMembers =
-    1 === group.groupUsers.length && !expensesQuery.isLoading && !expenses.length;
+    !exit.isArchived &&
+    1 === group.groupUsers.length &&
+    !expensesQuery.isLoading &&
+    !expenses.length;
 
   const listHeader = (
     <View style={styles.header}>
       <GroupSummary name={group.name} userId={user.id} groupBalances={group.groupBalances} />
-      <View style={styles.actions}>
-        <QuickActions
-          actions={[
-            {
-              label: t('groups.add_expense'),
-              icon: icons.add,
-              onPress: () => router.push({ pathname: '/add', params }),
-            },
-            {
-              label: t('groups.settle_up'),
-              icon: icons.settle,
-              onPress: () => router.push({ pathname: '/settle-up', params }),
-            },
-            {
-              label: t('groups.invite'),
-              icon: icons.share,
-              onPress: () => void shareInviteLink(group, t),
-            },
-          ]}
-        />
-      </View>
+      {exit.isArchived ? (
+        <ArchivedNotice onUnarchive={exit.unarchive} loading={exit.unarchiving} />
+      ) : (
+        <View style={styles.actions}>
+          <QuickActions
+            actions={[
+              {
+                label: t('groups.add_expense'),
+                icon: icons.add,
+                onPress: () => router.push({ pathname: '/add', params }),
+              },
+              {
+                label: t('groups.settle_up'),
+                icon: icons.settle,
+                onPress: () => router.push({ pathname: '/settle-up', params }),
+              },
+              {
+                label: t('groups.invite'),
+                icon: icons.share,
+                onPress: () => void shareInviteLink(group, t),
+              },
+            ]}
+          />
+        </View>
+      )}
       {/* One child each, so the header's `gap` doesn't add to the sections' own spacing */}
       <View>
         {hasNoMembers ? <NoMembers group={group} /> : null}
@@ -221,9 +233,9 @@ const GroupDetail = () => {
       <EmptyState
         icon={icons.receipt}
         title={t('groups.no_expenses')}
-        description={t('groups.no_expenses_description')}
-        actionLabel={t('groups.add_expense')}
-        onAction={() => router.push({ pathname: '/add', params })}
+        description={exit.isArchived ? undefined : t('groups.no_expenses_description')}
+        actionLabel={exit.isArchived ? undefined : t('groups.add_expense')}
+        onAction={exit.isArchived ? undefined : () => router.push({ pathname: '/add', params })}
       />
     );
   })();

@@ -48,10 +48,10 @@
     "code_sent": "Saisis le code envoyé à {email} pour supprimer ton compte.",
     "code_title": "Vérifie tes e-mails",
     "enter_code": "Saisis le code à {length} caractères",
-    "group_deleted": "Sera supprimé",
+    "group_archived": "Sera archivé",
     "group_next_owner": "Passe à {name}",
     "groups": "Groupes que tu as créés",
-    "groups_footer": "Les groupes passent à un autre membre, et ceux où tu es seul·e sont supprimés. Tu restes dans les groupes où tu as encore un solde, pour qu’il puisse être réglé.",
+    "groups_footer": "Les groupes passent à un autre membre, et ceux où tu es seul·e sont archivés. Tu restes dans les groupes où tu as encore un solde, pour qu’il puisse être réglé.",
     "permanent": "Cette action est irréversible.",
     "removed": "Ton nom et ton e-mail sont supprimés, et tu es déconnecté·e de tous tes appareils.",
     "resend_code": "Renvoyer le code",
@@ -82,6 +82,12 @@
     "in_group": "dans {group}"
   },
   "group": {
+    "archive": "Archiver",
+    "archive_confirm": "Les groupes archivés sont masqués de ta liste. Tu peux les désarchiver à tout moment. Les soldes ne changent pas.",
+    "archive_confirm_title": "Archiver ce groupe ?",
+    "archive_group": "Archiver le groupe",
+    "archived_notice": "Ce groupe est archivé. Désarchive-le pour ajouter ou modifier des dépenses.",
+    "cannot_archive": "Impossible d’archiver le groupe tant que tout le monde n’a pas réglé son solde",
     "change_default_split": "Modifier la répartition par défaut",
     "default_split_description": "Les nouvelles dépenses de {name} commencent avec cette répartition. Elle reste modifiable pour chaque dépense.",
     "default_split_equally": "À parts égales entre {names}",
@@ -94,9 +100,12 @@
     "member_shares": "Parts de {name}",
     "remove_default_split": "Supprimer la répartition par défaut",
     "set_default_split": "Définir une répartition par défaut",
-    "share_count": "{count, plural, one {# part} other {# parts}}"
+    "share_count": "{count, plural, one {# part} other {# parts}}",
+    "unarchive": "Désarchiver",
+    "unarchive_group": "Désarchiver le groupe"
   },
   "groups": {
+    "archived_groups": "Groupes archivés",
     "currency": "Devise",
     "currency_hint": "Les nouvelles dépenses de ce groupe l’utilisent par défaut."
   },
@@ -138,6 +147,7 @@
   "settle": {
     "all_balances": "Tous les soldes",
     "all_balances_hint": "Tout payer règle aussi tous les groupes",
+    "archived_group_hint": "Ce groupe est archivé",
     "changed_currency": "Les soldes ont changé. Choisis à nouveau ce que tu veux régler.",
     "changed_destination": "Les soldes ont changé. Choisis à nouveau à quoi correspond ce paiement.",
     "changed_member": "Les soldes ont changé. Choisis à nouveau avec qui rembourser.",

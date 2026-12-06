@@ -48,10 +48,10 @@
     "code_sent": "Gib den Code ein, den wir an {email} geschickt haben, um deinen Account zu löschen.",
     "code_title": "Schau in deine E-Mails",
     "enter_code": "Gib den {length}-stelligen Code ein",
-    "group_deleted": "Wird gelöscht",
+    "group_archived": "Wird archiviert",
     "group_next_owner": "Geht an {name}",
     "groups": "Von dir erstellte Gruppen",
-    "groups_footer": "Gruppen gehen an ein anderes Mitglied über, Gruppen nur mit dir werden gelöscht. In Gruppen, in denen du noch einen Saldo hast, bleibst du, damit er ausgeglichen werden kann.",
+    "groups_footer": "Gruppen gehen an ein anderes Mitglied über, Gruppen nur mit dir werden archiviert. In Gruppen, in denen du noch einen Saldo hast, bleibst du, damit er ausgeglichen werden kann.",
     "permanent": "Das kann nicht rückgängig gemacht werden.",
     "removed": "Dein Name und deine E-Mail-Adresse werden entfernt und du wirst auf allen Geräten abgemeldet.",
     "resend_code": "Code erneut senden",
@@ -82,6 +82,12 @@
     "in_group": "in {group}"
   },
   "group": {
+    "archive": "Archivieren",
+    "archive_confirm": "Archivierte Gruppen werden in deiner Liste ausgeblendet. Du kannst die Archivierung jederzeit aufheben. Salden ändern sich nicht.",
+    "archive_confirm_title": "Diese Gruppe archivieren?",
+    "archive_group": "Gruppe archivieren",
+    "archived_notice": "Diese Gruppe ist archiviert. Hebe die Archivierung auf, um Ausgaben hinzuzufügen oder zu ändern.",
+    "cannot_archive": "Gruppe kann nicht archiviert werden, bis alle Salden ausgeglichen sind",
     "change_default_split": "Standardaufteilung ändern",
     "default_split_description": "Neue Ausgaben in {name} beginnen mit dieser Aufteilung. Sie lässt sich bei jeder Ausgabe noch ändern.",
     "default_split_equally": "Gleichmäßig zwischen {names}",
@@ -94,9 +100,12 @@
     "member_shares": "Anteile für {name}",
     "remove_default_split": "Standardaufteilung entfernen",
     "set_default_split": "Standardaufteilung festlegen",
-    "share_count": "{count, plural, one {# Anteil} other {# Anteile}}"
+    "share_count": "{count, plural, one {# Anteil} other {# Anteile}}",
+    "unarchive": "Archivierung aufheben",
+    "unarchive_group": "Archivierung der Gruppe aufheben"
   },
   "groups": {
+    "archived_groups": "Archivierte Gruppen",
     "currency": "Währung",
     "currency_hint": "Neue Ausgaben in dieser Gruppe verwenden sie standardmäßig."
   },
@@ -138,6 +147,7 @@
   "settle": {
     "all_balances": "Alle Salden",
     "all_balances_hint": "Wenn du alles bezahlst, werden auch alle Gruppen ausgeglichen",
+    "archived_group_hint": "Diese Gruppe ist archiviert",
     "changed_currency": "Die Salden haben sich geändert. Wähl noch einmal, was du ausgleichen willst.",
     "changed_destination": "Die Salden haben sich geändert. Wähl noch einmal, wofür diese Zahlung ist.",
     "changed_member": "Die Salden haben sich geändert. Wähl noch einmal, mit wem du ausgleichen willst.",

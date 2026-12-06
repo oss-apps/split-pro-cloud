@@ -12,10 +12,10 @@
     "delete_code_sent": "Masukkan kode yang kami kirim ke {{email}} untuk menghapus akun Anda.",
     "delete_deleting": "Menghapus...",
     "delete_done": "Akun Anda telah dihapus",
-    "delete_group_deleted": "Akan dihapus",
+    "delete_group_archived": "Akan diarsipkan",
     "delete_group_next_owner": "Diteruskan ke {{name}}",
     "delete_groups": "Kelompok yang Anda buat",
-    "delete_groups_footer": "Kelompok diteruskan ke anggota lain, dan kelompok yang hanya berisi Anda akan dihapus. Anda tetap berada di kelompok yang masih ada saldonya, agar bisa dilunasi.",
+    "delete_groups_footer": "Kelompok diteruskan ke anggota lain, dan kelompok yang hanya berisi Anda akan diarsipkan. Anda tetap berada di kelompok yang masih ada saldonya, agar bisa dilunasi.",
     "delete_permanent": "Tindakan ini tidak dapat dibatalkan.",
     "delete_removed": "Nama dan email Anda dihapus, dan Anda keluar dari semua perangkat.",
     "delete_shared": "Pengeluaran bersama tetap ada untuk yang lain, sebagai \"Pengguna terhapus\".",
@@ -107,6 +107,7 @@
       "all_balances": "Semua saldo",
       "all_balances_hint": "Membayar semuanya juga melunasi setiap kelompok",
       "amount_invalid": "Masukkan jumlah lebih dari 0",
+      "archived_group_hint": "Kelompok ini diarsipkan",
       "balances_changed_currency": "Saldo berubah. Pilih lagi apa yang ingin dilunasi.",
       "balances_changed_destination": "Saldo berubah. Pilih lagi untuk apa pembayaran ini.",
       "balances_changed_member": "Saldo berubah. Pilih lagi dengan siapa melunasi.",
@@ -342,7 +343,16 @@
       "include_or_leave_out": "Ikutkan atau keluarkan setiap anggota.",
       "include_one_member": "Ikutkan minimal satu anggota.",
       "give_one_share": "Beri bagian kepada minimal satu anggota."
-    }
+    },
+    "archive_group": "Arsipkan kelompok",
+    "unarchive_group": "Batalkan arsip kelompok",
+    "archive": "Arsipkan",
+    "unarchive": "Batalkan arsip",
+    "archive_confirm_title": "Arsipkan kelompok ini?",
+    "archive_confirm": "Kelompok yang diarsipkan disembunyikan dari daftar Anda. Anda bisa membatalkan arsipnya kapan saja. Saldo tidak berubah.",
+    "cannot_archive": "Tidak dapat mengarsipkan kelompok sampai semua orang melunasi saldonya",
+    "archived_notice": "Kelompok ini diarsipkan. Batalkan arsipnya untuk menambah atau mengubah pengeluaran.",
+    "archived_groups": "Kelompok yang diarsipkan"
   },
   "invite": {
     "send": "Kirim undangan",

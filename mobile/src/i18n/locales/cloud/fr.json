@@ -12,10 +12,10 @@
     "delete_code_sent": "Saisis le code envoyé à {{email}} pour supprimer ton compte.",
     "delete_deleting": "Suppression...",
     "delete_done": "Ton compte a été supprimé",
-    "delete_group_deleted": "Sera supprimé",
+    "delete_group_archived": "Sera archivé",
     "delete_group_next_owner": "Passe à {{name}}",
     "delete_groups": "Groupes que tu as créés",
-    "delete_groups_footer": "Les groupes passent à un autre membre, et ceux où tu es seul·e sont supprimés. Tu restes dans les groupes où tu as encore un solde, pour qu’il puisse être réglé.",
+    "delete_groups_footer": "Les groupes passent à un autre membre, et ceux où tu es seul·e sont archivés. Tu restes dans les groupes où tu as encore un solde, pour qu’il puisse être réglé.",
     "delete_permanent": "Cette action est irréversible.",
     "delete_removed": "Ton nom et ton e-mail sont supprimés, et tu es déconnecté·e de tous tes appareils.",
     "delete_shared": "Les dépenses partagées restent pour les autres, sous « Compte supprimé ».",
@@ -107,6 +107,7 @@
       "all_balances": "Tous les soldes",
       "all_balances_hint": "Tout payer règle aussi tous les groupes",
       "amount_invalid": "Saisis un montant supérieur à 0",
+      "archived_group_hint": "Ce groupe est archivé",
       "balances_changed_currency": "Les soldes ont changé. Choisis à nouveau ce que tu veux régler.",
       "balances_changed_destination": "Les soldes ont changé. Choisis à nouveau à quoi correspond ce paiement.",
       "balances_changed_member": "Les soldes ont changé. Choisis à nouveau avec qui rembourser.",
@@ -352,7 +353,16 @@
       "include_or_leave_out": "Inclus ou exclus chaque membre.",
       "include_one_member": "Inclus au moins un membre.",
       "give_one_share": "Donne une part à au moins un membre."
-    }
+    },
+    "archive_group": "Archiver le groupe",
+    "unarchive_group": "Désarchiver le groupe",
+    "archive": "Archiver",
+    "unarchive": "Désarchiver",
+    "archive_confirm_title": "Archiver ce groupe ?",
+    "archive_confirm": "Les groupes archivés sont masqués de ta liste. Tu peux les désarchiver à tout moment. Les soldes ne changent pas.",
+    "cannot_archive": "Impossible d’archiver le groupe tant que tout le monde n’a pas réglé son solde",
+    "archived_notice": "Ce groupe est archivé. Désarchive-le pour ajouter ou modifier des dépenses.",
+    "archived_groups": "Groupes archivés"
   },
   "invite": {
     "send": "Envoyer une invitation",

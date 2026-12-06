@@ -1,4 +1,4 @@
-import { Prisma, RecurringStatus, SplitType } from '@prisma/client';
+import { Prisma, SplitType } from '@prisma/client';
 import { z } from 'zod';
 import { getGroupTotalsWhere } from '~/utils/balances';
 import { createTRPCRouter, groupProcedure, protectedProcedure } from '~/server/api/trpc';
@@ -11,6 +11,7 @@ import {
   getMultiPayerOptions,
 } from '../services/splitService';
 import { assertCanSaveGroupExpense, assertKnownUsers } from '../services/accessControl';
+import { archiveGroup, assertGroupNotArchived, unarchiveGroup } from '../services/groupArchive';
 import { TRPCError } from '@trpc/server';
 import { nanoid } from 'nanoid';
 import { CURRENCIES } from '~/lib/currency';
@@ -22,14 +23,9 @@ import {
 } from '~/utils/defaultSplit';
 import {
   sendDefaultSplitPushNotification,
-  sendRecurringGroupDeletedPushNotification,
   sendRecurringStatusPushNotification,
 } from '../services/notificationService';
-import {
-  lockRulesOfGroup,
-  pauseRulesWith,
-  recurrenceInputSchema,
-} from '../services/recurringService';
+import { pauseRulesWith, recurrenceInputSchema } from '../services/recurringService';
 
 export const groupRouter = createTRPCRouter({
   create: protectedProcedure
@@ -62,10 +58,12 @@ export const groupRouter = createTRPCRouter({
       return group;
     }),
 
+  /** The groups an expense can be added to: archived ones are left out. */
   getAllGroups: protectedProcedure.query(async ({ ctx }) => {
     const groups = await ctx.db.groupUser.findMany({
       where: {
         userId: ctx.session.user.id,
+        group: { archivedAt: null },
       },
       include: {
         group: {
@@ -83,50 +81,54 @@ export const groupRouter = createTRPCRouter({
     return groups;
   }),
 
-  getAllGroupsWithBalances: protectedProcedure.query(async ({ ctx }) => {
-    const time = Date.now();
-    const groups = await ctx.db.groupUser.findMany({
-      where: {
-        userId: ctx.session.user.id,
-      },
-      include: {
-        group: {
-          include: {
-            groupBalances: {
-              where: { userId: ctx.session.user.id },
-            },
-            expenses: {
-              orderBy: {
-                createdAt: 'desc',
+  /** The groups list. Without input (and in older apps) archived groups are left out. */
+  getAllGroupsWithBalances: protectedProcedure
+    .input(z.object({ archived: z.boolean().optional() }).optional())
+    .query(async ({ ctx, input }) => {
+      const time = Date.now();
+      const groups = await ctx.db.groupUser.findMany({
+        where: {
+          userId: ctx.session.user.id,
+          group: { archivedAt: input?.archived ? { not: null } : null },
+        },
+        include: {
+          group: {
+            include: {
+              groupBalances: {
+                where: { userId: ctx.session.user.id },
               },
-              take: 1,
+              expenses: {
+                orderBy: {
+                  createdAt: 'desc',
+                },
+                take: 1,
+              },
             },
           },
         },
-      },
-    });
+      });
 
-    const sortedGroupsByLatestExpense = groups.sort((a, b) => {
-      const aDate = a.group.expenses[0]?.createdAt ?? new Date(0);
-      const bDate = b.group.expenses[0]?.createdAt ?? new Date(0);
-      return bDate.getTime() - aDate.getTime();
-    });
+      const sortedGroupsByLatestExpense = groups.sort((a, b) => {
+        const aDate = a.group.expenses[0]?.createdAt ?? new Date(0);
+        const bDate = b.group.expenses[0]?.createdAt ?? new Date(0);
+        return bDate.getTime() - aDate.getTime();
+      });
 
-    const groupsWithBalances = sortedGroupsByLatestExpense.map((g) => {
-      const balances: Record<string, number> = {};
+      const groupsWithBalances = sortedGroupsByLatestExpense.map((g) => {
+        const balances: Record<string, number> = {};
 
-      for (const balance of g.group.groupBalances) {
-        balances[balance.currency] = (balances[balance.currency] ?? 0) + balance.amount;
-      }
+        for (const balance of g.group.groupBalances) {
+          balances[balance.currency] = (balances[balance.currency] ?? 0) + balance.amount;
+        }
 
-      return {
-        ...g.group,
-        balances,
-      };
-    });
+        return {
+          ...g.group,
+          balances,
+        };
+      });
 
-    return groupsWithBalances;
-  }),
+      return groupsWithBalances;
+    }),
 
   joinGroup: protectedProcedure
     .input(z.object({ groupId: z.string() }))
@@ -141,11 +143,9 @@ export const groupRouter = createTRPCRouter({
         throw new Error('Group not found');
       }
 
-      await ctx.db.groupUser.create({
-        data: {
-          groupId: group.id,
-          userId: ctx.session.user.id,
-        },
+      await ctx.db.$transaction(async (tx) => {
+        await assertGroupNotArchived(tx, group.id);
+        await tx.groupUser.create({ data: { groupId: group.id, userId: ctx.session.user.id } });
       });
 
       return group;
@@ -265,6 +265,7 @@ export const groupRouter = createTRPCRouter({
           paidByUser: true,
           deletedByUser: true,
           updatedByUser: true,
+          group: { select: { archivedAt: true } },
           recurring: { select: { id: true, frequency: true, status: true } },
         },
       });
@@ -289,6 +290,7 @@ export const groupRouter = createTRPCRouter({
         },
         groupBalances: true,
         defaultSplitBy: { select: { id: true, name: true, email: true } },
+        archivedBy: { select: { id: true, name: true, email: true } },
       },
     });
 
@@ -300,46 +302,54 @@ export const groupRouter = createTRPCRouter({
     .input(z.object({ split: defaultSplitSchema.nullable() }))
     .mutation(async ({ input, ctx }) => {
       const { split, groupId } = input;
-      if (split) {
-        const members = await ctx.db.groupUser.findMany({
-          where: { groupId },
-          select: { userId: true },
-        });
-        const error = getDefaultSplitError(
-          { splitType: split.splitType, shares: split.shares },
-          members.map((member) => member.userId),
-        );
-        if (error) {
-          throw new TRPCError({ code: 'BAD_REQUEST', message: error });
+      const { group, changed } = await ctx.db.$transaction(async (tx) => {
+        await assertGroupNotArchived(tx, groupId);
+        if (split) {
+          const members = await tx.groupUser.findMany({
+            where: { groupId },
+            select: { userId: true },
+          });
+          const error = getDefaultSplitError(
+            { splitType: split.splitType, shares: split.shares },
+            members.map((member) => member.userId),
+          );
+          if (error) {
+            throw new TRPCError({ code: 'BAD_REQUEST', message: error });
+          }
         }
-      }
 
-      // Saving the same split again changes nothing, so it keeps who set it and notifies no one.
-      const currentGroup = await ctx.db.group.findUniqueOrThrow({ where: { id: groupId } });
-      const isUnchanged = split
-        ? isSameDefaultSplit(getGroupDefaultSplit(currentGroup), split)
-        : !currentGroup.defaultSplitType;
-      if (isUnchanged) {
-        return currentGroup;
-      }
+        // Saving the same split again changes nothing, so it keeps who set it and notifies no one.
+        const currentGroup = await tx.group.findUniqueOrThrow({ where: { id: groupId } });
+        const isUnchanged = split
+          ? isSameDefaultSplit(getGroupDefaultSplit(currentGroup), split)
+          : !currentGroup.defaultSplitType;
+        if (isUnchanged) {
+          return { group: currentGroup, changed: false };
+        }
 
-      const group = await ctx.db.group.update({
-        where: { id: groupId },
-        data: split
-          ? {
-              defaultSplitType: split.splitType,
-              defaultSplitShares: split.shares,
-              defaultSplitById: ctx.session.user.id,
-              defaultSplitAt: new Date(),
-            }
-          : {
-              defaultSplitType: null,
-              defaultSplitShares: Prisma.DbNull,
-              defaultSplitById: null,
-              defaultSplitAt: null,
-            },
+        const group = await tx.group.update({
+          where: { id: groupId },
+          data: split
+            ? {
+                defaultSplitType: split.splitType,
+                defaultSplitShares: split.shares,
+                defaultSplitById: ctx.session.user.id,
+                defaultSplitAt: new Date(),
+              }
+            : {
+                defaultSplitType: null,
+                defaultSplitShares: Prisma.DbNull,
+                defaultSplitById: null,
+                defaultSplitAt: null,
+              },
+        });
+        return { group, changed: true };
       });
 
+      // Only once committed, so an archive that won the race never gets one
+      if (!changed) {
+        return group;
+      }
       sendDefaultSplitPushNotification(groupId, ctx.session.user.id, !!split).catch(console.error);
       return group;
     }),
@@ -368,15 +378,16 @@ export const groupRouter = createTRPCRouter({
         throw new TRPCError({ code: 'BAD_REQUEST', message: "That account doesn't exist anymore" });
       }
 
-      const groupUsers = await ctx.db.groupUser.createMany({
-        data: userIds.map((userId) => ({
-          groupId: input.groupId,
-          userId,
-        })),
-        skipDuplicates: true,
+      return ctx.db.$transaction(async (tx) => {
+        await assertGroupNotArchived(tx, input.groupId);
+        return tx.groupUser.createMany({
+          data: userIds.map((userId) => ({
+            groupId: input.groupId,
+            userId,
+          })),
+          skipDuplicates: true,
+        });
       });
-
-      return groupUsers;
     }),
 
   leaveGroup: groupProcedure
@@ -426,67 +437,24 @@ export const groupRouter = createTRPCRouter({
       return left;
     }),
 
+  /** Hides the group from everyone's lists and makes it read-only, once it's settled. */
+  archive: groupProcedure
+    .input(z.object({ groupId: z.number() }))
+    .mutation(async ({ input, ctx }) => archiveGroup(input.groupId, ctx.session.user.id)),
+
+  unarchive: groupProcedure.input(z.object({ groupId: z.number() })).mutation(async ({ input }) => {
+    await unarchiveGroup(input.groupId);
+    return { archived: false };
+  }),
+
+  /**
+   * Groups are never deleted any more: this archives, so app versions that only know "delete"
+   * (1.0.0 to 1.0.4) can't erase one either. They only offered it to the group's creator.
+   */
   delete: groupProcedure
     .input(z.object({ groupId: z.number() }))
     .mutation(async ({ input, ctx }) => {
-      const { group, rules } = await runBalanceTransaction(async (tx) => {
-        await lockRulesOfGroup(tx, input.groupId);
-        const group = await tx.group.findUnique({
-          where: {
-            id: input.groupId,
-          },
-          include: {
-            groupBalances: true,
-          },
-        });
-
-        if (group?.userId !== ctx.session.user.id) {
-          throw new TRPCError({
-            code: 'UNAUTHORIZED',
-            message: 'Only creator can delete the group',
-          });
-        }
-
-        const balanceWithNonZero = group.groupBalances.find((balance) => 0 !== balance.amount);
-
-        if (balanceWithNonZero) {
-          throw new TRPCError({
-            code: 'BAD_REQUEST',
-            message: 'You have a non-zero balance in this group',
-          });
-        }
-
-        // Its recurring expenses go with the group and its expenses. Their creators are told.
-        const rules = await tx.recurringExpense.findMany({
-          where: { groupId: input.groupId, status: { not: RecurringStatus.STOPPED } },
-          select: {
-            createdById: true,
-            occurrences: { orderBy: { occurrenceDate: 'desc' }, take: 1, select: { name: true } },
-          },
-        });
-
-        await tx.group.delete({
-          where: {
-            id: input.groupId,
-          },
-        });
-
-        return { group, rules };
-      });
-
-      sendRecurringGroupDeletedPushNotification(
-        rules.flatMap((rule) =>
-          null === rule.createdById
-            ? []
-            : [
-                {
-                  createdById: rule.createdById,
-                  name: rule.occurrences[0]?.name ?? 'A recurring expense',
-                },
-              ],
-        ),
-        group.name,
-      ).catch(console.error);
-      return group;
+      await archiveGroup(input.groupId, ctx.session.user.id);
+      return ctx.db.group.findUniqueOrThrow({ where: { id: input.groupId } });
     }),
 });

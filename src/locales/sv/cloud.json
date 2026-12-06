@@ -48,10 +48,10 @@
     "code_sent": "Ange koden vi skickade till {email} för att radera ditt konto.",
     "code_title": "Kolla din mejl",
     "enter_code": "Ange koden på {length} tecken",
-    "group_deleted": "Raderas",
+    "group_archived": "Arkiveras",
     "group_next_owner": "Går till {name}",
     "groups": "Grupper du har skapat",
-    "groups_footer": "Grupper går över till en annan medlem och grupper där bara du är med raderas. Du blir kvar i grupper där du fortfarande har ett saldo, så att det kan göras kvitt.",
+    "groups_footer": "Grupper går över till en annan medlem och grupper där bara du är med arkiveras. Du blir kvar i grupper där du fortfarande har ett saldo, så att det kan göras kvitt.",
     "permanent": "Det här kan inte ångras.",
     "removed": "Ditt namn och din mejladress tas bort och du loggas ut på alla enheter.",
     "resend_code": "Skicka koden igen",
@@ -82,6 +82,12 @@
     "in_group": "i {group}"
   },
   "group": {
+    "archive": "Arkivera",
+    "archive_confirm": "Arkiverade grupper döljs i din lista. Du kan avarkivera dem när som helst. Saldon ändras inte.",
+    "archive_confirm_title": "Arkivera den här gruppen?",
+    "archive_group": "Arkivera grupp",
+    "archived_notice": "Den här gruppen är arkiverad. Avarkivera den för att lägga till eller ändra utgifter.",
+    "cannot_archive": "Gruppen kan inte arkiveras förrän alla har gjort upp sina saldon",
     "change_default_split": "Ändra standarddelning",
     "default_split_description": "Nya utgifter i {name} börjar med den här delningen. Den kan fortfarande ändras för varje utgift.",
     "default_split_equally": "Lika mellan {names}",
@@ -94,9 +100,12 @@
     "member_shares": "Delar för {name}",
     "remove_default_split": "Ta bort standarddelning",
     "set_default_split": "Ställ in standarddelning",
-    "share_count": "{count, plural, one {# del} other {# delar}}"
+    "share_count": "{count, plural, one {# del} other {# delar}}",
+    "unarchive": "Avarkivera",
+    "unarchive_group": "Avarkivera grupp"
   },
   "groups": {
+    "archived_groups": "Arkiverade grupper",
     "currency": "Valuta",
     "currency_hint": "Nya utgifter i den här gruppen använder den som standard."
   },
@@ -138,6 +147,7 @@
   "settle": {
     "all_balances": "Alla saldon",
     "all_balances_hint": "Att betala allt gör också kvitt i alla grupper",
+    "archived_group_hint": "Den här gruppen är arkiverad",
     "changed_currency": "Saldona har ändrats. Välj igen vad du vill göra kvitt.",
     "changed_destination": "Saldona har ändrats. Välj igen vart betalningen ska gå.",
     "changed_member": "Saldona har ändrats. Välj igen vem du vill göra kvitt med.",

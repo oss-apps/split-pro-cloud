@@ -397,8 +397,20 @@ void test(
         ],
       );
       assert.deepEqual(info.groups, [
-        { id: trip.id, name: 'Trip', nextOwnerName: 'Bob', willBeDeleted: false },
-        { id: solo.id, name: 'Solo', nextOwnerName: null, willBeDeleted: true },
+        {
+          id: trip.id,
+          name: 'Trip',
+          nextOwnerName: 'Bob',
+          willBeArchived: false,
+          willBeDeleted: false,
+        },
+        {
+          id: solo.id,
+          name: 'Solo',
+          nextOwnerName: null,
+          willBeArchived: true,
+          willBeDeleted: false,
+        },
       ]);
 
       const bobBefore = await balancesOf(bob.id);
@@ -452,8 +464,8 @@ void test(
       assert.deepEqual(await balancesOf(carol.id), carolBefore);
       assert.equal(await t.db.expense.count({ where: { paidBy: { in: [alice.id, bob.id] } } }), 2);
 
-      // The trip passes to Bob and she stays in it until settled; the empty group goes; she
-      // leaves Carol's group, where she owes nothing
+      // The trip passes to Bob and she stays in it until settled; the empty group is archived,
+      // not deleted; she leaves Carol's group, where she owes nothing
       const groups = await t.db.group.findMany({
         where: { id: { in: groupIds } },
         include: { groupUsers: { select: { userId: true } } },
@@ -461,10 +473,9 @@ void test(
       const tripAfter = groups.find((g) => g.id === trip.id);
       assert.equal(tripAfter?.userId, bob.id);
       assert.ok(tripAfter?.groupUsers.some((member) => member.userId === alice.id));
-      assert.equal(
-        groups.some((g) => g.id === solo.id),
-        false,
-      );
+      const soloAfter = groups.find((g) => g.id === solo.id);
+      assert.ok(soloAfter?.archivedAt);
+      assert.deepEqual(soloAfter.groupUsers, []);
       assert.deepEqual(
         groups.find((g) => g.id === book.id)?.groupUsers.map((member) => member.userId),
         [carol.id],
@@ -701,8 +712,11 @@ void test(
         t.callerFor(erin).user.deleteAccount({ code: erinCode }),
       ]);
       assert.equal(await ownerOf(daves.id), carol.id);
-      // Erin's group had nobody left and nothing to settle
-      assert.equal(await ownerOf(erins.id), null);
+      // Erin's group had nobody left and nothing to settle: archived, not deleted. Whoever of
+      // the two went last owned it by then.
+      const erinsAfter = await t.db.group.findUniqueOrThrow({ where: { id: erins.id } });
+      assert.ok(erinsAfter.archivedAt);
+      assert.ok([dave.id, erin.id].includes(erinsAfter.userId));
     } finally {
       await t.db.group.deleteMany({ where: { id: { in: groupIds } } });
       await t.db.user.deleteMany({ where: { id: { in: userIds } } });

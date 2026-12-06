@@ -49,10 +49,10 @@
     "code_sent": "Insere o código que enviámos para {email} para eliminar a tua conta.",
     "code_title": "Verifica o teu email",
     "enter_code": "Insere o código de {length} caracteres",
-    "group_deleted": "Será eliminado",
+    "group_archived": "Será arquivado",
     "group_next_owner": "Passa para {name}",
     "groups": "Grupos que criaste",
-    "groups_footer": "Os grupos passam para outro membro e os grupos onde só estás tu são eliminados. Continuas nos grupos onde ainda tens saldo, para que possa ser acertado.",
+    "groups_footer": "Os grupos passam para outro membro e os grupos onde só estás tu são arquivados. Continuas nos grupos onde ainda tens saldo, para que possa ser acertado.",
     "permanent": "Isto não pode ser desfeito.",
     "removed": "O teu nome e email são removidos e terminas sessão em todos os dispositivos.",
     "resend_code": "Reenviar código",
@@ -84,6 +84,12 @@
     "you_lent": "Emprestaste"
   },
   "group": {
+    "archive": "Arquivar",
+    "archive_confirm": "Os grupos arquivados ficam ocultos da tua lista. Podes desarquivá-los quando quiseres. Os saldos não mudam.",
+    "archive_confirm_title": "Arquivar este grupo?",
+    "archive_group": "Arquivar grupo",
+    "archived_notice": "Este grupo está arquivado. Desarquiva-o para adicionar ou alterar despesas.",
+    "cannot_archive": "Não é possível arquivar o grupo até que todos acertem o saldo",
     "change_default_split": "Alterar divisão padrão",
     "default_split_description": "As novas despesas em {name} começam com esta divisão. Pode ser alterada em cada despesa.",
     "default_split_equally": "Em partes iguais entre {names}",
@@ -96,9 +102,12 @@
     "member_shares": "Quotas de {name}",
     "remove_default_split": "Remover divisão padrão",
     "set_default_split": "Definir divisão padrão",
-    "share_count": "{count, plural, one {# quota} other {# quotas}}"
+    "share_count": "{count, plural, one {# quota} other {# quotas}}",
+    "unarchive": "Desarquivar",
+    "unarchive_group": "Desarquivar grupo"
   },
   "groups": {
+    "archived_groups": "Grupos arquivados",
     "currency": "Moeda",
     "currency_hint": "As novas despesas deste grupo usam-na por predefinição.",
     "you_lent": "emprestaste"
@@ -141,6 +150,7 @@
   "settle": {
     "all_balances": "Todos os saldos",
     "all_balances_hint": "Pagar tudo também acerta as contas de todos os grupos",
+    "archived_group_hint": "Este grupo está arquivado",
     "changed_currency": "Os saldos mudaram. Escolhe novamente o que acertar.",
     "changed_destination": "Os saldos mudaram. Escolhe novamente para onde vai este pagamento.",
     "changed_member": "Os saldos mudaram. Escolhe novamente com quem acertar contas.",

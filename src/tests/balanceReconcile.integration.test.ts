@@ -224,7 +224,8 @@ void test(
       0 <
         (await db.settlementAllocation.count({ where: { settlementExpenseId: lodgePayment.id } })),
     );
-    await caller(ben).group.delete({ groupId: lodge.id });
+    // Groups are archived now; ones deleted before that are still in the data
+    await db.group.delete({ where: { id: lodge.id } });
     assert.equal(await db.expense.count({ where: { groupId: lodge.id } }), 0);
 
     const touches = (m: { userId: number; friendId: number }) =>

@@ -13,7 +13,7 @@ import { useTranslation } from 'react-i18next';
 import { env } from 'process';
 import { Button } from '~/components/ui/button';
 
-const ExpensesPage: NextPageWithUser<{ storagePublicUrl?: string }> = ({
+const ExpensesPage: NextPageWithUser<{ storagePublicUrl: string | null }> = ({
   user,
   storagePublicUrl,
 }) => {
@@ -43,24 +43,27 @@ const ExpensesPage: NextPageWithUser<{ storagePublicUrl?: string }> = ({
           </div>
         }
         actions={
-          <div className="flex items-center gap-1">
-            <DeleteExpense
-              expenseId={expenseId}
-              groupId={expenseQuery.data?.groupId ?? undefined}
-            />
-            <Link href={`/add?expenseId=${expenseId}`}>
-              <Button variant="ghost">
-                <PencilIcon className="mr-1 h-4 w-4" />
-              </Button>
-            </Link>
-          </div>
+          // Archived groups are read-only
+          expenseQuery.data?.group?.archivedAt ? null : (
+            <div className="flex items-center gap-1">
+              <DeleteExpense
+                expenseId={expenseId}
+                groupId={expenseQuery.data?.groupId ?? undefined}
+              />
+              <Link href={`/add?expenseId=${expenseId}`}>
+                <Button variant="ghost">
+                  <PencilIcon className="mr-1 h-4 w-4" />
+                </Button>
+              </Link>
+            </div>
+          )
         }
       >
         {expenseQuery.data ? (
           <ExpenseDetails
             user={user}
             expense={expenseQuery.data}
-            storagePublicUrl={storagePublicUrl}
+            storagePublicUrl={storagePublicUrl ?? undefined}
           />
         ) : null}
       </MainLayout>
@@ -73,7 +76,8 @@ ExpensesPage.auth = true;
 export async function getServerSideProps() {
   return {
     props: {
-      storagePublicUrl: env.R2_PUBLIC_URL,
+      // Props must be JSON: undefined (no public storage URL set) crashes the page
+      storagePublicUrl: env.R2_PUBLIC_URL ?? null,
     },
   };
 }

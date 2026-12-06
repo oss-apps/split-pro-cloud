@@ -12,10 +12,10 @@
     "delete_code_sent": "Gib den Code ein, den wir an {{email}} geschickt haben, um deinen Account zu löschen.",
     "delete_deleting": "Wird gelöscht...",
     "delete_done": "Dein Account wurde gelöscht",
-    "delete_group_deleted": "Wird gelöscht",
+    "delete_group_archived": "Wird archiviert",
     "delete_group_next_owner": "Geht an {{name}}",
     "delete_groups": "Von dir erstellte Gruppen",
-    "delete_groups_footer": "Gruppen gehen an ein anderes Mitglied über, Gruppen nur mit dir werden gelöscht. In Gruppen, in denen du noch einen Saldo hast, bleibst du, damit er ausgeglichen werden kann.",
+    "delete_groups_footer": "Gruppen gehen an ein anderes Mitglied über, Gruppen nur mit dir werden archiviert. In Gruppen, in denen du noch einen Saldo hast, bleibst du, damit er ausgeglichen werden kann.",
     "delete_permanent": "Das kann nicht rückgängig gemacht werden.",
     "delete_removed": "Dein Name und deine E-Mail-Adresse werden entfernt und du wirst auf allen Geräten abgemeldet.",
     "delete_shared": "Gemeinsame Ausgaben bleiben für die anderen erhalten, als „Gelöschter Nutzer“.",
@@ -107,6 +107,7 @@
       "all_balances": "Alle Salden",
       "all_balances_hint": "Wenn du alles bezahlst, werden auch alle Gruppen ausgeglichen",
       "amount_invalid": "Gib einen Betrag größer als 0 ein",
+      "archived_group_hint": "Diese Gruppe ist archiviert",
       "balances_changed_currency": "Die Salden haben sich geändert. Wähl noch einmal, was du ausgleichen willst.",
       "balances_changed_destination": "Die Salden haben sich geändert. Wähl noch einmal, wofür diese Zahlung ist.",
       "balances_changed_member": "Die Salden haben sich geändert. Wähl noch einmal, mit wem du ausgleichen willst.",
@@ -347,7 +348,16 @@
       "include_or_leave_out": "Nimm jedes Mitglied auf oder lass es weg.",
       "include_one_member": "Nimm mindestens ein Mitglied auf.",
       "give_one_share": "Gib mindestens einem Mitglied einen Anteil."
-    }
+    },
+    "archive_group": "Gruppe archivieren",
+    "unarchive_group": "Archivierung der Gruppe aufheben",
+    "archive": "Archivieren",
+    "unarchive": "Archivierung aufheben",
+    "archive_confirm_title": "Diese Gruppe archivieren?",
+    "archive_confirm": "Archivierte Gruppen werden in deiner Liste ausgeblendet. Du kannst die Archivierung jederzeit aufheben. Salden ändern sich nicht.",
+    "cannot_archive": "Gruppe kann nicht archiviert werden, bis alle Salden ausgeglichen sind",
+    "archived_notice": "Diese Gruppe ist archiviert. Hebe die Archivierung auf, um Ausgaben hinzuzufügen oder zu ändern.",
+    "archived_groups": "Archivierte Gruppen"
   },
   "invite": {
     "send": "Einladung senden",

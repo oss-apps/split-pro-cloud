@@ -12,10 +12,10 @@
     "delete_code_sent": "Inserisci il codice che abbiamo inviato a {{email}} per eliminare il tuo account.",
     "delete_deleting": "Eliminazione...",
     "delete_done": "Il tuo account è stato eliminato",
-    "delete_group_deleted": "Verrà eliminato",
+    "delete_group_archived": "Verrà archiviato",
     "delete_group_next_owner": "Passa a {{name}}",
     "delete_groups": "Gruppi che hai creato",
-    "delete_groups_footer": "I gruppi passano a un altro membro e quelli in cui ci sei solo tu vengono eliminati. Resti nei gruppi in cui hai ancora un saldo, così può essere regolato.",
+    "delete_groups_footer": "I gruppi passano a un altro membro e quelli in cui ci sei solo tu vengono archiviati. Resti nei gruppi in cui hai ancora un saldo, così può essere regolato.",
     "delete_permanent": "Questa azione è irreversibile.",
     "delete_removed": "Il tuo nome e la tua email vengono rimossi e vieni disconnesso da tutti i dispositivi.",
     "delete_shared": "Le spese condivise restano per gli altri, come \"Utente eliminato\".",
@@ -133,7 +133,8 @@
       "settled_in_groups": "Regolato in totale, aperto nei gruppi",
       "you_get_amount": "ti devono {{amount}}",
       "you_are_paying": "Stai pagando {{name}}",
-      "is_paying_you": "{{name}} ti sta pagando"
+      "is_paying_you": "{{name}} ti sta pagando",
+      "archived_group_hint": "Questo gruppo è archiviato"
     },
     "share_app": "Condividi SplitPro",
     "share_message": "Prova SplitPro, un'app gratuita e open source per dividere le spese con gli amici.",
@@ -354,7 +355,16 @@
       "include_or_leave_out": "Includi o escludi ogni membro.",
       "include_one_member": "Includi almeno un membro.",
       "give_one_share": "Assegna una condivisione ad almeno un membro."
-    }
+    },
+    "archive_group": "Archivia gruppo",
+    "unarchive_group": "Estrai gruppo dall'archivio",
+    "archive": "Archivia",
+    "unarchive": "Estrai dall'archivio",
+    "archive_confirm_title": "Archiviare questo gruppo?",
+    "archive_confirm": "I gruppi archiviati sono nascosti dal tuo elenco. Puoi estrarli dall'archivio in qualsiasi momento. I saldi non cambiano.",
+    "cannot_archive": "Impossibile archiviare il gruppo finché tutti non regolano il saldo",
+    "archived_notice": "Questo gruppo è archiviato. Estrailo dall'archivio per aggiungere o modificare spese.",
+    "archived_groups": "Gruppi archiviati"
   },
   "invite": {
     "send": "Invia invito",

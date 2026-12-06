@@ -288,8 +288,8 @@ const DeleteAccount = () => {
                 detail={
                   group.nextOwnerName
                     ? t('account.delete_group_next_owner', { name: group.nextOwnerName })
-                    : group.willBeDeleted
-                      ? t('account.delete_group_deleted')
+                    : group.willBeArchived
+                      ? t('account.delete_group_archived')
                       : undefined
                 }
               />

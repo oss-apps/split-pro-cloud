@@ -12,10 +12,10 @@
     "delete_code_sent": "Digite o código que enviamos para {{email}} para excluir sua conta.",
     "delete_deleting": "Excluindo...",
     "delete_done": "Sua conta foi excluída",
-    "delete_group_deleted": "Será excluído",
+    "delete_group_archived": "Será arquivado",
     "delete_group_next_owner": "Vai para {{name}}",
     "delete_groups": "Grupos que você criou",
-    "delete_groups_footer": "Os grupos passam para outro membro, e os grupos em que só você está são excluídos. Você continua nos grupos em que ainda tem saldo, para que ele possa ser quitado.",
+    "delete_groups_footer": "Os grupos passam para outro membro, e os grupos em que só você está são arquivados. Você continua nos grupos em que ainda tem saldo, para que ele possa ser quitado.",
     "delete_permanent": "Isso não pode ser desfeito.",
     "delete_removed": "Seu nome e e-mail são removidos e você sai da conta em todos os dispositivos.",
     "delete_shared": "As despesas compartilhadas continuam para os outros, como \"Conta excluída\".",
@@ -107,6 +107,7 @@
       "all_balances": "Todos os saldos",
       "all_balances_hint": "Pagar tudo também quita todos os grupos",
       "amount_invalid": "Digite um valor maior que 0",
+      "archived_group_hint": "Este grupo está arquivado",
       "balances_changed_currency": "Os saldos mudaram. Escolha de novo o que quitar.",
       "balances_changed_destination": "Os saldos mudaram. Escolha de novo para onde vai este pagamento.",
       "balances_changed_member": "Os saldos mudaram. Escolha de novo com quem quitar.",
@@ -352,7 +353,16 @@
       "include_or_leave_out": "Inclua ou deixe de fora cada membro.",
       "include_one_member": "Inclua pelo menos um membro.",
       "give_one_share": "Dê uma parte a pelo menos um membro."
-    }
+    },
+    "archive_group": "Arquivar grupo",
+    "unarchive_group": "Desarquivar grupo",
+    "archive": "Arquivar",
+    "unarchive": "Desarquivar",
+    "archive_confirm_title": "Arquivar este grupo?",
+    "archive_confirm": "Grupos arquivados ficam ocultos da sua lista. Você pode desarquivá-los quando quiser. Os saldos não mudam.",
+    "cannot_archive": "Não é possível arquivar o grupo até que todos quitem o saldo",
+    "archived_notice": "Este grupo está arquivado. Desarquive-o para adicionar ou alterar despesas.",
+    "archived_groups": "Grupos arquivados"
   },
   "invite": {
     "send": "Enviar convite",

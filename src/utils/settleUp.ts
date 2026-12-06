@@ -5,6 +5,7 @@ type GroupBucket = {
   name: string | null;
   amount: number;
   canSettle: boolean;
+  archived?: boolean;
 };
 
 type CurrencyBreakdown = {
@@ -67,7 +68,11 @@ export const getSettleUpDestinations = (breakdown: CurrencyBreakdown): SettleUpD
     .map((group) => ({
       id: group.groupId,
       label: group.name ?? 'A group you left',
-      hint: group.canSettle ? undefined : 'Not in this group anymore',
+      hint: group.canSettle
+        ? undefined
+        : group.archived && group.name
+          ? 'This group is archived'
+          : 'Not in this group anymore',
       amount: group.amount,
       disabled: !group.canSettle,
     })),

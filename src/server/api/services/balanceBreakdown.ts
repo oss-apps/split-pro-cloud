@@ -5,8 +5,10 @@ export type GroupBalanceBucket = {
   /** Null when the caller is no longer in the group. */
   name: string | null;
   amount: number;
-  /** Both people are still in the group, so a payment can be recorded there. */
+  /** Both people are still in the group and it isn't archived, so a payment can go there. */
   canSettle: boolean;
+  /** Archived groups are read-only, so nothing can be recorded in them. */
+  archived: boolean;
 };
 
 export type FriendBalanceBreakdown = {
@@ -33,6 +35,7 @@ export const getBalanceBreakdownWithFriend = async (
         group: {
           select: {
             name: true,
+            archivedAt: true,
             groupUsers: {
               where: { userId: { in: [userId, friendId] } },
               select: { userId: true },
@@ -59,12 +62,14 @@ export const getBalanceBreakdownWithFriend = async (
         .map((balance) => {
           const memberIds = balance.group.groupUsers.map((groupUser) => groupUser.userId);
           const isMember = memberIds.includes(userId);
+          const archived = null !== balance.group.archivedAt;
 
           return {
             groupId: balance.groupId,
             name: isMember ? balance.group.name : null,
             amount: balance.amount,
-            canSettle: isMember && memberIds.includes(friendId),
+            canSettle: isMember && memberIds.includes(friendId) && !archived,
+            archived,
           };
         });
       const groupTotal = groups.reduce((sum, group) => sum + group.amount, 0);

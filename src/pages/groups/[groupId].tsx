@@ -11,7 +11,8 @@ import {
   ChevronLeft,
   DoorOpen,
   Share,
-  Trash2,
+  Archive,
+  ArchiveRestore,
   UserPlus,
   BarChartHorizontal,
   Info,
@@ -65,7 +66,9 @@ const BalancePage: NextPageWithUser<{
   const groupDetailQuery = api.group.getGroupDetails.useQuery({ groupId });
   const groupTotalQuery = api.group.getGroupTotals.useQuery({ groupId });
   const expensesQuery = api.group.getExpenses.useQuery({ groupId });
-  const deleteGroupMutation = api.group.delete.useMutation();
+  const archiveGroupMutation = api.group.archive.useMutation();
+  const unarchiveGroupMutation = api.group.unarchive.useMutation();
+  const utils = api.useUtils();
   const leaveGroupMutation = api.group.leaveGroup.useMutation();
 
   const getExpensePeople = useCallback(
@@ -78,7 +81,7 @@ const BalancePage: NextPageWithUser<{
   const expenseSearch = useExpenseSearch(expensesQuery.data, getExpensePeople);
 
   const [isInviteCopied, setIsInviteCopied] = useState(false);
-  const [showDeleteTrigger, setShowDeleteTrigger] = useState(false);
+  const [showArchiveTrigger, setShowArchiveTrigger] = useState(false);
   const [showLeaveTrigger, setShowLeaveTrigger] = useState(false);
 
   async function inviteMembers() {
@@ -105,25 +108,41 @@ const BalancePage: NextPageWithUser<{
   }
 
   const isAdmin = groupDetailQuery.data?.userId === user.id;
-  const canDelete =
-    groupDetailQuery.data?.userId === user.id &&
-    !groupDetailQuery.data.groupBalances.find((b) => b.amount !== 0);
+  const isArchived = !!groupDetailQuery.data?.archivedAt;
+  const canArchive = !groupDetailQuery.data?.groupBalances.find((b) => b.amount !== 0);
   const canLeave = !groupDetailQuery.data?.groupBalances.find(
     (b) => b.amount !== 0 && b.userId === user.id,
   );
 
-  function onGroupDelete() {
-    deleteGroupMutation.mutate(
+  const onArchiveChanged = () => {
+    void utils.group.getAllGroupsWithBalances.invalidate();
+    void utils.group.getAllGroups.invalidate();
+    void utils.group.getGroupDetails.invalidate({ groupId });
+  };
+
+  function onGroupArchive() {
+    archiveGroupMutation.mutate(
       { groupId },
       {
         onSuccess: () => {
+          setShowArchiveTrigger(false);
+          onArchiveChanged();
           router.replace('/groups').catch(console.error);
-          setShowDeleteTrigger(false);
         },
-        onError: () => {
-          setShowDeleteTrigger(false);
-          toast.error(t('common.something_went_wrong_short'));
+        onError: (error) => {
+          setShowArchiveTrigger(false);
+          toast.error(error.message || t('common.something_went_wrong_short'));
         },
+      },
+    );
+  }
+
+  function onGroupUnarchive() {
+    unarchiveGroupMutation.mutate(
+      { groupId },
+      {
+        onSuccess: onArchiveChanged,
+        onError: (error) => toast.error(error.message || t('common.something_went_wrong_short')),
       },
     );
   }
@@ -222,7 +241,9 @@ const BalancePage: NextPageWithUser<{
                   ))}
                 </div>
               </div>
-              {groupDetailQuery.data ? <GroupDefaultSplit group={groupDetailQuery.data} /> : null}
+              {groupDetailQuery.data && !isArchived ? (
+                <GroupDefaultSplit group={groupDetailQuery.data} />
+              ) : null}
               <GroupRecurringRules groupId={groupId} />
               {groupDetailQuery?.data?.createdAt && (
                 <div className="mt-8">
@@ -233,50 +254,58 @@ const BalancePage: NextPageWithUser<{
               <div className="mt-8">
                 <p className="font-semibold ">{t('group.actions')}</p>
                 <div className="mt-2 flex flex-col gap-1">
-                  {isAdmin ? (
-                    <>
-                      <AlertDialog
-                        open={showDeleteTrigger}
-                        onOpenChange={(status) =>
-                          status !== showDeleteTrigger ? setShowDeleteTrigger(status) : null
-                        }
-                      >
-                        <AlertDialogTrigger asChild>
-                          <Button
-                            variant="ghost"
-                            className="justify-start p-0 text-left text-red-500 hover:text-red-500 hover:opacity-90"
-                            onClick={() => setShowDeleteTrigger(true)}
-                          >
-                            <Trash2 className="mr-2 h-4 w-4" /> {t('group.delete_group')}
-                          </Button>
-                        </AlertDialogTrigger>
-                        <AlertDialogContent className="max-w-xs rounded-lg">
-                          <AlertDialogHeader>
-                            <AlertDialogTitle>
-                              {canDelete ? t('common.are_you_sure') : ''}
-                            </AlertDialogTitle>
-                            <AlertDialogDescription>
-                              {canDelete ? t('group.cannot_be_reversed') : t('group.cannot_delete')}
-                            </AlertDialogDescription>
-                          </AlertDialogHeader>
-                          <AlertDialogFooter>
-                            <AlertDialogCancel>{t('common.cancel')}</AlertDialogCancel>
-                            {canDelete ? (
-                              <Button
-                                size="sm"
-                                variant="destructive"
-                                onClick={onGroupDelete}
-                                disabled={deleteGroupMutation.isLoading}
-                                loading={deleteGroupMutation.isLoading}
-                              >
-                                {t('common.delete')}
-                              </Button>
-                            ) : null}
-                          </AlertDialogFooter>
-                        </AlertDialogContent>
-                      </AlertDialog>
-                    </>
+                  {isArchived ? (
+                    <Button
+                      variant="ghost"
+                      className="justify-start p-0 text-left"
+                      onClick={onGroupUnarchive}
+                      disabled={unarchiveGroupMutation.isLoading}
+                      loading={unarchiveGroupMutation.isLoading}
+                    >
+                      <ArchiveRestore className="mr-2 h-4 w-4" /> {t('group.unarchive_group')}
+                    </Button>
                   ) : (
+                    <AlertDialog
+                      open={showArchiveTrigger}
+                      onOpenChange={(status) =>
+                        status !== showArchiveTrigger ? setShowArchiveTrigger(status) : null
+                      }
+                    >
+                      <AlertDialogTrigger asChild>
+                        <Button
+                          variant="ghost"
+                          className="justify-start p-0 text-left"
+                          onClick={() => setShowArchiveTrigger(true)}
+                        >
+                          <Archive className="mr-2 h-4 w-4" /> {t('group.archive_group')}
+                        </Button>
+                      </AlertDialogTrigger>
+                      <AlertDialogContent className="max-w-xs rounded-lg">
+                        <AlertDialogHeader>
+                          <AlertDialogTitle>
+                            {canArchive ? t('group.archive_confirm_title') : ''}
+                          </AlertDialogTitle>
+                          <AlertDialogDescription>
+                            {canArchive ? t('group.archive_confirm') : t('group.cannot_archive')}
+                          </AlertDialogDescription>
+                        </AlertDialogHeader>
+                        <AlertDialogFooter>
+                          <AlertDialogCancel>{t('common.cancel')}</AlertDialogCancel>
+                          {canArchive ? (
+                            <Button
+                              size="sm"
+                              onClick={onGroupArchive}
+                              disabled={archiveGroupMutation.isLoading}
+                              loading={archiveGroupMutation.isLoading}
+                            >
+                              {t('group.archive')}
+                            </Button>
+                          ) : null}
+                        </AlertDialogFooter>
+                      </AlertDialogContent>
+                    </AlertDialog>
+                  )}
+                  {isAdmin ? null : (
                     <>
                       <AlertDialog
                         open={showLeaveTrigger}
@@ -346,8 +375,21 @@ const BalancePage: NextPageWithUser<{
           </div>
         }
       >
-        {groupDetailQuery.isLoading ? null : groupDetailQuery.data?.groupUsers.length === 1 &&
-          !expensesQuery.data?.length ? (
+        {groupDetailQuery.isLoading ? null : isArchived ? (
+          <div className="mb-4 flex flex-col items-center gap-3 border-b px-4 pb-4 text-center">
+            <p className="text-sm text-gray-500">{t('group.archived_notice')}</p>
+            <Button
+              size="sm"
+              variant="secondary"
+              className="gap-1 text-sm"
+              onClick={onGroupUnarchive}
+              disabled={unarchiveGroupMutation.isLoading}
+              loading={unarchiveGroupMutation.isLoading}
+            >
+              <ArchiveRestore className="h-4 w-4 text-gray-400" /> {t('group.unarchive')}
+            </Button>
+          </div>
+        ) : groupDetailQuery.data?.groupUsers.length === 1 && !expensesQuery.data?.length ? (
           <NoMembers group={groupDetailQuery.data} enableSendingInvites={enableSendingInvites} />
         ) : (
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}>

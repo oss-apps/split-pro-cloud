@@ -28,7 +28,7 @@ import { colors, spacing } from '@/theme/tokens';
 
 const MEMBER_AVATAR = 32;
 
-/** Members, default split, recurring expenses and leave/delete, like the web's "Group info". */
+/** Members, default split, recurring expenses and archive/leave, like the web's "Group info". */
 const GroupInfo = () => {
   const { t } = useTranslation();
   const groupId = useGroupIdParam();
@@ -99,24 +99,27 @@ const GroupInfo = () => {
             title={getPersonName(member)}
           />
         ))}
-        <ListRow
-          left={
-            <View style={styles.iconSlot}>
-              <Icon name={icons.groupAdd} color={colors.tint} />
-            </View>
-          }
-          title={t('groups.add_members')}
-          action
-          onPress={() =>
-            router.push({
-              pathname: '/groups/[groupId]/add-members',
-              params: { groupId: String(groupId) },
-            })
-          }
-        />
+        {exit.isArchived ? null : (
+          <ListRow
+            left={
+              <View style={styles.iconSlot}>
+                <Icon name={icons.groupAdd} color={colors.tint} />
+              </View>
+            }
+            title={t('groups.add_members')}
+            action
+            onPress={() =>
+              router.push({
+                pathname: '/groups/[groupId]/add-members',
+                params: { groupId: String(groupId) },
+              })
+            }
+          />
+        )}
       </Section>
 
-      <DefaultSplitSection group={group} />
+      {/* An archived group is read-only */}
+      {exit.isArchived ? null : <DefaultSplitSection group={group} />}
 
       <GroupRecurringRules groupId={groupId} />
 
@@ -131,13 +134,16 @@ const GroupInfo = () => {
       </Section>
 
       <Section>
-        <ListRow
-          title={exit.label}
-          destructive
-          disabled={exit.loading}
-          right={exit.loading ? <Spinner /> : undefined}
-          onPress={exit.onPress}
-        />
+        {exit.actions.map((action, index) => (
+          <ListRow
+            key={action.label}
+            title={action.label}
+            destructive={action.destructive}
+            disabled={exit.loading}
+            right={exit.loading && 0 === index ? <Spinner /> : undefined}
+            onPress={action.onPress}
+          />
+        ))}
       </Section>
     </Screen>
   );

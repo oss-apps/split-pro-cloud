@@ -12,10 +12,10 @@
     "delete_code_sent": "Ingresa el código que enviamos a {{email}} para eliminar tu cuenta.",
     "delete_deleting": "Eliminando...",
     "delete_done": "Tu cuenta se eliminó",
-    "delete_group_deleted": "Se eliminará",
+    "delete_group_archived": "Se archivará",
     "delete_group_next_owner": "Pasa a {{name}}",
     "delete_groups": "Grupos que creaste",
-    "delete_groups_footer": "Los grupos pasan a otro miembro y se eliminan aquellos en los que solo estás tú. Sigues en los grupos en los que aún tienes saldo, para que se pueda liquidar.",
+    "delete_groups_footer": "Los grupos pasan a otro miembro y se archivan aquellos en los que solo estás tú. Sigues en los grupos en los que aún tienes saldo, para que se pueda liquidar.",
     "delete_permanent": "Esto no se puede deshacer.",
     "delete_removed": "Se eliminan tu nombre y tu correo, y se cierra tu sesión en todos los dispositivos.",
     "delete_shared": "Los gastos compartidos se mantienen para los demás, como «Usuario eliminado».",
@@ -107,6 +107,7 @@
       "all_balances": "Todos los saldos",
       "all_balances_hint": "Pagarlo todo también liquida todos los grupos",
       "amount_invalid": "Ingresa un monto mayor que 0",
+      "archived_group_hint": "Este grupo está archivado",
       "balances_changed_currency": "Los saldos cambiaron. Vuelve a elegir qué liquidar.",
       "balances_changed_destination": "Los saldos cambiaron. Vuelve a elegir a qué corresponde este pago.",
       "balances_changed_member": "Los saldos cambiaron. Vuelve a elegir con quién liquidar.",
@@ -352,7 +353,16 @@
       "include_or_leave_out": "Incluye o excluye a cada miembro.",
       "include_one_member": "Incluye al menos a un miembro.",
       "give_one_share": "Da una cuota al menos a un miembro."
-    }
+    },
+    "archive_group": "Archivar grupo",
+    "unarchive_group": "Desarchivar grupo",
+    "archive": "Archivar",
+    "unarchive": "Desarchivar",
+    "archive_confirm_title": "¿Archivar este grupo?",
+    "archive_confirm": "Los grupos archivados se ocultan de tu lista. Puedes desarchivarlos cuando quieras. Los saldos no cambian.",
+    "cannot_archive": "No se puede archivar el grupo hasta que todos liquiden el saldo",
+    "archived_notice": "Este grupo está archivado. Desarchívalo para agregar o cambiar gastos.",
+    "archived_groups": "Grupos archivados"
   },
   "invite": {
     "send": "Enviar invitación",
