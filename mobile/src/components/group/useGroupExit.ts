@@ -1,58 +1,97 @@
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 
-import { icons, toast } from '@/components/ui';
+import { type IconName, icons, toast } from '@/components/ui';
 import { type RouterOutputs, api } from '@/lib/api';
 import { confirmAction, showMessage } from '@/lib/dialogs';
 import { haptics } from '@/lib/haptics';
 
 type GroupDetails = NonNullable<RouterOutputs['group']['getGroupDetails']>;
 
+export interface GroupAction {
+  label: string;
+  icon: IconName;
+  onPress: () => void;
+  destructive: boolean;
+}
+
 /**
- * Leave the group, or delete it for its admin, with the web's rules: the admin can delete once
- * everyone is settled, others can leave once they are. Asks first with a native alert.
+ * Archive (or unarchive) the group, and leave it, with the web's rules: any member can archive a
+ * group once everyone is settled, and unarchive it anytime; others than its admin can leave once
+ * they are settled. Groups are never deleted. Asks first with a native alert.
  */
 export const useGroupExit = (group: GroupDetails | undefined, userId: number | undefined) => {
   const { t } = useTranslation();
   const utils = api.useUtils();
-  const deleteGroupMutation = api.group.delete.useMutation();
+  const archiveMutation = api.group.archive.useMutation();
+  const unarchiveMutation = api.group.unarchive.useMutation();
   const leaveGroupMutation = api.group.leaveGroup.useMutation();
 
   const isAdmin = !!group && group.userId === userId;
+  const isArchived = !!group?.archivedAt;
   const balances = group?.groupBalances ?? [];
-  const canDelete = isAdmin && !balances.some((balance) => 0 !== balance.amount);
+  const canArchive = !balances.some((balance) => 0 !== balance.amount);
   const canLeave = !balances.some((balance) => 0 !== balance.amount && balance.userId === userId);
 
-  const onDone = () => {
+  const invalidateLists = () => {
     void utils.group.getAllGroupsWithBalances.invalidate();
     void utils.group.getAllGroups.invalidate();
     void utils.user.invalidate();
+  };
+
+  const onGone = () => {
+    invalidateLists();
     router.dismissTo('/groups');
   };
 
   const onError = (error: { message: string }) =>
     toast.error(error.message || t('common.something_went_wrong'));
 
-  const confirmDelete = () => {
+  const confirmArchive = () => {
     if (!group) {
       return;
     }
 
-    if (!canDelete) {
-      showMessage(t('groups.delete_group'), t('groups.cannot_delete'), t('groups.ok'));
+    if (!canArchive) {
+      showMessage(t('groups.archive_group'), t('groups.cannot_archive'), t('groups.ok'));
       return;
     }
 
     haptics.warning();
     confirmAction({
-      title: t('groups.confirm_title'),
-      message: t('groups.cannot_be_reversed'),
-      confirmLabel: t('groups.delete'),
+      title: t('groups.archive_confirm_title'),
+      message: t('groups.archive_confirm'),
+      confirmLabel: t('groups.archive'),
       cancelLabel: t('common.cancel'),
-      destructive: true,
       onConfirm: () =>
-        deleteGroupMutation.mutate({ groupId: group.id }, { onSuccess: onDone, onError }),
+        archiveMutation.mutate(
+          { groupId: group.id },
+          {
+            onSuccess: () => {
+              void utils.group.getGroupDetails.invalidate({ groupId: group.id });
+              onGone();
+            },
+            onError,
+          },
+        ),
     });
+  };
+
+  const unarchive = () => {
+    if (!group) {
+      return;
+    }
+
+    unarchiveMutation.mutate(
+      { groupId: group.id },
+      {
+        onSuccess: () => {
+          invalidateLists();
+          void utils.group.getGroupDetails.invalidate({ groupId: group.id });
+        },
+        onError,
+      },
+    );
   };
 
   const confirmLeave = () => {
@@ -73,14 +112,40 @@ export const useGroupExit = (group: GroupDetails | undefined, userId: number | u
       cancelLabel: t('common.cancel'),
       destructive: true,
       onConfirm: () =>
-        leaveGroupMutation.mutate({ groupId: group.id }, { onSuccess: onDone, onError }),
+        leaveGroupMutation.mutate({ groupId: group.id }, { onSuccess: onGone, onError }),
     });
   };
 
+  const archiveAction: GroupAction = isArchived
+    ? {
+        label: t('groups.unarchive_group'),
+        icon: icons.unarchive,
+        onPress: unarchive,
+        destructive: false,
+      }
+    : {
+        label: t('groups.archive_group'),
+        icon: icons.archive,
+        onPress: confirmArchive,
+        destructive: false,
+      };
+
+  const leaveAction: GroupAction | null = isAdmin
+    ? null
+    : {
+        label: t('groups.leave_group'),
+        icon: icons.leave,
+        onPress: confirmLeave,
+        destructive: true,
+      };
+
   return {
-    label: isAdmin ? t('groups.delete_group') : t('groups.leave_group'),
-    icon: isAdmin ? icons.trash : icons.leave,
-    onPress: isAdmin ? confirmDelete : confirmLeave,
-    loading: deleteGroupMutation.isLoading || leaveGroupMutation.isLoading,
+    isArchived,
+    /** Every action, in menu order. */
+    actions: [archiveAction, ...(leaveAction ? [leaveAction] : [])],
+    unarchive,
+    unarchiving: unarchiveMutation.isLoading,
+    loading:
+      archiveMutation.isLoading || unarchiveMutation.isLoading || leaveGroupMutation.isLoading,
   };
 };

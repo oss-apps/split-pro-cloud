@@ -12,10 +12,10 @@
     "delete_code_sent": "Voer de code in die we naar {{email}} hebben gestuurd om je account te verwijderen.",
     "delete_deleting": "Verwijderen...",
     "delete_done": "Je account is verwijderd",
-    "delete_group_deleted": "Wordt verwijderd",
+    "delete_group_archived": "Wordt gearchiveerd",
     "delete_group_next_owner": "Gaat naar {{name}}",
     "delete_groups": "Groepen die je hebt gemaakt",
-    "delete_groups_footer": "Groepen gaan over naar een ander lid en groepen met alleen jou worden verwijderd. Je blijft in groepen waar je nog een saldo hebt, zodat het vereffend kan worden.",
+    "delete_groups_footer": "Groepen gaan over naar een ander lid en groepen met alleen jou worden gearchiveerd. Je blijft in groepen waar je nog een saldo hebt, zodat het vereffend kan worden.",
     "delete_permanent": "Dit kan niet ongedaan worden gemaakt.",
     "delete_removed": "Je naam en e-mailadres worden verwijderd en je wordt op alle apparaten uitgelogd.",
     "delete_shared": "Gedeelde uitgaven blijven bestaan voor de anderen, als 'Verwijderde gebruiker'.",
@@ -107,6 +107,7 @@
       "all_balances": "Alle saldo's",
       "all_balances_hint": "Alles betalen vereffent ook elke groep",
       "amount_invalid": "Voer een bedrag groter dan 0 in",
+      "archived_group_hint": "Deze groep is gearchiveerd",
       "balances_changed_currency": "De saldo's zijn gewijzigd. Kies opnieuw wat je wilt vereffenen.",
       "balances_changed_destination": "De saldo's zijn gewijzigd. Kies opnieuw waar deze betaling naartoe gaat.",
       "balances_changed_member": "De saldo's zijn gewijzigd. Kies opnieuw met wie je wilt vereffenen.",
@@ -347,7 +348,16 @@
       "include_or_leave_out": "Neem elk lid mee of laat het weg.",
       "include_one_member": "Neem minstens één lid mee.",
       "give_one_share": "Geef minstens één lid een aandeel."
-    }
+    },
+    "archive_group": "Groep archiveren",
+    "unarchive_group": "Groep uit archief halen",
+    "archive": "Archiveren",
+    "unarchive": "Uit archief halen",
+    "archive_confirm_title": "Deze groep archiveren?",
+    "archive_confirm": "Gearchiveerde groepen zijn verborgen in je lijst. Je kunt ze altijd weer uit het archief halen. Saldi veranderen niet.",
+    "cannot_archive": "De groep kan pas worden gearchiveerd als iedereen het saldo heeft vereffend",
+    "archived_notice": "Deze groep is gearchiveerd. Haal hem uit het archief om uitgaven toe te voegen of te wijzigen.",
+    "archived_groups": "Gearchiveerde groepen"
   },
   "invite": {
     "send": "Uitnodiging sturen",

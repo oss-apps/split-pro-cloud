@@ -64,13 +64,16 @@ export const getShareTone = (
   return 'none';
 };
 
-/** A deleted expense can't be changed. */
-export const canEditExpense = (expense: Pick<DetailExpense, 'deletedBy'>) =>
-  null === expense.deletedBy;
+/** A deleted expense, or one in an archived group, can't be changed. */
+export const canEditExpense = (
+  expense: Pick<DetailExpense, 'deletedBy'> & { group?: { archivedAt: Date | null } | null },
+) => null === expense.deletedBy && !expense.group?.archivedAt;
 
 /** The server only lets people in the expense delete it. */
 export const canDeleteExpense = (
-  expense: Pick<DetailExpense, 'deletedBy' | 'expenseParticipants'>,
+  expense: Pick<DetailExpense, 'deletedBy' | 'expenseParticipants'> & {
+    group?: { archivedAt: Date | null } | null;
+  },
   userId: number,
 ) =>
   canEditExpense(expense) &&

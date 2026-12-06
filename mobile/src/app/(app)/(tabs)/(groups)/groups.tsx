@@ -1,11 +1,20 @@
 import { router } from 'expo-router';
 import React, { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { FlatList, RefreshControl, StyleSheet } from 'react-native';
+import { FlatList, RefreshControl, StyleSheet, View } from 'react-native';
 
 import { AddExpenseAction } from '@/components/expense';
 import { GroupBalanceRow } from '@/components/group/GroupBalanceRow';
-import { EmptyState, FullScreenSpinner, Separator, icons, rowInset } from '@/components/ui';
+import {
+  Avatar,
+  EmptyState,
+  FullScreenSpinner,
+  ListRow,
+  SectionHeader,
+  Separator,
+  icons,
+  rowInset,
+} from '@/components/ui';
 import { api } from '@/lib/api';
 import { colors, layout, spacing } from '@/theme/tokens';
 
@@ -15,14 +24,43 @@ const openCreateGroup = () => router.push('/groups/new');
 const Groups = () => {
   const { t } = useTranslation();
   const groupsQuery = api.group.getAllGroupsWithBalances.useQuery();
+  const archivedQuery = api.group.getAllGroupsWithBalances.useQuery({ archived: true });
   const [refreshing, setRefreshing] = useState(false);
 
   const onRefresh = useCallback(() => {
     setRefreshing(true);
-    groupsQuery.refetch().finally(() => setRefreshing(false));
-  }, [groupsQuery]);
+    Promise.all([groupsQuery.refetch(), archivedQuery.refetch()]).finally(() =>
+      setRefreshing(false),
+    );
+  }, [groupsQuery, archivedQuery]);
 
   const groups = groupsQuery.data ?? [];
+  const archivedGroups = archivedQuery.data ?? [];
+
+  // Hidden from the list, but one tap away at its end
+  const archived = archivedGroups.length ? (
+    <View style={styles.archived}>
+      <SectionHeader title={t('groups.archived_groups')} />
+      {archivedGroups.map((group, index) => (
+        <React.Fragment key={group.id}>
+          {0 < index ? <Separator inset={rowInset(layout.rowAvatar)} /> : null}
+          <View style={styles.archivedRow}>
+            <ListRow
+              left={<Avatar name={group.name} size={layout.rowAvatar} />}
+              title={group.name}
+              showChevron
+              onPress={() =>
+                router.push({
+                  pathname: '/groups/[groupId]',
+                  params: { groupId: String(group.id) },
+                })
+              }
+            />
+          </View>
+        </React.Fragment>
+      ))}
+    </View>
+  ) : null;
 
   const empty = (() => {
     if (groupsQuery.isLoading) {
@@ -64,7 +102,10 @@ const Groups = () => {
         renderItem={({ item }) => <GroupBalanceRow group={item} />}
         ItemSeparatorComponent={() => <Separator inset={rowInset(layout.rowAvatar)} />}
         ListEmptyComponent={empty}
-        contentContainerStyle={groups.length ? styles.list : styles.emptyList}
+        ListFooterComponent={archived ?? undefined}
+        contentContainerStyle={
+          groups.length || archivedGroups.length ? styles.list : styles.emptyList
+        }
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
       />
       <AddExpenseAction
@@ -90,6 +131,12 @@ const styles = StyleSheet.create({
   },
   emptyList: {
     flexGrow: 1,
+  },
+  archived: {
+    paddingTop: spacing[6],
+  },
+  archivedRow: {
+    opacity: 0.7,
   },
 });
 

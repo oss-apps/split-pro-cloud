@@ -257,7 +257,9 @@ export const FriendSettleUp: React.FC<{ friendId: number }> = ({ friendId }) => 
             'all' === d.id
               ? d.hint && t('balances.settle.all_balances_hint')
               : d.disabled
-                ? t('balances.settle.left_group_hint')
+                ? group?.archived && group.name
+                  ? t('balances.settle.archived_group_hint')
+                  : t('balances.settle.left_group_hint')
                 : undefined;
           const isSelected = selectedDestination?.id === d.id;
 

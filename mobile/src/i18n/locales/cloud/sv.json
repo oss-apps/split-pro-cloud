@@ -12,10 +12,10 @@
     "delete_code_sent": "Ange koden vi skickade till {{email}} för att radera ditt konto.",
     "delete_deleting": "Raderar...",
     "delete_done": "Ditt konto har raderats",
-    "delete_group_deleted": "Raderas",
+    "delete_group_archived": "Arkiveras",
     "delete_group_next_owner": "Går till {{name}}",
     "delete_groups": "Grupper du har skapat",
-    "delete_groups_footer": "Grupper går över till en annan medlem och grupper där bara du är med raderas. Du blir kvar i grupper där du fortfarande har ett saldo, så att det kan göras kvitt.",
+    "delete_groups_footer": "Grupper går över till en annan medlem och grupper där bara du är med arkiveras. Du blir kvar i grupper där du fortfarande har ett saldo, så att det kan göras kvitt.",
     "delete_permanent": "Det här kan inte ångras.",
     "delete_removed": "Ditt namn och din mejladress tas bort och du loggas ut på alla enheter.",
     "delete_shared": "Delade utgifter finns kvar för de andra, som ”Raderad användare”.",
@@ -107,6 +107,7 @@
       "all_balances": "Alla saldon",
       "all_balances_hint": "Att betala allt gör också kvitt i alla grupper",
       "amount_invalid": "Ange ett belopp större än 0",
+      "archived_group_hint": "Den här gruppen är arkiverad",
       "balances_changed_currency": "Saldona har ändrats. Välj igen vad du vill göra kvitt.",
       "balances_changed_destination": "Saldona har ändrats. Välj igen vart betalningen ska gå.",
       "balances_changed_member": "Saldona har ändrats. Välj igen vem du vill göra kvitt med.",
@@ -347,7 +348,16 @@
       "include_or_leave_out": "Ta med eller utelämna varje medlem.",
       "include_one_member": "Ta med minst en medlem.",
       "give_one_share": "Ge minst en medlem en del."
-    }
+    },
+    "archive_group": "Arkivera grupp",
+    "unarchive_group": "Avarkivera grupp",
+    "archive": "Arkivera",
+    "unarchive": "Avarkivera",
+    "archive_confirm_title": "Arkivera den här gruppen?",
+    "archive_confirm": "Arkiverade grupper döljs i din lista. Du kan avarkivera dem när som helst. Saldon ändras inte.",
+    "cannot_archive": "Gruppen kan inte arkiveras förrän alla har gjort upp sina saldon",
+    "archived_notice": "Den här gruppen är arkiverad. Avarkivera den för att lägga till eller ändra utgifter.",
+    "archived_groups": "Arkiverade grupper"
   },
   "invite": {
     "send": "Skicka inbjudan",

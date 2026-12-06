@@ -52,6 +52,8 @@ export const icons = {
   share: { ios: 'square.and.arrow.up', android: 'share' },
   export: { ios: 'arrow.down.doc', android: 'download' },
   trash: { ios: 'trash', android: 'delete' },
+  archive: { ios: 'archivebox', android: 'archive' },
+  unarchive: { ios: 'arrow.up.bin', android: 'unarchive' },
   more: { ios: 'ellipsis', android: 'more_vert' },
   /** A "more" button inside content (rows, cards), not in the header. */
   moreCircle: { ios: 'ellipsis.circle', android: 'more_horiz' },
