@@ -1,6 +1,10 @@
 import { type Prisma } from '@prisma/client';
+import { TRPCError } from '@trpc/server';
 
 type TransactionClient = Prisma.TransactionClient;
+
+export const UNRESTORABLE_SETTLEMENT_MESSAGE =
+  "This payment settled a group that was deleted or that one of you left, so it can't be deleted or its amount changed.";
 
 const getCandidateFriendIds = (userId: number, friendIds: number[]) => [
   ...new Set(friendIds.filter((friendId) => friendId !== userId)),
@@ -126,20 +130,25 @@ export const restoreSettlementAllocations = async (
     (allocation) => !restorableAllocations.includes(allocation),
   );
 
-  skippedAllocations.forEach((allocation) => {
-    console.warn('Skipping settlement allocation restore', {
+  // What it set aside can't be put back: undoing it would leave a friend balance (group deleted)
+  // or a group balance (member left) that no expense explains. Renames don't get here.
+  if (skippedAllocations.length) {
+    console.warn('Refusing to undo a settlement whose allocations cannot be restored', {
       settlementExpenseId,
-      groupId: allocation.groupId,
-      currency: allocation.currency,
-      userId: allocation.userId,
-      friendId: allocation.friendId,
-      amount: allocation.amount,
-      reason: existingGroupIds.has(allocation.groupId) ? 'member left group' : 'group deleted',
+      allocations: skippedAllocations.map((allocation) => ({
+        groupId: allocation.groupId,
+        currency: allocation.currency,
+        userId: allocation.userId,
+        friendId: allocation.friendId,
+        amount: allocation.amount,
+        reason: existingGroupIds.has(allocation.groupId) ? 'member left group' : 'group deleted',
+      })),
     });
-  });
+    throw new TRPCError({ code: 'BAD_REQUEST', message: UNRESTORABLE_SETTLEMENT_MESSAGE });
+  }
 
   await Promise.all(
-    restorableAllocations.map((allocation) =>
+    allocations.map((allocation) =>
       tx.groupBalance.upsert({
         where: {
           groupId_currency_firendId_userId: {

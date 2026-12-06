@@ -1,9 +1,8 @@
 /**
- * Reproduces balance drift on current code: deleting or editing a personal settlement after the
- * group it settled was deleted, or after one of the pair left that group. `restoreSettlementAllocations`
- * skips those allocations and then deletes them, while the settlement's Balance rows are still
- * reverted, so the friend balance (or group balance) no longer matches the expenses.
- * Expected to FAIL until fixed.
+ * Deleting a personal settlement, or changing its amount, after the group it settled was deleted
+ * or one of the pair left it, used to revert the friend balance while the group side it set aside
+ * couldn't be put back, so the friend balance (or group balance) no longer matched the expenses.
+ * Now it's refused; renaming it still works.
  */
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
@@ -14,22 +13,18 @@ const setup = async () => {
   assert.match(new URL(databaseUrl!).pathname, /test/i, 'Refusing to use a non-test database');
   process.env.DATABASE_URL = databaseUrl;
   process.env.SKIP_ENV_VALIDATION = '1';
-  const [{ db }, { appRouter }, { reconcileBalances }] = await Promise.all([
-    import('~/server/db'),
-    import('~/server/api/root'),
-    import('~/scripts/balanceReconcile'),
-  ]);
+  const [{ db }, { appRouter }, { reconcileBalances }, { UNRESTORABLE_SETTLEMENT_MESSAGE }] =
+    await Promise.all([
+      import('~/server/db'),
+      import('~/server/api/root'),
+      import('~/scripts/balanceReconcile'),
+      import('~/server/api/services/balanceProjection'),
+    ]);
   const suffix = `${Date.now()}-${Math.random()}`;
-  const [ana, ben] = (
-    await Promise.all(
-      ['Ana', 'Ben'].map((name) =>
-        db.user.create({ data: { email: `${name.toLowerCase()}-${suffix}@example.com`, name } }),
-      ),
-    )
-  ).sort((a, b) => a.id - b.id) as [
-    { id: number; name: string | null; email: string | null },
-    { id: number; name: string | null; email: string | null },
-  ];
+  const createUser = (name: string) =>
+    db.user.create({ data: { email: `${name.toLowerCase()}-${suffix}@example.com`, name } });
+  const ana = await createUser('Ana');
+  const ben = await createUser('Ben');
   const caller = (user: typeof ana) =>
     appRouter.createCaller({
       db,
@@ -87,25 +82,58 @@ const setup = async () => {
         where: { userId_currency_friendId: { userId: ana.id, currency: 'USD', friendId: ben.id } },
       })
     )?.amount;
-  return { db, ana, ben, caller, group, payment, mismatches, balance };
+  const editPayment = (name: string, amount: number) =>
+    caller(ben).user.addOrEditExpense({
+      expenseId: payment.id,
+      name,
+      category: 'general',
+      amount,
+      currency: 'USD',
+      splitType: 'SETTLEMENT',
+      paidBy: ben.id,
+      participants: [
+        { userId: ben.id, amount },
+        { userId: ana.id, amount: -amount },
+      ],
+    });
+  /** Deleting it and changing its amount are refused and change nothing; a rename works. */
+  const assertOnlyRenameWorks = async () => {
+    const before = [
+      await balance(),
+      await db.settlementAllocation.count({ where: { settlementExpenseId: payment.id } }),
+    ];
+    await assert.rejects(caller(ben).user.deleteExpense({ expenseId: payment.id }), {
+      message: UNRESTORABLE_SETTLEMENT_MESSAGE,
+    });
+    await assert.rejects(editPayment('Settle up', 10), {
+      message: UNRESTORABLE_SETTLEMENT_MESSAGE,
+    });
+    await editPayment('Paid back', 20);
+    const saved = await db.expense.findUniqueOrThrow({ where: { id: payment.id } });
+    assert.deepEqual([saved.name, saved.amount, saved.deletedAt], ['Paid back', 2000, null]);
+    assert.deepEqual(
+      [
+        await balance(),
+        await db.settlementAllocation.count({ where: { settlementExpenseId: payment.id } }),
+      ],
+      before,
+    );
+  };
+  return { db, ana, ben, caller, group, payment, mismatches, balance, assertOnlyRenameWorks };
 };
 
 void test(
   'deleting a settlement after its group was deleted keeps balances consistent',
   { skip: !databaseUrl },
   async () => {
-    const { db, ana, ben, caller, group, payment, mismatches, balance } = await setup();
+    const { db, ana, caller, group, mismatches, balance, assertOnlyRenameWorks } = await setup();
     try {
       assert.deepEqual(await mismatches(), []);
       await caller(ana).group.delete({ groupId: group.id });
       assert.deepEqual(await mismatches(), [], 'clean after deleting the settled group');
 
-      // Today this succeeds: Ben owes Ana 20 again, for expenses that no longer exist, and the
-      // allocation that explained them is gone. Either refusing the delete or keeping balances
-      // explainable is fine; what must not happen is an unexplained balance.
-      await caller(ben)
-        .user.deleteExpense({ expenseId: payment.id })
-        .catch(() => undefined);
+      // Undoing it would bring back "Ben owes Ana 20" for expenses that no longer exist.
+      await assertOnlyRenameWorks();
       assert.deepEqual(
         await mismatches(),
         [],
@@ -121,17 +149,14 @@ void test(
   'deleting a settlement after one of the pair left the group keeps balances consistent',
   { skip: !databaseUrl },
   async () => {
-    const { db, ben, caller, group, payment, mismatches } = await setup();
+    const { db, ben, caller, group, mismatches, assertOnlyRenameWorks } = await setup();
     try {
       // Ben's group balance is 0 (set aside by the payment), so Ben may leave
       await caller(ben).group.leaveGroup({ groupId: group.id });
       assert.deepEqual(await mismatches(), [], 'clean after leaving');
 
-      // Today: Balance goes back to "Ben owes 20", but the group balance stays 0 while the
-      // group's expenses say Ben owes 20 there.
-      await caller(ben)
-        .user.deleteExpense({ expenseId: payment.id })
-        .catch(() => undefined);
+      // Undoing it would bring back "Ben owes 20" overall, but not in the group Ben left.
+      await assertOnlyRenameWorks();
       assert.deepEqual(await mismatches(), []);
     } finally {
       await db.$disconnect();

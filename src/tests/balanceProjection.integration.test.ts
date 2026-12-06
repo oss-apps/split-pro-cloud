@@ -166,10 +166,12 @@ void test(
       { SplitType },
       { db },
       { addUserExpense, createGroupExpense, deleteExpense, editExpense },
+      { UNRESTORABLE_SETTLEMENT_MESSAGE },
     ] = await Promise.all([
       import('@prisma/client'),
       import('~/server/db'),
       import('~/server/api/services/splitService'),
+      import('~/server/api/services/balanceProjection'),
     ]);
     const suffix = `${Date.now()}-${Math.random()}`;
     const [debtor, creditor] = await Promise.all([
@@ -523,53 +525,61 @@ void test(
       debtor.id,
       new Date('2026-03-01'),
     );
+    const detachedState = () =>
+      Promise.all([
+        db.balance.findUniqueOrThrow({
+          where: {
+            userId_currency_friendId: {
+              userId: creditor.id,
+              currency: 'USD',
+              friendId: debtor.id,
+            },
+          },
+        }),
+        db.settlementAllocation.findMany({
+          where: { settlementExpenseId: detachedSettlement.id },
+          orderBy: { groupId: 'asc' },
+        }),
+        db.expense.findUniqueOrThrow({ where: { id: detachedSettlement.id } }),
+      ]);
+    const [balanceBeforeLeaving, allocationsBeforeLeaving] = await detachedState();
+    assert.ok(0 < allocationsBeforeLeaving.length);
     await db.group.delete({ where: { id: groupOne.id } });
     await db.groupUser.delete({
       where: { groupId_userId: { groupId: groupTwo.id, userId: debtor.id } },
     });
-    await editExpense(
-      detachedSettlement.id,
-      debtor.id,
-      'Partial after leaving',
-      'general',
-      3,
-      SplitType.SETTLEMENT,
-      'USD',
-      [
-        { userId: debtor.id, amount: 3 },
-        { userId: creditor.id, amount: -3 },
-      ],
-      debtor.id,
-      new Date('2026-03-01'),
-    );
+    // What it set aside can't be put back any more, so its amount can't change and it can't go:
+    // a rename still works.
+    const editDetached = (name: string, amount: number) =>
+      editExpense(
+        detachedSettlement.id,
+        debtor.id,
+        name,
+        'general',
+        amount,
+        SplitType.SETTLEMENT,
+        'USD',
+        [
+          { userId: debtor.id, amount },
+          { userId: creditor.id, amount: -amount },
+        ],
+        debtor.id,
+        new Date('2026-03-01'),
+      );
+    await assert.rejects(editDetached('Partial after leaving', 3), {
+      message: UNRESTORABLE_SETTLEMENT_MESSAGE,
+    });
+    await assert.rejects(deleteExpense(detachedSettlement.id, debtor.id), {
+      message: UNRESTORABLE_SETTLEMENT_MESSAGE,
+    });
+    await editDetached('Renamed after leaving', 6);
 
-    const [detachedBalance, detachedGroupBalance, detachedAllocations] = await Promise.all([
-      db.balance.findUniqueOrThrow({
-        where: {
-          userId_currency_friendId: {
-            userId: creditor.id,
-            currency: 'USD',
-            friendId: debtor.id,
-          },
-        },
-      }),
-      db.groupBalance.findUniqueOrThrow({
-        where: {
-          groupId_currency_firendId_userId: {
-            groupId: groupTwo.id,
-            currency: 'USD',
-            userId: creditor.id,
-            firendId: debtor.id,
-          },
-        },
-      }),
-      db.settlementAllocation.findMany({
-        where: { settlementExpenseId: detachedSettlement.id },
-      }),
-    ]);
-    assert.equal(detachedBalance.amount, 300);
-    assert.equal(detachedGroupBalance.amount, 0);
-    assert.equal(detachedAllocations.length, 0);
+    const [detachedBalance, detachedAllocations, detachedExpense] = await detachedState();
+    assert.equal(detachedBalance.amount, balanceBeforeLeaving.amount);
+    assert.deepEqual(detachedAllocations, allocationsBeforeLeaving);
+    assert.equal(detachedExpense.name, 'Renamed after leaving');
+    assert.equal(detachedExpense.amount, 600);
+    assert.equal(detachedExpense.deletedAt, null);
 
     await db.group.deleteMany({ where: { id: { in: [groupOne.id, groupTwo.id] } } });
     await db.user.deleteMany({ where: { id: { in: [debtor.id, creditor.id] } } });
