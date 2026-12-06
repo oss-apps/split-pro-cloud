@@ -40,8 +40,8 @@ export type DrilldownKind = (typeof DRILLDOWN_KINDS)[number];
  */
 export const LEGACY_CUTOFF = '2026-10-11T00:00:00Z';
 
-/** Keeps a page under ~1.5 MB of JSON and the web process's memory small. */
-export const DRILLDOWN_MAX_LIMIT = 2_000;
+/** Keeps a page under ~0.7 MB of JSON and the web process's memory small. */
+export const DRILLDOWN_MAX_LIMIT = 1_000;
 const MAX_VALUES_PER_FACT = 200;
 
 type Cell = string | number | boolean | null;
@@ -82,6 +82,22 @@ const month = (column: string) => `to_char(${column}, 'YYYY-MM')`;
 const live = (alias: string) => `(${alias}."deletedAt" IS NULL AND ${alias}."deletedBy" IS NULL)`;
 const cutoff = Prisma.sql`${LEGACY_CUTOFF}::timestamptz`;
 
+/**
+ * Every expense row but the payer's, keyed by what it moves: (currency, payer, other, groupId).
+ * OFFSET 0 keeps it one unit, so it is only ever joined on that whole key (a hash join after one
+ * pass over the expenses), never on currency or payer alone.
+ */
+const expenseEdges = (where = '') =>
+  Prisma.raw(`(
+    SELECT e.id, e.currency, e."paidBy" AS payer, p."userId" AS other, p.amount::bigint AS amount,
+           e."groupId", e."splitType"::text AS "splitType", e."createdAt", e."updatedAt",
+           e."updatedBy" IS NOT NULL AS edited, ${live('e')} AS live
+    FROM "Expense" e
+    JOIN "ExpenseParticipant" p ON p."expenseId" = e.id AND p."userId" <> e."paidBy"
+    ${where}
+    OFFSET 0
+  )`);
+
 const balanceQuery = (): KindQuery => ({
   ctes: Prisma.sql`
     ${mismatchCtes},
@@ -93,25 +109,28 @@ const balanceQuery = (): KindQuery => ({
     ),
     -- The pairs, only to find their expenses: the evidence is per direction (see pairFacts)
     pairs AS MATERIALIZED (SELECT DISTINCT currency, lo, hi FROM sel),
+    -- Both directions of each pair, keyed like an expense row. sign turns the row's amount into
+    -- what it adds to Balance(lo -> hi): the payer's balance towards the other moves by -amount
+    "pairDir" AS MATERIALIZED (
+      SELECT currency, lo AS payer, hi AS other, lo, hi, -1 AS sign FROM pairs
+      UNION ALL
+      SELECT currency, hi, lo, lo, hi, 1 FROM pairs
+    ),
     -- Every expense between the pair, live or deleted; c is what it adds to Balance(lo -> hi)
     "pairExpense" AS MATERIALIZED (
-      SELECT e.id, s.currency, s.lo, s.hi,
-             (CASE WHEN e."paidBy" = s.lo THEN -p.amount ELSE p.amount END)::bigint AS c,
-             e."groupId", e."splitType", e."createdAt", e."updatedAt",
-             e."updatedBy" IS NOT NULL AS edited, ${Prisma.raw(live('e'))} AS live
-      FROM "Expense" e
-      JOIN "ExpenseParticipant" p ON p."expenseId" = e.id AND p."userId" <> e."paidBy"
-      JOIN pairs s ON s.currency = e.currency
-                  AND s.lo = least(e."paidBy", p."userId") AND s.hi = greatest(e."paidBy", p."userId")
+      SELECT x.id, d.currency, d.lo, d.hi, d.sign * x.amount AS c, x."groupId", x."splitType",
+             x."createdAt", x."updatedAt", x.edited, x.live
+      FROM ${expenseEdges()} x
+      JOIN "pairDir" d ON d.currency = x.currency AND d.payer = x.payer AND d.other = x.other
     ),
     -- Per pair, once: what does not depend on the direction
-    "pairCounts" AS (
+    "pairCounts" AS MATERIALIZED (
       SELECT currency, lo, hi,
              count(*) FILTER (WHERE live) AS "liveExpenses",
              count(*) FILTER (WHERE NOT live) AS "deletedExpenses",
              count(*) FILTER (WHERE live AND "groupId" IS NOT NULL) AS "liveGroupExpenses",
              count(*) FILTER (
-               WHERE live AND "groupId" IS NULL AND 'SETTLEMENT' = "splitType"::text
+               WHERE live AND "groupId" IS NULL AND 'SETTLEMENT' = "splitType"
              ) AS "personalSettlements",
              count(*) FILTER (WHERE edited) AS "editedExpenses",
              ${Prisma.raw(month('min("createdAt")'))} AS "firstExpenseMonth",
@@ -122,13 +141,13 @@ const balanceQuery = (): KindQuery => ({
     -- Per direction, with its own delta. t is the row's stored - expected turned to lo -> hi,
     -- the orientation of c, so an expense explains the row when c = t (or undoes it when c = -t).
     -- Equality joins on distinct amounts: hashed, never a scan per row.
-    "pairAmount" AS (SELECT DISTINCT currency, lo, hi, live, c FROM "pairExpense"),
-    "rowTarget" AS (
+    "pairAmount" AS MATERIALIZED (SELECT DISTINCT currency, lo, hi, live, c FROM "pairExpense"),
+    "rowTarget" AS MATERIALIZED (
       SELECT currency, "userId", "friendId", lo, hi,
              CASE WHEN "userId" = lo THEN diff ELSE -diff END AS t
       FROM sel
     ),
-    "rowMatch" AS (
+    "rowMatch" AS MATERIALIZED (
       SELECT s.currency, s."userId", s."friendId",
              bool_or(NOT a.live AND a.c = -s.t) AS "diffUndoesDeletedExpense",
              bool_or(NOT a.live AND a.c = s.t) AS "diffIsDeletedExpense",
@@ -163,16 +182,19 @@ const balanceQuery = (): KindQuery => ({
                n."liveGroupExpenses", n."personalSettlements", n."editedExpenses",
                n."firstExpenseMonth", n."lastExpenseMonth", n."lastExpenseWrite"
     ),
-    "deletedGroupPair" AS (
-      SELECT DISTINCT currency, least("userId", "friendId") AS lo, greatest("userId", "friendId") AS hi
-      FROM allocation WHERE NOT "groupExists"
+    -- Materialized, so lo and hi are plain columns and the join below uses the whole key
+    "deletedGroupPair" AS MATERIALIZED (
+      -- Both directions, keyed like the rows: joined on (currency, userId, friendId)
+      SELECT currency, "userId", "friendId" FROM allocation WHERE NOT "groupExists"
+      UNION
+      SELECT currency, "friendId", "userId" FROM allocation WHERE NOT "groupExists"
     ),
     r AS MATERIALIZED (
       SELECT m.currency, m."userId", m."friendId", m.stored, m.expected, m.diff, m.imported,
              CASE
                WHEN m.imported THEN 'importedFromSplitwise'
                WHEN 0 = f."liveExpenses" + f."deletedExpenses" THEN 'noExpensesBetweenPair'
-               WHEN dg.lo IS NOT NULL THEN 'deletedGroupAllocation'
+               WHEN dg."userId" IS NOT NULL THEN 'deletedGroupAllocation'
                WHEN f."diffUndoesDeletedExpense" THEN 'deletedExpenseRevertedTwice'
                WHEN f."diffIsDeletedExpense" THEN 'deletedExpenseStillApplied'
                WHEN f."diffIsLiveExpense" THEN 'liveExpenseAppliedTwice'
@@ -195,7 +217,7 @@ const balanceQuery = (): KindQuery => ({
              0 < f."deletedExpenses" AS "hasDeletedExpenses",
              0 < f."editedExpenses" AS "hasEditedExpenses",
              f."firstExpenseMonth", f."lastExpenseMonth",
-             dg.lo IS NOT NULL AS "deletedGroupAllocation",
+             dg."userId" IS NOT NULL AS "deletedGroupAllocation",
              f."diffUndoesDeletedExpense", f."diffIsDeletedExpense",
              f."diffIsLiveExpense", f."diffUndoesLiveExpense"
       FROM sel m
@@ -203,7 +225,8 @@ const balanceQuery = (): KindQuery => ({
         ON f.currency = m.currency AND f."userId" = m."userId" AND f."friendId" = m."friendId"
       LEFT JOIN "Balance" b
         ON b."userId" = m."userId" AND b."friendId" = m."friendId" AND b.currency = m.currency
-      LEFT JOIN "deletedGroupPair" dg ON dg.currency = m.currency AND dg.lo = m.lo AND dg.hi = m.hi
+      LEFT JOIN "deletedGroupPair" dg
+        ON dg.currency = m.currency AND dg."userId" = m."userId" AND dg."friendId" = m."friendId"
     )`,
   order: `currency COLLATE "C", "userId", "friendId"`,
   facts: [
@@ -238,16 +261,20 @@ const groupBalanceQuery = (): KindQuery => ({
     ),
     -- The pairs, only to find their expenses: the evidence is per direction (see resetFacts)
     pairs AS MATERIALIZED (SELECT DISTINCT "groupId", currency, lo, hi FROM sel),
-    "pairExpense" AS MATERIALIZED (
-      SELECT e.id, s."groupId", s.currency, s.lo, s.hi,
-             (CASE WHEN e."paidBy" = s.lo THEN -p.amount ELSE p.amount END)::bigint AS c,
-             e."createdAt", e."updatedBy" IS NOT NULL AS edited, ${Prisma.raw(live('e'))} AS live
-      FROM "Expense" e
-      JOIN "ExpenseParticipant" p ON p."expenseId" = e.id AND p."userId" <> e."paidBy"
-      JOIN pairs s ON s."groupId" = e."groupId" AND s.currency = e.currency
-                  AND s.lo = least(e."paidBy", p."userId") AND s.hi = greatest(e."paidBy", p."userId")
+    -- Both directions, keyed like an expense row; sign as in the balance kind
+    "pairDir" AS MATERIALIZED (
+      SELECT "groupId", currency, lo AS payer, hi AS other, lo, hi, -1 AS sign FROM pairs
+      UNION ALL
+      SELECT "groupId", currency, hi, lo, lo, hi, 1 FROM pairs
     ),
-    "expenseFacts" AS (
+    "pairExpense" AS MATERIALIZED (
+      SELECT x.id, d."groupId", d.currency, d.lo, d.hi, d.sign * x.amount AS c,
+             x."createdAt", x.edited, x.live
+      FROM ${expenseEdges('WHERE e."groupId" IS NOT NULL')} x
+      JOIN "pairDir" d ON d."groupId" = x."groupId" AND d.currency = x.currency
+                      AND d.payer = x.payer AND d.other = x.other
+    ),
+    "expenseFacts" AS MATERIALIZED (
       SELECT "groupId", currency, lo, hi,
              count(*) FILTER (WHERE live) AS "liveExpenses",
              count(*) FILTER (WHERE NOT live) AS "deletedExpenses",
@@ -266,7 +293,7 @@ const groupBalanceQuery = (): KindQuery => ({
     ),
     -- Per mismatched row, in its own direction: the running total (cum is for lo -> hi) that
     -- equals that row's own expected - stored
-    "resetFacts" AS (
+    "resetFacts" AS MATERIALIZED (
       SELECT s."groupId", s.currency, s."userId", s."friendId", max(x."createdAt") AS "resetAt"
       FROM running x
       JOIN (
@@ -276,18 +303,18 @@ const groupBalanceQuery = (): KindQuery => ({
          AND s.lo = x.lo AND s.hi = x.hi AND x.cum = s.t
       GROUP BY s."groupId", s.currency, s."userId", s."friendId"
     ),
-    -- Live personal (non-group) expenses between the pair, in any currency's row of their own
-    "personalPair" AS (
-      SELECT e.currency, least(e."paidBy", p."userId") AS lo, greatest(e."paidBy", p."userId") AS hi,
-             count(*) FILTER (WHERE 'SETTLEMENT' = e."splitType"::text) AS settlements,
+    -- Live personal (non-group) expenses between the pair, in the row's currency
+    "personalDir" AS MATERIALIZED (SELECT DISTINCT currency, payer, other, lo, hi FROM "pairDir"),
+    "personalPair" AS MATERIALIZED (
+      SELECT d.currency, d.lo, d.hi,
+             count(*) FILTER (WHERE 'SETTLEMENT' = x."splitType") AS settlements,
              count(*) FILTER (
-               WHERE 'SETTLEMENT' = e."splitType"::text AND e."createdAt" < ${cutoff}
+               WHERE 'SETTLEMENT' = x."splitType" AND x."createdAt" < ${cutoff}
              ) AS "legacySettlements",
-             max(e."createdAt") AS "lastPersonalAt"
-      FROM "Expense" e
-      JOIN "ExpenseParticipant" p ON p."expenseId" = e.id AND p."userId" <> e."paidBy"
-      WHERE e."groupId" IS NULL AND ${Prisma.raw(live('e'))}
-      GROUP BY 1, 2, 3
+             max(x."createdAt") AS "lastPersonalAt"
+      FROM ${expenseEdges(`WHERE e."groupId" IS NULL AND ${live('e')}`)} x
+      JOIN "personalDir" d ON d.currency = x.currency AND d.payer = x.payer AND d.other = x.other
+      GROUP BY d.currency, d.lo, d.hi
     ),
     r AS MATERIALIZED (
       SELECT m."groupId", m.currency, m."userId", m."friendId", m.stored, m.expected, m.diff,
