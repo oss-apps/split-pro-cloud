@@ -1,470 +1,310 @@
 [
- {
-  "source": "audit normalize:PERCENTAGE",
-  "amount": 25,
-  "type": "PERCENTAGE",
-  "ids": [
-   3,
-   10,
-   17,
-   24,
-   31,
-   38,
-   45,
-   52,
-   59,
-   66,
-   73,
-   80
-  ],
-  "units": [
-   40,
-   812,
-   265,
-   2768,
-   1100,
-   237,
-   250,
-   1439,
-   385,
-   916,
-   390,
-   1398
-  ],
-  "payers": [
-   {
-    "userId": 10,
-    "paid": 1
-   },
-   {
-    "userId": 17,
-    "paid": 2
-   },
-   {
-    "userId": 24,
-    "paid": 4
-   },
-   {
-    "userId": 31,
-    "paid": 1
-   },
-   {
-    "userId": 45,
-    "paid": 6
-   },
-   {
-    "userId": 52,
-    "paid": 3
-   },
-   {
-    "userId": 59,
-    "paid": 6
-   },
-   {
-    "userId": 66,
-    "paid": 1
-   },
-   {
-    "userId": 73,
-    "paid": 1
-   }
-  ]
- },
- {
-  "source": "audit normalize:SHARE",
-  "amount": -58,
-  "type": "SHARE",
-  "ids": [
-   3,
-   10,
-   17,
-   24,
-   31,
-   38,
-   45,
-   52,
-   59,
-   66,
-   73,
-   80
-  ],
-  "units": [
-   11,
-   622,
-   521,
-   596,
-   696,
-   261,
-   182,
-   392,
-   415,
-   924,
-   699,
-   853
-  ],
-  "payers": [
-   {
-    "userId": 3,
-    "paid": -1
-   },
-   {
-    "userId": 10,
-    "paid": -23
-   },
-   {
-    "userId": 17,
-    "paid": -7
-   },
-   {
-    "userId": 24,
-    "paid": -2
-   },
-   {
-    "userId": 31,
-    "paid": -1
-   },
-   {
-    "userId": 45,
-    "paid": -2
-   },
-   {
-    "userId": 52,
-    "paid": -6
-   },
-   {
-    "userId": 59,
-    "paid": -9
-   },
-   {
-    "userId": 66,
-    "paid": -3
-   },
-   {
-    "userId": 73,
-    "paid": -2
-   },
-   {
-    "userId": 80,
-    "paid": -2
-   }
-  ]
- },
- {
-  "source": "audit normalize:EQUAL",
-  "amount": -4,
-  "type": "EQUAL",
-  "ids": [
-   3,
-   10,
-   17,
-   24,
-   31,
-   38,
-   45,
-   52,
-   59,
-   66
-  ],
-  "units": [
-   0,
-   1,
-   0,
-   1,
-   1,
-   1,
-   1,
-   1,
-   1,
-   1
-  ],
-  "payers": [
-   {
-    "userId": 10,
-    "paid": -2
-   },
-   {
-    "userId": 24,
-    "paid": -1
-   },
-   {
-    "userId": 59,
-    "paid": -1
-   }
-  ]
- },
- {
-  "source": "audit permutation",
-  "amount": -6026557,
-  "type": "ADJUSTMENT",
-  "ids": [
-   3,
-   10,
-   17,
-   24,
-   31,
-   38,
-   45,
-   52,
-   59,
-   66
-  ],
-  "units": [
-   80336,
-   546605,
-   146684,
-   1074802,
-   68003,
-   187926,
-   202001,
-   332872,
-   143748,
-   96695
-  ],
-  "payers": [
-   {
-    "userId": 3,
-    "paid": -29861
-   },
-   {
-    "userId": 10,
-    "paid": -219590
-   },
-   {
-    "userId": 17,
-    "paid": -424369
-   },
-   {
-    "userId": 24,
-    "paid": -450992
-   },
-   {
-    "userId": 31,
-    "paid": -235219
-   },
-   {
-    "userId": 38,
-    "paid": -995774
-   },
-   {
-    "userId": 45,
-    "paid": -3070069
-   },
-   {
-    "userId": 52,
-    "paid": -10245
-   },
-   {
-    "userId": 59,
-    "paid": -105017
-   },
-   {
-    "userId": 66,
-    "paid": -485421
-   }
-  ]
- },
- {
-  "source": "audit rounding mismatch ADJUSTMENT",
-  "amount": 808579,
-  "type": "ADJUSTMENT",
-  "ids": [
-   3,
-   10,
-   17,
-   24
-  ],
-  "units": [
-   612,
-   316122,
-   13080,
-   314039
-  ],
-  "payers": [
-   {
-    "userId": 3,
-    "paid": 277292
-   },
-   {
-    "userId": 10,
-    "paid": 178629
-   },
-   {
-    "userId": 17,
-    "paid": 5392
-   },
-   {
-    "userId": 24,
-    "paid": 347266
-   }
-  ]
- },
- {
-  "source": "audit rounding mismatch EQUAL",
-  "amount": -14,
-  "type": "EQUAL",
-  "ids": [
-   3,
-   10,
-   17,
-   24,
-   31
-  ],
-  "units": [
-   1,
-   1,
-   1,
-   1,
-   0
-  ],
-  "payers": [
-   {
-    "userId": 17,
-    "paid": -5
-   },
-   {
-    "userId": 24,
-    "paid": -7
-   },
-   {
-    "userId": 31,
-    "paid": -2
-   }
-  ]
- },
- {
-  "source": "audit rounding mismatch SHARE",
-  "amount": 4013712,
-  "type": "SHARE",
-  "ids": [
-   3,
-   10,
-   17,
-   24,
-   31,
-   38,
-   45,
-   52,
-   59,
-   66
-  ],
-  "units": [
-   434,
-   940,
-   663,
-   50,
-   389,
-   948,
-   468,
-   623,
-   213,
-   456
-  ],
-  "payers": [
-   {
-    "userId": 3,
-    "paid": 2777
-   },
-   {
-    "userId": 10,
-    "paid": 817370
-   },
-   {
-    "userId": 17,
-    "paid": 719768
-   },
-   {
-    "userId": 24,
-    "paid": 296785
-   },
-   {
-    "userId": 31,
-    "paid": 151971
-   },
-   {
-    "userId": 38,
-    "paid": 70135
-   },
-   {
-    "userId": 45,
-    "paid": 447262
-   },
-   {
-    "userId": 52,
-    "paid": 872396
-   },
-   {
-    "userId": 59,
-    "paid": 492539
-   },
-   {
-    "userId": 66,
-    "paid": 142709
-   }
-  ]
- },
- {
-  "source": "audit rounding mismatch PERCENTAGE",
-  "amount": 4495000,
-  "type": "PERCENTAGE",
-  "ids": [
-   3,
-   10,
-   17,
-   24,
-   31,
-   38,
-   45,
-   52,
-   59
-  ],
-  "units": [
-   1980,
-   416,
-   922,
-   1668,
-   3093,
-   219,
-   533,
-   813,
-   356
-  ],
-  "payers": [
-   {
-    "userId": 3,
-    "paid": 336490
-   },
-   {
-    "userId": 10,
-    "paid": 97157
-   },
-   {
-    "userId": 17,
-    "paid": 907639
-   },
-   {
-    "userId": 24,
-    "paid": 1585690
-   },
-   {
-    "userId": 31,
-    "paid": 171152
-   },
-   {
-    "userId": 38,
-    "paid": 779499
-   },
-   {
-    "userId": 45,
-    "paid": 60699
-   },
-   {
-    "userId": 52,
-    "paid": 212929
-   },
-   {
-    "userId": 59,
-    "paid": 343745
-   }
-  ]
- }
+  {
+    "source": "audit normalize:PERCENTAGE",
+    "amount": 25,
+    "type": "PERCENTAGE",
+    "ids": [3, 10, 17, 24, 31, 38, 45, 52, 59, 66, 73, 80],
+    "units": [40, 812, 265, 2768, 1100, 237, 250, 1439, 385, 916, 390, 1398],
+    "payers": [
+      {
+        "userId": 10,
+        "paid": 1
+      },
+      {
+        "userId": 17,
+        "paid": 2
+      },
+      {
+        "userId": 24,
+        "paid": 4
+      },
+      {
+        "userId": 31,
+        "paid": 1
+      },
+      {
+        "userId": 45,
+        "paid": 6
+      },
+      {
+        "userId": 52,
+        "paid": 3
+      },
+      {
+        "userId": 59,
+        "paid": 6
+      },
+      {
+        "userId": 66,
+        "paid": 1
+      },
+      {
+        "userId": 73,
+        "paid": 1
+      }
+    ]
+  },
+  {
+    "source": "audit normalize:SHARE",
+    "amount": -58,
+    "type": "SHARE",
+    "ids": [3, 10, 17, 24, 31, 38, 45, 52, 59, 66, 73, 80],
+    "units": [11, 622, 521, 596, 696, 261, 182, 392, 415, 924, 699, 853],
+    "payers": [
+      {
+        "userId": 3,
+        "paid": -1
+      },
+      {
+        "userId": 10,
+        "paid": -23
+      },
+      {
+        "userId": 17,
+        "paid": -7
+      },
+      {
+        "userId": 24,
+        "paid": -2
+      },
+      {
+        "userId": 31,
+        "paid": -1
+      },
+      {
+        "userId": 45,
+        "paid": -2
+      },
+      {
+        "userId": 52,
+        "paid": -6
+      },
+      {
+        "userId": 59,
+        "paid": -9
+      },
+      {
+        "userId": 66,
+        "paid": -3
+      },
+      {
+        "userId": 73,
+        "paid": -2
+      },
+      {
+        "userId": 80,
+        "paid": -2
+      }
+    ]
+  },
+  {
+    "source": "audit normalize:EQUAL",
+    "amount": -4,
+    "type": "EQUAL",
+    "ids": [3, 10, 17, 24, 31, 38, 45, 52, 59, 66],
+    "units": [0, 1, 0, 1, 1, 1, 1, 1, 1, 1],
+    "payers": [
+      {
+        "userId": 10,
+        "paid": -2
+      },
+      {
+        "userId": 24,
+        "paid": -1
+      },
+      {
+        "userId": 59,
+        "paid": -1
+      }
+    ]
+  },
+  {
+    "source": "audit permutation",
+    "amount": -6026557,
+    "type": "ADJUSTMENT",
+    "ids": [3, 10, 17, 24, 31, 38, 45, 52, 59, 66],
+    "units": [80336, 546605, 146684, 1074802, 68003, 187926, 202001, 332872, 143748, 96695],
+    "payers": [
+      {
+        "userId": 3,
+        "paid": -29861
+      },
+      {
+        "userId": 10,
+        "paid": -219590
+      },
+      {
+        "userId": 17,
+        "paid": -424369
+      },
+      {
+        "userId": 24,
+        "paid": -450992
+      },
+      {
+        "userId": 31,
+        "paid": -235219
+      },
+      {
+        "userId": 38,
+        "paid": -995774
+      },
+      {
+        "userId": 45,
+        "paid": -3070069
+      },
+      {
+        "userId": 52,
+        "paid": -10245
+      },
+      {
+        "userId": 59,
+        "paid": -105017
+      },
+      {
+        "userId": 66,
+        "paid": -485421
+      }
+    ]
+  },
+  {
+    "source": "audit rounding mismatch ADJUSTMENT",
+    "amount": 808579,
+    "type": "ADJUSTMENT",
+    "ids": [3, 10, 17, 24],
+    "units": [612, 316122, 13080, 314039],
+    "payers": [
+      {
+        "userId": 3,
+        "paid": 277292
+      },
+      {
+        "userId": 10,
+        "paid": 178629
+      },
+      {
+        "userId": 17,
+        "paid": 5392
+      },
+      {
+        "userId": 24,
+        "paid": 347266
+      }
+    ]
+  },
+  {
+    "source": "audit rounding mismatch EQUAL",
+    "amount": -14,
+    "type": "EQUAL",
+    "ids": [3, 10, 17, 24, 31],
+    "units": [1, 1, 1, 1, 0],
+    "payers": [
+      {
+        "userId": 17,
+        "paid": -5
+      },
+      {
+        "userId": 24,
+        "paid": -7
+      },
+      {
+        "userId": 31,
+        "paid": -2
+      }
+    ]
+  },
+  {
+    "source": "audit rounding mismatch SHARE",
+    "amount": 4013712,
+    "type": "SHARE",
+    "ids": [3, 10, 17, 24, 31, 38, 45, 52, 59, 66],
+    "units": [434, 940, 663, 50, 389, 948, 468, 623, 213, 456],
+    "payers": [
+      {
+        "userId": 3,
+        "paid": 2777
+      },
+      {
+        "userId": 10,
+        "paid": 817370
+      },
+      {
+        "userId": 17,
+        "paid": 719768
+      },
+      {
+        "userId": 24,
+        "paid": 296785
+      },
+      {
+        "userId": 31,
+        "paid": 151971
+      },
+      {
+        "userId": 38,
+        "paid": 70135
+      },
+      {
+        "userId": 45,
+        "paid": 447262
+      },
+      {
+        "userId": 52,
+        "paid": 872396
+      },
+      {
+        "userId": 59,
+        "paid": 492539
+      },
+      {
+        "userId": 66,
+        "paid": 142709
+      }
+    ]
+  },
+  {
+    "source": "audit rounding mismatch PERCENTAGE",
+    "amount": 4495000,
+    "type": "PERCENTAGE",
+    "ids": [3, 10, 17, 24, 31, 38, 45, 52, 59],
+    "units": [1980, 416, 922, 1668, 3093, 219, 533, 813, 356],
+    "payers": [
+      {
+        "userId": 3,
+        "paid": 336490
+      },
+      {
+        "userId": 10,
+        "paid": 97157
+      },
+      {
+        "userId": 17,
+        "paid": 907639
+      },
+      {
+        "userId": 24,
+        "paid": 1585690
+      },
+      {
+        "userId": 31,
+        "paid": 171152
+      },
+      {
+        "userId": 38,
+        "paid": 779499
+      },
+      {
+        "userId": 45,
+        "paid": 60699
+      },
+      {
+        "userId": 52,
+        "paid": 212929
+      },
+      {
+        "userId": 59,
+        "paid": 343745
+      }
+    ]
+  }
 ]
