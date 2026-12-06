@@ -36,26 +36,7 @@ import { SPLIT_WAITING_MESSAGE } from '~/utils/defaultSplit';
 import { translateDefaultSplitNote, translateMessage } from '~/utils/i18nMessages';
 import { useCurrencyName } from '~/hooks/useCurrencyName';
 import { useTranslation } from 'react-i18next';
-
-// Category keys, grouped. `other` stands for the group itself.
-const categories = {
-  entertainment: ['games', 'movies', 'music', 'sports', 'other'],
-  food: ['diningOut', 'groceries', 'liquor', 'other'],
-  home: [
-    'electronics',
-    'furniture',
-    'supplies',
-    'maintenance',
-    'mortgage',
-    'pets',
-    'rent',
-    'services',
-    'other',
-  ],
-  life: ['childcare', 'clothing', 'education', 'gifts', 'medical', 'taxes', 'other'],
-  travel: ['bus', 'train', 'car', 'fuel', 'parking', 'plane', 'taxi', 'other'],
-  utilities: ['cleaning', 'electricity', 'gas', 'internet', 'trash', 'phone', 'water', 'other'],
-};
+import { CATEGORIES } from '~/lib/categories';
 
 export const AddOrEditExpensePage: React.FC<{
   isStorageConfigured: boolean;
@@ -322,7 +303,7 @@ export const AddOrEditExpensePage: React.FC<{
                 shouldCloseOnAction
               >
                 <div className="">
-                  {Object.entries(categories).map(([categoryName, items]) => {
+                  {Object.entries(CATEGORIES).map(([categoryName, items]) => {
                     return (
                       <div key={categoryName} className="mb-8">
                         <h3 className="mb-4 text-lg font-semibold">

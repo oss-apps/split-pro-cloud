@@ -111,6 +111,7 @@
     "furniture": "Meubels",
     "games": "Spelen",
     "gas": "Gas",
+    "general": "Algemeen",
     "gifts": "Geschenken",
     "groceries": "Boodschappen",
     "home": "Huis",
@@ -202,6 +203,13 @@
     "you_owe": "Je bent {amount} verschuldigd",
     "you_paid": "Je betaalde {amount}",
     "you_received": "Je ontving {amount}"
+  },
+  "expense_search": {
+    "clear": "Zoekopdracht wissen",
+    "no_matches": "Geen uitgaven gevonden voor je zoekopdracht",
+    "placeholder": "Uitgaven zoeken",
+    "settlements": "Verrekeningen",
+    "you": "Jij"
   },
   "feedback": {
     "drawer_title": "Feedback indienen",

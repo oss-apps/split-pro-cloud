@@ -4,7 +4,7 @@ import Avatar from 'boring-avatars';
 import clsx from 'clsx';
 import { Button } from '~/components/ui/button';
 import { SplitType } from '@prisma/client';
-import { api } from '~/utils/api';
+import { type RouterOutputs, api } from '~/utils/api';
 import { useRouter } from 'next/router';
 import {
   Check,
@@ -26,7 +26,7 @@ import { SHARE_TONE_CLASS, getNetForUser, getNetShareLabel } from '~/utils/expen
 import Link from 'next/link';
 import { CategoryIcon } from '~/components/ui/categoryIcons';
 import { env } from '~/env';
-import { Fragment, useState } from 'react';
+import { Fragment, useCallback, useState } from 'react';
 import { DateColumn, MonthHeader } from '~/components/Expense/ExpenseListDate';
 import { isNewMonth } from '~/utils/dates';
 import { type NextPageWithUser } from '~/types';
@@ -49,6 +49,11 @@ import { GroupRecurringRules } from '~/components/Expense/RecurringRule';
 import { RepeatIcon } from '~/components/Expense/RepeatIcon';
 import { useTranslation } from 'react-i18next';
 import { formatMonthDayYear } from '~/utils/i18nMessages';
+import {
+  ExpenseSearch,
+  NoMatchingExpenses,
+  useExpenseSearch,
+} from '~/components/Expense/ExpenseSearch';
 
 const BalancePage: NextPageWithUser<{
   enableSendingInvites: boolean;
@@ -62,6 +67,15 @@ const BalancePage: NextPageWithUser<{
   const expensesQuery = api.group.getExpenses.useQuery({ groupId });
   const deleteGroupMutation = api.group.delete.useMutation();
   const leaveGroupMutation = api.group.leaveGroup.useMutation();
+
+  const getExpensePeople = useCallback(
+    (e: RouterOutputs['group']['getExpenses'][number]) => [
+      e.paidByUser.name ?? e.paidByUser.email,
+      ...e.expenseParticipants.map((p) => p.user.name ?? p.user.email),
+    ],
+    [],
+  );
+  const expenseSearch = useExpenseSearch(expensesQuery.data, getExpensePeople);
 
   const [isInviteCopied, setIsInviteCopied] = useState(false);
   const [showDeleteTrigger, setShowDeleteTrigger] = useState(false);
@@ -388,7 +402,18 @@ const BalancePage: NextPageWithUser<{
             </div>
           </motion.div>
         )}
-        {expensesQuery.data?.map((e, index, expenses) => {
+        {expensesQuery.data?.length ? (
+          <ExpenseSearch
+            key={expenseSearch.resetKey}
+            onChange={expenseSearch.setFilter}
+            options={expenseSearch.options}
+            className="mb-2 px-2"
+          />
+        ) : null}
+        {expenseSearch.isFiltering && !expenseSearch.filtered?.length ? (
+          <NoMatchingExpenses onClear={expenseSearch.clear} />
+        ) : null}
+        {expenseSearch.filtered?.map((e, index, expenses) => {
           const youPaid = e.paidBy === user.id;
           const isSettlement = e.splitType === SplitType.SETTLEMENT;
           const receiver = isSettlement

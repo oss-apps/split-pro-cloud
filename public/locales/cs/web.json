@@ -111,6 +111,7 @@
     "furniture": "Nábytek",
     "games": "Hry",
     "gas": "Plyn",
+    "general": "Všeobecné",
     "gifts": "Dárky",
     "groceries": "Potraviny",
     "home": "Domácnost",
@@ -202,6 +203,13 @@
     "you_owe": "Dlužíte {amount}",
     "you_paid": "Vy: zaplaceno {amount}",
     "you_received": "Vy: přijato {amount}"
+  },
+  "expense_search": {
+    "clear": "Vymazat hledání",
+    "no_matches": "Hledání neodpovídají žádné výdaje",
+    "placeholder": "Hledat výdaje",
+    "settlements": "Vyrovnání",
+    "you": "Vy"
   },
   "feedback": {
     "drawer_title": "Odeslat zpětnou vazbu",
