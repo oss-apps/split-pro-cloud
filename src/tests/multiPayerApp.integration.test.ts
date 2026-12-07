@@ -16,13 +16,16 @@ void test(
     process.env.DATABASE_URL = databaseUrl;
     process.env.SKIP_ENV_VALIDATION = '1';
 
-    const [{ db }, { appRouter }, { parseClientFeatures, CLIENT_FEATURES_HEADER }, headers] =
+    const [{ db }, { appRouter }, { parseClientFeatures, CLIENT_FEATURES_HEADER }] =
       await Promise.all([
         import('~/server/db'),
         import('~/server/api/root'),
         import('~/utils/multiPayer'),
-        import('../../mobile/src/lib/requestHeaders'),
       ]);
+    // The app's module isn't part of the web's type project, so type what the test uses.
+    const headers = (await import('../../mobile/src/lib/requestHeaders')) as {
+      getRequestHeaders: (token: string) => Record<string, string | undefined>;
+    };
 
     const suffix = `${Date.now()}-${Math.random()}`;
     const [ana, ben] = await Promise.all(
