@@ -4,6 +4,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { colors } from '@/theme/tokens';
 
+import { shouldShowImage } from './avatarImage';
 import { GeneratedAvatar } from './GeneratedAvatar';
 
 export interface AvatarProps {
@@ -21,17 +22,18 @@ export interface AvatarProps {
  * web (boring-avatars, seeded with `name ?? email ?? ''` for people and the name for groups).
  */
 export const Avatar: React.FC<AvatarProps> = ({ name, email, image, size = 40, group = false }) => {
-  const [failed, setFailed] = useState(false);
+  // The URL that failed, not a flag: a new photo URL gets its own try.
+  const [failedImage, setFailedImage] = useState<string | null>(null);
   const label = name?.trim() || email?.trim() || '';
   const shape = { width: size, height: size, borderRadius: size / 2 };
 
-  if (image && !failed) {
+  if (shouldShowImage(image, failedImage)) {
     return (
       <Image
         source={{ uri: image }}
         style={[styles.base, shape]}
         accessibilityLabel={label}
-        onError={() => setFailed(true)}
+        onError={() => setFailedImage(image)}
       />
     );
   }

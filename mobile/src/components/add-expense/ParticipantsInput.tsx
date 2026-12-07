@@ -15,11 +15,12 @@ const Token: React.FC<{
   email?: string | null;
   image?: string | null;
   pending?: boolean;
+  group?: boolean;
   onRemove?: () => void;
   removeLabel: string;
-}> = ({ name, email, image, pending, onRemove, removeLabel }) => (
+}> = ({ name, email, image, pending, group, onRemove, removeLabel }) => (
   <View style={[styles.token, pending ? styles.pending : null]}>
-    <Avatar name={name} email={email} image={image} size={24} />
+    <Avatar name={name} email={email} image={image} group={group} size={24} />
     <Text variant="subheadline" numberOfLines={1} style={styles.tokenLabel}>
       {name}
     </Text>
@@ -96,6 +97,7 @@ export const ParticipantsInput: React.FC<{ isEditing: boolean }> = ({ isEditing 
         </Text>
         {group ? (
           <Token
+            group
             name={group.name}
             onRemove={isGroupLocked ? undefined : removeGroup}
             removeLabel={t('expense.remove_named', { name: group.name })}
