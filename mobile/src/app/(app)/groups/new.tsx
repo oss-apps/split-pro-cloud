@@ -74,7 +74,7 @@ const NewGroup = () => {
       />
 
       <View style={styles.avatar}>
-        <Avatar name={name.trim() || '?'} size={72} />
+        <Avatar group name={name} size={72} />
       </View>
 
       <Section>

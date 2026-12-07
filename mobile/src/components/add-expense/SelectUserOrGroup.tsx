@@ -169,7 +169,7 @@ export const SelectUserOrGroup: React.FC = () => {
           {groups.map((entry) => (
             <ListRow
               key={entry.groupId}
-              left={<Avatar name={entry.group.name} size={AVATAR_SIZE} />}
+              left={<Avatar group name={entry.group.name} size={AVATAR_SIZE} />}
               title={entry.group.name}
               subtitle={t('expense.member_count', { count: entry.group.groupUsers.length })}
               onPress={() => onGroupSelect(entry.group)}

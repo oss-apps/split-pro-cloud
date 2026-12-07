@@ -227,11 +227,6 @@ export const tileColors: Record<TileColor, ColorValue> = Platform.select({
   }),
 })();
 
-/** Background colors for avatars without an image, from the web's boring-avatars palette. */
-export const avatarColors = ['#80C7B7', '#D9C27E', '#F4B088', '#FFA5AA', '#9D9DD3'] as const;
-/** Initials on `avatarColors`, which are light in both schemes. */
-export const avatarInitialsColor = '#1f2937';
-
 /** 4pt spacing scale: `spacing[4]` is 16, the standard margin. */
 export const spacing = {
   0: 0,

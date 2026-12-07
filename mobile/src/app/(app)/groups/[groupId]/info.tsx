@@ -78,7 +78,7 @@ const GroupInfo = () => {
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
     >
       <View style={styles.title}>
-        <Avatar name={group.name} size={72} />
+        <Avatar group name={group.name} size={72} />
         <Text variant="title2" align="center" numberOfLines={2} accessibilityRole="header">
           {group.name}
         </Text>
