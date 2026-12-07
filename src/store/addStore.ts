@@ -242,9 +242,9 @@ const keepPayers = (
 ): Payer[] | null => {
   const isIn = (userId: number) => participants.some((p) => p.id === userId);
   if (!state.payers) {
-    // The only payer left: nobody is picked in their place. Without a payer yet (a new form),
-    // the current user pays as before.
-    return state.paidBy && !isIn(state.paidBy.id) ? [] : null;
+    // One payer: exactly as before several payers existed (the current user, or else anyone
+    // left, pays when the payer leaves).
+    return null;
   }
   // Everyone who paid left: none chosen ([]) rather than someone picked silently.
   return state.payers.filter((payer) => isIn(payer.userId));

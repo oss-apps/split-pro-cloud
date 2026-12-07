@@ -861,12 +861,29 @@ void describe('nobody chosen as payer', () => {
     assert.equal(getExpenseToSave(store.getState()).paidBy, 1);
   });
 
-  void it('never picks someone when the only payer leaves', () => {
+  void it('falls back to the current user when the only payer leaves, as main does', () => {
+    // Three people, Ben (2) paid it all; Ana (1) is the current user. Main: Ana becomes the payer
+    // and the split is worked out again among who is left.
     openForm(lunch);
     actions().setPaidBy(people[1]!);
     actions().removeParticipant(2);
-    assert.equal(hasNoPayer(store.getState()), true);
-    assert.throws(() => getExpenseToSave(store.getState()), InvalidExpenseError);
+    const state = store.getState();
+    assert.equal(state.payers, null);
+    assert.equal(hasNoPayer(state), false);
+    assert.equal(state.paidBy?.id, 1);
+    const remaining = lunch.participants.filter((p) => 2 !== p.id);
+    assert.deepEqual(
+      state.participants,
+      calculateParticipantSplit(toFixedNumber(lunch.amount), remaining, SplitType.EQUAL, people[0])
+        .participants,
+    );
+    assert.deepEqual(getExpenseToSave(state), {
+      paidBy: 1,
+      participants: [
+        { userId: 1, amount: 45 },
+        { userId: 3, amount: -45 },
+      ],
+    });
   });
 
   void it('keeps the payers who are still in when only some leave', () => {
