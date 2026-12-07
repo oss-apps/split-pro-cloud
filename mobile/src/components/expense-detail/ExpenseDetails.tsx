@@ -4,7 +4,10 @@ import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 
+import { orderPayers } from '~/utils/multiPayer';
+
 import { CategoryIcon } from '@/components/expense';
+import { formatPayersPaid } from '@/components/expense/payersText';
 import {
   Avatar,
   Icon,
@@ -116,6 +119,9 @@ export const ExpenseDetails: React.FC<{ expense: Expense; userId: number }> = ({
     userId === expense.paidBy ||
     expense.expenseParticipants.some((participant) => userId === participant.userId);
   const separatorInset = rowInset(AVATAR_SIZE);
+  // Several people paid: each with what they paid, who paid the most first.
+  const payers = isSettlement ? [] : orderPayers(expense.expenseParticipants);
+  const payersPaid = 1 < payers.length ? formatPayersPaid(t, payers, userId, total) : null;
 
   return (
     <View style={styles.container}>
@@ -155,20 +161,43 @@ export const ExpenseDetails: React.FC<{ expense: Expense; userId: number }> = ({
         />
       ) : null}
 
-      <Section header={t('expense.detail.paid_by')}>
-        <PersonRow
-          user={expense.paidByUser}
-          isYou={userId === expense.paidBy}
-          right={
-            <Money
-              amount={expense.amount}
-              currency={expense.currency}
-              mode="signed"
-              weight="semibold"
-              numberOfLines={1}
+      <Section
+        header={t('expense.detail.paid_by')}
+        footer={payersPaid ?? undefined}
+        separatorInset={separatorInset}
+      >
+        {payersPaid ? (
+          payers.map((payer) => (
+            <PersonRow
+              key={payer.userId}
+              user={payer.user}
+              isYou={userId === payer.userId}
+              right={
+                <Money
+                  amount={payer.paid ?? 0}
+                  currency={expense.currency}
+                  mode="signed"
+                  weight="semibold"
+                  numberOfLines={1}
+                />
+              }
             />
-          }
-        />
+          ))
+        ) : (
+          <PersonRow
+            user={expense.paidByUser}
+            isYou={userId === expense.paidBy}
+            right={
+              <Money
+                amount={expense.amount}
+                currency={expense.currency}
+                mode="signed"
+                weight="semibold"
+                numberOfLines={1}
+              />
+            }
+          />
+        )}
       </Section>
 
       {lines.length ? (

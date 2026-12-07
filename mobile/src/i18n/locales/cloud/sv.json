@@ -49,7 +49,13 @@
     "you_deleted": "Du raderade utgiften <s>{{expense}}</s>",
     "you_settled_up": "Du gjorde kvitt",
     "you_settled_up_in": "Du gjorde kvitt i <b>{{group}}</b>",
-    "yesterday": "I går"
+    "yesterday": "I går",
+    "two_paid_for": "<b>{{name}}</b> och <b>{{other}}</b> betalade <b>{{expense}}</b>",
+    "you_and_paid_for": "Du och <b>{{name}}</b> betalade <b>{{expense}}</b>",
+    "others_paid_for_one": "<b>{{name}}</b> och {{count}} annan betalade <b>{{expense}}</b>",
+    "others_paid_for_other": "<b>{{name}}</b> och {{count}} andra betalade <b>{{expense}}</b>",
+    "you_and_others_paid_for_one": "Du och {{count}} annan betalade <b>{{expense}}</b>",
+    "you_and_others_paid_for_other": "Du och {{count}} andra betalade <b>{{expense}}</b>"
   },
   "auth": {
     "code_invalid_length": "Ange koden på {{length}} tecken",
@@ -75,7 +81,13 @@
       "in_group": "i {{group}}",
       "no_balance": "Inget saldo",
       "open": "Öppna",
-      "repeats": "Upprepas"
+      "repeats": "Upprepas",
+      "two_paid": "{{name}} och {{other}} betalade {{amount}}",
+      "you_and_paid": "Du och {{name}} betalade {{amount}}",
+      "others_paid_one": "{{name}} och {{count}} annan betalade {{amount}}",
+      "others_paid_other": "{{name}} och {{count}} andra betalade {{amount}}",
+      "you_and_others_paid_one": "Du och {{count}} annan betalade {{amount}}",
+      "you_and_others_paid_other": "Du och {{count}} andra betalade {{amount}}"
     },
     "friend": {
       "all_settled": "Allt är kvitt",
@@ -270,7 +282,9 @@
       "no_participants": "Lägg till minst en person att dela med.",
       "nobody_in_split": "Ta med minst en person i delningen.",
       "receipt_uploading": "Vänta tills kvittot har laddats upp.",
-      "split_mismatch": "Delningen går inte ihop med totalen."
+      "split_mismatch": "Delningen går inte ihop med totalen.",
+      "no_payer": "Välj vem som betalade för att spara utgiften.",
+      "payers_mismatch": "De betalda beloppen blir inte totalen. Rätta dem för att spara."
     },
     "with_you_and": "Med dig och:",
     "you": "dig",
@@ -278,7 +292,15 @@
     "default_split_added_equal_one": "{{names}} är inte med i standarddelningen än och tas med lika.",
     "default_split_added_equal_other": "{{names}} är inte med i standarddelningen än och tas med lika.",
     "default_split_added_share_one": "{{names}} är inte med i standarddelningen än och får 1 del.",
-    "default_split_added_share_other": "{{names}} är inte med i standarddelningen än och får 1 del var."
+    "default_split_added_share_other": "{{names}} är inte med i standarddelningen än och får 1 del var.",
+    "multiple_people": "Flera personer",
+    "who_paid": "Vem betalade?",
+    "payers_count_one": "{{count}} person",
+    "payers_count_other": "{{count}} personer",
+    "payers_total": "Totalt {{amount}}",
+    "amount_over": "{{amount}} för mycket",
+    "payers_mismatch": "De betalda beloppen blir {{paid}}, inte {{total}}.",
+    "paid_value_label": "Vad {{name}} betalade"
   },
   "groups": {
     "add_to_splitpro": "Lägg till {{email}} i SplitPro",

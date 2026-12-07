@@ -49,7 +49,13 @@
     "you_deleted": "Je hebt de uitgave <s>{{expense}}</s> verwijderd",
     "you_settled_up": "Je hebt vereffend",
     "you_settled_up_in": "Je hebt vereffend in <b>{{group}}</b>",
-    "yesterday": "Gisteren"
+    "yesterday": "Gisteren",
+    "two_paid_for": "<b>{{name}}</b> en <b>{{other}}</b> hebben <b>{{expense}}</b> betaald",
+    "you_and_paid_for": "Jij en <b>{{name}}</b> hebben <b>{{expense}}</b> betaald",
+    "others_paid_for_one": "<b>{{name}}</b> en {{count}} ander hebben <b>{{expense}}</b> betaald",
+    "others_paid_for_other": "<b>{{name}}</b> en {{count}} anderen hebben <b>{{expense}}</b> betaald",
+    "you_and_others_paid_for_one": "Jij en {{count}} ander hebben <b>{{expense}}</b> betaald",
+    "you_and_others_paid_for_other": "Jij en {{count}} anderen hebben <b>{{expense}}</b> betaald"
   },
   "auth": {
     "code_invalid_length": "Voer de code van {{length}} tekens in",
@@ -75,7 +81,13 @@
       "in_group": "in {{group}}",
       "no_balance": "Geen saldo",
       "open": "Openen",
-      "repeats": "Herhaalt"
+      "repeats": "Herhaalt",
+      "two_paid": "{{name}} en {{other}} betaalden {{amount}}",
+      "you_and_paid": "Jij en {{name}} betaalden {{amount}}",
+      "others_paid_one": "{{name}} en {{count}} ander betaalden {{amount}}",
+      "others_paid_other": "{{name}} en {{count}} anderen betaalden {{amount}}",
+      "you_and_others_paid_one": "Jij en {{count}} ander betaalden {{amount}}",
+      "you_and_others_paid_other": "Jij en {{count}} anderen betaalden {{amount}}"
     },
     "friend": {
       "all_settled": "Alles is vereffend",
@@ -270,7 +282,9 @@
       "no_participants": "Voeg minstens één persoon toe om mee te delen.",
       "nobody_in_split": "Neem minstens één persoon mee in de verdeling.",
       "receipt_uploading": "Wacht tot het bonnetje is geüpload.",
-      "split_mismatch": "De verdeling komt niet uit op het totaal."
+      "split_mismatch": "De verdeling komt niet uit op het totaal.",
+      "no_payer": "Kies wie heeft betaald om deze uitgave op te slaan.",
+      "payers_mismatch": "De betaalde bedragen komen niet op het totaal. Corrigeer ze om op te slaan."
     },
     "with_you_and": "Met jou en:",
     "you": "jou",
@@ -278,7 +292,15 @@
     "default_split_added_equal_one": "{{names}} staat nog niet in de standaardsplitsing en wordt gelijk meegenomen.",
     "default_split_added_equal_other": "{{names}} staan nog niet in de standaardsplitsing en worden gelijk meegenomen.",
     "default_split_added_share_one": "{{names}} staat nog niet in de standaardsplitsing en krijgt 1 aandeel.",
-    "default_split_added_share_other": "{{names}} staan nog niet in de standaardsplitsing en krijgen elk 1 aandeel."
+    "default_split_added_share_other": "{{names}} staan nog niet in de standaardsplitsing en krijgen elk 1 aandeel.",
+    "multiple_people": "Meerdere personen",
+    "who_paid": "Wie heeft betaald?",
+    "payers_count_one": "{{count}} persoon",
+    "payers_count_other": "{{count}} personen",
+    "payers_total": "Totaal {{amount}}",
+    "amount_over": "{{amount}} te veel",
+    "payers_mismatch": "De betaalde bedragen komen op {{paid}}, niet {{total}}.",
+    "paid_value_label": "Wat {{name}} betaalde"
   },
   "groups": {
     "add_to_splitpro": "{{email}} toevoegen aan SplitPro",

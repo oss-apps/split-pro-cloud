@@ -64,6 +64,27 @@ describe('extractWhatsNew', () => {
     assert.deepEqual(extractWhatsNew(null), []);
   });
 
+  it('should skip "none" or "n/a" with a remark, but keep sentences that start with "none"', () => {
+    for (const line of [
+      'none (flagged off)',
+      'None (still flagged off).',
+      '- none (flagged off)',
+      'N/A (internal)',
+      'n/a - server only',
+      'NA: tests only',
+      'None — behind a flag',
+      'nothing, tests only',
+    ]) {
+      assert.deepEqual(extractWhatsNew(`## What's new\n\n${line}\n`), [], line);
+    }
+    assert.deepEqual(extractWhatsNew("## What's new\n\nNone of the screens freeze anymore.\n"), [
+      'None of the screens freeze anymore.',
+    ]);
+    assert.deepEqual(extractWhatsNew("## What's new\n\nNo more waiting for receipts.\n"), [
+      'No more waiting for receipts.',
+    ]);
+  });
+
   it('should strip links and handle CRLF', () => {
     assert.deepEqual(extractWhatsNew('### whats new\r\n1. See [receipts](https://x.y) faster\r\n'), [
       'See receipts faster',

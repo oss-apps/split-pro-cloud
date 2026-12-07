@@ -14,7 +14,12 @@ const MARKER_RE =
 
 /** Text that could open or close an HTML comment, or the marker. */
 const COMMENT_SYNTAX_RE = /<!--|-->|--!>|<!-|mobile-release:/i;
-const NONE_RE = /^(none|n\/?a|no|nothing|-+|—)\.?$/i;
+/**
+ * "No note" in any form: none, n/a, no, nothing or a dash, alone or followed by a remark in
+ * parentheses or after a separator ("none (flagged off)", "N/A - internal only", "None: tests").
+ * A sentence that merely starts with the word ("None of the screens freeze anymore") is a note.
+ */
+const NONE_RE = /^(none|n\/?a|no|nothing|-+|—)\.?\s*(?:\(.*\)|[:;,–—-].*)?\s*\.?$/i;
 
 /** Removes HTML comments, including an unclosed one at the end. */
 export const stripHtmlComments = (text) =>

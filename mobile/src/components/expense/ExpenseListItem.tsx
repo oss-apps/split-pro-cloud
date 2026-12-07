@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Platform, StyleSheet, View } from 'react-native';
 
 import { type ShareTone, getNetShareLabel } from '~/utils/expenseLabels';
+import { type PayerRow } from '~/utils/payerText';
 
 import { Icon, ListRow, Text, icons } from '@/components/ui';
 import { formatMoney, formatSignedMoney } from '@/lib/money';
@@ -11,6 +12,7 @@ import { type ColorName, colors, radii, spacing } from '@/theme/tokens';
 
 import { CategoryIcon } from './categoryIcons';
 import { MonthHeader, formatShortDate } from './ExpenseListDate';
+import { formatPayersPaid } from './payersText';
 
 type Person = { id: number; name?: string | null; email?: string | null };
 
@@ -34,6 +36,8 @@ export interface ExpenseListItemProps {
   paidBy: Person;
   /** The other side of a settlement, shown as "Alice paid Bob". Leave out in a friend's list. */
   receiver?: Person | null;
+  /** Who paid what, when several people paid: "Alice and Bob paid …" instead of `paidBy`. */
+  payers?: PayerRow[] | null;
   /** Shown on settlements as "in Holiday Trip", e.g. in a friend's list. */
   groupName?: string | null;
   /**
@@ -83,6 +87,7 @@ export const ExpenseListItem: React.FC<ExpenseListItemProps> = ({
   currentUserId,
   paidBy,
   receiver,
+  payers,
   groupName,
   net,
   showMonthHeader,
@@ -102,6 +107,10 @@ export const ExpenseListItem: React.FC<ExpenseListItemProps> = ({
 
   const payment = (() => {
     if (!receiver) {
+      const several = formatPayersPaid(t, payers, currentUserId, amount);
+      if (several) {
+        return several;
+      }
       return youPaid
         ? t('balances.expense.you_paid', { amount })
         : t('balances.expense.paid', { name: getPersonName(paidBy), amount });

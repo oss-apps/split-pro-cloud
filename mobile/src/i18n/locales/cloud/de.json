@@ -49,7 +49,13 @@
     "you_deleted": "Du hast die Ausgabe <s>{{expense}}</s> gelöscht",
     "you_settled_up": "Du hast ausgeglichen",
     "you_settled_up_in": "Du hast in <b>{{group}}</b> ausgeglichen",
-    "yesterday": "Gestern"
+    "yesterday": "Gestern",
+    "two_paid_for": "<b>{{name}}</b> und <b>{{other}}</b> haben <b>{{expense}}</b> bezahlt",
+    "you_and_paid_for": "Du und <b>{{name}}</b> habt <b>{{expense}}</b> bezahlt",
+    "others_paid_for_one": "<b>{{name}}</b> und {{count}} weitere Person haben <b>{{expense}}</b> bezahlt",
+    "others_paid_for_other": "<b>{{name}}</b> und {{count}} weitere Personen haben <b>{{expense}}</b> bezahlt",
+    "you_and_others_paid_for_one": "Du und {{count}} weitere Person habt <b>{{expense}}</b> bezahlt",
+    "you_and_others_paid_for_other": "Du und {{count}} weitere Personen habt <b>{{expense}}</b> bezahlt"
   },
   "auth": {
     "code_invalid_length": "Gib den {{length}}-stelligen Code ein",
@@ -75,7 +81,13 @@
       "in_group": "in {{group}}",
       "no_balance": "Kein Saldo",
       "open": "Öffnen",
-      "repeats": "Wiederholt sich"
+      "repeats": "Wiederholt sich",
+      "two_paid": "{{name}} und {{other}} haben {{amount}} bezahlt",
+      "you_and_paid": "Du und {{name}} habt {{amount}} bezahlt",
+      "others_paid_one": "{{name}} und {{count}} weitere Person haben {{amount}} bezahlt",
+      "others_paid_other": "{{name}} und {{count}} weitere Personen haben {{amount}} bezahlt",
+      "you_and_others_paid_one": "Du und {{count}} weitere Person habt {{amount}} bezahlt",
+      "you_and_others_paid_other": "Du und {{count}} weitere Personen habt {{amount}} bezahlt"
     },
     "friend": {
       "all_settled": "Bei dir ist alles ausgeglichen",
@@ -270,7 +282,9 @@
       "no_participants": "Füge mindestens eine Person hinzu, mit der geteilt wird.",
       "nobody_in_split": "Beziehe mindestens eine Person in die Aufteilung ein.",
       "receipt_uploading": "Warte, bis der Beleg hochgeladen ist.",
-      "split_mismatch": "Die Aufteilung ergibt nicht den Gesamtbetrag."
+      "split_mismatch": "Die Aufteilung ergibt nicht den Gesamtbetrag.",
+      "no_payer": "Wähle aus, wer bezahlt hat, um die Ausgabe zu speichern.",
+      "payers_mismatch": "Die bezahlten Beträge ergeben nicht den Gesamtbetrag. Korrigiere sie, um zu speichern."
     },
     "with_you_and": "Mit dir und:",
     "you": "dir",
@@ -278,7 +292,15 @@
     "default_split_added_equal_one": "{{names}} ist noch nicht in der Standardaufteilung und wird gleichmäßig einbezogen.",
     "default_split_added_equal_other": "{{names}} sind noch nicht in der Standardaufteilung und werden gleichmäßig einbezogen.",
     "default_split_added_share_one": "{{names}} ist noch nicht in der Standardaufteilung und bekommt 1 Anteil.",
-    "default_split_added_share_other": "{{names}} sind noch nicht in der Standardaufteilung und bekommen je 1 Anteil."
+    "default_split_added_share_other": "{{names}} sind noch nicht in der Standardaufteilung und bekommen je 1 Anteil.",
+    "multiple_people": "Mehrere Personen",
+    "who_paid": "Wer hat bezahlt?",
+    "payers_count_one": "{{count}} Person",
+    "payers_count_other": "{{count}} Personen",
+    "payers_total": "Gesamt {{amount}}",
+    "amount_over": "{{amount}} zu viel",
+    "payers_mismatch": "Die bezahlten Beträge ergeben {{paid}}, nicht {{total}}.",
+    "paid_value_label": "Was {{name}} bezahlt hat"
   },
   "groups": {
     "add_to_splitpro": "{{email}} zu SplitPro hinzufügen",

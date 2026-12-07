@@ -261,6 +261,7 @@ const GroupDetail = () => {
               expense={item}
               currentUserId={user.id}
               paidBy={item.paidByUser}
+              payers={item.expenseParticipants}
               receiver={
                 'SETTLEMENT' === item.splitType
                   ? item.expenseParticipants.find(

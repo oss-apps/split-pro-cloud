@@ -8,6 +8,7 @@ import type { AppRouter } from '~/server/api/root';
 import { getAuthToken } from '@/store/authStore';
 
 import { API_URL } from './config';
+import { getRequestHeaders } from './requestHeaders';
 
 /** Typed tRPC hooks for the web app's router, e.g. `api.user.me.useQuery()`. */
 export const api = createTRPCReact<AppRouter>();
@@ -19,10 +20,7 @@ export const createTrpcClient = () =>
     links: [
       httpBatchLink({
         url: `${API_URL}/api/trpc`,
-        headers: () => {
-          const token = getAuthToken();
-          return token ? { Authorization: `Bearer ${token}` } : {};
-        },
+        headers: () => getRequestHeaders(getAuthToken()),
       }),
     ],
   });

@@ -242,6 +242,7 @@ const FriendBalance = () => {
               expense={item}
               currentUserId={currentUser.id}
               paidBy={item.paidBy === currentUser.id ? currentUser : friend}
+              payers={item.payers}
               groupName={item.group?.name}
               net={getNetWithFriend(item, currentUser.id, friendId)}
             />

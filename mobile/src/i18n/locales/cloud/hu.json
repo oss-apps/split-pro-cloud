@@ -50,7 +50,13 @@
     "you_settled_up": "Kiegyenlítettél",
     "you_settled_up_in": "Kiegyenlítettél ebben a csoportban: <b>{{group}}</b>",
     "yesterday": "Tegnap",
-    "you_lent": "Kölcsönadtál {{amount}}"
+    "you_lent": "Kölcsönadtál {{amount}}",
+    "two_paid_for": "<b>{{name}}</b> és <b>{{other}}</b> kifizette ezt: <b>{{expense}}</b>",
+    "you_and_paid_for": "Te és <b>{{name}}</b> kifizettétek ezt: <b>{{expense}}</b>",
+    "others_paid_for_one": "<b>{{name}}</b> és {{count}} másik ember kifizette ezt: <b>{{expense}}</b>",
+    "others_paid_for_other": "<b>{{name}}</b> és {{count}} másik ember kifizette ezt: <b>{{expense}}</b>",
+    "you_and_others_paid_for_one": "Te és {{count}} másik ember kifizettétek ezt: <b>{{expense}}</b>",
+    "you_and_others_paid_for_other": "Te és {{count}} másik ember kifizettétek ezt: <b>{{expense}}</b>"
   },
   "auth": {
     "code_invalid_length": "Írd be a(z) {{length}} karakteres kódot",
@@ -77,7 +83,13 @@
       "no_balance": "Nincs egyenleg",
       "open": "Megnyitás",
       "repeats": "Ismétlődik",
-      "you_lent": "Kölcsönadtál"
+      "you_lent": "Kölcsönadtál",
+      "two_paid": "{{name}} és {{other}} fizetett {{amount}}",
+      "you_and_paid": "Te és {{name}} fizettetek {{amount}}",
+      "others_paid_one": "{{name}} és {{count}} másik ember fizetett {{amount}}",
+      "others_paid_other": "{{name}} és {{count}} másik ember fizetett {{amount}}",
+      "you_and_others_paid_one": "Te és {{count}} másik ember fizettetek {{amount}}",
+      "you_and_others_paid_other": "Te és {{count}} másik ember fizettetek {{amount}}"
     },
     "friend": {
       "all_settled": "Minden ki van egyenlítve",
@@ -273,7 +285,9 @@
       "no_participants": "Adj hozzá legalább egy személyt, akivel megosztod.",
       "nobody_in_split": "Vegyél bele legalább egy személyt a felosztásba.",
       "receipt_uploading": "Várd meg, amíg a bizonylat feltöltődik.",
-      "split_mismatch": "A felosztás nem egyezik a végösszeggel."
+      "split_mismatch": "A felosztás nem egyezik a végösszeggel.",
+      "no_payer": "Válaszd ki, ki fizetett, hogy menthesd a kiadást.",
+      "payers_mismatch": "A kifizetett összegek nem adják ki a teljes összeget. Javítsd őket a mentéshez."
     },
     "with_you_and": "Veled és:",
     "you": "te",
@@ -281,7 +295,15 @@
     "default_split_added_equal_one": "{{names}} még nincs benne az alapértelmezett felosztásban, ezért egyenlő részt kap.",
     "default_split_added_equal_other": "{{names}} még nincsenek benne az alapértelmezett felosztásban, ezért egyenlő részt kapnak.",
     "default_split_added_share_one": "{{names}} még nincs benne az alapértelmezett felosztásban, és 1 részt kap.",
-    "default_split_added_share_other": "{{names}} még nincsenek benne az alapértelmezett felosztásban, és fejenként 1 részt kapnak."
+    "default_split_added_share_other": "{{names}} még nincsenek benne az alapértelmezett felosztásban, és fejenként 1 részt kapnak.",
+    "multiple_people": "Több ember",
+    "who_paid": "Ki fizetett?",
+    "payers_count_one": "{{count}} fő",
+    "payers_count_other": "{{count}} fő",
+    "payers_total": "Összesen {{amount}}",
+    "amount_over": "{{amount}} túl sok",
+    "payers_mismatch": "A kifizetett összegek együtt {{paid}}, nem {{total}}.",
+    "paid_value_label": "Amit {{name}} fizetett"
   },
   "groups": {
     "add_to_splitpro": "{{email}} hozzáadása a SplitPróhoz",

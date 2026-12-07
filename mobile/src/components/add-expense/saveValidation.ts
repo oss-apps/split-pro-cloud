@@ -1,9 +1,10 @@
 import { SplitType } from '@prisma/client';
 
-import { isAmountWithinLimit } from '~/utils/numbers';
+import { isAmountWithinLimit, toInteger } from '~/utils/numbers';
+import { getPayersDifference } from '~/utils/payerDraft';
 import { isSettlementBetweenTwo } from '~/utils/splits';
 
-import { hasUnresolvedInvite, type useAddExpenseStore } from '@/store/addExpenseStore';
+import { hasNoPayer, hasUnresolvedInvite, type useAddExpenseStore } from '@/store/addExpenseStore';
 
 type AddExpenseState = ReturnType<typeof useAddExpenseStore.getState>;
 
@@ -16,7 +17,9 @@ export type SaveProblem =
   | { reason: 'invite_pending' }
   | { reason: 'settlement_parties'; field: 'participants' }
   | { reason: 'nobody_in_split'; field: 'split' }
-  | { reason: 'split_mismatch'; field: 'split' };
+  | { reason: 'split_mismatch'; field: 'split' }
+  | { reason: 'no_payer' }
+  | { reason: 'payers_mismatch'; field: 'payers' };
 
 type SaveValidationState = Pick<
   AddExpenseState,
@@ -30,6 +33,7 @@ type SaveValidationState = Pick<
   | 'manualSplit'
   | 'pendingInviteSplit'
   | 'paidBy'
+  | 'payers'
 >;
 
 /**
@@ -70,6 +74,16 @@ export const getSaveProblem = (state: SaveValidationState): SaveProblem | undefi
     )
   ) {
     return { reason: 'settlement_parties', field: 'participants' };
+  }
+
+  // Everyone who paid left the expense: someone must be chosen, never picked silently.
+  if (hasNoPayer(state)) {
+    return { reason: 'no_payer' };
+  }
+
+  // What several people paid no longer adds up, e.g. after changing the amount.
+  if (0 !== getPayersDifference(toInteger(state.amount), state.payers)) {
+    return { reason: 'payers_mismatch', field: 'payers' };
   }
 
   if (!state.canSplitScreenClosed) {
