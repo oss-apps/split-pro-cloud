@@ -13,6 +13,8 @@ import { CategoryIcons } from '../ui/categoryIcons';
 import { Banknote } from 'lucide-react';
 import { env } from '~/env';
 import { ExpenseRecurringRule } from './RecurringRule';
+import { orderPayers } from '~/utils/multiPayer';
+import { translatePayersPaid } from '~/utils/payerText';
 
 type ExpenseDetailsProps = {
   user: NextUser;
@@ -31,6 +33,10 @@ const ExpenseDetails: React.FC<ExpenseDetailsProps> = ({ user, expense, storageP
   const formatDate = (date: Date) => formatDayMonthYear(i18n.language, date);
   const youPaid = expense.paidBy === user.id;
   const isSettlement = SplitType.SETTLEMENT === expense.splitType;
+  const amountText = `${expense.currency} ${toSignedUIString(expense.amount)}`;
+  // Several people paid: name them, then list what each paid.
+  const payersPaid = translatePayersPaid(t, expense.expenseParticipants, user.id, amountText);
+  const payers = payersPaid ? orderPayers(expense.expenseParticipants) : [];
 
   const CategoryIcon = CategoryIcons[expense.category] ?? Banknote;
 
@@ -116,16 +122,35 @@ const ExpenseDetails: React.FC<ExpenseDetailsProps> = ({ user, expense, storageP
       <div className="mt-10 flex items-center gap-5 px-6">
         <UserAvatar user={expense.paidByUser} size={35} />
         <p>
-          {youPaid
-            ? t('expense.you_paid', {
-                amount: `${expense.currency} ${toSignedUIString(expense.amount)}`,
-              })
-            : t('expense.user_paid', {
-                name: expense.paidByUser.name ?? expense.paidByUser.email,
-                amount: `${expense.currency} ${toSignedUIString(expense.amount)}`,
-              })}
+          {payersPaid ??
+            (youPaid
+              ? t('expense.you_paid', { amount: amountText })
+              : t('expense.user_paid', {
+                  name: expense.paidByUser.name ?? expense.paidByUser.email,
+                  amount: amountText,
+                }))}
         </p>
       </div>
+      {payers.length ? (
+        <div className="ml-14 mt-4 flex flex-col gap-4 px-6" data-testid="payers">
+          {payers.map((p) => {
+            const paid = `${expense.currency} ${toSignedUIString(p.paid ?? 0)}`;
+            return (
+              <div key={p.userId} className="flex items-center gap-2 text-sm">
+                <UserAvatar user={p.user} size={25} />
+                <p>
+                  {user.id === p.userId
+                    ? t('expense.you_paid', { amount: paid })
+                    : t('expense.user_paid', {
+                        name: p.user.name ?? p.user.email,
+                        amount: paid,
+                      })}
+                </p>
+              </div>
+            );
+          })}
+        </div>
+      ) : null}
       <div className="ml-14 mt-4 flex flex-col gap-4 px-6">
         {expense.expenseParticipants.map((p) =>
           isSettlement ? (
@@ -148,7 +173,8 @@ const ExpenseDetails: React.FC<ExpenseDetailsProps> = ({ user, expense, storageP
             <ParticipantShare
               key={p.userId}
               participant={p}
-              share={(expense.paidBy === p.userId ? expense.amount ?? 0 : 0) - p.amount}
+              // What they owe: what they paid (all of it for the only payer) minus their amount.
+              share={(p.paid ?? (expense.paidBy === p.userId ? expense.amount ?? 0 : 0)) - p.amount}
               isYou={user.id === p.userId}
               currency={expense.currency}
             />

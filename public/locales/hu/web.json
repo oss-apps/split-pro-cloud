@@ -17,6 +17,8 @@
     "deleted_expense": "{actor, select, you {Törölted ezt a költséget: <expense/>} other {<name/> törölte ezt a költséget: <expense/>}}",
     "empty": "Még nincsenek tevékenységek",
     "paid_for": "{actor, select, you {Kifizetted ezt: <expense/>} other {<name/> kifizette ezt: <expense/>}}",
+    "payers_many_paid_for": "{actor, select, you {Te és {count, plural, one {# másik ember} other {# másik ember}} kifizettétek ezt: <expense/>} other {<name/> és {count, plural, one {# másik ember} other {# másik ember}} kifizette ezt: <expense/>}}",
+    "payers_two_paid_for": "{actor, select, you {Te és <name/> kifizettétek ezt: <expense/>} other {<name/> és <other/> kifizette ezt: <expense/>}}",
     "settled_up": "{actor, select, you {Kiegyenlítettél} other {<name/> kiegyenlített}}",
     "settled_up_in": "{actor, select, you {Kiegyenlítettél ebben a csoportban: <group/>} other {<name/> kiegyenlített ebben a csoportban: <group/>}}",
     "you_paid": "Fizettél {amount}",
@@ -181,7 +183,9 @@
     "include_one_member": "Legalább egy tagot vegyél bele.",
     "include_or_leave_out": "Minden tagot vegyél bele vagy hagyj ki.",
     "members_changed": "A csoport tagjai megváltoztak. Töltsd újra az oldalt, és próbáld újra.",
+    "paid_sum": "A kifizetett összegeknek ki kell adniuk a kiadás összegét",
     "percentage_sum": "A százalékok összegének 100%-nak kell lennie.",
+    "repeating_one_payer": "Az ismétlődő kiadásoknak egyelőre csak egy fizetője lehet",
     "share_range": "0 és 1 000 000 közötti értéket adj meg."
   },
   "expense": {
@@ -193,6 +197,8 @@
     "edited_by": "{name} szerkesztette ekkor: {date}",
     "list_title": "Költségek",
     "nothing": "Semmi",
+    "payers_many": "{actor, select, you {Te és {count, plural, one {# másik ember} other {# másik ember}} fizettetek {amount}} other {{name} és {count, plural, one {# másik ember} other {# másik ember}} fizetett {amount}}}",
+    "payers_two": "{actor, select, you {Te és {name} fizettetek {amount}} other {{name} és {other} fizetett {amount}}}",
     "receipt_alt": "Kiadási bizonylat",
     "receipt_title": "Kiadási bizonylat",
     "user_gets_back": "{name} visszakap: {amount}",
@@ -393,9 +399,15 @@
   },
   "split": {
     "all": "Mind",
+    "amount_over": "{amount} túl sok",
     "and": "és",
+    "done": "Kész",
     "invite_pending": "Meghívó függőben",
+    "multiple_people": "Több ember",
     "paid_by": "Fizette",
+    "payers_count": "{count, plural, one {# fő} other {# fő}}",
+    "payers_mismatch": "A kifizetett összegek együtt {paid}, nem {total}. Koppints a javításhoz.",
+    "payers_total": "Összesen {amount}",
     "per_person": "{amount} fejenként",
     "remaining_amount": "Hátralévő: {amount}",
     "remaining_percentage": "Hátralévő: {percentage}%",
@@ -412,6 +424,7 @@
       "SETTLEMENT": "Elszámolás",
       "SHARE": "Rész"
     },
+    "who_paid": "Ki fizetett?",
     "you": "te"
   }
 }

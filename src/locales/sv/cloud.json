@@ -3,7 +3,9 @@
     "deleted_expense": "{actor, select, you {Du raderade utgiften <expense/>} other {<name/> raderade utgiften <expense/>}}",
     "paid_for": "{actor, select, you {Du betalade <expense/>} other {<name/> betalade <expense/>}}",
     "settled_up": "{actor, select, you {Du gjorde kvitt} other {<name/> gjorde kvitt}}",
-    "settled_up_in": "{actor, select, you {Du gjorde kvitt i <group/>} other {<name/> gjorde kvitt i <group/>}}"
+    "settled_up_in": "{actor, select, you {Du gjorde kvitt i <group/>} other {<name/> gjorde kvitt i <group/>}}",
+    "payers_two_paid_for": "{actor, select, you {Du och <name/> betalade <expense/>} other {<name/> och <other/> betalade <expense/>}}",
+    "payers_many_paid_for": "{actor, select, you {Du och {count, plural, one {# annan} other {# andra}} betalade <expense/>} other {<name/> och {count, plural, one {# annan} other {# andra}} betalade <expense/>}}"
   },
   "add": {
     "add_more_friends": "Lägg till fler vänner",
@@ -67,13 +69,17 @@
     "include_or_leave_out": "Ta med eller utelämna varje medlem.",
     "members_changed": "Gruppens medlemmar har ändrats. Ladda om och försök igen.",
     "percentage_sum": "Procentsatserna måste bli 100 % tillsammans.",
-    "share_range": "Använd ett värde från 0 till 1 000 000."
+    "share_range": "Använd ett värde från 0 till 1 000 000.",
+    "paid_sum": "De betalda beloppen måste bli utgiftens belopp",
+    "repeating_one_payer": "Återkommande utgifter kan bara ha en betalare tills vidare"
   },
   "expense": {
     "delete_failed": "Det gick inte att radera utgiften",
     "nothing": "Inget",
     "user_gets_back": "{name} får tillbaka {amount}",
-    "you_get_back": "Du får tillbaka {amount}"
+    "you_get_back": "Du får tillbaka {amount}",
+    "payers_two": "{actor, select, you {Du och {name} betalade {amount}} other {{name} och {other} betalade {amount}}}",
+    "payers_many": "{actor, select, you {Du och {count, plural, one {# annan} other {# andra}} betalade {amount}} other {{name} och {count, plural, one {# annan} other {# andra}} betalade {amount}}}"
   },
   "feedback": {
     "too_long": "Feedback får vara högst 5000 tecken"
@@ -174,7 +180,14 @@
     "remaining_percentage": "Kvar {percentage} %",
     "remaining_to_split_equally": "Kvar att dela lika {amount}",
     "total_shares": "Totalt antal delar {shares}",
-    "you": "dig"
+    "you": "dig",
+    "multiple_people": "Flera personer",
+    "who_paid": "Vem betalade?",
+    "done": "Klar",
+    "payers_count": "{count, plural, one {# person} other {# personer}}",
+    "payers_total": "Totalt {amount}",
+    "amount_over": "{amount} för mycket",
+    "payers_mismatch": "De betalda beloppen blir {paid}, inte {total}. Tryck för att rätta."
   },
   "balances": {
     "you_get": "Du får",

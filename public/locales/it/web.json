@@ -17,6 +17,8 @@
     "deleted_expense": "{actor, select, you {Hai eliminato la spesa <expense/>} other {<name/> ha eliminato la spesa <expense/>}}",
     "empty": "Nessuna attività ancora",
     "paid_for": "{actor, select, you {Hai pagato <expense/>} other {<name/> ha pagato <expense/>}}",
+    "payers_many_paid_for": "{actor, select, you {Tu e {count, plural, one {# altra persona} other {# altre persone}} avete pagato <expense/>} other {<name/> e {count, plural, one {# altra persona} other {# altre persone}} hanno pagato <expense/>}}",
+    "payers_two_paid_for": "{actor, select, you {Tu e <name/> avete pagato <expense/>} other {<name/> e <other/> hanno pagato <expense/>}}",
     "settled_up": "{actor, select, you {Hai regolato} other {<name/> ha regolato}}",
     "settled_up_in": "{actor, select, you {Hai regolato in <group/>} other {<name/> ha regolato in <group/>}}",
     "you_paid": "Hai pagato {amount}",
@@ -181,7 +183,9 @@
     "include_one_member": "Includi almeno un membro.",
     "include_or_leave_out": "Includi o escludi ogni membro.",
     "members_changed": "I membri del gruppo sono cambiati. Ricarica e riprova.",
+    "paid_sum": "Gli importi pagati devono fare l'importo della spesa",
     "percentage_sum": "Le percentuali devono sommare 100%.",
+    "repeating_one_payer": "Per ora le spese ricorrenti possono avere un solo pagante",
     "share_range": "Usa un valore da 0 a 1.000.000."
   },
   "expense": {
@@ -193,6 +197,8 @@
     "edited_by": "Modificato da {name} il {date}",
     "list_title": "Spese",
     "nothing": "Niente",
+    "payers_many": "{actor, select, you {Tu e {count, plural, one {# altra persona} other {# altre persone}} avete pagato {amount}} other {{name} e {count, plural, one {# altra persona} other {# altre persone}} hanno pagato {amount}}}",
+    "payers_two": "{actor, select, you {Tu e {name} avete pagato {amount}} other {{name} e {other} hanno pagato {amount}}}",
     "receipt_alt": "Ricevuta",
     "receipt_title": "Ricevuta",
     "user_gets_back": "{name} riceve indietro {amount}",
@@ -393,9 +399,15 @@
   },
   "split": {
     "all": "Tutti",
+    "amount_over": "{amount} in più",
     "and": "e",
+    "done": "Fatto",
     "invite_pending": "Invito in sospeso",
+    "multiple_people": "Più persone",
     "paid_by": "Pagato da",
+    "payers_count": "{count, plural, one {# persona} other {# persone}}",
+    "payers_mismatch": "Gli importi pagati fanno {paid}, non {total}. Tocca per correggere.",
+    "payers_total": "Totale {amount}",
     "per_person": "{amount} a persona",
     "remaining_amount": "Rimanente {amount}",
     "remaining_percentage": "Rimanente {percentage}%",
@@ -412,6 +424,7 @@
       "SETTLEMENT": "Regolamento",
       "SHARE": "Condivisioni"
     },
+    "who_paid": "Chi ha pagato?",
     "you": "te"
   }
 }

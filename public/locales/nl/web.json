@@ -17,6 +17,8 @@
     "deleted_expense": "{actor, select, you {Je hebt de uitgave <expense/> verwijderd} other {<name/> heeft de uitgave <expense/> verwijderd}}",
     "empty": "Nog geen activiteit",
     "paid_for": "{actor, select, you {Je hebt <expense/> betaald} other {<name/> heeft <expense/> betaald}}",
+    "payers_many_paid_for": "{actor, select, you {Jij en {count, plural, one {# ander} other {# anderen}} hebben <expense/> betaald} other {<name/> en {count, plural, one {# ander} other {# anderen}} hebben <expense/> betaald}}",
+    "payers_two_paid_for": "{actor, select, you {Jij en <name/> hebben <expense/> betaald} other {<name/> en <other/> hebben <expense/> betaald}}",
     "settled_up": "{actor, select, you {Je hebt vereffend} other {<name/> heeft vereffend}}",
     "settled_up_in": "{actor, select, you {Je hebt vereffend in <group/>} other {<name/> heeft vereffend in <group/>}}",
     "you_paid": "Je betaalde {amount}",
@@ -181,7 +183,9 @@
     "include_one_member": "Neem minstens één lid mee.",
     "include_or_leave_out": "Neem elk lid mee of laat het weg.",
     "members_changed": "De groepsleden zijn gewijzigd. Laad opnieuw en probeer het nog eens.",
+    "paid_sum": "De betaalde bedragen moeten optellen tot het bedrag van de uitgave",
     "percentage_sum": "Percentages moeten samen 100% zijn.",
+    "repeating_one_payer": "Terugkerende uitgaven kunnen voorlopig maar één betaler hebben",
     "share_range": "Gebruik een waarde van 0 tot 1.000.000."
   },
   "expense": {
@@ -193,6 +197,8 @@
     "edited_by": "Aangepast door {name} op {date}",
     "list_title": "Uitgaven",
     "nothing": "Niets",
+    "payers_many": "{actor, select, you {Jij en {count, plural, one {# ander} other {# anderen}} betaalden {amount}} other {{name} en {count, plural, one {# ander} other {# anderen}} betaalden {amount}}}",
+    "payers_two": "{actor, select, you {Jij en {name} betaalden {amount}} other {{name} en {other} betaalden {amount}}}",
     "receipt_alt": "Kasticket van de uitgave",
     "receipt_title": "Kasticket van de uitgave",
     "user_gets_back": "{name} krijgt {amount} terug",
@@ -393,9 +399,15 @@
   },
   "split": {
     "all": "Alle",
+    "amount_over": "{amount} te veel",
     "and": "en",
+    "done": "Klaar",
     "invite_pending": "Uitnodiging in behandeling",
+    "multiple_people": "Meerdere personen",
     "paid_by": "Betaald door",
+    "payers_count": "{count, plural, one {# persoon} other {# personen}}",
+    "payers_mismatch": "De betaalde bedragen komen op {paid}, niet {total}. Tik om te corrigeren.",
+    "payers_total": "Totaal {amount}",
     "per_person": "{amount} per persoon",
     "remaining_amount": "Resterend {amount}",
     "remaining_percentage": "Resterend {percentage}%",
@@ -412,6 +424,7 @@
       "SETTLEMENT": "Schikking",
       "SHARE": "Aandeel"
     },
+    "who_paid": "Wie heeft betaald?",
     "you": "jou"
   }
 }

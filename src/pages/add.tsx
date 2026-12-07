@@ -6,6 +6,7 @@ import { AddOrEditExpensePage } from '~/components/AddExpense/AddExpensePage';
 import MainLayout from '~/components/Layout/MainLayout';
 import { env } from '~/env';
 import { isStorageConfigured } from '~/server/storage';
+import { isMultiPayerUiEnabled } from '~/server/featureFlags';
 import { LoadingSpinner } from '~/components/ui/spinner';
 import { getEditFormState, isCurrentForm, useAddExpenseStore } from '~/store/addStore';
 import { type NextPageWithUser } from '~/types';
@@ -25,7 +26,8 @@ type FormSeeds = { formKey: string; generation: number } & Record<SeedKey, boole
 const AddPage: NextPageWithUser<{
   isStorageConfigured: boolean;
   enableSendingInvites: boolean;
-}> = ({ user, isStorageConfigured, enableSendingInvites }) => {
+  enableMultiPayer: boolean;
+}> = ({ user, isStorageConfigured, enableSendingInvites, enableMultiPayer }) => {
   const { t } = useTranslation();
   const { setCurrentUser, selectGroup, setParticipants, resetState } = useAddExpenseStore(
     (s) => s.actions,
@@ -146,6 +148,7 @@ const AddPage: NextPageWithUser<{
           <AddOrEditExpensePage
             isStorageConfigured={isStorageConfigured}
             enableSendingInvites={enableSendingInvites}
+            enableMultiPayer={enableMultiPayer}
             expenseId={_expenseId}
           />
         ) : hasSeedError ? (
@@ -174,6 +177,7 @@ export async function getServerSideProps() {
     props: {
       isStorageConfigured: !!isStorageConfigured(),
       enableSendingInvites: !!env.ENABLE_SENDING_INVITES,
+      enableMultiPayer: isMultiPayerUiEnabled(),
     },
   };
 }

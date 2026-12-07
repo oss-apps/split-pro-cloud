@@ -47,7 +47,9 @@
     "deleted_expense": "{actor, select, you {You deleted the expense <expense/>} other {<name/> deleted the expense <expense/>}}",
     "settled_up": "{actor, select, you {You settled up} other {<name/> settled up}}",
     "settled_up_in": "{actor, select, you {You settled up in <group/>} other {<name/> settled up in <group/>}}",
-    "paid_for": "{actor, select, you {You paid for <expense/>} other {<name/> paid for <expense/>}}"
+    "paid_for": "{actor, select, you {You paid for <expense/>} other {<name/> paid for <expense/>}}",
+    "payers_two_paid_for": "{actor, select, you {You and <name/> paid for <expense/>} other {<name/> and <other/> paid for <expense/>}}",
+    "payers_many_paid_for": "{actor, select, you {You and {count, plural, one {# other} other {# others}} paid for <expense/>} other {<name/> and {count, plural, one {# other} other {# others}} paid for <expense/>}}"
   },
   "share": {
     "not_involved": "Not involved",
@@ -182,7 +184,9 @@
     "include_or_leave_out": "Include or leave out each member.",
     "include_one_member": "Include at least one member.",
     "give_one_share": "Give at least one member a share.",
-    "amount_too_large": "This amount is too large. Amounts and balances can be at most {max}."
+    "amount_too_large": "This amount is too large. Amounts and balances can be at most {max}.",
+    "paid_sum": "Paid amounts must add up to the expense amount",
+    "repeating_one_payer": "Repeating expenses can only have one payer for now"
   },
   "categories": {
     "general": "General",
@@ -279,7 +283,14 @@
     "remaining_amount": "Remaining {amount}",
     "total_shares": "Total shares {shares}",
     "shares": "Share(s)",
-    "remaining_to_split_equally": "Remaining to split equally {amount}"
+    "remaining_to_split_equally": "Remaining to split equally {amount}",
+    "multiple_people": "Multiple people",
+    "who_paid": "Who paid?",
+    "done": "Done",
+    "payers_count": "{count, plural, one {# person} other {# people}}",
+    "payers_total": "Total {amount}",
+    "amount_over": "{amount} over",
+    "payers_mismatch": "Paid amounts add up to {paid}, not {total}. Tap to fix."
   },
   "expense": {
     "delete_failed": "Failed to delete expense",
@@ -299,7 +310,9 @@
     "user_owes": "{name} owes {amount}",
     "details_title": "Expense details",
     "list_title": "Expenses",
-    "nothing": "Nothing"
+    "nothing": "Nothing",
+    "payers_two": "{actor, select, you {You and {name} paid {amount}} other {{name} and {other} paid {amount}}}",
+    "payers_many": "{actor, select, you {You and {count, plural, one {# other} other {# others}} paid {amount}} other {{name} and {count, plural, one {# other} other {# others}} paid {amount}}}"
   },
   "settle": {
     "all_balances": "All balances",

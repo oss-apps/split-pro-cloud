@@ -17,6 +17,8 @@
     "deleted_expense": "{actor, select, you {Smazali jste výdaj <expense/>} other {<name/> smazal(a) výdaj <expense/>}}",
     "empty": "Zatím žádná aktivita",
     "paid_for": "{actor, select, you {Zaplatili jste <expense/>} other {<name/> zaplatil(a) <expense/>}}",
+    "payers_many_paid_for": "{actor, select, you {Vy a {count, plural, one {# další} few {# další} many {# dalšího} other {# dalších}} jste zaplatili <expense/>} other {<name/> a {count, plural, one {# další} few {# další} many {# dalšího} other {# dalších}} zaplatili <expense/>}}",
+    "payers_two_paid_for": "{actor, select, you {Vy a <name/> jste zaplatili <expense/>} other {<name/> a <other/> zaplatili <expense/>}}",
     "settled_up": "{actor, select, you {Vyrovnali jste se} other {<name/> se vyrovnal(a)}}",
     "settled_up_in": "{actor, select, you {Vyrovnali jste se ve skupině <group/>} other {<name/> se vyrovnal(a) ve skupině <group/>}}",
     "you_paid": "Vy: zaplaceno {amount}",
@@ -181,7 +183,9 @@
     "include_one_member": "Zahrňte alespoň jednoho člena.",
     "include_or_leave_out": "Každého člena zahrňte, nebo vynechte.",
     "members_changed": "Členové skupiny se změnili. Načtěte stránku znovu a zkuste to znovu.",
+    "paid_sum": "Zaplacené částky musí dát dohromady částku výdaje",
     "percentage_sum": "Procenta musí dát dohromady 100 %.",
+    "repeating_one_payer": "Opakované výdaje zatím mohou mít jen jednoho plátce",
     "share_range": "Použijte hodnotu od 0 do 1 000 000."
   },
   "expense": {
@@ -193,6 +197,8 @@
     "edited_by": "Upraveno: {name}, {date}",
     "list_title": "Výdaje",
     "nothing": "Nic",
+    "payers_many": "{actor, select, you {Vy a {count, plural, one {# další} few {# další} many {# dalšího} other {# dalších}}: zaplaceno {amount}} other {{name} a {count, plural, one {# další} few {# další} many {# dalšího} other {# dalších}}: zaplaceno {amount}}}",
+    "payers_two": "{actor, select, you {Vy a {name}: zaplaceno {amount}} other {{name} a {other}: zaplaceno {amount}}}",
     "receipt_alt": "Účtenka k výdaji",
     "receipt_title": "Účtenka k výdaji",
     "user_gets_back": "{name} dostane zpět {amount}",
@@ -393,9 +399,15 @@
   },
   "split": {
     "all": "Vše",
+    "amount_over": "{amount} navíc",
     "and": "a",
+    "done": "Hotovo",
     "invite_pending": "Pozvánka čeká",
+    "multiple_people": "Více lidí",
     "paid_by": "Zaplaceno",
+    "payers_count": "{count, plural, one {# osoba} few {# osoby} many {# osoby} other {# osob}}",
+    "payers_mismatch": "Zaplacené částky dávají dohromady {paid}, ne {total}. Klepnutím opravíte.",
+    "payers_total": "Celkem {amount}",
     "per_person": "{amount} na osobu",
     "remaining_amount": "Zbývá {amount}",
     "remaining_percentage": "Zbývá {percentage} %",
@@ -412,6 +424,7 @@
       "SETTLEMENT": "Vyrovnání",
       "SHARE": "Podle podílu"
     },
+    "who_paid": "Kdo platil?",
     "you": "vámi"
   }
 }

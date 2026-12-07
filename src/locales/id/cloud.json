@@ -3,7 +3,9 @@
     "deleted_expense": "{actor, select, you {Anda menghapus pengeluaran <expense/>} other {<name/> menghapus pengeluaran <expense/>}}",
     "paid_for": "{actor, select, you {Anda membayar <expense/>} other {<name/> membayar <expense/>}}",
     "settled_up": "{actor, select, you {Anda melunasi} other {<name/> melunasi}}",
-    "settled_up_in": "{actor, select, you {Anda melunasi di <group/>} other {<name/> melunasi di <group/>}}"
+    "settled_up_in": "{actor, select, you {Anda melunasi di <group/>} other {<name/> melunasi di <group/>}}",
+    "payers_two_paid_for": "{actor, select, you {Anda dan <name/> membayar <expense/>} other {<name/> dan <other/> membayar <expense/>}}",
+    "payers_many_paid_for": "{actor, select, you {Anda dan {count, plural, other {# orang lainnya}} membayar <expense/>} other {<name/> dan {count, plural, other {# orang lainnya}} membayar <expense/>}}"
   },
   "add": {
     "add_more_friends": "Tambah teman lain",
@@ -67,13 +69,17 @@
     "include_or_leave_out": "Ikutkan atau keluarkan setiap anggota.",
     "members_changed": "Anggota kelompok berubah. Muat ulang dan coba lagi.",
     "percentage_sum": "Total persentase harus 100%.",
-    "share_range": "Gunakan nilai dari 0 sampai 1.000.000."
+    "share_range": "Gunakan nilai dari 0 sampai 1.000.000.",
+    "paid_sum": "Jumlah yang dibayar harus sama dengan jumlah pengeluaran",
+    "repeating_one_payer": "Untuk saat ini, pengeluaran berulang hanya bisa punya satu pembayar"
   },
   "expense": {
     "delete_failed": "Gagal menghapus pengeluaran",
     "nothing": "Tidak ada",
     "user_gets_back": "{name} mendapat kembali {amount}",
-    "you_get_back": "Anda mendapat kembali {amount}"
+    "you_get_back": "Anda mendapat kembali {amount}",
+    "payers_two": "{actor, select, you {Anda dan {name} membayar {amount}} other {{name} dan {other} membayar {amount}}}",
+    "payers_many": "{actor, select, you {Anda dan {count, plural, other {# orang lainnya}} membayar {amount}} other {{name} dan {count, plural, other {# orang lainnya}} membayar {amount}}}"
   },
   "feedback": {
     "too_long": "Masukan maksimal 5000 karakter"
@@ -174,7 +180,14 @@
     "remaining_percentage": "Sisa {percentage}%",
     "remaining_to_split_equally": "Sisa untuk dibagi rata {amount}",
     "total_shares": "Total bagian {shares}",
-    "you": "Anda"
+    "you": "Anda",
+    "multiple_people": "Beberapa orang",
+    "who_paid": "Siapa yang membayar?",
+    "done": "Selesai",
+    "payers_count": "{count, plural, other {# orang}}",
+    "payers_total": "Total {amount}",
+    "amount_over": "Lebih {amount}",
+    "payers_mismatch": "Jumlah yang dibayar totalnya {paid}, bukan {total}. Ketuk untuk memperbaiki."
   },
   "balances": {
     "you_get": "Anda menerima",

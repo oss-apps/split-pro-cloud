@@ -3,7 +3,9 @@
     "deleted_expense": "{actor, select, you {Tu as supprimé la dépense <expense/>} other {<name/> a supprimé la dépense <expense/>}}",
     "paid_for": "{actor, select, you {Tu as payé <expense/>} other {<name/> a payé <expense/>}}",
     "settled_up": "{actor, select, you {Tu as remboursé} other {<name/> a remboursé}}",
-    "settled_up_in": "{actor, select, you {Tu as remboursé dans <group/>} other {<name/> a remboursé dans <group/>}}"
+    "settled_up_in": "{actor, select, you {Tu as remboursé dans <group/>} other {<name/> a remboursé dans <group/>}}",
+    "payers_two_paid_for": "{actor, select, you {Toi et <name/> avez payé <expense/>} other {<name/> et <other/> ont payé <expense/>}}",
+    "payers_many_paid_for": "{actor, select, you {Toi et {count, plural, one {# autre personne} other {# autres personnes}} avez payé <expense/>} other {<name/> et {count, plural, one {# autre personne} other {# autres personnes}} ont payé <expense/>}}"
   },
   "add": {
     "add_more_friends": "Ajouter d’autres potes",
@@ -67,13 +69,17 @@
     "include_or_leave_out": "Inclus ou exclus chaque membre.",
     "members_changed": "Les membres du groupe ont changé. Recharge la page et réessaie.",
     "percentage_sum": "Le total des pourcentages doit faire 100 %.",
-    "share_range": "Utilise une valeur entre 0 et 1 000 000."
+    "share_range": "Utilise une valeur entre 0 et 1 000 000.",
+    "paid_sum": "Les montants payés doivent faire le montant de la dépense",
+    "repeating_one_payer": "Les dépenses récurrentes ne peuvent avoir qu'un seul payeur pour l'instant"
   },
   "expense": {
     "delete_failed": "Impossible de supprimer la dépense",
     "nothing": "Rien",
     "user_gets_back": "{name} récupère {amount}",
-    "you_get_back": "Tu récupères {amount}"
+    "you_get_back": "Tu récupères {amount}",
+    "payers_two": "{actor, select, you {Toi et {name} avez payé {amount}} other {{name} et {other} ont payé {amount}}}",
+    "payers_many": "{actor, select, you {Toi et {count, plural, one {# autre personne} other {# autres personnes}} avez payé {amount}} other {{name} et {count, plural, one {# autre personne} other {# autres personnes}} ont payé {amount}}}"
   },
   "feedback": {
     "too_long": "Le feedback doit faire au maximum 5000 caractères"
@@ -174,7 +180,14 @@
     "remaining_percentage": "Reste {percentage} %",
     "remaining_to_split_equally": "Reste à partager à parts égales {amount}",
     "total_shares": "Total des parts {shares}",
-    "you": "toi"
+    "you": "toi",
+    "multiple_people": "Plusieurs personnes",
+    "who_paid": "Qui a payé ?",
+    "done": "Terminé",
+    "payers_count": "{count, plural, one {# personne} other {# personnes}}",
+    "payers_total": "Total {amount}",
+    "amount_over": "{amount} en trop",
+    "payers_mismatch": "Les montants payés font {paid}, et non {total}. Touchez pour corriger."
   },
   "balances": {
     "you_get": "On te doit",

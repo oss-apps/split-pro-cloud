@@ -10,6 +10,13 @@ import { type inferRouterInputs, type inferRouterOutputs } from '@trpc/server';
 import superjson from 'superjson';
 
 import { type AppRouter } from '~/server/api/root';
+import { CLIENT_FEATURES_HEADER, MULTI_PAYER_FEATURE } from '~/utils/multiPayer';
+
+/**
+ * What this web build supports, sent with every API request. The server lets only clients that
+ * know about several payers create or change expenses several people paid.
+ */
+export const CLIENT_FEATURE_HEADERS = { [CLIENT_FEATURES_HEADER]: MULTI_PAYER_FEATURE } as const;
 
 const getBaseUrl = () => {
   if (typeof window !== 'undefined') return ''; // browser should use relative url
@@ -41,6 +48,7 @@ export const api = createTRPCNext<AppRouter>({
         }),
         httpBatchLink({
           url: `${getBaseUrl()}/api/trpc`,
+          headers: () => CLIENT_FEATURE_HEADERS,
         }),
       ],
     };

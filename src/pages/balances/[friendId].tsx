@@ -9,6 +9,7 @@ import { Fragment, useCallback, useMemo } from 'react';
 import { Separator } from '~/components/ui/separator';
 import { Button } from '~/components/ui/button';
 import { SettleUp } from '~/components/Friend/Settleup';
+import { translatePayersPaid } from '~/utils/payerText';
 import { toSignedUIString, toUIString } from '~/utils/numbers';
 import {
   SHARE_TONE_CLASS,
@@ -203,9 +204,9 @@ const FriendPage: NextPageWithUser = ({ user }) => {
                     ) : null}
                     <Link
                       href={`/balances/${friendQuery.data?.id}/expenses/${e.id}`}
-                      className="flex items-start justify-between px-2 py-2"
+                      className="flex items-start justify-between gap-2 px-2 py-2"
                     >
-                      <div className="flex items-center gap-3 px-1">
+                      <div className="flex min-w-0 items-center gap-3 px-1">
                         <DateColumn date={e.expenseDate} />
                         <div className="">
                           <CategoryIcon category={e.category} className="h-5 w-5 text-gray-400" />
@@ -224,14 +225,20 @@ const FriendPage: NextPageWithUser = ({ user }) => {
                               {isSettlement ? '  🎉 ' : null}
                             </span>
                             <span>
-                              {youPaid
-                                ? t('expense.you_paid', {
-                                    amount: `${e.currency} ${toSignedUIString(e.amount)}`,
-                                  })
-                                : t('expense.user_paid', {
-                                    name: friendQuery.data?.name,
-                                    amount: `${e.currency} ${toSignedUIString(e.amount)}`,
-                                  })}
+                              {translatePayersPaid(
+                                t,
+                                e.payers,
+                                user.id,
+                                `${e.currency} ${toSignedUIString(e.amount)}`,
+                              ) ??
+                                (youPaid
+                                  ? t('expense.you_paid', {
+                                      amount: `${e.currency} ${toSignedUIString(e.amount)}`,
+                                    })
+                                  : t('expense.user_paid', {
+                                      name: friendQuery.data?.name,
+                                      amount: `${e.currency} ${toSignedUIString(e.amount)}`,
+                                    }))}
                               {isSettlement && e.group
                                 ? ` ${t('friend.in_group', { group: e.group.name })}`
                                 : ''}{' '}

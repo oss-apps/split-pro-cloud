@@ -12,6 +12,7 @@ import {
   importGroupFromSplitwise,
   importUserBalanceFromSplitWise,
 } from '../services/splitService';
+import { withPayers } from '../services/expensePayers';
 import {
   addFriendship,
   assertCanSavePersonalExpense,
@@ -304,7 +305,8 @@ export const userRouter = createTRPCRouter({
         },
       });
 
-      return expenses;
+      // Only the two people's rows are loaded above; name everyone who paid.
+      return withPayers(db, expenses);
     }),
 
   getBalancesWithFriend: protectedProcedure
@@ -407,7 +409,14 @@ export const userRouter = createTRPCRouter({
       },
     });
 
-    return expenses;
+    const payers = await withPayers(
+      db,
+      expenses.map((row) => ({ id: row.expenseId })),
+    );
+    return expenses.map((row, index) => ({
+      ...row,
+      expense: { ...row.expense, payers: payers[index]!.payers },
+    }));
   }),
 
   getUploadUrl: protectedProcedure

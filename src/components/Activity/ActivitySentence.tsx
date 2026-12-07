@@ -2,6 +2,8 @@ import { SplitType } from '@prisma/client';
 import React from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 
+import { type PayerRow, summarizePayers } from '~/utils/payerText';
+
 interface Person {
   id: number;
   name: string | null;
@@ -17,6 +19,8 @@ export interface ActivitySentenceProps {
     paidByUser: Person;
     deletedByUser: Person | null;
     group: { name: string } | null;
+    /** Who paid what, when several people paid. */
+    payers?: PayerRow[] | null;
   };
   userId: number;
 }
@@ -47,6 +51,24 @@ export const ActivitySentence: React.FC<ActivitySentenceProps> = ({ expense, use
   }
 
   const isSettlement = SplitType.SETTLEMENT === expense.splitType;
+  const payers = isSettlement ? null : summarizePayers(expense.payers, userId);
+  if (payers) {
+    return (
+      <Trans
+        t={t}
+        i18nKey={
+          1 === payers.count ? 'activity.payers_two_paid_for' : 'activity.payers_many_paid_for'
+        }
+        values={{ actor: payers.actor, count: payers.count }}
+        components={{
+          name: <span className="  font-semibold text-gray-300">{payers.name}</span>,
+          other: <span className="  font-semibold text-gray-300">{payers.other}</span>,
+          expense: <span className=" font-semibold text-gray-300">{expense.name}</span>,
+        }}
+      />
+    );
+  }
+
   const settledKey = expense.group ? 'activity.settled_up_in' : 'activity.settled_up';
 
   return (

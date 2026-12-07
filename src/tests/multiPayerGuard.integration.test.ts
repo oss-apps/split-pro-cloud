@@ -155,8 +155,8 @@ void describe('the client features header', () => {
   void it('names payers for notifications', () => {
     assert.equal(formatPayerNames(['Ana']), 'Ana');
     assert.equal(formatPayerNames(['Ana', 'Ben']), 'Ana and Ben');
-    assert.equal(formatPayerNames(['Ana', 'Ben', 'Cy']), 'Ana, Ben and 1 other');
-    assert.equal(formatPayerNames(['Ana', 'Ben', 'Cy', 'Dee']), 'Ana, Ben and 2 others');
+    assert.equal(formatPayerNames(['Ana', 'Ben', 'Cy']), 'Ana and 2 others');
+    assert.equal(formatPayerNames(['Ana', 'Ben', 'Cy', 'Dee']), 'Ana and 3 others');
   });
 });
 
@@ -725,7 +725,7 @@ void describe('notifications for several payers', () => {
     assert.deepEqual(bodiesForCy(), ['Ben and Ana paid  USD 120 for Dinner']);
 
     // Three payers, all tied: the tie goes to the lowest user id, named first.
-    const [first, second] = [t.ana, t.ben, t.cy].sort((a, b) => a.id - b.id);
+    const [first] = [t.ana, t.ben, t.cy].sort((a, b) => a.id - b.id);
     await t.newApp().group.addOrEditExpense({
       ...t.dinner,
       groupId: t.group.id,
@@ -743,10 +743,7 @@ void describe('notifications for several payers', () => {
       ],
     });
     await until(() => 2 === bodiesForCy().length);
-    assert.equal(
-      bodiesForCy()[1],
-      `${first!.name}, ${second!.name} and 1 other paid  USD 120 for Dinner`,
-    );
+    assert.equal(bodiesForCy()[1], `${first!.name} and 2 others paid  USD 120 for Dinner`);
 
     // A deleted account that paid has no name or email left.
     await t.db.user.update({ where: { id: t.ben.id }, data: { name: null, email: null } });
