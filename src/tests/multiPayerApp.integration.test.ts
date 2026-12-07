@@ -83,10 +83,11 @@ void test(
     });
     assert.deepEqual(
       rows.map((r) => [r.userId, r.amount, r.paid]),
+      // Users are created in parallel, so either may have the lower id.
       [
         [ana!.id, 500, 2_000],
         [ben!.id, -500, 1_000],
-      ],
+      ].sort((a, b) => a[0]! - b[0]!),
     );
     await app.user.deleteExpense({ expenseId: expense.id });
   },
