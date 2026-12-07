@@ -12,8 +12,11 @@ import {
   isDefaultSplitType,
   resolveDefaultSplit,
 } from '~/utils/defaultSplit';
-import { computeOwedCents } from '~/utils/exactSplit';
+import { computeOwedCents, isValidOwed } from '~/utils/exactSplit';
+import { type Payer, getPrimaryPayer, getStoredPayers } from '~/utils/multiPayer';
+import { toAnchoredAmounts, toExpenseInput } from '~/utils/multiPayerSplit';
 import { MAX_AMOUNT_CENTS, sumHundredths, toFixedNumber, toInteger } from '~/utils/numbers';
+import { InvalidExpenseError } from '~/utils/splits';
 
 export type Participant = User & { amount?: number; splitShare?: number };
 
@@ -29,6 +32,13 @@ type EditSnapshot = {
   paidById: number;
   splitType: SplitType;
   participants: Array<Participant>;
+  /** The stored payers in cents, by user id, when several people paid; else null. */
+  payers: Payer[] | null;
+  /**
+   * For an expense paid by several people: the stored participant amounts (major units), saved
+   * unchanged while the form matches. `participants` holds them as if `paidById` paid it all.
+   */
+  storedParticipants?: Array<{ userId: number; amount: number }>;
 };
 
 /** How the selected group's default split fit its members, shown under the split. */
@@ -71,6 +81,17 @@ interface AddExpenseState {
   category: string;
   nameOrEmail: string;
   paidBy: User | undefined;
+  /**
+   * When several people paid: what each of them paid, in cents with the expense's sign, by user
+   * id. `paidBy` is then the primary payer (who paid the most), and the participant amounts are
+   * worked out as if they paid it all, like for one payer; the payers only change who is owed
+   * what when saving. Null when `paidBy` paid it all.
+   */
+  payers: Payer[] | null;
+  /** Whether the payers sheet is open, e.g. opened on save because the payers don't add up. */
+  payersScreenOpen: boolean;
+  /** The expense being edited belongs to a repeating rule (even a stopped one): one payer only. */
+  hasRecurringRule: boolean;
   showFriends: boolean;
   isFileUploading: boolean;
   fileKey?: string;
@@ -109,7 +130,11 @@ interface AddExpenseState {
     setPreferredCurrency: (currency: string) => void;
     setCategory: (category: string) => void;
     setNameOrEmail: (nameOrEmail: string) => void;
+    /** One person paid it all. Clears what several people paid. */
     setPaidBy: (user: User) => void;
+    /** Several people paid, in cents with the expense's sign. One payer is `setPaidBy`. */
+    setPayers: (payers: Payer[]) => void;
+    setPayersScreenOpen: (open: boolean) => void;
     setCurrentUser: (user: User) => void;
     setDescription: (description: string) => void;
     setFileUploading: (isFileUploading: boolean) => void;
@@ -134,11 +159,18 @@ const getPayerAmong = (
 const isSameParticipantSet = (a: Array<{ id: number }>, b: Array<{ id: number }>) =>
   a.length === b.length && a.every((participant) => b.some((other) => other.id === participant.id));
 
+/** Payers who paid something, by user id, so equal lists compare equal. */
+const normalizedPayers = (payers: Payer[] | null) =>
+  payers ? payers.filter((payer) => 0 !== payer.paid).sort((a, b) => a.userId - b.userId) : null;
+
+const isSamePayers = (a: Payer[] | null, b: Payer[] | null) =>
+  JSON.stringify(normalizedPayers(a)) === JSON.stringify(normalizedPayers(b));
+
 /** Whether the form still holds the financial inputs of the expense as it was opened. */
 export const matchesEditSnapshot = (
   state: Pick<
     AddExpenseState,
-    'editSnapshot' | 'amount' | 'currency' | 'paidBy' | 'splitType' | 'participants'
+    'editSnapshot' | 'amount' | 'currency' | 'paidBy' | 'splitType' | 'participants' | 'payers'
   >,
 ): state is typeof state & { editSnapshot: EditSnapshot } => {
   const snapshot = state.editSnapshot;
@@ -148,7 +180,8 @@ export const matchesEditSnapshot = (
     state.currency === snapshot.currency &&
     state.paidBy?.id === snapshot.paidById &&
     state.splitType === snapshot.splitType &&
-    isSameParticipantSet(state.participants, snapshot.participants)
+    isSameParticipantSet(state.participants, snapshot.participants) &&
+    isSamePayers(state.payers ?? null, snapshot.payers ?? null)
   );
 };
 
@@ -168,6 +201,7 @@ export const getParticipantsToSave = (
     | 'paidBy'
     | 'splitType'
     | 'participants'
+    | 'payers'
   >,
 ) => {
   if (matchesEditSnapshot(state)) {
@@ -198,15 +232,85 @@ const withEditSnapshot = <T extends Partial<AddExpenseState>>(state: AddExpenseS
   };
 };
 
+/**
+ * The payers still in the expense. Someone who left takes what they paid with them, so the rest
+ * no longer add up and must be fixed by hand: nothing is moved to anyone else.
+ */
+const keepPayers = (
+  state: Pick<AddExpenseState, 'payers' | 'paidBy'>,
+  participants: Array<Participant>,
+): Payer[] | null => {
+  const isIn = (userId: number) => participants.some((p) => p.id === userId);
+  if (!state.payers) {
+    // One payer: exactly as before several payers existed (the current user, or else anyone
+    // left, pays when the payer leaves).
+    return null;
+  }
+  // Everyone who paid left: none chosen ([]) rather than someone picked silently.
+  return state.payers.filter((payer) => isIn(payer.userId));
+};
+
+/** Whether "Paid by" has nobody: the payer left the expense and no one was chosen since. */
+export const hasNoPayer = (state: Pick<AddExpenseState, 'payers'>) =>
+  !!state.payers && 0 === state.payers.length;
+
+/** The message shown until someone is chosen in "Paid by". */
+export const NO_PAYER_MESSAGE = 'Choose who paid';
+
+/**
+ * The participant amounts for the same owed shares with `to` as the payer: what each person owes
+ * is (all of it for the payer) minus their amount, and stays exactly that. Changing who paid
+ * never changes who owes what, also for shares the split inputs can't express (e.g. imported or
+ * stored ones). Null when the amounts aren't a complete split yet, or wouldn't fit int4.
+ */
+const withSameShares = (
+  state: Pick<
+    AddExpenseState,
+    'amount' | 'participants' | 'paidBy' | 'splitType' | 'canSplitScreenClosed'
+  >,
+  to: User,
+) => {
+  const amountCents = toInteger(state.amount);
+  // A payment's payer owes nothing, so its shares do depend on who paid.
+  if (
+    0 === amountCents ||
+    SplitType.SETTLEMENT === state.splitType ||
+    !state.canSplitScreenClosed
+  ) {
+    return null;
+  }
+  const nets = state.participants.map((p) => {
+    const owed = (p.id === state.paidBy?.id ? amountCents : 0) - toInteger(p.amount ?? 0);
+    return (p.id === to.id ? amountCents : 0) - owed;
+  });
+  if (nets.some((net) => !Number.isSafeInteger(net) || MAX_AMOUNT_CENTS < Math.abs(net))) {
+    return null;
+  }
+  return {
+    participants: state.participants.map((p, index) => ({
+      ...p,
+      amount: toFixedNumber(nets[index]!) || 0,
+    })),
+    canSplitScreenClosed: true,
+  };
+};
+
 const splitWithParticipants = (
   state: AddExpenseState,
   participants: Array<Participant>,
   splitType = state.splitType,
 ) => {
-  const paidBy = getPayerAmong(participants, state.paidBy, state.currentUser);
+  const payers = keepPayers(state, participants);
+  const primaryId = payers?.length ? getPrimaryPayer(payers) : undefined;
+  // With nobody chosen, the split is still worked out with someone (shares don't depend on who
+  // paid), but nothing can be saved until a payer is chosen.
+  const paidBy =
+    participants.find((p) => p.id === primaryId) ??
+    getPayerAmong(participants, state.paidBy, state.currentUser);
 
   return {
     paidBy,
+    payers,
     splitType,
     splitTypeSource: undefined,
     editSnapshot: undefined,
@@ -369,6 +473,9 @@ export const useAddExpenseStore = create<AddExpenseState>()((set) => ({
   category: 'general',
   nameOrEmail: '',
   paidBy: undefined,
+  payers: null,
+  payersScreenOpen: false,
+  hasRecurringRule: false,
   currentUser: undefined,
   description: '',
   showFriends: true,
@@ -599,17 +706,49 @@ export const useAddExpenseStore = create<AddExpenseState>()((set) => ({
     setNameOrEmail: (nameOrEmail) => set({ nameOrEmail, showFriends: nameOrEmail.length > 0 }),
     setPaidBy: (paidBy) =>
       set((s) => {
+        if (!s.participants.some((p) => p.id === paidBy.id)) {
+          return {};
+        }
         // Picking the current payer again must not recalculate, e.g. an imported uneven split.
-        if (paidBy.id === s.paidBy?.id || !s.participants.some((p) => p.id === paidBy.id)) {
+        if (paidBy.id === s.paidBy?.id && !s.payers) {
           return {};
         }
 
         return withEditSnapshot(s, {
           paidBy,
+          payers: null,
           splitTypeSource: undefined,
-          ...calculateParticipantSplit(s.amount, s.participants, s.splitType, paidBy),
+          ...(withSameShares(s, paidBy) ??
+            calculateParticipantSplit(s.amount, s.participants, s.splitType, paidBy)),
         });
       }),
+    setPayers: (_payers) =>
+      set((s) => {
+        const payers = normalizedPayers(_payers) ?? [];
+        if (
+          0 === payers.length ||
+          SplitType.SETTLEMENT === s.splitType ||
+          payers.some((payer) => !s.participants.some((p) => p.id === payer.userId))
+        ) {
+          return {};
+        }
+
+        const primary = s.participants.find((p) => p.id === getPrimaryPayer(payers))!;
+        if (1 === payers.length && primary.id === s.paidBy?.id && !s.payers) {
+          return {};
+        }
+        // Who paid only changes who is owed what: everyone keeps the share they owe, held as if the
+        // primary payer paid it all, like for one payer. Someone who paid it all is a plain
+        // single-payer expense.
+        return withEditSnapshot(s, {
+          paidBy: primary,
+          payers: 1 === payers.length ? null : payers,
+          splitTypeSource: undefined,
+          ...(withSameShares(s, primary) ??
+            calculateParticipantSplit(s.amount, s.participants, s.splitType, primary)),
+        });
+      }),
+    setPayersScreenOpen: (payersScreenOpen) => set({ payersScreenOpen }),
     setCurrentUser: (currentUser) =>
       set((s) => {
         const cUser = s.participants.find((p) => p.id === currentUser.id);
@@ -618,7 +757,7 @@ export const useAddExpenseStore = create<AddExpenseState>()((set) => ({
         if (!cUser) {
           participants.push(currentUser);
         }
-        return { currentUser, paidBy: currentUser, participants };
+        return { currentUser, paidBy: currentUser, payers: null, participants };
       }),
     setDescription: (description) => set({ description }),
     setFileUploading: (isFileUploading) => set({ isFileUploading }),
@@ -629,6 +768,9 @@ export const useAddExpenseStore = create<AddExpenseState>()((set) => ({
         amountStr: '',
         participants: s.currentUser ? [s.currentUser] : [],
         paidBy: s.currentUser,
+        payers: null,
+        payersScreenOpen: false,
+        hasRecurringRule: false,
         description: '',
         currency: s.preferredCurrency ?? s.currentUser?.currency ?? s.currency,
         currencyTouched: false,
@@ -710,7 +852,7 @@ type ExpenseToEdit = {
   fileKey: string | null;
   group: Group | null;
   paidByUser: User;
-  expenseParticipants: Array<{ amount: number; user: User }>;
+  expenseParticipants: Array<{ amount: number; paid?: number | null; user: User }>;
   recurring?: { frequency: RecurringFrequency; status: RecurringStatus } | null;
 };
 
@@ -726,21 +868,46 @@ export const getEditFormState = (expense: ExpenseToEdit) => {
     ...participant.user,
     amount: toFixedNumber(participant.amount),
   }));
+  const payers = getStoredPayers(
+    expense.expenseParticipants.map((participant) => ({
+      userId: participant.user.id,
+      amount: participant.amount,
+      paid: participant.paid ?? null,
+    })),
+  );
+  // Several people paid: the split inputs come from the shares, as if the primary payer paid it
+  // all, exactly like for one payer. The payers are kept apart.
+  const anchored = payers
+    ? toAnchoredAmounts(
+        expense.amount,
+        expense.expenseParticipants.map((participant) => ({
+          userId: participant.user.id,
+          paid: participant.paid ?? 0,
+          net: participant.amount,
+        })),
+        expense.paidByUser.id,
+      )
+    : undefined;
   // Very old expenses may lack the payer's row. It is implied by everyone else's.
-  const withPayer = stored.some((participant) => participant.id === expense.paidByUser.id)
-    ? stored
-    : [
-        ...stored,
-        {
-          ...expense.paidByUser,
-          amount: toFixedNumber(
-            -expense.expenseParticipants.reduce(
-              (total, participant) => total + participant.amount,
-              0,
+  const withPayer = anchored
+    ? stored.map((participant, index) => ({
+        ...participant,
+        amount: toFixedNumber(anchored[index]!.amount),
+      }))
+    : stored.some((participant) => participant.id === expense.paidByUser.id)
+      ? stored
+      : [
+          ...stored,
+          {
+            ...expense.paidByUser,
+            amount: toFixedNumber(
+              -expense.expenseParticipants.reduce(
+                (total, participant) => total + participant.amount,
+                0,
+              ),
             ),
-          ),
-        },
-      ];
+          },
+        ];
 
   const participants = calculateSplitShareBasedOnAmount(
     amount,
@@ -769,6 +936,10 @@ export const getEditFormState = (expense: ExpenseToEdit) => {
     fileKey: expense.fileKey ?? undefined,
     group: expense.group ?? undefined,
     paidBy: expense.paidByUser,
+    payers,
+    payersScreenOpen: false,
+    // Only an expense linked to a rule has it loaded.
+    hasRecurringRule: !!expense.recurring,
     participants,
     showFriends: false,
     splitType: expense.splitType,
@@ -779,6 +950,10 @@ export const getEditFormState = (expense: ExpenseToEdit) => {
       paidById: expense.paidByUser.id,
       splitType: expense.splitType,
       participants,
+      payers,
+      storedParticipants: payers
+        ? stored.map((participant) => ({ userId: participant.id, amount: participant.amount }))
+        : undefined,
     },
   } satisfies Partial<AddExpenseState>;
 };
@@ -894,6 +1069,25 @@ export function calculateSplitShareBasedOnAmount(
 /** Split inputs are kept exact, so the split screen rounds them for display. */
 export const formatSplitShare = (splitShare: number | undefined) =>
   undefined === splitShare ? undefined : String(Math.round(splitShare * 100) / 100);
+
+/**
+ * Whether "Paid by" offers several people: behind the `enabled` flag, for an expense (not a
+ * payment) that doesn't repeat, with at least two people who can pay. An expense that several
+ * people already paid always shows it, so it can be read and changed back.
+ */
+export const canChooseSeveralPayers = (
+  state: Pick<
+    AddExpenseState,
+    'payers' | 'splitType' | 'recurrence' | 'hasRecurringRule' | 'participants'
+  >,
+  enabled: boolean,
+) =>
+  !!state.payers?.length ||
+  (enabled &&
+    SplitType.SETTLEMENT !== state.splitType &&
+    !state.recurrence &&
+    !state.hasRecurringRule &&
+    2 <= state.participants.filter((p) => !isPendingInvite(p)).length);
 
 /** An invited friend is a placeholder with a negative id until the invite returns their account. */
 export const isPendingInvite = (participant: { id: number }) => 0 > participant.id;
@@ -1019,4 +1213,108 @@ export const getRecurrenceToSave = (
     return undefined;
   }
   return recurrence ? { frequency: recurrence, timezone } : null;
+};
+
+/**
+ * Who paid and the participant amounts to send for the form's expense, in major units like the
+ * API takes them, plus `payers` when several people paid.
+ *
+ * With several payers, everyone's share is the one shown on the split screen (what they owe as if
+ * the primary payer paid it all, from the exact calculator or as stored), and their amount is what
+ * they paid minus that share. It is checked the way the server checks it, so what is saved is
+ * exactly what was shown, or nothing is: this throws `InvalidExpenseError` instead.
+ */
+export const getExpenseToSave = (
+  state: Pick<
+    AddExpenseState,
+    | 'editSnapshot'
+    | 'loadedRecurrence'
+    | 'amount'
+    | 'currency'
+    | 'paidBy'
+    | 'payers'
+    | 'splitType'
+    | 'participants'
+    | 'canSplitScreenClosed'
+  >,
+): {
+  paidBy: number;
+  participants: Array<{ userId: number; amount: number }>;
+  payers?: Array<{ userId: number; amount: number }>;
+} => {
+  if (!state.paidBy || hasNoPayer(state)) {
+    throw new InvalidExpenseError(NO_PAYER_MESSAGE);
+  }
+  if (!state.payers) {
+    return {
+      paidBy: state.paidBy.id,
+      participants: getParticipantsToSave(state).map((p) => ({
+        userId: p.id,
+        amount: p.amount ?? 0,
+      })),
+    };
+  }
+
+  // Unchanged: its stored rows and payers, so saving it moves nothing.
+  if (matchesEditSnapshot(state) && state.editSnapshot.storedParticipants) {
+    return {
+      paidBy: state.editSnapshot.paidById,
+      participants: state.editSnapshot.storedParticipants,
+      payers: (state.editSnapshot.payers ?? []).map((payer) => ({
+        userId: payer.userId,
+        amount: toFixedNumber(payer.paid),
+      })),
+    };
+  }
+
+  const amountCents = toInteger(state.amount);
+  const payers = normalizedPayers(state.payers) ?? [];
+  if (SplitType.SETTLEMENT === state.splitType) {
+    throw new InvalidExpenseError('A payment has only one payer');
+  }
+  if (!Number.isSafeInteger(amountCents) || 0 === amountCents) {
+    throw new InvalidExpenseError('Enter an amount to split');
+  }
+  if (payers.some((payer) => !state.participants.some((p) => p.id === payer.userId))) {
+    throw new InvalidExpenseError('Every payer must be part of the expense');
+  }
+  if (payers.some((payer) => !Number.isSafeInteger(payer.paid) || 0 > payer.paid * amountCents)) {
+    throw new InvalidExpenseError('Paid amounts must have the same sign as the expense');
+  }
+  if (payers.reduce((sum, payer) => sum + payer.paid, 0) !== amountCents) {
+    throw new InvalidExpenseError('Paid amounts must add up to the expense amount');
+  }
+  if (getPrimaryPayer(payers) !== state.paidBy.id) {
+    throw new InvalidExpenseError('The payer must be whoever paid the most');
+  }
+  if (!state.canSplitScreenClosed) {
+    throw new InvalidExpenseError('The split does not add up to the expense amount');
+  }
+
+  // Each share as shown: what they owe with the primary payer paying it all.
+  const paidById = new Map(payers.map((payer) => [payer.userId, payer.paid]));
+  const positions = state.participants.map((p) => {
+    const owed = (p.id === state.paidBy?.id ? amountCents : 0) - toInteger(p.amount ?? 0);
+    const paid = paidById.get(p.id) ?? 0;
+    return { userId: p.id, paid, owed, net: paid - owed, deleted: !!p.deletedAt };
+  });
+  if (
+    !isValidOwed(
+      amountCents,
+      positions.map((position) => position.owed),
+      state.splitType,
+    ) ||
+    positions.some((position) => MAX_AMOUNT_CENTS < Math.abs(position.net))
+  ) {
+    throw new InvalidExpenseError('The split does not add up to the expense amount');
+  }
+
+  // Like one payer: a new expense leaves out deleted accounts that neither owe nor paid.
+  const kept =
+    undefined === state.loadedRecurrence
+      ? positions.filter(
+          (position) => !position.deleted || 0 !== position.net || 0 !== position.paid,
+        )
+      : positions;
+  return toExpenseInput(kept.map(({ userId, paid, owed, net }) => ({ userId, paid, owed, net })));
 };

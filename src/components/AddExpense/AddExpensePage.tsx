@@ -3,7 +3,8 @@ import { useRouter } from 'next/router';
 import React from 'react';
 import { toast } from 'sonner';
 import {
-  getParticipantsToSave,
+  getExpenseToSave,
+  hasNoPayer,
   getRecurrenceToSave,
   hasUnresolvedInvite,
   isSplitWaitingForInvite,
@@ -29,7 +30,14 @@ import Link from 'next/link';
 import { CURRENCIES } from '~/lib/currency';
 import { env } from '~/env';
 import { AMOUNT_TOO_LARGE_MESSAGE, isAmountWithinLimit } from '~/utils/numbers';
-import { SETTLEMENT_PARTIES_MESSAGE, isSettlementBetweenTwo } from '~/utils/splits';
+import {
+  InvalidExpenseError,
+  SETTLEMENT_PARTIES_MESSAGE,
+  isSettlementBetweenTwo,
+} from '~/utils/splits';
+import { getPayersDifference } from '~/utils/payerDraft';
+import { toInteger } from '~/utils/numbers';
+import { PayersMismatch } from './PaidBySection';
 import { AdSlot } from '../Ads/AdSlot';
 import { useRecentCurrencies } from '~/hooks/useRecentCurrencies';
 import { SPLIT_WAITING_MESSAGE } from '~/utils/defaultSplit';
@@ -41,8 +49,10 @@ import { CATEGORIES } from '~/lib/categories';
 export const AddOrEditExpensePage: React.FC<{
   isStorageConfigured: boolean;
   enableSendingInvites: boolean;
+  /** Whether "Paid by" offers several people (a server-side flag). */
+  enableMultiPayer: boolean;
   expenseId?: string;
-}> = ({ isStorageConfigured, enableSendingInvites, expenseId }) => {
+}> = ({ isStorageConfigured, enableSendingInvites, enableMultiPayer, expenseId }) => {
   const { t, i18n } = useTranslation();
   const currencyName = useCurrencyName();
   const [open, setOpen] = React.useState(false);
@@ -59,6 +69,7 @@ export const AddOrEditExpensePage: React.FC<{
   const expenseDate = useAddExpenseStore((s) => s.expenseDate);
   const defaultSplitHint = useAddExpenseStore((s) => s.defaultSplitHint);
   const splitType = useAddExpenseStore((s) => s.splitType);
+  const hasSeveralPayers = useAddExpenseStore((s) => !!s.payers);
 
   const {
     setCurrency,
@@ -69,6 +80,7 @@ export const AddOrEditExpensePage: React.FC<{
     setAmountStr,
     resetState,
     setSplitScreenOpen,
+    setPayersScreenOpen,
     setExpenseDate,
   } = useAddExpenseStore((s) => s.actions);
 
@@ -93,7 +105,10 @@ export const AddOrEditExpensePage: React.FC<{
   const isAmountTooLarge = !isAmountWithinLimit(amount);
   const hasPendingInvite = useAddExpenseStore(hasUnresolvedInvite);
   const isWaitingForInvite = useAddExpenseStore(isSplitWaitingForInvite);
+  // The payer left the expense and nobody was chosen since: never save with someone picked silently.
+  const hasNoPayerChosen = useAddExpenseStore(hasNoPayer);
   const isSaveDisabled =
+    hasNoPayerChosen ||
     addExpenseMutation.isLoading ||
     addGroupExpenseMutation.isLoading ||
     !amount ||
@@ -129,7 +144,7 @@ export const AddOrEditExpensePage: React.FC<{
   }
 
   function addExpense() {
-    const { group, paidBy, splitType, fileKey, canSplitScreenClosed } =
+    const { group, paidBy, payers, splitType, fileKey, canSplitScreenClosed } =
       useAddExpenseStore.getState();
     if (!paidBy || isSaveDisabled || hasUnresolvedInvite(useAddExpenseStore.getState())) {
       return;
@@ -152,12 +167,25 @@ export const AddOrEditExpensePage: React.FC<{
       return;
     }
 
+    // What several people paid must add up to the amount, e.g. after changing it: fix it first.
+    if (0 !== getPayersDifference(toInteger(amount), payers)) {
+      setPayersScreenOpen(true);
+      return;
+    }
+
+    let toSave: ReturnType<typeof getExpenseToSave>;
+    try {
+      toSave = getExpenseToSave(useAddExpenseStore.getState());
+    } catch (error) {
+      if (error instanceof InvalidExpenseError) {
+        toast.error(translateMessage(t, error.message, i18n.language));
+        return;
+      }
+      throw error;
+    }
+
     rememberCurrency(currency);
 
-    const participantsToSave = getParticipantsToSave(useAddExpenseStore.getState()).map((p) => ({
-      userId: p.id,
-      amount: p.amount ?? 0,
-    }));
     const recurrence = getRecurrenceToSave(useAddExpenseStore.getState(), getDeviceTimeZone());
 
     if (group) {
@@ -168,8 +196,9 @@ export const AddOrEditExpensePage: React.FC<{
           amount,
           groupId: group.id,
           splitType,
-          participants: participantsToSave,
-          paidBy: paidBy.id,
+          participants: toSave.participants,
+          paidBy: toSave.paidBy,
+          payers: toSave.payers,
           category,
           fileKey,
           expenseDate,
@@ -198,8 +227,9 @@ export const AddOrEditExpensePage: React.FC<{
           currency,
           amount,
           splitType,
-          participants: participantsToSave,
-          paidBy: paidBy.id,
+          participants: toSave.participants,
+          paidBy: toSave.paidBy,
+          payers: toSave.payers,
           category,
           fileKey,
           expenseDate,
@@ -400,7 +430,8 @@ export const AddOrEditExpensePage: React.FC<{
               <div className="h-[180px]"></div>
             ) : (
               <div className="h-[180px]">
-                <SplitTypeSection />
+                <SplitTypeSection enableMultiPayer={enableMultiPayer} />
+                <PayersMismatch />
                 {isWaitingForInvite ? (
                   <p className="mt-1 text-center text-xs text-gray-500">
                     {translateMessage(t, SPLIT_WAITING_MESSAGE, i18n.language)}
@@ -438,7 +469,10 @@ export const AddOrEditExpensePage: React.FC<{
                         />
                       </PopoverContent>
                     </Popover>
-                    {SplitType.SETTLEMENT !== splitType ? <RepeatInput /> : null}
+                    {/* Repeating expenses have one payer for now. */}
+                    {SplitType.SETTLEMENT !== splitType && !hasSeveralPayers ? (
+                      <RepeatInput />
+                    ) : null}
                   </div>
                   <div className="flex items-center gap-4">
                     {isStorageConfigured ? <UploadFile /> : null}

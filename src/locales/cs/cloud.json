@@ -3,7 +3,9 @@
     "deleted_expense": "{actor, select, you {Smazali jste výdaj <expense/>} other {<name/> smazal(a) výdaj <expense/>}}",
     "paid_for": "{actor, select, you {Zaplatili jste <expense/>} other {<name/> zaplatil(a) <expense/>}}",
     "settled_up": "{actor, select, you {Vyrovnali jste se} other {<name/> se vyrovnal(a)}}",
-    "settled_up_in": "{actor, select, you {Vyrovnali jste se ve skupině <group/>} other {<name/> se vyrovnal(a) ve skupině <group/>}}"
+    "settled_up_in": "{actor, select, you {Vyrovnali jste se ve skupině <group/>} other {<name/> se vyrovnal(a) ve skupině <group/>}}",
+    "payers_two_paid_for": "{actor, select, you {Vy a <name/> jste zaplatili <expense/>} other {<name/> a <other/> zaplatili <expense/>}}",
+    "payers_many_paid_for": "{actor, select, you {Vy a {count, plural, one {# další} few {# další} many {# dalšího} other {# dalších}} jste zaplatili <expense/>} other {<name/> a {count, plural, one {# další} few {# další} many {# dalšího} other {# dalších}} zaplatili <expense/>}}"
   },
   "add": {
     "add_more_friends": "Přidat další přátele",
@@ -67,13 +69,17 @@
     "include_or_leave_out": "Každého člena zahrňte, nebo vynechte.",
     "members_changed": "Členové skupiny se změnili. Načtěte stránku znovu a zkuste to znovu.",
     "percentage_sum": "Procenta musí dát dohromady 100 %.",
-    "share_range": "Použijte hodnotu od 0 do 1 000 000."
+    "share_range": "Použijte hodnotu od 0 do 1 000 000.",
+    "paid_sum": "Zaplacené částky musí dát dohromady částku výdaje",
+    "repeating_one_payer": "Opakované výdaje zatím mohou mít jen jednoho plátce"
   },
   "expense": {
     "delete_failed": "Výdaj se nepodařilo smazat",
     "nothing": "Nic",
     "user_gets_back": "{name} dostane zpět {amount}",
-    "you_get_back": "Dostanete zpět {amount}"
+    "you_get_back": "Dostanete zpět {amount}",
+    "payers_two": "{actor, select, you {Vy a {name}: zaplaceno {amount}} other {{name} a {other}: zaplaceno {amount}}}",
+    "payers_many": "{actor, select, you {Vy a {count, plural, one {# další} few {# další} many {# dalšího} other {# dalších}}: zaplaceno {amount}} other {{name} a {count, plural, one {# další} few {# další} many {# dalšího} other {# dalších}}: zaplaceno {amount}}}"
   },
   "feedback": {
     "too_long": "Zpětná vazba může mít nejvýše 5000 znaků"
@@ -177,7 +183,16 @@
     "remaining_percentage": "Zbývá {percentage} %",
     "remaining_to_split_equally": "Zbývá rozdělit rovnoměrně {amount}",
     "total_shares": "Celkem podílů {shares}",
-    "you": "vámi"
+    "you": "vámi",
+    "multiple_people": "Více lidí",
+    "who_paid": "Kdo platil?",
+    "done": "Hotovo",
+    "payers_count": "{count, plural, one {# osoba} few {# osoby} many {# osoby} other {# osob}}",
+    "payers_total": "Celkem {amount}",
+    "amount_over": "{amount} navíc",
+    "payers_mismatch": "Zaplacené částky dávají dohromady {paid}, ne {total}. Klepnutím opravíte.",
+    "choose_payer": "vyberte",
+    "no_payer": "Vyberte, kdo platil, abyste mohli výdaj uložit."
   },
   "balances": {
     "you_get": "Dostanete",

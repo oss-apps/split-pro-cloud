@@ -17,6 +17,8 @@
     "deleted_expense": "{actor, select, you {Usunąłeś(-ęłaś) wydatek <expense/>} other {<name/> usunął(-ęła) wydatek <expense/>}}",
     "empty": "Brak aktywności",
     "paid_for": "{actor, select, you {Zapłaciłeś(-aś) za <expense/>} other {<name/> zapłacił(a) za <expense/>}}",
+    "payers_many_paid_for": "{actor, select, you {Ty i {count, plural, one {# inna osoba} few {# inne osoby} many {# innych osób} other {# innej osoby}} zapłaciliście za <expense/>} other {<name/> i {count, plural, one {# inna osoba} few {# inne osoby} many {# innych osób} other {# innej osoby}} zapłacili za <expense/>}}",
+    "payers_two_paid_for": "{actor, select, you {Ty i <name/> zapłaciliście za <expense/>} other {<name/> i <other/> zapłacili za <expense/>}}",
     "settled_up": "{actor, select, you {Rozliczyłeś(-aś) się} other {<name/> rozliczył(a) się}}",
     "settled_up_in": "{actor, select, you {Rozliczyłeś(-aś) się w grupie <group/>} other {<name/> rozliczył(a) się w grupie <group/>}}",
     "you_paid": "Płacisz {amount}",
@@ -181,7 +183,9 @@
     "include_one_member": "Uwzględnij co najmniej jednego członka.",
     "include_or_leave_out": "Uwzględnij lub pomiń każdego członka.",
     "members_changed": "Członkowie grupy się zmienili. Odśwież i spróbuj ponownie.",
+    "paid_sum": "Zapłacone kwoty muszą dać razem kwotę wydatku",
     "percentage_sum": "Procenty muszą sumować się do 100%.",
+    "repeating_one_payer": "Wydatki cykliczne mogą na razie mieć tylko jednego płacącego",
     "share_range": "Użyj wartości od 0 do 1 000 000."
   },
   "expense": {
@@ -193,6 +197,8 @@
     "edited_by": "Edytowane przez: {name}, {date}",
     "list_title": "Wydatki",
     "nothing": "Nic",
+    "payers_many": "{actor, select, you {Ty i {count, plural, one {# inna osoba} few {# inne osoby} many {# innych osób} other {# innej osoby}} płacicie {amount}} other {{name} i {count, plural, one {# inna osoba} few {# inne osoby} many {# innych osób} other {# innej osoby}} płacą {amount}}}",
+    "payers_two": "{actor, select, you {Ty i {name} płacicie {amount}} other {{name} i {other} płacą {amount}}}",
     "receipt_alt": "Paragon do wydatku",
     "receipt_title": "Paragon do wydatku",
     "user_gets_back": "{name} odzyskuje {amount}",
@@ -393,9 +399,17 @@
   },
   "split": {
     "all": "Wszyscy",
+    "amount_over": "{amount} za dużo",
     "and": "i",
+    "choose_payer": "wybierz",
+    "done": "Gotowe",
     "invite_pending": "Zaproszenie oczekuje",
+    "multiple_people": "Kilka osób",
+    "no_payer": "Wybierz, kto zapłacił, aby zapisać ten wydatek.",
     "paid_by": "Zapłacone przez",
+    "payers_count": "{count, plural, one {# osoba} few {# osoby} many {# osób} other {# osoby}}",
+    "payers_mismatch": "Zapłacone kwoty dają razem {paid}, a nie {total}. Stuknij, aby poprawić.",
+    "payers_total": "Razem {amount}",
     "per_person": "{amount} na osobę",
     "remaining_amount": "Pozostało {amount}",
     "remaining_percentage": "Pozostało {percentage}%",
@@ -412,6 +426,7 @@
       "SETTLEMENT": "Rozliczenie",
       "SHARE": "Udział"
     },
+    "who_paid": "Kto zapłacił?",
     "you": "Ciebie"
   }
 }

@@ -17,6 +17,8 @@
     "deleted_expense": "{actor, select, you {Você excluiu a despesa <expense/>} other {<name/> excluiu a despesa <expense/>}}",
     "empty": "Nenhuma atividade ainda",
     "paid_for": "{actor, select, you {Você pagou <expense/>} other {<name/> pagou <expense/>}}",
+    "payers_many_paid_for": "{actor, select, you {Você e {count, plural, one {mais # pessoa} other {mais # pessoas}} pagaram <expense/>} other {<name/> e {count, plural, one {mais # pessoa} other {mais # pessoas}} pagaram <expense/>}}",
+    "payers_two_paid_for": "{actor, select, you {Você e <name/> pagaram <expense/>} other {<name/> e <other/> pagaram <expense/>}}",
     "settled_up": "{actor, select, you {Você quitou} other {<name/> quitou}}",
     "settled_up_in": "{actor, select, you {Você quitou em <group/>} other {<name/> quitou em <group/>}}",
     "you_paid": "Você pagou {amount}",
@@ -181,7 +183,9 @@
     "include_one_member": "Inclua pelo menos um membro.",
     "include_or_leave_out": "Inclua ou deixe de fora cada membro.",
     "members_changed": "Os membros do grupo mudaram. Recarregue e tente novamente.",
+    "paid_sum": "Os valores pagos precisam somar o valor da despesa",
     "percentage_sum": "As porcentagens precisam somar 100%.",
+    "repeating_one_payer": "Por enquanto, despesas recorrentes só podem ter um pagador",
     "share_range": "Use um valor de 0 a 1.000.000."
   },
   "expense": {
@@ -193,6 +197,8 @@
     "edited_by": "Editado por {name} em {date}",
     "list_title": "Despesas",
     "nothing": "Nada",
+    "payers_many": "{actor, select, you {Você e {count, plural, one {mais # pessoa} other {mais # pessoas}} pagaram {amount}} other {{name} e {count, plural, one {mais # pessoa} other {mais # pessoas}} pagaram {amount}}}",
+    "payers_two": "{actor, select, you {Você e {name} pagaram {amount}} other {{name} e {other} pagaram {amount}}}",
     "receipt_alt": "Recibo da despesa",
     "receipt_title": "Recibo da despesa",
     "user_gets_back": "{name} recebe de volta {amount}",
@@ -393,9 +399,17 @@
   },
   "split": {
     "all": "Todos",
+    "amount_over": "{amount} a mais",
     "and": "e",
+    "choose_payer": "escolher",
+    "done": "Concluído",
     "invite_pending": "Convite pendente",
+    "multiple_people": "Várias pessoas",
+    "no_payer": "Escolha quem pagou para salvar esta despesa.",
     "paid_by": "Pago por",
+    "payers_count": "{count, plural, one {# pessoa} other {# pessoas}}",
+    "payers_mismatch": "Os valores pagos somam {paid}, não {total}. Toque para corrigir.",
+    "payers_total": "Total {amount}",
     "per_person": "{amount} por pessoa",
     "remaining_amount": "Restam {amount}",
     "remaining_percentage": "Restam {percentage}%",
@@ -412,6 +426,7 @@
       "SETTLEMENT": "Quitação",
       "SHARE": "Por partes"
     },
+    "who_paid": "Quem pagou?",
     "you": "você"
   }
 }

@@ -22,6 +22,7 @@ import { UserAvatar } from '~/components/ui/avatar';
 import NoMembers from '~/components/group/NoMembers';
 import AddMembers from '~/components/group/AddMembers';
 import Image from 'next/image';
+import { translatePayersPaid } from '~/utils/payerText';
 import { toSignedUIString, toUIString } from '~/utils/numbers';
 import { SHARE_TONE_CLASS, getNetForUser, getNetShareLabel } from '~/utils/expenseLabels';
 import Link from 'next/link';
@@ -470,9 +471,10 @@ const BalancePage: NextPageWithUser<{
               ) : null}
               <Link
                 href={`/groups/${groupId}/expenses/${e.id}`}
-                className="flex items-center justify-between px-2 py-2"
+                className="flex items-center justify-between gap-2 px-2 py-2"
               >
-                <div className="flex items-center gap-4">
+                {/* min-w-0 lets a long "… and 2 others paid …" line wrap instead of overlapping */}
+                <div className="flex min-w-0 items-center gap-4">
                   <DateColumn date={e.expenseDate} />
                   <div>
                     <CategoryIcon category={e.category} className="h-5 w-5 text-gray-400" />
@@ -485,16 +487,19 @@ const BalancePage: NextPageWithUser<{
                       </p>
                     ) : null}
                     <p
-                      className={`flex text-center ${isSettlement ? 'text-sm text-gray-400' : 'text-xs text-gray-500'}`}
+                      className={`flex text-left ${isSettlement ? 'text-sm text-gray-400' : 'text-xs text-gray-500'}`}
                     >
                       <span className="text-[10px]">{isSettlement ? '  🎉  ' : null}</span>
                       {(() => {
                         const amount = `${e.currency} ${toSignedUIString(e.amount)}`;
                         const name = e.paidByUser.name ?? e.paidByUser.email;
                         if (!receiver) {
-                          return youPaid
-                            ? t('expense.you_paid', { amount })
-                            : t('expense.user_paid', { name, amount });
+                          return (
+                            translatePayersPaid(t, e.expenseParticipants, user.id, amount) ??
+                            (youPaid
+                              ? t('expense.you_paid', { amount })
+                              : t('expense.user_paid', { name, amount }))
+                          );
                         }
                         if (youPaid) {
                           return t('group.you_paid_to', {

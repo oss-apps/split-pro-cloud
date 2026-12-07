@@ -1,9 +1,8 @@
 import React from 'react';
 import { Button } from '~/components/ui/button';
-import { format } from 'date-fns';
 import { SplitType } from '@prisma/client';
 import { Download } from 'lucide-react';
-import { toUIString } from '~/utils/numbers';
+import { FRIEND_CSV_HEADERS, toFriendCsvRow } from '~/utils/friendExport';
 import { useTranslation } from 'react-i18next';
 
 interface ExpenseParticipant {
@@ -49,43 +48,11 @@ export const Export: React.FC<ExportCSVProps> = ({
   disabled = false,
 }) => {
   const { t } = useTranslation();
-  // The file's columns stay English, like the rest of the data export.
-  const headers = [
-    'Paid By',
-    'Name',
-    'Category',
-    'Amount',
-    'Split Type',
-    'Expense Date',
-    'Currency',
-    'You Lent',
-    'You Owe',
-    'Settlement',
-  ];
-
   const exportToCSV = () => {
-    const csvHeaders = headers.join(',');
-    const csvData = expenses.map((expense) => {
-      const youPaid = expense.paidBy === currentUserId;
-      const yourExpense = expense.expenseParticipants.find(
-        (p) => p.userId === (youPaid ? friendId : currentUserId),
-      );
-
-      const isSettlement = expense.splitType === SplitType.SETTLEMENT;
-
-      return [
-        expense.paidBy === currentUserId ? 'You' : friendName,
-        expense.name,
-        expense.category,
-        toUIString(expense?.amount ?? 0),
-        expense.splitType,
-        format(new Date(expense.expenseDate), 'yyyy-MM-dd HH:mm:ss'),
-        expense.currency,
-        youPaid && !isSettlement ? toUIString(yourExpense?.amount ?? 0) : 0,
-        !youPaid && !isSettlement ? toUIString(yourExpense?.amount ?? 0) : 0,
-        isSettlement ? toUIString(yourExpense?.amount ?? 0) : 0,
-      ];
-    });
+    const csvHeaders = FRIEND_CSV_HEADERS.join(',');
+    const csvData = expenses.map((expense) =>
+      toFriendCsvRow(expense, currentUserId, Number(friendId), friendName),
+    );
 
     const csvContent = [
       csvHeaders,

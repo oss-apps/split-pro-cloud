@@ -2,12 +2,11 @@ import {
   type Participant,
   formatSplitShare,
   getRemainingPercentage,
-  isPendingInvite,
   isSplitWaitingForInvite,
   useAddExpenseStore,
 } from '~/store/addStore';
 import { SPLIT_WAITING_MESSAGE } from '~/utils/defaultSplit';
-import { AppDrawer, Drawer, DrawerClose } from '../ui/drawer';
+import { AppDrawer, Drawer } from '../ui/drawer';
 import { UserAvatar } from '../ui/avatar';
 import { BarChart2, Check, DollarSign, Equal, Percent, Plus, X } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs';
@@ -17,57 +16,20 @@ import { SplitType } from '@prisma/client';
 import { toFixedNumber, toInteger, toSignedUIString } from '~/utils/numbers';
 import { translateMessage } from '~/utils/i18nMessages';
 import { useTranslation } from 'react-i18next';
+import { PaidBySection } from './PaidBySection';
 
-export const SplitTypeSection: React.FC = () => {
+export const SplitTypeSection: React.FC<{ enableMultiPayer: boolean }> = ({ enableMultiPayer }) => {
   const { t } = useTranslation();
-  const paidBy = useAddExpenseStore((s) => s.paidBy);
-  const participants = useAddExpenseStore((s) => s.participants);
-  const currentUser = useAddExpenseStore((s) => s.currentUser);
   const canSplitScreenClosed = useAddExpenseStore((s) => s.canSplitScreenClosed);
   const splitType = useAddExpenseStore((s) => s.splitType);
   const splitScreenOpen = useAddExpenseStore((s) => s.splitScreenOpen);
 
-  const { setPaidBy, setSplitScreenOpen } = useAddExpenseStore((s) => s.actions);
+  const { setSplitScreenOpen } = useAddExpenseStore((s) => s.actions);
 
   return (
     <div className="mt-4 flex items-center justify-center text-[16px] text-gray-400">
       <p className="text-[16px]">{t('split.paid_by')} </p>
-      <AppDrawer
-        trigger={
-          <p className="overflow-hidden text-ellipsis text-nowrap px-1.5 text-[16.5px] text-cyan-500 lg:max-w-48">
-            {
-              (currentUser?.id === paidBy?.id
-                ? t('split.you')
-                : paidBy?.name ?? paidBy?.email
-              )?.split(' ')[0]
-            }
-          </p>
-        }
-        title={t('split.paid_by')}
-        className="h-[70vh]"
-        shouldCloseOnAction
-      >
-        <div className="flex flex-col gap-6 overflow-auto">
-          {participants.map((participant) => (
-            <DrawerClose
-              key={participant.id}
-              className="flex items-center justify-between px-2 disabled:opacity-50"
-              // An invited friend can't pay until the invite returns their account.
-              disabled={isPendingInvite(participant)}
-              onClick={() => setPaidBy(participant)}
-            >
-              <div className="flex items-center gap-1">
-                <UserAvatar user={participant} size={30} />
-                <p className="ml-4">{participant.name ?? participant.email ?? ''}</p>
-                {isPendingInvite(participant) ? (
-                  <p className="ml-2 text-xs text-gray-500">{t('split.invite_pending')}</p>
-                ) : null}
-              </div>
-              {participant.id === paidBy?.id ? <Check className="h-6 w-6 text-cyan-500" /> : null}
-            </DrawerClose>
-          ))}
-        </div>
-      </AppDrawer>
+      <PaidBySection enableMultiPayer={enableMultiPayer} />
 
       <p>{t('split.and')} </p>
       <AppDrawer

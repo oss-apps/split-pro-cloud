@@ -7,7 +7,13 @@ type DetailExpense = {
   paidBy: number;
   splitType: SplitType;
   deletedBy: number | null;
-  expenseParticipants: { userId: number; amount: number; user: DetailUser }[];
+  /** `paid` is what each person paid when several people paid, else null. */
+  expenseParticipants: {
+    userId: number;
+    amount: number;
+    paid?: number | null;
+    user: DetailUser;
+  }[];
 };
 
 /**
@@ -16,7 +22,7 @@ type DetailExpense = {
  */
 export type ParticipantLine =
   | { kind: 'received'; user: DetailUser; isYou: boolean; amount: number }
-  | { kind: 'share'; user: DetailUser; isYou: boolean; share: number };
+  | { kind: 'share'; user: DetailUser; isYou: boolean; share: number; net: number };
 
 export const getParticipantLines = (expense: DetailExpense, userId: number): ParticipantLine[] => {
   if (SplitType.SETTLEMENT === expense.splitType) {
@@ -34,31 +40,37 @@ export const getParticipantLines = (expense: DetailExpense, userId: number): Par
     kind: 'share',
     user: participant.user,
     isYou: userId === participant.userId,
-    share: (expense.paidBy === participant.userId ? expense.amount : 0) - participant.amount,
+    // What they owe: what they paid (all of it for the only payer) minus their amount.
+    share:
+      (participant.paid ?? (expense.paidBy === participant.userId ? expense.amount : 0)) -
+      participant.amount,
+    net: participant.amount,
   }));
 };
 
 /**
  * How a share looks from the current user's side: `lent` when that person owes them, `owe` when
- * the current user owes the payer, `none` for everything between other people.
+ * the current user owes the payer, `none` for everything between other people. It follows what
+ * the expense moves between the two (balances go through `paidBy`), from that person's net, never
+ * from who paid: with several payers someone who isn't `paidBy` can be owed.
  */
 export const getShareTone = (
   line: ParticipantLine,
   paidBy: number,
   userId: number,
 ): 'lent' | 'owe' | 'none' => {
-  const amount = 'share' === line.kind ? line.share : line.amount;
-
-  if (0 === amount || 'received' === line.kind) {
+  if ('received' === line.kind || 0 === line.net) {
     return 'none';
   }
 
+  // You are the payer: their net is what they are owed by you (positive) or owe you (negative).
   if (userId === paidBy && !line.isYou) {
-    return 0 < amount ? 'lent' : 'owe';
+    return 0 > line.net ? 'lent' : 'owe';
   }
 
+  // Your own line, someone else paid: your net is what they owe you (positive) or you owe them.
   if (line.isYou && userId !== paidBy) {
-    return 0 < amount ? 'owe' : 'lent';
+    return 0 < line.net ? 'lent' : 'owe';
   }
 
   return 'none';

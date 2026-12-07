@@ -3,7 +3,9 @@
     "deleted_expense": "{actor, select, you {Je hebt de uitgave <expense/> verwijderd} other {<name/> heeft de uitgave <expense/> verwijderd}}",
     "paid_for": "{actor, select, you {Je hebt <expense/> betaald} other {<name/> heeft <expense/> betaald}}",
     "settled_up": "{actor, select, you {Je hebt vereffend} other {<name/> heeft vereffend}}",
-    "settled_up_in": "{actor, select, you {Je hebt vereffend in <group/>} other {<name/> heeft vereffend in <group/>}}"
+    "settled_up_in": "{actor, select, you {Je hebt vereffend in <group/>} other {<name/> heeft vereffend in <group/>}}",
+    "payers_two_paid_for": "{actor, select, you {Jij en <name/> hebben <expense/> betaald} other {<name/> en <other/> hebben <expense/> betaald}}",
+    "payers_many_paid_for": "{actor, select, you {Jij en {count, plural, one {# ander} other {# anderen}} hebben <expense/> betaald} other {<name/> en {count, plural, one {# ander} other {# anderen}} hebben <expense/> betaald}}"
   },
   "add": {
     "add_more_friends": "Meer vrienden toevoegen",
@@ -67,13 +69,17 @@
     "include_or_leave_out": "Neem elk lid mee of laat het weg.",
     "members_changed": "De groepsleden zijn gewijzigd. Laad opnieuw en probeer het nog eens.",
     "percentage_sum": "Percentages moeten samen 100% zijn.",
-    "share_range": "Gebruik een waarde van 0 tot 1.000.000."
+    "share_range": "Gebruik een waarde van 0 tot 1.000.000.",
+    "paid_sum": "De betaalde bedragen moeten optellen tot het bedrag van de uitgave",
+    "repeating_one_payer": "Terugkerende uitgaven kunnen voorlopig maar één betaler hebben"
   },
   "expense": {
     "delete_failed": "Uitgave verwijderen mislukt",
     "nothing": "Niets",
     "user_gets_back": "{name} krijgt {amount} terug",
-    "you_get_back": "Je krijgt {amount} terug"
+    "you_get_back": "Je krijgt {amount} terug",
+    "payers_two": "{actor, select, you {Jij en {name} betaalden {amount}} other {{name} en {other} betaalden {amount}}}",
+    "payers_many": "{actor, select, you {Jij en {count, plural, one {# ander} other {# anderen}} betaalden {amount}} other {{name} en {count, plural, one {# ander} other {# anderen}} betaalden {amount}}}"
   },
   "feedback": {
     "too_long": "Feedback mag maximaal 5000 tekens lang zijn"
@@ -174,7 +180,16 @@
     "remaining_percentage": "Resterend {percentage}%",
     "remaining_to_split_equally": "Nog gelijk te verdelen {amount}",
     "total_shares": "Totaal aantal delen {shares}",
-    "you": "jou"
+    "you": "jou",
+    "multiple_people": "Meerdere personen",
+    "who_paid": "Wie heeft betaald?",
+    "done": "Klaar",
+    "payers_count": "{count, plural, one {# persoon} other {# personen}}",
+    "payers_total": "Totaal {amount}",
+    "amount_over": "{amount} te veel",
+    "payers_mismatch": "De betaalde bedragen komen op {paid}, niet {total}. Tik om te corrigeren.",
+    "choose_payer": "kiezen",
+    "no_payer": "Kies wie heeft betaald om deze uitgave op te slaan."
   },
   "balances": {
     "you_get": "Je krijgt",

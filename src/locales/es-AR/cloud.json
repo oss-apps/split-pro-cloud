@@ -3,7 +3,9 @@
     "deleted_expense": "{actor, select, you {Eliminaste el gasto <expense/>} other {<name/> eliminó el gasto <expense/>}}",
     "paid_for": "{actor, select, you {Pagaste <expense/>} other {<name/> pagó <expense/>}}",
     "settled_up": "{actor, select, you {Liquidaste} other {<name/> liquidó}}",
-    "settled_up_in": "{actor, select, you {Liquidaste en <group/>} other {<name/> liquidó en <group/>}}"
+    "settled_up_in": "{actor, select, you {Liquidaste en <group/>} other {<name/> liquidó en <group/>}}",
+    "payers_two_paid_for": "{actor, select, you {Vos y <name/> pagaron <expense/>} other {<name/> y <other/> pagaron <expense/>}}",
+    "payers_many_paid_for": "{actor, select, you {Vos y {count, plural, one {# persona más} other {# personas más}} pagaron <expense/>} other {<name/> y {count, plural, one {# persona más} other {# personas más}} pagaron <expense/>}}"
   },
   "add": {
     "add_more_friends": "Agregar más amigos",
@@ -67,13 +69,17 @@
     "include_or_leave_out": "Incluí o excluí a cada miembro.",
     "members_changed": "Los miembros del grupo cambiaron. Volvé a cargar e intentalo de nuevo.",
     "percentage_sum": "Los porcentajes deben sumar 100 %.",
-    "share_range": "Usa un valor de 0 a 1.000.000."
+    "share_range": "Usa un valor de 0 a 1.000.000.",
+    "paid_sum": "Los montos pagados deben sumar el importe del gasto",
+    "repeating_one_payer": "Por ahora, los gastos recurrentes solo pueden tener un pagador"
   },
   "expense": {
     "delete_failed": "No se pudo eliminar el gasto",
     "nothing": "Nada",
     "user_gets_back": "{name} recupera {amount}",
-    "you_get_back": "Recuperás {amount}"
+    "you_get_back": "Recuperás {amount}",
+    "payers_two": "{actor, select, you {Vos y {name} pagaron {amount}} other {{name} y {other} pagaron {amount}}}",
+    "payers_many": "{actor, select, you {Vos y {count, plural, one {# persona más} other {# personas más}} pagaron {amount}} other {{name} y {count, plural, one {# persona más} other {# personas más}} pagaron {amount}}}"
   },
   "feedback": {
     "too_long": "El comentario debe tener como máximo 5000 caracteres"
@@ -174,7 +180,16 @@
     "remaining_percentage": "Restante {percentage} %",
     "remaining_to_split_equally": "Restante a dividir por igual {amount}",
     "total_shares": "Total de cuotas {shares}",
-    "you": "vos"
+    "you": "vos",
+    "multiple_people": "Varias personas",
+    "who_paid": "¿Quién pagó?",
+    "done": "Listo",
+    "payers_count": "{count, plural, one {# persona} other {# personas}}",
+    "payers_total": "Total {amount}",
+    "amount_over": "{amount} de más",
+    "payers_mismatch": "Los montos pagados suman {paid}, no {total}. Tocá para corregirlo.",
+    "choose_payer": "elegir",
+    "no_payer": "Elegí quién pagó para guardar este gasto."
   },
   "balances": {
     "you_get": "Te deben",

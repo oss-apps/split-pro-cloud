@@ -232,7 +232,10 @@ export const orderPayers = <T extends { userId: number; paid: number | null }>(r
     .filter((row) => 0 !== (row.paid ?? 0))
     .sort((a, b) => Math.abs(b.paid ?? 0) - Math.abs(a.paid ?? 0) || a.userId - b.userId);
 
-/** Display text for the payers of an expense, e.g. "Alice and Bob" or "Alice, Bob and 2 others". */
+/**
+ * Display text for the payers of an expense, who paid the most first: "Alice and Bob", or
+ * "Alice and 2 others" for three or more, like the web and app show them.
+ */
 export const formatPayerNames = (names: string[]) => {
   if (names.length <= 1) {
     return names[0] ?? '';
@@ -240,6 +243,6 @@ export const formatPayerNames = (names: string[]) => {
   if (2 === names.length) {
     return `${names[0]} and ${names[1]}`;
   }
-  const others = names.length - 2;
-  return `${names[0]}, ${names[1]} and ${others} other${1 === others ? '' : 's'}`;
+  const others = names.length - 1;
+  return `${names[0]} and ${others} others`;
 };

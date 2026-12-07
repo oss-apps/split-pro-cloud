@@ -17,6 +17,8 @@
     "deleted_expense": "{actor, select, you {Tu as supprimé la dépense <expense/>} other {<name/> a supprimé la dépense <expense/>}}",
     "empty": "Aucune activité pour l'instant",
     "paid_for": "{actor, select, you {Tu as payé <expense/>} other {<name/> a payé <expense/>}}",
+    "payers_many_paid_for": "{actor, select, you {Toi et {count, plural, one {# autre personne} other {# autres personnes}} avez payé <expense/>} other {<name/> et {count, plural, one {# autre personne} other {# autres personnes}} ont payé <expense/>}}",
+    "payers_two_paid_for": "{actor, select, you {Toi et <name/> avez payé <expense/>} other {<name/> et <other/> ont payé <expense/>}}",
     "settled_up": "{actor, select, you {Tu as remboursé} other {<name/> a remboursé}}",
     "settled_up_in": "{actor, select, you {Tu as remboursé dans <group/>} other {<name/> a remboursé dans <group/>}}",
     "you_paid": "Tu as payé {amount}",
@@ -181,7 +183,9 @@
     "include_one_member": "Inclus au moins un membre.",
     "include_or_leave_out": "Inclus ou exclus chaque membre.",
     "members_changed": "Les membres du groupe ont changé. Recharge la page et réessaie.",
+    "paid_sum": "Les montants payés doivent faire le montant de la dépense",
     "percentage_sum": "Le total des pourcentages doit faire 100 %.",
+    "repeating_one_payer": "Les dépenses récurrentes ne peuvent avoir qu'un seul payeur pour l'instant",
     "share_range": "Utilise une valeur entre 0 et 1 000 000."
   },
   "expense": {
@@ -193,6 +197,8 @@
     "edited_by": "Éditée par {name} le {date}",
     "list_title": "Dépenses",
     "nothing": "Rien",
+    "payers_many": "{actor, select, you {Toi et {count, plural, one {# autre personne} other {# autres personnes}} avez payé {amount}} other {{name} et {count, plural, one {# autre personne} other {# autres personnes}} ont payé {amount}}}",
+    "payers_two": "{actor, select, you {Toi et {name} avez payé {amount}} other {{name} et {other} ont payé {amount}}}",
     "receipt_alt": "Reçu de la dépense",
     "receipt_title": "Reçu de la dépense",
     "user_gets_back": "{name} récupère {amount}",
@@ -393,9 +399,17 @@
   },
   "split": {
     "all": "Toustes",
+    "amount_over": "{amount} en trop",
     "and": "et",
+    "choose_payer": "choisir",
+    "done": "Terminé",
     "invite_pending": "Invitation en attente",
+    "multiple_people": "Plusieurs personnes",
+    "no_payer": "Choisis qui a payé pour enregistrer cette dépense.",
     "paid_by": "Payé par",
+    "payers_count": "{count, plural, one {# personne} other {# personnes}}",
+    "payers_mismatch": "Les montants payés font {paid}, et non {total}. Touchez pour corriger.",
+    "payers_total": "Total {amount}",
     "per_person": "{amount} par personne",
     "remaining_amount": "Reste {amount}",
     "remaining_percentage": "Reste {percentage} %",
@@ -412,6 +426,7 @@
       "SETTLEMENT": "Règlement de dette",
       "SHARE": "Par parts"
     },
+    "who_paid": "Qui a payé ?",
     "you": "toi"
   }
 }
