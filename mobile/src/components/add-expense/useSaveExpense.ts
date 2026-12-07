@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 
 import { MAX_AMOUNT_CENTS, isAmountWithinLimit, toUIString } from '~/utils/numbers';
-import { SETTLEMENT_PARTIES_MESSAGE } from '~/utils/splits';
+import { InvalidExpenseError, SETTLEMENT_PARTIES_MESSAGE } from '~/utils/splits';
 
 import { toast } from '@/components/ui';
 import { api } from '@/lib/api';
@@ -10,7 +10,8 @@ import { goBackOr } from '@/lib/navigation';
 import { getErrorMessage, runGuarded } from '@/lib/submitGuard';
 import { useSubmitGuard } from '@/lib/useSubmitGuard';
 import {
-  getParticipantsToSave,
+  NO_PAYER_MESSAGE,
+  getExpenseToSave,
   getRecurrenceToSave,
   useAddExpenseStore,
 } from '@/store/addExpenseStore';
@@ -20,7 +21,7 @@ import { offerPushAfterExpense } from './offerPush';
 import { type SaveProblem, getSaveProblem } from './saveValidation';
 import { getDeviceTimeZone } from './timeZone';
 
-type FocusableField = Extract<SaveProblem, { field: string }>['field'];
+type FocusableField = Exclude<Extract<SaveProblem, { field: string }>['field'], 'payers'>;
 
 /**
  * Saves the form with `group.addOrEditExpense` or `user.addOrEditExpense`, like the web's
@@ -63,6 +64,10 @@ export const useSaveExpense = (
         return t('expense.validation.nobody_in_split');
       case 'split_mismatch':
         return t('expense.validation.split_mismatch');
+      case 'no_payer':
+        return t('expense.validation.no_payer');
+      case 'payers_mismatch':
+        return t('expense.validation.payers_mismatch');
       case 'settlement_parties':
         // The server's message, as the app showed it before when the save was refused.
         return SETTLEMENT_PARTIES_MESSAGE;
@@ -78,6 +83,11 @@ export const useSaveExpense = (
 
       if ('split' === field) {
         useAddExpenseStore.getState().actions.setSplitScreenOpen(true);
+        return;
+      }
+
+      if ('payers' === field) {
+        useAddExpenseStore.getState().actions.setPayersScreenOpen(true);
         return;
       }
 
@@ -113,6 +123,28 @@ export const useSaveExpense = (
       return false;
     }
 
+    // Who paid what and everyone's amounts, checked like the server checks them (with several
+    // payers, each person's share is the one shown on the split screen).
+    let toSave: ReturnType<typeof getExpenseToSave>;
+    try {
+      toSave = getExpenseToSave(state);
+    } catch (error) {
+      if (error instanceof InvalidExpenseError) {
+        const messages: Record<string, string> = {
+          [NO_PAYER_MESSAGE]: t('expense.validation.no_payer'),
+          'Paid amounts must add up to the expense amount': t('expense.validation.payers_mismatch'),
+          'The split does not add up to the expense amount': t('expense.validation.split_mismatch'),
+        };
+        showMessage(
+          t('common.cant_save'),
+          messages[error.message] ?? error.message,
+          t('common.ok'),
+        );
+        return false;
+      }
+      throw error;
+    }
+
     rememberCurrency(currency);
 
     const input = {
@@ -121,11 +153,7 @@ export const useSaveExpense = (
       currency,
       amount: state.amount,
       splitType,
-      participants: getParticipantsToSave(state).map((participant) => ({
-        userId: participant.id,
-        amount: participant.amount ?? 0,
-      })),
-      paidBy: paidBy.id,
+      ...toSave,
       category: state.category,
       fileKey,
       expenseDate: state.expenseDate,

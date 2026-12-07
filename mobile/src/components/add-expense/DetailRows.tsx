@@ -16,7 +16,12 @@ import { CategoryIcon, getCategoryIcon } from '@/components/expense';
 import { Avatar, Icon, ListRow, type PopUpAction, PopUpButton, icons } from '@/components/ui';
 import { formatDate } from '@/lib/dates';
 import { haptics } from '@/lib/haptics';
-import { isPendingInvite, useAddExpenseStore } from '@/store/addExpenseStore';
+import { useAppConfig } from '@/lib/appConfig';
+import {
+  canChooseSeveralPayers,
+  isPendingInvite,
+  useAddExpenseStore,
+} from '@/store/addExpenseStore';
 import { colors } from '@/theme/tokens';
 
 import { isTodayOrUnset } from './calendar';
@@ -31,13 +36,23 @@ const RowIcon: React.FC<{ name: React.ComponentProps<typeof Icon>['name'] }> = (
   <Icon name={name} size={DETAIL_ICON_SIZE} color={colors.tint} />
 );
 
-/** Who paid, picked from a menu of the people in the expense. */
+/** The menu item that opens the payers sheet. No user id looks like it. */
+export const SEVERAL_PAYERS_ID = 'several-payers';
+
+/**
+ * Who paid, picked from a menu of the people in the expense, plus "Multiple people" (behind the
+ * server's flag) for a normal expense, which opens the payers sheet.
+ */
 export const PaidByRow: React.FC = () => {
   const { t } = useTranslation();
   const paidBy = useAddExpenseStore((s) => s.paidBy);
+  const payers = useAddExpenseStore((s) => s.payers);
   const participants = useAddExpenseStore((s) => s.participants);
   const currentUser = useAddExpenseStore((s) => s.currentUser);
-  const { setPaidBy } = useAddExpenseStore((s) => s.actions);
+  const { multiPayerEnabled } = useAppConfig();
+  const showSeveral = useAddExpenseStore((s) => canChooseSeveralPayers(s, multiPayerEnabled));
+  const { setPaidBy, setPayersScreenOpen } = useAddExpenseStore((s) => s.actions);
+  const isSeveral = !!payers?.length;
 
   const nameOf = (person: { id: number; name: string | null; email: string | null }) =>
     currentUser?.id === person.id ? t('expense.payer_you') : (person.name ?? person.email ?? '');
@@ -49,20 +64,44 @@ export const PaidByRow: React.FC = () => {
       right={
         <PopUpButton
           title={t('expense.choose_payer')}
-          value={paidBy ? nameOf(paidBy) : ''}
+          value={
+            payers
+              ? isSeveral
+                ? t('expense.payers_count', { count: payers.length })
+                : t('expense.choose_payer')
+              : paidBy
+                ? nameOf(paidBy)
+                : ''
+          }
           leading={
-            paidBy ? (
+            paidBy && !payers ? (
               <Avatar name={paidBy.name} email={paidBy.email} image={paidBy.image} size={22} />
             ) : null
           }
-          actions={participants.map((participant) => ({
-            id: String(participant.id),
-            title: nameOf(participant),
-            state: participant.id === paidBy?.id ? 'on' : 'off',
-            // An invited friend can't pay until the invite returns their account.
-            attributes: { disabled: isPendingInvite(participant) },
-          }))}
+          actions={[
+            ...participants.map((participant) => ({
+              id: String(participant.id),
+              title: nameOf(participant),
+              state: (!payers && participant.id === paidBy?.id ? 'on' : 'off') as 'on' | 'off',
+              // An invited friend can't pay until the invite returns their account.
+              attributes: { disabled: isPendingInvite(participant) },
+            })),
+            ...(showSeveral
+              ? [
+                  {
+                    id: SEVERAL_PAYERS_ID,
+                    title: t('expense.multiple_people'),
+                    image: icons.groups.ios,
+                    state: (isSeveral ? 'on' : 'off') as 'on' | 'off',
+                  },
+                ]
+              : []),
+          ]}
           onSelect={(id) => {
+            if (SEVERAL_PAYERS_ID === id) {
+              setPayersScreenOpen(true);
+              return;
+            }
             const participant = participants.find((p) => String(p.id) === id);
             if (participant && !isPendingInvite(participant)) {
               setPaidBy(participant);

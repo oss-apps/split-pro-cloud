@@ -13,6 +13,8 @@ import { type RouterOutputs } from '@/lib/api';
 import { formatMoney } from '@/lib/money';
 import { type ColorName, colors, radii, spacing } from '@/theme/tokens';
 
+import { payersActivitySentence } from '@/components/expense/payersText';
+
 import { activitySentenceKey } from './activitySentence';
 
 export type ActivityEntry = RouterOutputs['user']['getAllExpenses'][number];
@@ -49,6 +51,8 @@ export const ActivityItem: React.FC<ActivityItemProps> = ({ entry, currentUserId
   const sentenceKey = activitySentenceKey(expense, currentUserId);
   const isSettlement = SplitType.SETTLEMENT === expense.splitType;
   const isDeleted = !!expense.deletedBy;
+  // Several people paid: "Alice and Bob paid for Dinner".
+  const several = isSettlement ? null : payersActivitySentence(expense.payers, currentUserId);
 
   const sentence = expense.deletedByUser ? (
     <Text color="secondaryLabel" numberOfLines={2}>
@@ -67,6 +71,12 @@ export const ActivityItem: React.FC<ActivityItemProps> = ({ entry, currentUserId
         <Trans
           i18nKey={sentenceKey}
           values={{ name: getPersonName(expense.paidByUser), group: expense.group?.name }}
+          components={{ b: bold }}
+        />
+      ) : several ? (
+        <Trans
+          i18nKey={several.key}
+          values={{ ...several.values, expense: expense.name }}
           components={{ b: bold }}
         />
       ) : (

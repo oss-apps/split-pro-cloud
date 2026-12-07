@@ -160,7 +160,13 @@
       "no_balance": "No balance",
       "not_involved": "Not involved",
       "repeats": "Repeats",
-      "open": "Open"
+      "open": "Open",
+      "two_paid": "{{name}} and {{other}} paid {{amount}}",
+      "you_and_paid": "You and {{name}} paid {{amount}}",
+      "others_paid_one": "{{name}} and {{count}} other paid {{amount}}",
+      "others_paid_other": "{{name}} and {{count}} others paid {{amount}}",
+      "you_and_others_paid_one": "You and {{count}} other paid {{amount}}",
+      "you_and_others_paid_other": "You and {{count}} others paid {{amount}}"
     },
     "friend": {
       "load_error": "Couldn't load this friend",
@@ -377,7 +383,13 @@
     "recurring": "Recurring expense",
     "search_placeholder": "Search activity",
     "no_results": "No results",
-    "no_results_description": "Nothing matches “{{query}}”."
+    "no_results_description": "Nothing matches “{{query}}”.",
+    "two_paid_for": "<b>{{name}}</b> and <b>{{other}}</b> paid for <b>{{expense}}</b>",
+    "you_and_paid_for": "You and <b>{{name}}</b> paid for <b>{{expense}}</b>",
+    "others_paid_for_one": "<b>{{name}}</b> and {{count}} other paid for <b>{{expense}}</b>",
+    "others_paid_for_other": "<b>{{name}}</b> and {{count}} others paid for <b>{{expense}}</b>",
+    "you_and_others_paid_for_one": "You and {{count}} other paid for <b>{{expense}}</b>",
+    "you_and_others_paid_for_other": "You and {{count}} others paid for <b>{{expense}}</b>"
   },
   "notifications": {
     "title": "Notifications",
@@ -608,13 +620,23 @@
       "receipt_uploading": "Wait for the receipt to finish uploading.",
       "invite_pending": "Wait for the invite to finish sending.",
       "nobody_in_split": "Include at least one person in the split.",
-      "split_mismatch": "The split doesn't add up to the total."
+      "split_mismatch": "The split doesn't add up to the total.",
+      "no_payer": "Choose who paid to save this expense.",
+      "payers_mismatch": "The paid amounts don't add up to the total. Fix them to save."
     },
     "default_split_outdated": "The default split needs updating for the current members, so it's split equally for now.",
     "default_split_added_equal_one": "{{names}} isn't in the default split yet and is included equally.",
     "default_split_added_equal_other": "{{names}} aren't in the default split yet and are included equally.",
     "default_split_added_share_one": "{{names}} isn't in the default split yet and gets 1 share.",
-    "default_split_added_share_other": "{{names}} aren't in the default split yet and get 1 share each."
+    "default_split_added_share_other": "{{names}} aren't in the default split yet and get 1 share each.",
+    "multiple_people": "Multiple people",
+    "who_paid": "Who paid?",
+    "payers_count_one": "{{count}} person",
+    "payers_count_other": "{{count}} people",
+    "payers_total": "Total {{amount}}",
+    "amount_over": "{{amount}} over",
+    "payers_mismatch": "Paid amounts add up to {{paid}}, not {{total}}.",
+    "paid_value_label": "What {{name}} paid"
   },
   "recurrence": {
     "every_day": "Every day",

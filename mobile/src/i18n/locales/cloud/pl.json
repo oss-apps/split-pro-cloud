@@ -50,7 +50,17 @@
     "you_settled_up": "Rozliczyłeś(-aś) się",
     "you_settled_up_in": "Rozliczyłeś(-aś) się w grupie <b>{{group}}</b>",
     "yesterday": "Wczoraj",
-    "you_lent": "Pożyczyłeś(-aś) {{amount}}"
+    "you_lent": "Pożyczyłeś(-aś) {{amount}}",
+    "two_paid_for": "<b>{{name}}</b> i <b>{{other}}</b> zapłacili za <b>{{expense}}</b>",
+    "you_and_paid_for": "Ty i <b>{{name}}</b> zapłaciliście za <b>{{expense}}</b>",
+    "others_paid_for_few": "<b>{{name}}</b> i {{count}} inne osoby zapłacili za <b>{{expense}}</b>",
+    "others_paid_for_many": "<b>{{name}}</b> i {{count}} innych osób zapłacili za <b>{{expense}}</b>",
+    "others_paid_for_one": "<b>{{name}}</b> i {{count}} inna osoba zapłacili za <b>{{expense}}</b>",
+    "others_paid_for_other": "<b>{{name}}</b> i {{count}} innej osoby zapłacili za <b>{{expense}}</b>",
+    "you_and_others_paid_for_few": "Ty i {{count}} inne osoby zapłaciliście za <b>{{expense}}</b>",
+    "you_and_others_paid_for_many": "Ty i {{count}} innych osób zapłaciliście za <b>{{expense}}</b>",
+    "you_and_others_paid_for_one": "Ty i {{count}} inna osoba zapłaciliście za <b>{{expense}}</b>",
+    "you_and_others_paid_for_other": "Ty i {{count}} innej osoby zapłaciliście za <b>{{expense}}</b>"
   },
   "auth": {
     "code_invalid_length": "Wpisz kod składający się z {{length}} znaków",
@@ -77,7 +87,17 @@
       "no_balance": "Brak salda",
       "open": "Otwórz",
       "repeats": "Powtarza się",
-      "you_lent": "Pożyczyłeś(-aś)"
+      "you_lent": "Pożyczyłeś(-aś)",
+      "two_paid": "{{name}} i {{other}} płacą {{amount}}",
+      "you_and_paid": "Ty i {{name}} płacicie {{amount}}",
+      "others_paid_few": "{{name}} i {{count}} inne osoby płacą {{amount}}",
+      "others_paid_many": "{{name}} i {{count}} innych osób płacą {{amount}}",
+      "others_paid_one": "{{name}} i {{count}} inna osoba płacą {{amount}}",
+      "others_paid_other": "{{name}} i {{count}} innej osoby płacą {{amount}}",
+      "you_and_others_paid_few": "Ty i {{count}} inne osoby płacicie {{amount}}",
+      "you_and_others_paid_many": "Ty i {{count}} innych osób płacicie {{amount}}",
+      "you_and_others_paid_one": "Ty i {{count}} inna osoba płacicie {{amount}}",
+      "you_and_others_paid_other": "Ty i {{count}} innej osoby płacicie {{amount}}"
     },
     "friend": {
       "all_settled": "Wszystko rozliczone",
@@ -273,7 +293,9 @@
       "no_participants": "Dodaj co najmniej jedną osobę do podziału.",
       "nobody_in_split": "Uwzględnij co najmniej jedną osobę w podziale.",
       "receipt_uploading": "Poczekaj, aż paragon się prześle.",
-      "split_mismatch": "Podział nie sumuje się do całkowitej kwoty."
+      "split_mismatch": "Podział nie sumuje się do całkowitej kwoty.",
+      "no_payer": "Wybierz, kto zapłacił, aby zapisać ten wydatek.",
+      "payers_mismatch": "Zapłacone kwoty nie dają razem sumy. Popraw je, aby zapisać."
     },
     "with_you_and": "Z Tobą i:",
     "you": "Ciebie",
@@ -285,7 +307,17 @@
     "default_split_added_share_one": "{{names}} nie ma jeszcze w domyślnym podziale i ta osoba otrzymuje 1 udział.",
     "default_split_added_share_few": "{{names}} nie ma jeszcze w domyślnym podziale i każda z tych osób otrzymuje 1 udział.",
     "default_split_added_share_many": "{{names}} nie ma jeszcze w domyślnym podziale i każda z tych osób otrzymuje 1 udział.",
-    "default_split_added_share_other": "{{names}} nie ma jeszcze w domyślnym podziale i każda z tych osób otrzymuje 1 udział."
+    "default_split_added_share_other": "{{names}} nie ma jeszcze w domyślnym podziale i każda z tych osób otrzymuje 1 udział.",
+    "multiple_people": "Kilka osób",
+    "who_paid": "Kto zapłacił?",
+    "payers_count_few": "{{count}} osoby",
+    "payers_count_many": "{{count}} osób",
+    "payers_count_one": "{{count}} osoba",
+    "payers_count_other": "{{count}} osoby",
+    "payers_total": "Razem {{amount}}",
+    "amount_over": "{{amount}} za dużo",
+    "payers_mismatch": "Zapłacone kwoty dają razem {{paid}}, a nie {{total}}.",
+    "paid_value_label": "Ile zapłacił(a) {{name}}"
   },
   "groups": {
     "add_to_splitpro": "Dodaj {{email}} do SplitPro",

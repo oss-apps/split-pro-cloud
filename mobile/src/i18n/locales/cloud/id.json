@@ -49,7 +49,11 @@
     "you_deleted": "Anda menghapus pengeluaran <s>{{expense}}</s>",
     "you_settled_up": "Anda melunasi",
     "you_settled_up_in": "Anda melunasi di <b>{{group}}</b>",
-    "yesterday": "Kemarin"
+    "yesterday": "Kemarin",
+    "two_paid_for": "<b>{{name}}</b> dan <b>{{other}}</b> membayar <b>{{expense}}</b>",
+    "you_and_paid_for": "Anda dan <b>{{name}}</b> membayar <b>{{expense}}</b>",
+    "others_paid_for_other": "<b>{{name}}</b> dan {{count}} orang lainnya membayar <b>{{expense}}</b>",
+    "you_and_others_paid_for_other": "Anda dan {{count}} orang lainnya membayar <b>{{expense}}</b>"
   },
   "auth": {
     "code_invalid_length": "Masukkan kode {{length}} karakter",
@@ -75,7 +79,11 @@
       "in_group": "di {{group}}",
       "no_balance": "Tidak ada saldo",
       "open": "Buka",
-      "repeats": "Berulang"
+      "repeats": "Berulang",
+      "two_paid": "{{name}} dan {{other}} membayar {{amount}}",
+      "you_and_paid": "Anda dan {{name}} membayar {{amount}}",
+      "others_paid_other": "{{name}} dan {{count}} orang lainnya membayar {{amount}}",
+      "you_and_others_paid_other": "Anda dan {{count}} orang lainnya membayar {{amount}}"
     },
     "friend": {
       "all_settled": "Semua sudah lunas",
@@ -270,13 +278,22 @@
       "no_participants": "Tambahkan minimal satu orang untuk berbagi.",
       "nobody_in_split": "Ikutkan minimal satu orang dalam pembagian.",
       "receipt_uploading": "Tunggu hingga struk selesai diunggah.",
-      "split_mismatch": "Pembagian tidak sesuai dengan total."
+      "split_mismatch": "Pembagian tidak sesuai dengan total.",
+      "no_payer": "Pilih siapa yang membayar untuk menyimpan pengeluaran ini.",
+      "payers_mismatch": "Jumlah yang dibayar tidak sama dengan total. Perbaiki untuk menyimpan."
     },
     "with_you_and": "Dengan Anda dan:",
     "you": "Anda",
     "default_split_outdated": "Pembagian bawaan perlu diperbarui untuk anggota saat ini, jadi untuk sementara dibagi rata.",
     "default_split_added_equal_other": "{{names}} belum ada di pembagian bawaan dan diikutkan secara rata.",
-    "default_split_added_share_other": "{{names}} belum ada di pembagian bawaan dan masing-masing mendapat 1 bagian."
+    "default_split_added_share_other": "{{names}} belum ada di pembagian bawaan dan masing-masing mendapat 1 bagian.",
+    "multiple_people": "Beberapa orang",
+    "who_paid": "Siapa yang membayar?",
+    "payers_count_other": "{{count}} orang",
+    "payers_total": "Total {{amount}}",
+    "amount_over": "Lebih {{amount}}",
+    "payers_mismatch": "Jumlah yang dibayar totalnya {{paid}}, bukan {{total}}.",
+    "paid_value_label": "Yang dibayar {{name}}"
   },
   "groups": {
     "add_to_splitpro": "Tambahkan {{email}} ke SplitPro",

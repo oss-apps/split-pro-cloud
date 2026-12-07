@@ -50,7 +50,15 @@
     "you_settled_up": "Tu acertaste contas",
     "you_settled_up_in": "Tu acertaste contas em <b>{{group}}</b>",
     "yesterday": "Ontem",
-    "you_lent": "Emprestaste {{amount}}"
+    "you_lent": "Emprestaste {{amount}}",
+    "two_paid_for": "<b>{{name}}</b> e <b>{{other}}</b> pagaram <b>{{expense}}</b>",
+    "you_and_paid_for": "Tu e <b>{{name}}</b> pagaram <b>{{expense}}</b>",
+    "others_paid_for_many": "<b>{{name}}</b> e mais {{count}} pessoas pagaram <b>{{expense}}</b>",
+    "others_paid_for_one": "<b>{{name}}</b> e mais {{count}} pessoa pagaram <b>{{expense}}</b>",
+    "others_paid_for_other": "<b>{{name}}</b> e mais {{count}} pessoas pagaram <b>{{expense}}</b>",
+    "you_and_others_paid_for_many": "Tu e mais {{count}} pessoas pagaram <b>{{expense}}</b>",
+    "you_and_others_paid_for_one": "Tu e mais {{count}} pessoa pagaram <b>{{expense}}</b>",
+    "you_and_others_paid_for_other": "Tu e mais {{count}} pessoas pagaram <b>{{expense}}</b>"
   },
   "auth": {
     "code_invalid_length": "Insere o código de {{length}} caracteres",
@@ -78,7 +86,15 @@
       "no_balance": "Sem saldo",
       "open": "Abrir",
       "repeats": "Repete-se",
-      "you_lent": "Emprestaste"
+      "you_lent": "Emprestaste",
+      "two_paid": "{{name}} e {{other}} pagaram {{amount}}",
+      "you_and_paid": "Tu e {{name}} pagaram {{amount}}",
+      "others_paid_many": "{{name}} e mais {{count}} pessoas pagaram {{amount}}",
+      "others_paid_one": "{{name}} e mais {{count}} pessoa pagaram {{amount}}",
+      "others_paid_other": "{{name}} e mais {{count}} pessoas pagaram {{amount}}",
+      "you_and_others_paid_many": "Tu e mais {{count}} pessoas pagaram {{amount}}",
+      "you_and_others_paid_one": "Tu e mais {{count}} pessoa pagaram {{amount}}",
+      "you_and_others_paid_other": "Tu e mais {{count}} pessoas pagaram {{amount}}"
     },
     "friend": {
       "all_settled": "Tens as contas todas acertadas",
@@ -274,7 +290,9 @@
       "no_participants": "Adiciona pelo menos uma pessoa com quem dividir.",
       "nobody_in_split": "Inclui pelo menos uma pessoa na divisão.",
       "receipt_uploading": "Espera que o recibo termine de carregar.",
-      "split_mismatch": "A divisão não soma o total."
+      "split_mismatch": "A divisão não soma o total.",
+      "no_payer": "Escolhe quem pagou para guardar esta despesa.",
+      "payers_mismatch": "Os valores pagos não somam o total. Corrige-os para guardar."
     },
     "with_you_and": "Contigo e:",
     "you": "ti",
@@ -284,7 +302,16 @@
     "default_split_added_equal_other": "{{names}} ainda não estão na divisão padrão e são incluídos em partes iguais.",
     "default_split_added_share_one": "{{names}} ainda não está na divisão padrão e recebe 1 quota.",
     "default_split_added_share_many": "{{names}} ainda não estão na divisão padrão e recebem 1 quota cada.",
-    "default_split_added_share_other": "{{names}} ainda não estão na divisão padrão e recebem 1 quota cada."
+    "default_split_added_share_other": "{{names}} ainda não estão na divisão padrão e recebem 1 quota cada.",
+    "multiple_people": "Várias pessoas",
+    "who_paid": "Quem pagou?",
+    "payers_count_many": "{{count}} pessoas",
+    "payers_count_one": "{{count}} pessoa",
+    "payers_count_other": "{{count}} pessoas",
+    "payers_total": "Total {{amount}}",
+    "amount_over": "{{amount}} a mais",
+    "payers_mismatch": "Os valores pagos somam {{paid}}, e não {{total}}.",
+    "paid_value_label": "O que {{name}} pagou"
   },
   "groups": {
     "add_to_splitpro": "Adicionar {{email}} ao SplitPro",

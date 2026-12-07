@@ -3,9 +3,12 @@ import React, { type RefObject, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { type TextInputInstance } from 'react-native';
 
+import { toInteger, toUIString } from '~/utils/numbers';
+import { getPayersDifference } from '~/utils/payerDraft';
+
 import { CurrencySheet, Input, Section, rowInset } from '@/components/ui';
 import { api } from '@/lib/api';
-import { isSplitWaitingForInvite, useAddExpenseStore } from '@/store/addExpenseStore';
+import { hasNoPayer, isSplitWaitingForInvite, useAddExpenseStore } from '@/store/addExpenseStore';
 import { useRecentCurrencies } from '@/store/recentCurrencies';
 
 import { AmountField } from './AmountField';
@@ -21,6 +24,7 @@ import {
 import { ParticipantsInput } from './ParticipantsInput';
 import { ReceiptRow } from './ReceiptRow';
 import { SelectUserOrGroup } from './SelectUserOrGroup';
+import { PayersSheet } from './PayersSheet';
 import { SplitEditorSheet } from './SplitEditorSheet';
 import { translateDefaultSplitNote } from '@/i18n/shared';
 
@@ -49,6 +53,9 @@ export const AddExpenseForm: React.FC<{
   const defaultSplitHint = useAddExpenseStore((s) => s.defaultSplitHint);
   const splitType = useAddExpenseStore((s) => s.splitType);
   const isWaitingForInvite = useAddExpenseStore(isSplitWaitingForInvite);
+  const payers = useAddExpenseStore((s) => s.payers);
+  const amount = useAddExpenseStore((s) => s.amount);
+  const noPayer = useAddExpenseStore(hasNoPayer);
   const { setCurrency, setPreferredCurrency, setDescription } = useAddExpenseStore(
     (s) => s.actions,
   );
@@ -77,6 +84,18 @@ export const AddExpenseForm: React.FC<{
 
   const showSelector = showFriends || (1 === participants.length && !group);
 
+  // What several people paid no longer adding up (e.g. after changing the amount), or nobody
+  // chosen after everyone who paid left: said under "Paid by" until it's fixed.
+  const amountCents = toInteger(amount);
+  const payersNote = noPayer
+    ? t('expense.validation.no_payer')
+    : 0 !== getPayersDifference(amountCents, payers)
+      ? t('expense.payers_mismatch', {
+          paid: `${currency} ${toUIString((payers ?? []).reduce((sum, p) => sum + p.paid, 0))}`,
+          total: `${currency} ${toUIString(amountCents)}`,
+        })
+      : undefined;
+
   return (
     <>
       <ParticipantsInput isEditing={!!expenseId} />
@@ -104,7 +123,9 @@ export const AddExpenseForm: React.FC<{
             />
           </Section>
           <Section
-            footer={isWaitingForInvite ? t('expense.split_waiting') : defaultSplitNote}
+            footer={
+              payersNote ?? (isWaitingForInvite ? t('expense.split_waiting') : defaultSplitNote)
+            }
             separatorInset={DETAIL_INSET}
           >
             <PaidByRow />
@@ -117,7 +138,8 @@ export const AddExpenseForm: React.FC<{
           >
             <CategoryRow />
             <DateRow />
-            {SplitType.SETTLEMENT === splitType ? null : <RepeatRow />}
+            {/* Payments don't repeat, and expenses several people paid don't yet. */}
+            {SplitType.SETTLEMENT === splitType || payers?.length ? null : <RepeatRow />}
             <ReceiptRow isEditing={!!expenseId} />
           </Section>
         </>
@@ -131,6 +153,7 @@ export const AddExpenseForm: React.FC<{
         onClose={() => setCurrencyOpen(false)}
       />
       <SplitEditorSheet />
+      <PayersSheet />
     </>
   );
 };

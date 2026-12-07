@@ -50,7 +50,17 @@
     "you_settled_up": "Vyrovnali jste se",
     "you_settled_up_in": "Vyrovnali jste se ve skupině <b>{{group}}</b>",
     "yesterday": "Včera",
-    "you_lent": "Půjčili jste {{amount}}"
+    "you_lent": "Půjčili jste {{amount}}",
+    "two_paid_for": "<b>{{name}}</b> a <b>{{other}}</b> zaplatili <b>{{expense}}</b>",
+    "you_and_paid_for": "Vy a <b>{{name}}</b> jste zaplatili <b>{{expense}}</b>",
+    "others_paid_for_few": "<b>{{name}}</b> a {{count}} další zaplatili <b>{{expense}}</b>",
+    "others_paid_for_many": "<b>{{name}}</b> a {{count}} dalšího zaplatili <b>{{expense}}</b>",
+    "others_paid_for_one": "<b>{{name}}</b> a {{count}} další zaplatili <b>{{expense}}</b>",
+    "others_paid_for_other": "<b>{{name}}</b> a {{count}} dalších zaplatili <b>{{expense}}</b>",
+    "you_and_others_paid_for_few": "Vy a {{count}} další jste zaplatili <b>{{expense}}</b>",
+    "you_and_others_paid_for_many": "Vy a {{count}} dalšího jste zaplatili <b>{{expense}}</b>",
+    "you_and_others_paid_for_one": "Vy a {{count}} další jste zaplatili <b>{{expense}}</b>",
+    "you_and_others_paid_for_other": "Vy a {{count}} dalších jste zaplatili <b>{{expense}}</b>"
   },
   "auth": {
     "code_invalid_length": "Zadejte {{length}}místný kód",
@@ -77,7 +87,17 @@
       "no_balance": "Bez zůstatku",
       "open": "Otevřít",
       "repeats": "Opakuje se",
-      "you_lent": "Půjčili jste"
+      "you_lent": "Půjčili jste",
+      "two_paid": "{{name}} a {{other}}: zaplaceno {{amount}}",
+      "you_and_paid": "Vy a {{name}}: zaplaceno {{amount}}",
+      "others_paid_few": "{{name}} a {{count}} další: zaplaceno {{amount}}",
+      "others_paid_many": "{{name}} a {{count}} dalšího: zaplaceno {{amount}}",
+      "others_paid_one": "{{name}} a {{count}} další: zaplaceno {{amount}}",
+      "others_paid_other": "{{name}} a {{count}} dalších: zaplaceno {{amount}}",
+      "you_and_others_paid_few": "Vy a {{count}} další: zaplaceno {{amount}}",
+      "you_and_others_paid_many": "Vy a {{count}} dalšího: zaplaceno {{amount}}",
+      "you_and_others_paid_one": "Vy a {{count}} další: zaplaceno {{amount}}",
+      "you_and_others_paid_other": "Vy a {{count}} dalších: zaplaceno {{amount}}"
     },
     "friend": {
       "all_settled": "Vše je vyrovnáno",
@@ -273,7 +293,9 @@
       "no_participants": "Přidejte alespoň jednu osobu, se kterou se dělí.",
       "nobody_in_split": "Zahrňte do rozdělení alespoň jednu osobu.",
       "receipt_uploading": "Počkejte, až se účtenka nahraje.",
-      "split_mismatch": "Rozdělení neodpovídá celkové částce."
+      "split_mismatch": "Rozdělení neodpovídá celkové částce.",
+      "no_payer": "Vyberte, kdo platil, abyste mohli výdaj uložit.",
+      "payers_mismatch": "Zaplacené částky nedávají dohromady celkovou částku. Opravte je, abyste mohli uložit."
     },
     "with_you_and": "S vámi a:",
     "you": "vámi",
@@ -285,7 +307,17 @@
     "default_split_added_share_one": "{{names}} zatím není ve výchozím rozdělení a dostává 1 podíl.",
     "default_split_added_share_few": "{{names}} zatím nejsou ve výchozím rozdělení a každý dostává 1 podíl.",
     "default_split_added_share_many": "{{names}} zatím nejsou ve výchozím rozdělení a každý dostává 1 podíl.",
-    "default_split_added_share_other": "{{names}} zatím nejsou ve výchozím rozdělení a každý dostává 1 podíl."
+    "default_split_added_share_other": "{{names}} zatím nejsou ve výchozím rozdělení a každý dostává 1 podíl.",
+    "multiple_people": "Více lidí",
+    "who_paid": "Kdo platil?",
+    "payers_count_few": "{{count}} osoby",
+    "payers_count_many": "{{count}} osoby",
+    "payers_count_one": "{{count}} osoba",
+    "payers_count_other": "{{count}} osob",
+    "payers_total": "Celkem {{amount}}",
+    "amount_over": "{{amount}} navíc",
+    "payers_mismatch": "Zaplacené částky dávají dohromady {{paid}}, ne {{total}}.",
+    "paid_value_label": "Kolik zaplatil(a) {{name}}"
   },
   "groups": {
     "add_to_splitpro": "Přidat {{email}} do SplitPro",

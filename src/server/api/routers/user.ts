@@ -13,6 +13,7 @@ import {
   importUserBalanceFromSplitWise,
 } from '../services/splitService';
 import { withPayers } from '../services/expensePayers';
+import { isMultiPayerUiEnabled } from '~/server/featureFlags';
 import {
   addFriendship,
   assertCanSavePersonalExpense,
@@ -659,6 +660,8 @@ export const userRouter = createTRPCRouter({
   getAppConfig: protectedProcedure.query(() => ({
     invitesEnabled: env.ENABLE_SENDING_INVITES,
     storagePublicUrl: env.R2_PUBLIC_URL ? env.R2_PUBLIC_URL : null,
+    /** "Paid by: multiple people" in the app, on with the web's MULTI_PAYER_UI_ENABLED. */
+    multiPayerEnabled: isMultiPayerUiEnabled(),
   })),
 
   getAdConfig: protectedProcedure.query(() => {
