@@ -490,9 +490,17 @@ void test(
         ],
       });
 
-      // An archive that has locked and archived the group, and hasn't committed yet
-      const { promise: released, resolve: release } = Promise.withResolvers<void>();
+      // An archive that has locked and archived the group, and hasn't committed yet. It also
+      // counts the writes waiting for its lock on its own connection: the writes hold every other
+      // one in a small pool (CI has 5), so a query on `db` would wait for them forever.
+      const settle = <T>(promise: Promise<T>) =>
+        promise.then(
+          () => undefined,
+          (error: unknown) => (error as Error).message,
+        );
+      const WRITES = 4;
       const { promise: isLocked, resolve: locked } = Promise.withResolvers<void>();
+      const { promise: started, resolve: start } = Promise.withResolvers<void>();
       const archiving = t.db.$transaction(
         async (tx) => {
           await tx.$queryRaw`SELECT id FROM "Group" WHERE id = ${t.group.id} FOR UPDATE`;
@@ -501,17 +509,27 @@ void test(
             data: { archivedAt: new Date(), archivedById: t.ana.id },
           });
           locked();
-          await released;
+          await started;
+          let waiting = 0;
+          for (let i = 0; 250 > i && waiting < WRITES; i++) {
+            // A transaction keeps its first reading of the statistics views unless cleared
+            await tx.$executeRaw`SELECT pg_stat_clear_snapshot()`;
+            const rows = await tx.$queryRaw<{ count: bigint }[]>`
+              SELECT count(*) AS count FROM pg_stat_activity
+              WHERE datname = current_database() AND wait_event_type = 'Lock'`;
+            waiting = Number(rows[0]?.count ?? 0);
+            if (waiting < WRITES) {
+              await new Promise((resolve) => setTimeout(resolve, 20));
+            }
+          }
+          return waiting;
         },
         { timeout: 30_000 },
       );
-      await isLocked;
+      // However the test fails, the archive ends, so its connection and the writes are freed
+      const archived = settle(archiving);
+      await Promise.race([isLocked, archived]);
 
-      const settle = <T>(promise: Promise<T>) =>
-        promise.then(
-          () => undefined,
-          (error: unknown) => (error as Error).message,
-        );
       const writes = [
         settle(t.caller(t.ana).group.addMembers({ groupId: t.group.id, userIds: [t.cy.id] })),
         settle(
@@ -523,20 +541,11 @@ void test(
         settle(t.caller(outsider).group.joinGroup({ groupId: t.group.publicId })),
         settle(t.expense(t.ana, t.ben, 10)),
       ];
+      assert.equal(writes.length, WRITES);
+      start();
       // Every one is held by the archive's lock
-      let waiting = 0;
-      for (let i = 0; 250 > i && waiting < writes.length; i++) {
-        const rows = await t.db.$queryRaw<{ count: bigint }[]>`
-          SELECT count(*) AS count FROM pg_stat_activity
-          WHERE datname = current_database() AND wait_event_type = 'Lock'`;
-        waiting = Number(rows[0]?.count ?? 0);
-        if (waiting < writes.length) {
-          await new Promise((resolve) => setTimeout(resolve, 20));
-        }
-      }
-      assert.equal(waiting, writes.length, 'every write waits for the archive');
-      release();
-      await archiving;
+      assert.equal(await archiving, WRITES, 'every write waits for the archive');
+      await archived;
 
       assert.deepEqual(
         await Promise.all(writes),
