@@ -52,9 +52,6 @@ jobs:
       - name: Typecheck
         run: pnpm exec tsc --noEmit
 
-      - name: Lint
-        run: pnpm lint
-
       - name: Apply migrations
         run: pnpm exec prisma migrate deploy
 
@@ -63,3 +60,33 @@ jobs:
 
       - name: Test mobile release scripts
         run: node --test mobile/scripts/release/release.test.mjs
+
+  # Runs `pnpm build` (which lints) on the same files Railway builds: the repo minus .dockerignore.
+  # This is the only lint run; linting the full checkout misses errors that appear only in the
+  # build context, such as imports from mobile/ that turn into `any`.
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    env:
+      SKIP_ENV_VALIDATION: '1'
+      NEXT_TELEMETRY_DISABLED: '1'
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Remove what .dockerignore leaves out of the production build
+        run: scripts/prune-to-build-context.sh
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Build and lint
+        run: pnpm build
