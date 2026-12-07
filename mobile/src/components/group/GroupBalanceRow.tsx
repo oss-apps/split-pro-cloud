@@ -37,7 +37,7 @@ export const GroupBalanceRow: React.FC<GroupBalanceRowProps> = ({ group }) => {
 
   const row = (
     <ListRow
-      left={<Avatar name={group.name} size={layout.rowAvatar} />}
+      left={<Avatar group name={group.name} size={layout.rowAvatar} />}
       title={group.name}
       accessory="chevron"
       onPress={openGroup}

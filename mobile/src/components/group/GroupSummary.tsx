@@ -42,7 +42,7 @@ export const GroupSummary: React.FC<{
 
   return (
     <View style={styles.summary}>
-      <Avatar name={name} size={88} />
+      <Avatar group name={name} size={88} />
       <Text variant="title1" align="center" numberOfLines={2} accessibilityRole="header">
         {name}
       </Text>

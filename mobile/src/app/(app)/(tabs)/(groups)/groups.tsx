@@ -46,7 +46,7 @@ const Groups = () => {
           {0 < index ? <Separator inset={rowInset(layout.rowAvatar)} /> : null}
           <View style={styles.archivedRow}>
             <ListRow
-              left={<Avatar name={group.name} size={layout.rowAvatar} />}
+              left={<Avatar group name={group.name} size={layout.rowAvatar} />}
               title={group.name}
               showChevron
               onPress={() =>
