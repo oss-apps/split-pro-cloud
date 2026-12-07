@@ -187,7 +187,9 @@
     "payers_count": "{count, plural, other {# orang}}",
     "payers_total": "Total {amount}",
     "amount_over": "Lebih {amount}",
-    "payers_mismatch": "Jumlah yang dibayar totalnya {paid}, bukan {total}. Ketuk untuk memperbaiki."
+    "payers_mismatch": "Jumlah yang dibayar totalnya {paid}, bukan {total}. Ketuk untuk memperbaiki.",
+    "choose_payer": "pilih",
+    "no_payer": "Pilih siapa yang membayar untuk menyimpan pengeluaran ini."
   },
   "balances": {
     "you_get": "Anda menerima",

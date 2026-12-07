@@ -190,7 +190,9 @@
     "payers_count": "{count, plural, one {# osoba} few {# osoby} many {# osoby} other {# osob}}",
     "payers_total": "Celkem {amount}",
     "amount_over": "{amount} navíc",
-    "payers_mismatch": "Zaplacené částky dávají dohromady {paid}, ne {total}. Klepnutím opravíte."
+    "payers_mismatch": "Zaplacené částky dávají dohromady {paid}, ne {total}. Klepnutím opravíte.",
+    "choose_payer": "vyberte",
+    "no_payer": "Vyberte, kdo platil, abyste mohli výdaj uložit."
   },
   "balances": {
     "you_get": "Dostanete",

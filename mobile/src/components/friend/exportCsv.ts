@@ -1,9 +1,8 @@
-import { format } from 'date-fns';
 import { File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 import { Platform } from 'react-native';
 
-import { toUIString } from '~/utils/numbers';
+import { FRIEND_CSV_HEADERS, toFriendCsvRow } from '~/utils/friendExport';
 
 type ExportExpense = {
   paidBy: number;
@@ -16,18 +15,7 @@ type ExportExpense = {
   expenseParticipants: { userId: number; amount: number }[];
 };
 
-const HEADERS = [
-  'Paid By',
-  'Name',
-  'Category',
-  'Amount',
-  'Split Type',
-  'Expense Date',
-  'Currency',
-  'You Lent',
-  'You Owe',
-  'Settlement',
-];
+const HEADERS = FRIEND_CSV_HEADERS;
 
 const escapeCell = (cell: string | number) => {
   if ('string' !== typeof cell || !/[",\n]/.test(cell)) {
@@ -49,27 +37,9 @@ export const buildFriendExpensesCsv = ({
   friendId: number;
   friendName: string;
 }) => {
-  const rows = expenses.map((expense) => {
-    const youPaid = expense.paidBy === currentUserId;
-    const share = expense.expenseParticipants.find(
-      (participant) => participant.userId === (youPaid ? friendId : currentUserId),
-    );
-    const shareAmount = toUIString(share?.amount ?? 0);
-    const isSettlement = 'SETTLEMENT' === expense.splitType;
-
-    return [
-      youPaid ? 'You' : friendName,
-      expense.name,
-      expense.category,
-      toUIString(expense.amount),
-      expense.splitType,
-      format(expense.expenseDate, 'yyyy-MM-dd HH:mm:ss'),
-      expense.currency,
-      youPaid && !isSettlement ? shareAmount : 0,
-      !youPaid && !isSettlement ? shareAmount : 0,
-      isSettlement ? shareAmount : 0,
-    ];
-  });
+  const rows = expenses.map((expense) =>
+    toFriendCsvRow(expense, currentUserId, friendId, friendName),
+  );
 
   return [HEADERS.join(','), ...rows.map((row) => row.map(escapeCell).join(','))].join('\n');
 };

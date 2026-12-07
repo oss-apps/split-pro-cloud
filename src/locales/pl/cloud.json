@@ -190,7 +190,9 @@
     "payers_count": "{count, plural, one {# osoba} few {# osoby} many {# osób} other {# osoby}}",
     "payers_total": "Razem {amount}",
     "amount_over": "{amount} za dużo",
-    "payers_mismatch": "Zapłacone kwoty dają razem {paid}, a nie {total}. Stuknij, aby poprawić."
+    "payers_mismatch": "Zapłacone kwoty dają razem {paid}, a nie {total}. Stuknij, aby poprawić.",
+    "choose_payer": "wybierz",
+    "no_payer": "Wybierz, kto zapłacił, aby zapisać ten wydatek."
   },
   "balances": {
     "you_get": "Odzyskujesz",

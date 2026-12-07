@@ -109,6 +109,11 @@ export const PayersForm: React.FC<{
             : t('split.remaining_amount', { amount: remaining })}
         </p>
       </div>
+      {0 === status.payers.length ? (
+        <p data-testid="no-payer" className="-mt-4 text-center text-sm text-red-500">
+          {t('split.no_payer')}
+        </p>
+      ) : null}
       {participants.map((p) => {
         const pending = isPendingInvite(p);
         const invalid = status.invalidIds.includes(p.id);
@@ -170,7 +175,9 @@ export const PaidBySection: React.FC<{ enableMultiPayer: boolean }> = ({ enableM
   );
 
   const label = payers
-    ? t('split.payers_count', { count: payers.length })
+    ? payers.length
+      ? t('split.payers_count', { count: payers.length })
+      : t('split.choose_payer')
     : (currentUser?.id === paidBy?.id ? t('split.you') : paidBy?.name ?? paidBy?.email)?.split(
         ' ',
       )[0];
@@ -191,7 +198,7 @@ export const PaidBySection: React.FC<{ enableMultiPayer: boolean }> = ({ enableM
         <PaidByOptions
           participants={participants}
           paidById={paidBy?.id}
-          isSeveral={!!payers}
+          isSeveral={!!payers?.length}
           showSeveralPayers={showSeveralPayers}
           onSelectPayer={(participant) => {
             setPaidBy(participant);
@@ -241,6 +248,13 @@ export const PayersMismatch: React.FC = () => {
   const amountCents = toInteger(amount);
   const difference = getPayersDifference(amountCents, payers);
 
+  if (payers && 0 === payers.length) {
+    return (
+      <p data-testid="no-payer" className="mt-1 w-full text-center text-xs text-red-500">
+        {t('split.no_payer')}
+      </p>
+    );
+  }
   if (!payers || 0 === difference) {
     return null;
   }

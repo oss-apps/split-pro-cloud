@@ -4,6 +4,7 @@ import React from 'react';
 import { toast } from 'sonner';
 import {
   getExpenseToSave,
+  hasNoPayer,
   getRecurrenceToSave,
   hasUnresolvedInvite,
   isSplitWaitingForInvite,
@@ -104,7 +105,10 @@ export const AddOrEditExpensePage: React.FC<{
   const isAmountTooLarge = !isAmountWithinLimit(amount);
   const hasPendingInvite = useAddExpenseStore(hasUnresolvedInvite);
   const isWaitingForInvite = useAddExpenseStore(isSplitWaitingForInvite);
+  // The payer left the expense and nobody was chosen since: never save with someone picked silently.
+  const hasNoPayerChosen = useAddExpenseStore(hasNoPayer);
   const isSaveDisabled =
+    hasNoPayerChosen ||
     addExpenseMutation.isLoading ||
     addGroupExpenseMutation.isLoading ||
     !amount ||

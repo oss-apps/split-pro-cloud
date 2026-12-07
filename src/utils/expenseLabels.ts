@@ -76,27 +76,36 @@ export const getNetForUser = (expense: ExpenseWithParticipants, userId: number) 
     ? getParticipantAmount(expense, userId)
     : undefined;
 
-/** The current user's net amount with one friend: when you paid, it is what the friend owes you. */
+/**
+ * What an expense moves between the current user and one friend, as their stored balance has it:
+ * positive when the friend owes the current user. Balances of an expense go through its payer
+ * (`paidBy`, the one who paid the most when several people paid: see ~/utils/multiPayer.ts), so
+ * between the two it is the net (participant amount) of whichever of them didn't pay, seen from
+ * the current user. When neither of them is that payer, it moves nothing between them.
+ *
+ * Whether it is lent or owed follows this sign, never who paid: with several payers someone who
+ * isn't `paidBy` can be owed (Alice paid 80, Bob 40, 120 split four ways: Alice owes Bob 10).
+ */
 export const getNetWithFriend = (
   expense: ExpenseWithParticipants,
   userId: number,
   friendId: number,
-) =>
-  expense.paidBy === userId
-    ? 0 - getParticipantAmount(expense, friendId)
-    : getParticipantAmount(expense, userId);
+) => {
+  if (expense.paidBy === userId) {
+    return 0 - getParticipantAmount(expense, friendId);
+  }
+  if (expense.paidBy === friendId) {
+    return getParticipantAmount(expense, userId);
+  }
+  return 0;
+};
 
 /**
- * Whether the expense moves money between the current user and a friend: the one of the two who
- * didn't pay has a non-zero share. The friend page lists only these; its export keeps all.
+ * Whether the expense moves money between the current user and a friend. The friend page lists
+ * only these; its export keeps all.
  */
 export const hasShareWithFriend = (
   expense: ExpenseWithParticipants,
   userId: number,
   friendId: number,
-) => {
-  const owerId = expense.paidBy === userId ? friendId : userId;
-  return expense.expenseParticipants.some(
-    (participant) => participant.userId === owerId && 0 !== participant.amount,
-  );
-};
+) => 0 !== getNetWithFriend(expense, userId, friendId);

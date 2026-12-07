@@ -190,7 +190,9 @@
     "payers_count": "{count, plural, one {# fő} other {# fő}}",
     "payers_total": "Összesen {amount}",
     "amount_over": "{amount} túl sok",
-    "payers_mismatch": "A kifizetett összegek együtt {paid}, nem {total}. Koppints a javításhoz."
+    "payers_mismatch": "A kifizetett összegek együtt {paid}, nem {total}. Koppints a javításhoz.",
+    "choose_payer": "válassz",
+    "no_payer": "Válaszd ki, ki fizetett, hogy menthesd a kiadást."
   },
   "balances": {
     "you_get": "Jár neked",

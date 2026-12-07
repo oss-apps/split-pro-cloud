@@ -187,7 +187,9 @@
     "payers_count": "{count, plural, one {# persoon} other {# personen}}",
     "payers_total": "Totaal {amount}",
     "amount_over": "{amount} te veel",
-    "payers_mismatch": "De betaalde bedragen komen op {paid}, niet {total}. Tik om te corrigeren."
+    "payers_mismatch": "De betaalde bedragen komen op {paid}, niet {total}. Tik om te corrigeren.",
+    "choose_payer": "kiezen",
+    "no_payer": "Kies wie heeft betaald om deze uitgave op te slaan."
   },
   "balances": {
     "you_get": "Je krijgt",

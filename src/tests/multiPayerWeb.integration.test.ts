@@ -29,6 +29,8 @@ void test(
       { getPayerDraftStatus, getPayersDifference },
       { toInteger },
       { InvalidExpenseError },
+      { getNetWithFriend, getNetShareLabel },
+      { toFriendCsvRow },
     ] = await Promise.all([
       import('~/server/db'),
       import('~/server/api/root'),
@@ -39,6 +41,8 @@ void test(
       import('~/utils/payerDraft'),
       import('~/utils/numbers'),
       import('~/utils/splits'),
+      import('~/utils/expenseLabels'),
+      import('~/utils/friendExport'),
     ]);
     const { useAddExpenseStore, getEditFormState, getExpenseToSave } = store;
     const actions = () => useAddExpenseStore.getState().actions;
@@ -174,6 +178,23 @@ void test(
             groupNets.set(p.userId, (groupNets.get(p.userId) ?? 0) + p.amount),
           ),
         );
+      // What every friend page and its CSV say each pair owes is the stored balance, whoever paid.
+      for (const viewer of people) {
+        for (const friend of people.filter((p) => p.id !== viewer.id)) {
+          const listed = await web(viewer).user.getExpensesWithFriend({ friendId: friend.id });
+          const stored =
+            balances.find((b) => b.userId === viewer.id && b.friendId === friend.id)?.amount ?? 0;
+          const net = listed.reduce((sum, e) => sum + getNetWithFriend(e, viewer.id, friend.id), 0);
+          assert.equal(net, stored, `${viewer.name} with ${friend.name}`);
+          const csv = listed.reduce((sum, e) => {
+            const [lent, owe] = toFriendCsvRow(e, viewer.id, friend.id, friend.name ?? '')
+              .slice(7, 9)
+              .map((cell) => toInteger(Number(String(cell).replace(/,/g, ''))));
+            return sum + lent! - owe!;
+          }, 0);
+          assert.equal(csv, stored, `${viewer.name}'s CSV with ${friend.name}`);
+        }
+      }
       people.forEach((p) => {
         const total = groupBalances
           .filter((b) => b.userId === p.id)
@@ -225,6 +246,17 @@ void test(
       // Only Cy's and Ana's rows, but every payer is named.
       assert.equal(dinnerWithAna.expenseParticipants.length, 2);
       assert.ok(dinnerWithAna.payers?.some((p) => p.userId === ben.id && 4_000 === p.paid));
+      // Ben paid less than Ana but is owed by her: lent, on his friend page, CSV and activity.
+      const benWithAna = (await web(ben).user.getExpensesWithFriend({ friendId: ana.id })).find(
+        (e) => e.id === dinnerId,
+      )!;
+      assert.equal(getNetShareLabel(getNetWithFriend(benWithAna, ben.id, ana.id)).kind, 'lent');
+      assert.deepEqual(toFriendCsvRow(benWithAna, ben.id, ana.id, 'Ana').slice(7), ['10.00', 0, 0]);
+      const benActivity = (await web(ben).user.getAllExpenses()).find(
+        (row) => row.expenseId === dinnerId,
+      )!;
+      assert.equal(getNetShareLabel(benActivity.amount).kind, 'lent');
+      assert.equal(benActivity.amount, 1_000);
 
       // ---- Renaming keeps every cent and who paid what ----
       await editForm(ben, dinnerId);

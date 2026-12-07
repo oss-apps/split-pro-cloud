@@ -187,7 +187,9 @@
     "payers_count": "{count, plural, one {# person} other {# personer}}",
     "payers_total": "Totalt {amount}",
     "amount_over": "{amount} för mycket",
-    "payers_mismatch": "De betalda beloppen blir {paid}, inte {total}. Tryck för att rätta."
+    "payers_mismatch": "De betalda beloppen blir {paid}, inte {total}. Tryck för att rätta.",
+    "choose_payer": "välj",
+    "no_payer": "Välj vem som betalade för att spara utgiften."
   },
   "balances": {
     "you_get": "Du får",

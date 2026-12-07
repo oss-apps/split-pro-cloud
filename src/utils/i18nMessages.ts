@@ -28,6 +28,7 @@ const KNOWN_MESSAGES: Record<string, string> = {
   'Give at least one member a share.': 'errors.give_one_share',
   // Several payers (src/utils/multiPayer.ts and the add form)
   'Paid amounts must add up to the expense amount': 'errors.paid_sum',
+  'Choose who paid': 'split.no_payer',
   'Repeating expenses can only have one payer for now': 'errors.repeating_one_payer',
   // Settle up destinations (src/utils/settleUp.ts)
   'All balances': 'settle.all_balances',

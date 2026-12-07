@@ -96,6 +96,39 @@ describe('getShareTone', () => {
   });
 });
 
+describe('several payers', () => {
+  // 120 split four ways; Ana (1) paid 80 and is `paidBy`, Ben (2) paid 40: Ana owes Ben 10.
+  const dinner = {
+    amount: 12_000,
+    paidBy: 1,
+    splitType: SplitType.EQUAL,
+    deletedBy: null,
+    expenseParticipants: [
+      { userId: 1, amount: 5_000, paid: 8_000, user: user(1) },
+      { userId: 2, amount: 1_000, paid: 4_000, user: user(2) },
+      { userId: 3, amount: -3_000, paid: 0, user: user(3) },
+      { userId: 4, amount: -3_000, paid: 0, user: user(4) },
+    ],
+  };
+  const tonesFor = (userId: number) =>
+    getParticipantLines(dinner, userId).map((line) => getShareTone(line, dinner.paidBy, userId));
+
+  it('should give each person the share they owe, whatever they paid', () => {
+    assert.deepEqual(
+      getParticipantLines(dinner, 2).map((line) => ('share' === line.kind ? line.share : null)),
+      [3_000, 3_000, 3_000, 3_000],
+    );
+  });
+
+  it('should show the payer who paid less as lent, not owing', () => {
+    // Ben is owed 10 by Ana.
+    assert.deepEqual(tonesFor(2), ['none', 'lent', 'none', 'none']);
+    // From Ana's side: she owes Ben, and the others owe her.
+    assert.deepEqual(tonesFor(1), ['none', 'owe', 'lent', 'lent']);
+    assert.deepEqual(tonesFor(3), ['none', 'none', 'owe', 'none']);
+  });
+});
+
 describe('canEditExpense', () => {
   it('should not allow changing a deleted expense', () => {
     assert.equal(canEditExpense(expense), true);

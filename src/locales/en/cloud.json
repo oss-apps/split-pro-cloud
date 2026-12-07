@@ -290,7 +290,9 @@
     "payers_count": "{count, plural, one {# person} other {# people}}",
     "payers_total": "Total {amount}",
     "amount_over": "{amount} over",
-    "payers_mismatch": "Paid amounts add up to {paid}, not {total}. Tap to fix."
+    "payers_mismatch": "Paid amounts add up to {paid}, not {total}. Tap to fix.",
+    "choose_payer": "choose",
+    "no_payer": "Choose who paid to save this expense."
   },
   "expense": {
     "delete_failed": "Failed to delete expense",

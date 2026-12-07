@@ -187,7 +187,9 @@
     "payers_count": "{count, plural, one {# personne} other {# personnes}}",
     "payers_total": "Total {amount}",
     "amount_over": "{amount} en trop",
-    "payers_mismatch": "Les montants payés font {paid}, et non {total}. Touchez pour corriger."
+    "payers_mismatch": "Les montants payés font {paid}, et non {total}. Touchez pour corriger.",
+    "choose_payer": "choisir",
+    "no_payer": "Choisis qui a payé pour enregistrer cette dépense."
   },
   "balances": {
     "you_get": "On te doit",

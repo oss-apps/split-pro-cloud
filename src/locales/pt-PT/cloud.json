@@ -191,7 +191,9 @@
     "payers_count": "{count, plural, one {# pessoa} other {# pessoas}}",
     "payers_total": "Total {amount}",
     "amount_over": "{amount} a mais",
-    "payers_mismatch": "Os valores pagos somam {paid}, e não {total}. Toca para corrigir."
+    "payers_mismatch": "Os valores pagos somam {paid}, e não {total}. Toca para corrigir.",
+    "choose_payer": "escolher",
+    "no_payer": "Escolhe quem pagou para guardar esta despesa."
   },
   "balances": {
     "you_get": "Tens a receber",

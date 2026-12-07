@@ -15,10 +15,14 @@ import {
   type Participant,
   calculateParticipantSplit,
   canChooseSeveralPayers,
+  NO_PAYER_MESSAGE,
   getEditFormState,
   getExpenseToSave,
+  hasNoPayer,
   useAddExpenseStore,
 } from '~/store/addStore';
+import { getNetShareLabel, getNetWithFriend, hasShareWithFriend } from '~/utils/expenseLabels';
+import { toFriendCsvRow } from '~/utils/friendExport';
 import {
   CLIENT_FEATURES_HEADER,
   MULTI_PAYER_FEATURE,
@@ -641,5 +645,299 @@ void describe('naming the payers', () => {
       ),
       { actor: 'other', name: 'Ben', other: 'Cy', count: 2 },
     );
+  });
+});
+
+/** What each person owes as the form shows it: (all of it for `paidBy`) minus their amount. */
+const shownOwed = () => {
+  const state = store.getState();
+  const amountCents = toInteger(state.amount);
+  return Object.fromEntries(
+    state.participants.map((p) => [
+      p.id,
+      // `|| 0`: -0 and 0 are the same cents.
+      (p.id === state.paidBy?.id ? amountCents : 0) - toInteger(p.amount ?? 0) || 0,
+    ]),
+  );
+};
+
+/** What each person owes in what would be sent: what they paid minus their amount. */
+const sentOwed = (toSave: ReturnType<typeof getExpenseToSave>, amountCents: number) => {
+  const paid = new Map(
+    toSave.payers
+      ? toSave.payers.map((p) => [p.userId, toInteger(p.amount)])
+      : [[toSave.paidBy, amountCents]],
+  );
+  return Object.fromEntries(
+    toSave.participants.map((p) => [
+      p.userId,
+      (paid.get(p.userId) ?? 0) - toInteger(p.amount) || 0,
+    ]),
+  );
+};
+
+/** `total` (≥ 0) cut into `parts` whole non-negative pieces. */
+const cutsArb = (total: number, parts: number) =>
+  fc
+    .array(fc.integer({ min: 0, max: total }), { minLength: parts - 1, maxLength: parts - 1 })
+    .map((cuts) => {
+      const sorted = [...cuts].sort((a, b) => a - b);
+      return [...sorted, total].map((cut, i) => cut - (0 === i ? 0 : sorted[i - 1]!));
+    });
+
+/**
+ * A stored expense whose owed shares are anything that adds up (so also imported ones that its
+ * split type can't express, e.g. 80/20 marked EQUAL), paid by one or several people.
+ */
+const storedSharesArb = fc
+  .record({
+    ids: fc.uniqueArray(fc.integer({ min: 1, max: 10_000 }), { minLength: 2, maxLength: 8 }),
+    abs: fc.oneof(
+      fc.integer({ min: 1, max: 100_000 }),
+      fc.integer({ min: 1, max: MAX_AMOUNT_CENTS }),
+    ),
+    refund: fc.boolean(),
+    splitType: fc.constantFrom(
+      SplitType.EQUAL,
+      SplitType.PERCENTAGE,
+      SplitType.SHARE,
+      SplitType.EXACT,
+      SplitType.ADJUSTMENT,
+    ),
+  })
+  .chain(({ ids, abs, refund, splitType }) =>
+    fc.record({
+      ids: fc.constant(ids),
+      amount: fc.constant(refund ? -abs : abs),
+      splitType: fc.constant(splitType),
+      owed: cutsArb(abs, ids.length),
+      paid: cutsArb(abs, ids.length),
+      // Payer changes to make: one person, or several with these parts.
+      changes: fc.array(
+        fc.oneof(
+          fc.integer({ min: 0, max: ids.length - 1 }).map((index) => ({ one: index })),
+          cutsArb(abs, ids.length).map((parts) => ({ parts })),
+        ),
+        { minLength: 1, maxLength: 4 },
+      ),
+    }),
+  );
+
+void describe('changing who paid', () => {
+  void it('keeps an imported 80/20 split marked equal when two people pay', () => {
+    const [alice, bob] = [createUser(1), createUser(2)];
+    store.getState().actions.setCurrentUser(alice);
+    actions().resetState();
+    store.setState(
+      getEditFormState({
+        amount: 10_000,
+        splitType: SplitType.EQUAL,
+        category: 'general',
+        currency: 'USD',
+        name: 'Imported',
+        expenseDate: new Date('2026-12-01'),
+        fileKey: null,
+        group: null,
+        paidByUser: alice,
+        expenseParticipants: [
+          { amount: 2_000, paid: null, user: alice },
+          { amount: -2_000, paid: null, user: bob },
+        ],
+        recurring: null,
+      }),
+    );
+    assert.deepEqual(shownOwed(), { 1: 8_000, 2: 2_000 });
+    actions().setPayers([
+      { userId: 1, paid: 5_000 },
+      { userId: 2, paid: 5_000 },
+    ]);
+    assert.deepEqual(shownOwed(), { 1: 8_000, 2: 2_000 });
+    const toSave = getExpenseToSave(store.getState());
+    assert.deepEqual(toSave.participants, [
+      { userId: 1, amount: -30 },
+      { userId: 2, amount: 30 },
+    ]);
+    // Bob paying it all instead: still 80/20.
+    actions().setPaidBy(bob);
+    assert.deepEqual(shownOwed(), { 1: 8_000, 2: 2_000 });
+    assert.deepEqual(getExpenseToSave(store.getState()).participants, [
+      { userId: 1, amount: -80 },
+      { userId: 2, amount: 80 },
+    ]);
+  });
+
+  void it('never changes anyone’s owed share, for any stored expense', () => {
+    let saved = 0;
+    fc.assert(
+      fc.property(storedSharesArb, ({ ids, amount, splitType, owed, paid, changes }) => {
+        const sign = 0 > amount ? -1 : 1;
+        const users = ids.map(createUser);
+        const payers = ids
+          .map((userId, index) => ({ userId, paid: sign * paid[index]! }))
+          .filter((payer) => 0 !== payer.paid);
+        const several = 1 < payers.length;
+        const paidById = getPrimaryPayer(payers)!;
+        const owedById = Object.fromEntries(ids.map((id, index) => [id, sign * owed[index]! || 0]));
+        const rows = users.map((user) => {
+          const userPaid = several
+            ? payers.find((payer) => payer.userId === user.id)?.paid ?? 0
+            : user.id === paidById
+              ? amount
+              : 0;
+          return { amount: userPaid - owedById[user.id]!, paid: several ? userPaid : null, user };
+        });
+
+        actions().setCurrentUser(users[0]!);
+        actions().resetState();
+        store.setState(
+          getEditFormState({
+            amount,
+            splitType,
+            category: 'general',
+            currency: 'USD',
+            name: 'Stored',
+            expenseDate: new Date('2026-12-01'),
+            fileKey: null,
+            group: null,
+            paidByUser: users.find((u) => u.id === paidById)!,
+            expenseParticipants: rows,
+            recurring: null,
+          }),
+        );
+        assert.deepEqual(shownOwed(), owedById);
+
+        changes.forEach((change) => {
+          if ('one' in change) {
+            actions().setPaidBy(users[change.one]!);
+          } else {
+            actions().setPayers(
+              ids.map((userId, index) => ({ userId, paid: sign * change.parts[index]! })),
+            );
+          }
+          assert.deepEqual(shownOwed(), owedById);
+          const state = store.getState();
+          const toSave = getExpenseToSave(state);
+          assert.deepEqual(sentOwed(toSave, amount), owedById);
+          if (toSave.payers) {
+            assert.doesNotThrow(() => serverAccepts(state.amount, splitType, toSave));
+            saved += 1;
+          }
+        });
+      }),
+      fcOptions(1_000),
+    );
+    assert.ok(fcRuns(1_000) / 4 <= saved, String(saved));
+  });
+});
+
+void describe('nobody chosen as payer', () => {
+  const people = [createUser(1), createUser(2), createUser(3)];
+  const lunch = {
+    amount: 9_000,
+    splitType: SplitType.EQUAL,
+    participants: people.map((p) => ({ ...p, splitShare: 1 })),
+  };
+
+  void it('never picks someone when everyone who paid leaves', () => {
+    openForm(lunch);
+    actions().setPayers([
+      { userId: 2, paid: 5_000 },
+      { userId: 3, paid: 4_000 },
+    ]);
+    actions().removeParticipant(2);
+    actions().removeParticipant(3);
+    const state = store.getState();
+    assert.deepEqual(state.payers, []);
+    assert.equal(hasNoPayer(state), true);
+    assert.throws(
+      () => getExpenseToSave(state),
+      (error: Error) => error instanceof InvalidExpenseError && NO_PAYER_MESSAGE === error.message,
+    );
+    // The option shows as not chosen, and the sheet can't be finished empty.
+    assert.equal(getPayerDraftStatus(toInteger(state.amount), {}, [1]).isExact, false);
+    // Choosing someone makes it saveable again.
+    actions().setPaidBy(people[0]!);
+    assert.equal(store.getState().payers, null);
+    assert.equal(getExpenseToSave(store.getState()).paidBy, 1);
+  });
+
+  void it('never picks someone when the only payer leaves', () => {
+    openForm(lunch);
+    actions().setPaidBy(people[1]!);
+    actions().removeParticipant(2);
+    assert.equal(hasNoPayer(store.getState()), true);
+    assert.throws(() => getExpenseToSave(store.getState()), InvalidExpenseError);
+  });
+
+  void it('keeps the payers who are still in when only some leave', () => {
+    openForm(lunch);
+    actions().setPayers([
+      { userId: 2, paid: 5_000 },
+      { userId: 3, paid: 4_000 },
+    ]);
+    actions().removeParticipant(3);
+    assert.deepEqual(store.getState().payers, [{ userId: 2, paid: 5_000 }]);
+    assert.equal(hasNoPayer(store.getState()), false);
+  });
+});
+
+void describe('lent or owed with a friend when several paid', () => {
+  // 120 split four ways: Ana (1) paid 80 and is paidBy, Ben (2) paid 40. Ana owes Ben 10.
+  const dinner = {
+    paidBy: 1,
+    name: 'Dinner',
+    category: 'food',
+    amount: 12_000,
+    splitType: 'EQUAL',
+    expenseDate: new Date('2026-12-05T20:00:00Z'),
+    currency: 'USD',
+    expenseParticipants: [
+      { userId: 1, amount: 5_000 },
+      { userId: 2, amount: 1_000 },
+      { userId: 3, amount: -3_000 },
+      { userId: 4, amount: -3_000 },
+    ],
+  };
+
+  void it('says Ben lent 10 to Ana, and Ana owes Ben 10', () => {
+    assert.equal(getNetWithFriend(dinner, 2, 1), 1_000);
+    assert.equal(getNetWithFriend(dinner, 1, 2), -1_000);
+    assert.equal(getNetShareLabel(getNetWithFriend(dinner, 2, 1)).kind, 'lent');
+    assert.equal(getNetShareLabel(getNetWithFriend(dinner, 1, 2)).kind, 'owe');
+    // Ben and Cy: Cy's balance goes to Ana, so nothing between them.
+    assert.equal(getNetWithFriend(dinner, 2, 3), 0);
+    assert.equal(hasShareWithFriend(dinner, 2, 3), false);
+    assert.equal(hasShareWithFriend(dinner, 2, 1), true);
+  });
+
+  void it('exports it in the right column of the friend CSV', () => {
+    const lentOwed = (row: (string | number)[]) => row.slice(7);
+    assert.deepEqual(lentOwed(toFriendCsvRow(dinner, 2, 1, 'Ana')), ['10.00', 0, 0]);
+    assert.deepEqual(lentOwed(toFriendCsvRow(dinner, 1, 2, 'Ben')), [0, '10.00', 0]);
+    assert.deepEqual(lentOwed(toFriendCsvRow(dinner, 3, 1, 'Ana')), [0, '30.00', 0]);
+    assert.deepEqual(lentOwed(toFriendCsvRow(dinner, 1, 3, 'Cy')), ['30.00', 0, 0]);
+    assert.equal(toFriendCsvRow(dinner, 2, 1, 'Ana')[0], 'Ana');
+  });
+
+  void it('keeps single-payer rows as they were, refunds included', () => {
+    const lunch = {
+      ...dinner,
+      amount: 3_000,
+      expenseParticipants: [
+        { userId: 1, amount: 2_000 },
+        { userId: 2, amount: -1_000 },
+        { userId: 3, amount: -1_000 },
+      ],
+    };
+    assert.deepEqual(toFriendCsvRow(lunch, 1, 2, 'Ben').slice(7), ['10.00', 0, 0]);
+    assert.deepEqual(toFriendCsvRow(lunch, 2, 1, 'Ana').slice(7), [0, '10.00', 0]);
+    const refund = {
+      ...lunch,
+      amount: -3_000,
+      expenseParticipants: lunch.expenseParticipants.map((p) => ({ ...p, amount: -p.amount })),
+    };
+    // Ana got the refund and owes Ben his part of it.
+    assert.deepEqual(toFriendCsvRow(refund, 1, 2, 'Ben').slice(7), [0, '10.00', 0]);
+    assert.deepEqual(toFriendCsvRow(refund, 2, 1, 'Ana').slice(7), ['10.00', 0, 0]);
   });
 });

@@ -236,9 +236,63 @@ const withEditSnapshot = <T extends Partial<AddExpenseState>>(state: AddExpenseS
  * The payers still in the expense. Someone who left takes what they paid with them, so the rest
  * no longer add up and must be fixed by hand: nothing is moved to anyone else.
  */
-const keepPayers = (payers: Payer[] | null, participants: Array<Participant>) => {
-  const kept = payers?.filter((payer) => participants.some((p) => p.id === payer.userId));
-  return kept?.length ? kept : null;
+const keepPayers = (
+  state: Pick<AddExpenseState, 'payers' | 'paidBy'>,
+  participants: Array<Participant>,
+): Payer[] | null => {
+  const isIn = (userId: number) => participants.some((p) => p.id === userId);
+  if (!state.payers) {
+    // The only payer left: nobody is picked in their place. Without a payer yet (a new form),
+    // the current user pays as before.
+    return state.paidBy && !isIn(state.paidBy.id) ? [] : null;
+  }
+  // Everyone who paid left: none chosen ([]) rather than someone picked silently.
+  return state.payers.filter((payer) => isIn(payer.userId));
+};
+
+/** Whether "Paid by" has nobody: the payer left the expense and no one was chosen since. */
+export const hasNoPayer = (state: Pick<AddExpenseState, 'payers'>) =>
+  !!state.payers && 0 === state.payers.length;
+
+/** The message shown until someone is chosen in "Paid by". */
+export const NO_PAYER_MESSAGE = 'Choose who paid';
+
+/**
+ * The participant amounts for the same owed shares with `to` as the payer: what each person owes
+ * is (all of it for the payer) minus their amount, and stays exactly that. Changing who paid
+ * never changes who owes what, also for shares the split inputs can't express (e.g. imported or
+ * stored ones). Null when the amounts aren't a complete split yet, or wouldn't fit int4.
+ */
+const withSameShares = (
+  state: Pick<
+    AddExpenseState,
+    'amount' | 'participants' | 'paidBy' | 'splitType' | 'canSplitScreenClosed'
+  >,
+  to: User,
+) => {
+  const amountCents = toInteger(state.amount);
+  // A payment's payer owes nothing, so its shares do depend on who paid.
+  if (
+    0 === amountCents ||
+    SplitType.SETTLEMENT === state.splitType ||
+    !state.canSplitScreenClosed
+  ) {
+    return null;
+  }
+  const nets = state.participants.map((p) => {
+    const owed = (p.id === state.paidBy?.id ? amountCents : 0) - toInteger(p.amount ?? 0);
+    return (p.id === to.id ? amountCents : 0) - owed;
+  });
+  if (nets.some((net) => !Number.isSafeInteger(net) || MAX_AMOUNT_CENTS < Math.abs(net))) {
+    return null;
+  }
+  return {
+    participants: state.participants.map((p, index) => ({
+      ...p,
+      amount: toFixedNumber(nets[index]!) || 0,
+    })),
+    canSplitScreenClosed: true,
+  };
 };
 
 const splitWithParticipants = (
@@ -246,8 +300,10 @@ const splitWithParticipants = (
   participants: Array<Participant>,
   splitType = state.splitType,
 ) => {
-  const payers = keepPayers(state.payers, participants);
-  const primaryId = payers ? getPrimaryPayer(payers) : undefined;
+  const payers = keepPayers(state, participants);
+  const primaryId = payers?.length ? getPrimaryPayer(payers) : undefined;
+  // With nobody chosen, the split is still worked out with someone (shares don't depend on who
+  // paid), but nothing can be saved until a payer is chosen.
   const paidBy =
     participants.find((p) => p.id === primaryId) ??
     getPayerAmong(participants, state.paidBy, state.currentUser);
@@ -662,7 +718,8 @@ export const useAddExpenseStore = create<AddExpenseState>()((set) => ({
           paidBy,
           payers: null,
           splitTypeSource: undefined,
-          ...calculateParticipantSplit(s.amount, s.participants, s.splitType, paidBy),
+          ...(withSameShares(s, paidBy) ??
+            calculateParticipantSplit(s.amount, s.participants, s.splitType, paidBy)),
         });
       }),
     setPayers: (_payers) =>
@@ -680,13 +737,15 @@ export const useAddExpenseStore = create<AddExpenseState>()((set) => ({
         if (1 === payers.length && primary.id === s.paidBy?.id && !s.payers) {
           return {};
         }
-        // Who paid only changes who is owed what, so the split is worked out with the primary
-        // payer like for one payer. Someone who paid it all is a plain single-payer expense.
+        // Who paid only changes who is owed what: everyone keeps the share they owe, held as if the
+        // primary payer paid it all, like for one payer. Someone who paid it all is a plain
+        // single-payer expense.
         return withEditSnapshot(s, {
           paidBy: primary,
           payers: 1 === payers.length ? null : payers,
           splitTypeSource: undefined,
-          ...calculateParticipantSplit(s.amount, s.participants, s.splitType, primary),
+          ...(withSameShares(s, primary) ??
+            calculateParticipantSplit(s.amount, s.participants, s.splitType, primary)),
         });
       }),
     setPayersScreenOpen: (payersScreenOpen) => set({ payersScreenOpen }),
@@ -1023,7 +1082,7 @@ export const canChooseSeveralPayers = (
   >,
   enabled: boolean,
 ) =>
-  !!state.payers ||
+  !!state.payers?.length ||
   (enabled &&
     SplitType.SETTLEMENT !== state.splitType &&
     !state.recurrence &&
@@ -1183,8 +1242,8 @@ export const getExpenseToSave = (
   participants: Array<{ userId: number; amount: number }>;
   payers?: Array<{ userId: number; amount: number }>;
 } => {
-  if (!state.paidBy) {
-    throw new InvalidExpenseError('An expense needs a payer');
+  if (!state.paidBy || hasNoPayer(state)) {
+    throw new InvalidExpenseError(NO_PAYER_MESSAGE);
   }
   if (!state.payers) {
     return {

@@ -234,7 +234,7 @@ void describe('editing an expense saved with an older cent distribution', () => 
     assert.deepEqual(savedCents(), [-500, 500]);
   });
 
-  void it('recalculates while the amount, payer or currency differ from the stored expense', () => {
+  void it('recalculates for another amount, and keeps the shares for another payer', () => {
     openForEdit(legacyThirds, alice);
     const { setAmount, setPaidBy, setCurrency } = useAddExpenseStore.getState().actions;
 
@@ -242,9 +242,11 @@ void describe('editing an expense saved with an older cent distribution', () => 
     assert.deepEqual(savedCents(), storeCents());
     assert.equal(savedCents()[2], 1333);
     setAmount(10);
+    // Changing only who paid keeps who owes what as stored (3.33 / 3.33 / 3.34), so Alice is
+    // owed 10.00 - 3.33. Re-running the split would have moved a cent (3.34 / 3.33 / 3.33).
     setPaidBy(alice);
     assert.deepEqual(savedCents(), storeCents());
-    assert.equal(savedCents()[0], 666);
+    assert.deepEqual(savedCents(), [667, -333, -334]);
     setPaidBy(carol);
     setCurrency('EUR');
     assert.deepEqual(
