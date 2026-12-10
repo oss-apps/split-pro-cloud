@@ -30,12 +30,19 @@ import { cn } from '~/lib/utils';
 const formatDate = (date: Date, locale: string) =>
   new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', year: 'numeric' }).format(date);
 
-const CopyField: React.FC<{ value: string; label: string }> = ({ value, label }) => {
+const CopyField: React.FC<{ value: string; label: string; wrap?: boolean }> = ({
+  value,
+  label,
+  wrap = false,
+}) => {
   const { t } = useTranslation();
   const [copied, setCopied] = useState(false);
   return (
     <div className="flex items-center gap-2 rounded-md border border-border bg-muted/40 py-1 pl-3 pr-1">
-      <code className="min-w-0 flex-1 truncate font-mono text-sm" aria-label={label}>
+      <code
+        className={cn('min-w-0 flex-1 font-mono text-sm', wrap ? 'break-all py-1' : 'truncate')}
+        aria-label={label}
+      >
         {value}
       </code>
       <Button
@@ -131,7 +138,7 @@ const CreateKey: React.FC = () => {
       {created ? (
         <div className="mt-4 flex flex-col gap-3">
           <p className="text-sm text-muted-foreground">{t('api_access.created_hint')}</p>
-          <CopyField value={created} label={t('api_access.key')} />
+          <CopyField value={created} label={t('api_access.key')} wrap />
         </div>
       ) : (
         <form
@@ -220,7 +227,8 @@ const ApiAccessPage: NextPageWithUser = () => {
         <title>{t('api_access.title')}</title>
       </Head>
       <MainLayout hideAppBar>
-        <div className="px-4 pb-12 pt-4">
+        {/* Room for the bottom navigation on phones */}
+        <div className="px-4 pb-28 pt-4 lg:pb-12">
           <Link href="/account">
             <Button variant="ghost" size="sm" className="-ml-2 gap-1 px-2 text-primary">
               <ChevronLeft className="h-4 w-4" />

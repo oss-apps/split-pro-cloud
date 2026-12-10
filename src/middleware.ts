@@ -48,5 +48,6 @@ export const config = {
   // Node.js, so MCP_URL and NEXTAUTH_URL are read at run time like everywhere else.
   runtime: 'nodejs',
   // Static assets are never requested on the MCP host; everything else is checked.
-  matcher: ['/((?!_next/static|_next/image|favicon.ico).*)'],
+  // (the root needs its own entry: the pattern alone doesn't match it)
+  matcher: ['/', '/((?!_next/static|_next/image|favicon.ico).*)'],
 };
