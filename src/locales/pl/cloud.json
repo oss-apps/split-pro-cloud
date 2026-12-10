@@ -79,7 +79,9 @@
     "user_gets_back": "{name} odzyskuje {amount}",
     "you_get_back": "Odzyskujesz {amount}",
     "payers_two": "{actor, select, you {Ty i {name} płacicie {amount}} other {{name} i {other} płacą {amount}}}",
-    "payers_many": "{actor, select, you {Ty i {count, plural, one {# inna osoba} few {# inne osoby} many {# innych osób} other {# innej osoby}} płacicie {amount}} other {{name} i {count, plural, one {# inna osoba} few {# inne osoby} many {# innych osób} other {# innej osoby}} płacą {amount}}}"
+    "payers_many": "{actor, select, you {Ty i {count, plural, one {# inna osoba} few {# inne osoby} many {# innych osób} other {# innej osoby}} płacicie {amount}} other {{name} i {count, plural, one {# inna osoba} few {# inne osoby} many {# innych osób} other {# innej osoby}} płacą {amount}}}",
+    "added_via_api": "Dodano przez API",
+    "added_via_app": "Dodano przez {name}"
   },
   "feedback": {
     "too_long": "Opinia może mieć maksymalnie 5000 znaków"
@@ -201,5 +203,47 @@
   "expense_search": {
     "no_matches": "Żadne wydatki nie pasują do wyszukiwania",
     "settlements": "Rozliczenia"
+  },
+  "account": {
+    "api_access": "API i AI"
+  },
+  "api_access": {
+    "title": "API i AI",
+    "intro": "Połącz asystentów AI, takich jak Claude lub ChatGPT, albo własne skrypty ze swoim kontem SplitPro.",
+    "mcp_title": "Serwer MCP",
+    "mcp_hint": "Dodaj ten adres URL do asystenta AI obsługującego MCP. Poprosi Cię o zalogowanie się albo podasz mu klucz API.",
+    "docs_link": "Jak się połączyć i korzystać z API",
+    "keys_title": "Klucze API",
+    "keys_hint": "Dla skryptów i asystentów, które przyjmują klucz. Każdy klucz działa w Twoim imieniu.",
+    "keys_empty": "Nie masz jeszcze kluczy API.",
+    "create_key": "Utwórz klucz API",
+    "create": "Utwórz",
+    "key": "Klucz API",
+    "key_name": "Nazwa",
+    "key_name_placeholder": "np. Claude Code na moim laptopie",
+    "name_required": "Nadaj kluczowi nazwę",
+    "access": "Dostęp",
+    "read_only": "Tylko odczyt",
+    "read_only_hint": "Przeglądanie sald, grup i wydatków",
+    "read_write": "Odczyt i zapis",
+    "read_write_hint": "Również dodawanie, zmienianie i usuwanie wydatków oraz zapisywanie rozliczeń",
+    "created_title": "Skopiuj klucz",
+    "created_hint": "Skopiuj go teraz: nie zobaczysz go ponownie. Zachowaj go w tajemnicy, każdy, kto go ma, może korzystać z Twojego konta.",
+    "copy": "Kopiuj",
+    "done": "Gotowe",
+    "create_failed": "Nie udało się utworzyć klucza",
+    "last_used": "Ostatnio użyty {date}",
+    "never_used": "Nigdy nieużyty",
+    "revoke": "Unieważnij",
+    "revoke_title": "Unieważnić ten klucz?",
+    "revoke_description": "Wszystko, co używa klucza {name}, natychmiast przestanie działać. Tej operacji nie można cofnąć.",
+    "revoked": "Klucz unieważniony",
+    "apps_title": "Połączone aplikacje",
+    "apps_hint": "Aplikacje, którym po zalogowaniu pozwoliłeś korzystać z konta, np. Claude lub ChatGPT.",
+    "apps_empty": "Brak połączonych aplikacji.",
+    "disconnect": "Odłącz",
+    "disconnect_title": "Odłączyć {name}?",
+    "disconnect_description": "Aplikacja natychmiast straci dostęp. Możesz ją później połączyć ponownie.",
+    "disconnected": "Aplikacja odłączona"
   }
 }

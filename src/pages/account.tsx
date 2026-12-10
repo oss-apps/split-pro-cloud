@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { UserAvatar } from '~/components/ui/avatar';
 import {
   Bell,
+  Bot,
   ChevronRight,
   Download,
   DownloadCloud,
@@ -165,6 +166,18 @@ const AccountPage: NextPageWithUser = ({ user }) => {
                 <ChevronRight className="h-6 w-6 text-gray-500" />
               )}
             </Button>
+            <Link href="/account/api">
+              <Button
+                variant="ghost"
+                className="text-md w-full justify-between px-0 hover:text-foreground/80"
+              >
+                <div className="flex items-center gap-4">
+                  <Bot className="h-5 w-5 text-sky-500" />
+                  {t('account.api_access')}
+                </div>
+                <ChevronRight className="h-6 w-6 text-gray-500" />
+              </Button>
+            </Link>
             <Link href="/import-splitwise">
               <Button
                 variant="ghost"

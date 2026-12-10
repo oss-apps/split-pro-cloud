@@ -88,6 +88,32 @@ export const env = createEnv({
      * its GeoIP lookup, putting every visitor in one country.
      */
     UMAMI_UPSTREAM_URL: z.string().url().default('https://umami-production-d4b8.up.railway.app'),
+    /**
+     * The MCP server's canonical URL, e.g. https://mcp.splitpro.app/mcp: its OAuth resource
+     * identifier, and what the docs tell people to add. Defaults to NEXTAUTH_URL + /mcp. Any host
+     * routed to this app serves /mcp; only this URL is advertised.
+     */
+    MCP_URL: z.string().url().optional(),
+    /** Extra origins allowed to call /mcp from a browser, comma separated (e.g. a hosted inspector). */
+    MCP_ALLOWED_ORIGINS: z.string().optional(),
+    /**
+     * The OAuth issuer for MCP clients. Defaults to NEXTAUTH_URL: it must be the app's host, where
+     * people are signed in, even when MCP_URL is on another host.
+     */
+    OAUTH_ISSUER: z.string().url().optional(),
+    /** Redirect URIs (comma separated) dynamically registered clients may use, besides the defaults. */
+    OAUTH_EXTRA_REDIRECT_URIS: z.string().optional(),
+    /** Served as /.well-known/openai-apps-challenge, for OpenAI's domain check. 404 when unset. */
+    OPENAI_APPS_CHALLENGE: z.string().optional(),
+    /** Served as /.well-known/mcp-registry-auth, for the MCP Registry's domain check. 404 when unset. */
+    MCP_REGISTRY_AUTH: z.string().optional(),
+    /**
+     * A password sign-in (/auth/reviewer) for this one demo account only, for app directory
+     * reviewers. Off unless both are set. Make the hash with `pnpm reviewer:hash`; fill the account
+     * with `pnpm reviewer:seed`.
+     */
+    REVIEWER_LOGIN_EMAIL: z.string().email().optional(),
+    REVIEWER_LOGIN_PASSWORD_HASH: z.string().optional(),
   },
 
   /**
@@ -146,6 +172,14 @@ export const env = createEnv({
     RECURRING_RUNNER_DISABLED: process.env.RECURRING_RUNNER_DISABLED === 'true',
     RECURRING_RUNNER_INTERVAL_SECONDS: process.env.RECURRING_RUNNER_INTERVAL_SECONDS,
     UMAMI_UPSTREAM_URL: process.env.UMAMI_UPSTREAM_URL,
+    MCP_URL: process.env.MCP_URL,
+    MCP_ALLOWED_ORIGINS: process.env.MCP_ALLOWED_ORIGINS,
+    OAUTH_ISSUER: process.env.OAUTH_ISSUER,
+    OAUTH_EXTRA_REDIRECT_URIS: process.env.OAUTH_EXTRA_REDIRECT_URIS,
+    OPENAI_APPS_CHALLENGE: process.env.OPENAI_APPS_CHALLENGE,
+    MCP_REGISTRY_AUTH: process.env.MCP_REGISTRY_AUTH,
+    REVIEWER_LOGIN_EMAIL: process.env.REVIEWER_LOGIN_EMAIL,
+    REVIEWER_LOGIN_PASSWORD_HASH: process.env.REVIEWER_LOGIN_PASSWORD_HASH,
   },
   /**
    * Run `build` or `dev` with `SKIP_ENV_VALIDATION` to skip env validation. This is especially

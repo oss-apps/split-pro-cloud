@@ -49,7 +49,27 @@ export type ExpenseInput = {
   payers?: PayerInput[];
   /** Whether the client can show and edit expenses paid by several people. */
   supportsMultiPayer?: boolean;
+  /** Where a new expense came from, when not the app. */
+  source?: ExpenseWriteExtras['source'];
 };
+
+/**
+ * For writes from the public API: where the expense came from (new expenses only), and work to do
+ * in the same transaction once the change is made, e.g. recording an idempotent result, so it
+ * commits (or rolls back) with the expense.
+ */
+export type ExpenseWriteExtras = {
+  source?: { source: string; sourceName: string | null };
+  inTransaction?: (tx: Prisma.TransactionClient, expenseId: string) => Promise<void>;
+  /**
+   * Edits only: the expense's `updatedAt` when the caller read it. If it changed since, the edit
+   * is refused (CONFLICT), so a change computed from an old version never overwrites a newer one.
+   */
+  expectedUpdatedAt?: Date;
+};
+
+export const EXPENSE_CHANGED_MESSAGE =
+  'This expense was changed by someone else since it was read. Read it again and resend the change.';
 
 /** Multi-payer options of the API, passed through to the service. */
 export type MultiPayerOptions = Pick<ExpenseInput, 'payers' | 'supportsMultiPayer'>;
@@ -283,6 +303,8 @@ export const insertExpense = async (
       settlementAllocationVersion: tracksAllocations ? SETTLEMENT_ALLOCATION_VERSION : null,
       recurringId: occurrence?.recurringId,
       occurrenceDate: occurrence?.occurrenceDate,
+      source: input.source?.source,
+      sourceName: input.source?.sourceName,
     },
   });
 
@@ -311,6 +333,7 @@ const createExpense = async (
   groupId: number | null,
   input: ExpenseInput,
   recurrence?: RecurrenceInput,
+  inTransaction?: ExpenseWriteExtras['inTransaction'],
 ) => {
   const expense = await runBalanceTransaction(async (tx) => {
     const occurrence = recurrence
@@ -325,6 +348,7 @@ const createExpense = async (
     if (occurrence) {
       await setRuleTemplate(tx, occurrence.recurringId, expense.id);
     }
+    await inTransaction?.(tx, expense.id);
     return expense;
   });
 
@@ -346,11 +370,13 @@ export async function createGroupExpense(
   fileKey?: string,
   recurrence?: RecurrenceInput,
   multiPayer?: MultiPayerOptions,
+  extras?: ExpenseWriteExtras,
 ) {
   return createExpense(
     groupId,
     {
       ...multiPayer,
+      source: extras?.source,
       paidBy,
       name,
       category,
@@ -363,6 +389,7 @@ export async function createGroupExpense(
       fileKey,
     },
     recurrence,
+    extras?.inTransaction,
   );
 }
 
@@ -379,11 +406,13 @@ export async function addUserExpense(
   fileKey?: string,
   recurrence?: RecurrenceInput,
   multiPayer?: MultiPayerOptions,
+  extras?: ExpenseWriteExtras,
 ) {
   return createExpense(
     null,
     {
       ...multiPayer,
+      source: extras?.source,
       paidBy,
       name,
       category,
@@ -396,10 +425,15 @@ export async function addUserExpense(
       fileKey,
     },
     recurrence,
+    extras?.inTransaction,
   );
 }
 
-export async function deleteExpense(expenseId: string, deletedBy: number) {
+export async function deleteExpense(
+  expenseId: string,
+  deletedBy: number,
+  extras?: Pick<ExpenseWriteExtras, 'inTransaction'>,
+) {
   const deleted = await runBalanceTransaction(async (tx) => {
     await lockRuleOfExpense(tx, expenseId);
     const expense = await tx.expense.findUnique({
@@ -438,6 +472,7 @@ export async function deleteExpense(expenseId: string, deletedBy: number) {
       },
       -1,
     );
+    await extras?.inTransaction?.(tx, expenseId);
 
     return { deleted: true, changedRuleId };
   });
@@ -455,6 +490,7 @@ const updateExpense = async (
   tx: Prisma.TransactionClient,
   expenseId: string,
   input: ExpenseInput,
+  expectedUpdatedAt?: Date,
 ) => {
   const {
     paidBy,
@@ -478,6 +514,9 @@ const updateExpense = async (
   }
   if (expense.deletedAt) {
     throw new TRPCError({ code: 'BAD_REQUEST', message: 'Deleted expenses cannot be edited' });
+  }
+  if (expectedUpdatedAt && expense.updatedAt.getTime() !== expectedUpdatedAt.getTime()) {
+    throw new TRPCError({ code: 'CONFLICT', message: EXPENSE_CHANGED_MESSAGE });
   }
   await assertGroupNotArchived(tx, expense.groupId);
 
@@ -572,6 +611,7 @@ export async function editExpense(
   fileKey?: string,
   recurrence?: RecurrenceInput | null,
   multiPayer?: MultiPayerOptions,
+  extras?: Pick<ExpenseWriteExtras, 'inTransaction' | 'expectedUpdatedAt'>,
 ) {
   const input: ExpenseInput = {
     ...multiPayer,
@@ -593,7 +633,7 @@ export async function editExpense(
     const changesRecurrence =
       undefined !== recurrence &&
       (await assertCanChangeRecurrence(tx, expenseId, recurrence, currentUserId));
-    const edited = await updateExpense(tx, expenseId, input);
+    const edited = await updateExpense(tx, expenseId, input, extras?.expectedUpdatedAt);
     const changedRuleIds = await syncRuleTemplate(tx, expenseId, recurringId);
     if (changesRecurrence) {
       if (recurrence && (await isStoredMultiPayer(tx, expenseId))) {
@@ -601,6 +641,7 @@ export async function editExpense(
       }
       await setExpenseRecurrence(tx, expenseId, recurrence, currentUserId);
     }
+    await extras?.inTransaction?.(tx, expenseId);
     return { edited, changedRuleIds };
   });
 
@@ -609,6 +650,42 @@ export async function editExpense(
     sendRecurringStatusPushNotification(ruleId).catch(console.error);
   });
   return edited;
+}
+
+/**
+ * Changes only an expense's name, category and date, never its money: for edits that don't touch
+ * the amount or the split, so they can't write back an older version of either.
+ */
+export async function updateExpenseDetails(
+  expenseId: string,
+  details: { name: string; category: string; expenseDate: Date },
+  currentUserId: number,
+  extras?: Pick<ExpenseWriteExtras, 'inTransaction'>,
+) {
+  const changedRuleIds = await runBalanceTransaction(async (tx) => {
+    const recurringId = await lockRuleOfExpense(tx, expenseId);
+    const expense = await tx.expense.findUnique({ where: { id: expenseId } });
+    if (!expense) {
+      throw new TRPCError({ code: 'NOT_FOUND', message: 'Expense not found' });
+    }
+    if (expense.deletedAt) {
+      throw new TRPCError({ code: 'BAD_REQUEST', message: 'Deleted expenses cannot be edited' });
+    }
+    await assertGroupNotArchived(tx, expense.groupId);
+    await tx.expense.update({
+      where: { id: expenseId },
+      data: { ...details, updatedBy: currentUserId },
+    });
+    const changed = await syncRuleTemplate(tx, expenseId, recurringId);
+    await extras?.inTransaction?.(tx, expenseId);
+    return changed;
+  });
+
+  sendExpensePushNotification(expenseId).catch(console.error);
+  changedRuleIds.forEach((ruleId) => {
+    sendRecurringStatusPushNotification(ruleId).catch(console.error);
+  });
+  return { id: expenseId };
 }
 
 export async function getCompleteFriendsDetails(userId: number) {
