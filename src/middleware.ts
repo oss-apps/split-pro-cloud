@@ -7,8 +7,11 @@ import { type NextRequest, NextResponse } from 'next/server';
  * connecting; everything else there redirects to the app.
  */
 
-/** Tells src/pages/api/mcp.ts the request came to the root (MCP_PATH_HEADER in public/mcp.ts). */
-const MCP_PATH_HEADER = 'x-splitpro-mcp-path';
+/**
+ * Tells src/pages/api/mcp.ts the request came to the root (MCP_ROOT_PARAM in public/mcp.ts). A
+ * query parameter, not a request header: overriding headers here drops the x-forwarded-* ones.
+ */
+const MCP_ROOT_PARAM = 'mcp_root';
 
 const MCP_HOST_PATHS = [
   /^\/mcp\/?$/,
@@ -58,11 +61,9 @@ export function middleware(request: NextRequest) {
     if (isBrowserVisit(request)) {
       return NextResponse.redirect(new URL('/docs/connect', appUrl), 302);
     }
-    const headers = new Headers(request.headers);
-    headers.set(MCP_PATH_HEADER, '/');
-    return NextResponse.rewrite(new URL(`/api/mcp${search}`, request.url), {
-      request: { headers },
-    });
+    const target = new URL(`/api/mcp${search}`, request.url);
+    target.searchParams.set(MCP_ROOT_PARAM, '1');
+    return NextResponse.rewrite(target);
   }
   if (MCP_HOST_PATHS.some((pattern) => pattern.test(pathname))) {
     return NextResponse.next();

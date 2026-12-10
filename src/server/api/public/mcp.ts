@@ -162,7 +162,7 @@ const handler = createMcpHandler(
 );
 
 /** Set by src/middleware.ts when it routes the MCP host's root to the MCP server. */
-export const MCP_PATH_HEADER = 'x-splitpro-mcp-path';
+export const MCP_ROOT_PARAM = 'mcp_root';
 
 const CORS_HEADERS = {
   'access-control-allow-methods': 'POST, GET, DELETE, OPTIONS',
