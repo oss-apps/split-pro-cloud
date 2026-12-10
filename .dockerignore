@@ -58,3 +58,10 @@ package-lock.json
 
 # React Native app, built separately
 mobile
+
+# docs site build output and dependencies, rebuilt by `pnpm build`
+/docs/node_modules
+/docs/.next
+/docs/out
+/docs/.source
+/public/docs

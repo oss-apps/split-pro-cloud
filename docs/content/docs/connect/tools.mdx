@@ -1,0 +1,41 @@
+---
+title: MCP tools
+description: What an AI assistant can do with SplitPro.
+---
+
+import openapi from '../../../openapi.json';
+
+Each tool is also a REST endpoint with the same name, rules and errors. Tools that change data need read and write access, and take an optional `idempotency_key` (see [Idempotency](/guides/idempotency)).
+
+<table>
+  <thead>
+    <tr>
+      <th>Tool</th>
+      <th>What it does</th>
+      <th>Access</th>
+    </tr>
+  </thead>
+  <tbody>
+    {Object.entries(openapi.paths)
+      .flatMap(([path, methods]) =>
+        Object.entries(methods).map(([method, op]) => ({ path, method, op })),
+      )
+      .map(({ path, method, op }) => (
+        <tr key={op.operationId}>
+          <td>
+            <code>{op.operationId}</code>
+            <br />
+            <small>
+              {method.toUpperCase()} {path}
+            </small>
+          </td>
+          <td>
+            <strong>{op.summary}</strong>
+            <br />
+            {op.description}
+          </td>
+          <td>{op['x-required-scope'] === 'splitpro.write' ? 'Read and write' : 'Read only'}</td>
+        </tr>
+      ))}
+  </tbody>
+</table>

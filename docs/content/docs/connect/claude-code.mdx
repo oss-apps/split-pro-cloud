@@ -1,0 +1,21 @@
+---
+title: Claude Code
+description: Add SplitPro to Claude Code with one command.
+---
+
+Run this in your terminal:
+
+```bash
+claude mcp add --transport http splitpro https://splitpro.app/mcp
+```
+
+Then run `/mcp` in Claude Code and choose SplitPro to sign in.
+
+## With an API key
+
+To skip the sign-in, send an [API key](/authentication) instead:
+
+```bash
+claude mcp add --transport http splitpro https://splitpro.app/mcp \
+  --header "Authorization: Bearer $SPLITPRO_API_KEY"
+```

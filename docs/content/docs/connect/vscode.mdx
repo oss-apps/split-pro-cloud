@@ -1,0 +1,20 @@
+---
+title: VS Code
+description: Add SplitPro to GitHub Copilot in VS Code.
+---
+
+<a href="https://vscode.dev/redirect?url=vscode%3Amcp%2Finstall%3F%257B%2522name%2522%253A%2522splitpro%2522%252C%2522type%2522%253A%2522http%2522%252C%2522url%2522%253A%2522https%253A%252F%252Fsplitpro.app%252Fmcp%2522%257D">**Install in VS Code**</a>
+
+The button opens VS Code and adds SplitPro. Start the server from the MCP view and sign in. Use it from Copilot Chat in agent mode.
+
+## Add it by hand
+
+Add this to `.vscode/mcp.json` in a project, or run **MCP: Open User Configuration** for all projects:
+
+```json title=".vscode/mcp.json"
+{
+  "servers": {
+    "splitpro": { "type": "http", "url": "https://splitpro.app/mcp" }
+  }
+}
+```

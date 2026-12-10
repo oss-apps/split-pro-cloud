@@ -83,7 +83,13 @@ const categorySchema = z
   .describe('A SplitPro category key, e.g. "diningOut", "groceries", "rent"; default "general"');
 
 const expenseFields = {
-  name: z.string().trim().min(1).max(200).describe('What it was for, e.g. "Dinner at Luigi\'s"'),
+  name: z
+    .string()
+    .trim()
+    .min(1)
+    .max(200)
+    .describe('What it was for, e.g. "Dinner at Luigi\'s"')
+    .meta({ examples: ['Dinner'] }),
   amount: decimalStringSchema.describe(
     'The total as a decimal string, e.g. "60.00". At most 2 decimals, in every currency. Must be more than 0.',
   ),

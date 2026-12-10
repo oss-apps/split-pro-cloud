@@ -17,7 +17,7 @@ const withPwa = pwa({
   // Next 15 emits this build-only manifest; it isn't served, so precaching it breaks SW install
   buildExcludes: [/dynamic-css-manifest\.json$/],
   // Translations are fetched on demand, so most users never download them
-  publicExcludes: ['!noprecache/**/*', '!locales/**/*'],
+  publicExcludes: ['!noprecache/**/*', '!locales/**/*', '!docs/**/*'],
   // disable: process.env.NODE_ENV === 'development',
 });
 
@@ -43,7 +43,14 @@ const config = {
       // The MCP server's public URL (see MCP_URL), and OAuth discovery and domain checks
       { source: '/mcp', destination: '/api/mcp' },
       { source: '/.well-known/:path*', destination: '/api/well-known/:path*' },
+      // The docs site (docs/) is a static export in public/docs. Its pages are .html files; these
+      // apply only when no file matches, so its assets are served as they are.
+      { source: '/docs', destination: '/docs/index.html' },
+      { source: '/docs/:path+', destination: '/docs/:path+.html' },
     ];
+  },
+  async redirects() {
+    return [{ source: '/docs/api', destination: '/docs/api-reference', permanent: true }];
   },
   images: {
     // Images are static assets or user-uploaded receipts; never run them through the optimizer

@@ -84,7 +84,7 @@ export const getAuthorizationServerMetadata = () => {
     scopes_supported: [...SUPPORTED_SCOPES],
     client_id_metadata_document_supported: true,
     authorization_response_iss_parameter_supported: true,
-    service_documentation: `${getAppUrl()}/docs/api`,
+    service_documentation: `${getAppUrl()}/docs/authentication`,
   };
 };
 
@@ -94,7 +94,7 @@ export const getProtectedResourceMetadata = (requestUrl: string) => ({
   scopes_supported: [SCOPE_READ, SCOPE_WRITE],
   bearer_methods_supported: ['header'],
   resource_name: 'SplitPro',
-  resource_documentation: `${getAppUrl()}/docs/api`,
+  resource_documentation: `${getAppUrl()}/docs/connect`,
 });
 
 /** /.well-known/<path> */

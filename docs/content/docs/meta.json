@@ -1,0 +1,15 @@
+{
+  "title": "SplitPro",
+  "pages": [
+    "---Get started---",
+    "index",
+    "quickstart",
+    "authentication",
+    "---Connect AI---",
+    "...connect",
+    "---Guides---",
+    "...guides",
+    "---API reference---",
+    "...api-reference"
+  ]
+}

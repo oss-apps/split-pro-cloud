@@ -1,0 +1,41 @@
+---
+title: ChatGPT
+description: Add SplitPro to ChatGPT as a custom MCP server.
+---
+
+import { Step, Steps } from 'fumadocs-ui/components/steps';
+
+<Callout type="warn">
+  Custom MCP servers are only available on some ChatGPT plans, and admins can turn them off. See
+  OpenAI's guide to [connecting custom MCP servers](https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt).
+</Callout>
+
+<Steps>
+<Step>
+
+### Add a custom MCP server
+
+In ChatGPT, open **Plugins**, select **+**, then **Add custom MCP server**.
+
+</Step>
+<Step>
+
+### Enter the details
+
+Name it SplitPro. Under **Connection**, enter:
+
+```text
+https://splitpro.app/mcp
+```
+
+Choose **OAuth** for authentication.
+
+</Step>
+<Step>
+
+### Create and sign in
+
+Accept the warning and create it. SplitPro opens in your browser. Sign in and pick read only or read and write.
+
+</Step>
+</Steps>

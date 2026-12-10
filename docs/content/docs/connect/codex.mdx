@@ -1,0 +1,27 @@
+---
+title: Codex
+description: Add SplitPro to the Codex CLI and IDE extension.
+---
+
+Add this to `~/.codex/config.toml`:
+
+```toml title="~/.codex/config.toml"
+[mcp_servers.splitpro]
+url = "https://splitpro.app/mcp"
+```
+
+Then sign in:
+
+```bash
+codex mcp login splitpro
+```
+
+## With an API key
+
+To use an [API key](/authentication) instead, set `SPLITPRO_API_KEY` and add one line:
+
+```toml title="~/.codex/config.toml"
+[mcp_servers.splitpro]
+url = "https://splitpro.app/mcp"
+bearer_token_env_var = "SPLITPRO_API_KEY"
+```

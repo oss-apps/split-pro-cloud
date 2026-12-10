@@ -1,0 +1,139 @@
+---
+title: Quickstart
+description: Create an API key, read your balances and add an expense.
+---
+
+import { Step, Steps } from 'fumadocs-ui/components/steps';
+
+<Steps>
+<Step>
+
+### Create an API key
+
+In SplitPro, open **Account › API & AI** and create a key. Choose **Read and write** to add expenses. The key starts with `sp_` and is shown once, so copy it now.
+
+```bash
+export SPLITPRO_API_KEY="sp_..."
+```
+
+</Step>
+<Step>
+
+### Check who you are
+
+```bash tab="curl" tab-group="lang"
+curl https://splitpro.app/api/v1/me \
+  -H "Authorization: Bearer $SPLITPRO_API_KEY"
+```
+
+```js tab="JavaScript" tab-group="lang"
+const res = await fetch('https://splitpro.app/api/v1/me', {
+  headers: { Authorization: `Bearer ${process.env.SPLITPRO_API_KEY}` },
+});
+console.log(await res.json());
+```
+
+```python tab="Python" tab-group="lang"
+import os, requests
+
+res = requests.get(
+    "https://splitpro.app/api/v1/me",
+    headers={"Authorization": f"Bearer {os.environ['SPLITPRO_API_KEY']}"},
+)
+print(res.json())
+```
+
+The response has your user id, your default currency and what the key may do.
+
+</Step>
+<Step>
+
+### See who owes whom
+
+```bash tab="curl" tab-group="lang"
+curl https://splitpro.app/api/v1/balances \
+  -H "Authorization: Bearer $SPLITPRO_API_KEY"
+```
+
+```js tab="JavaScript" tab-group="lang"
+const res = await fetch('https://splitpro.app/api/v1/balances', {
+  headers: { Authorization: `Bearer ${process.env.SPLITPRO_API_KEY}` },
+});
+console.log(await res.json());
+```
+
+```python tab="Python" tab-group="lang"
+res = requests.get(
+    "https://splitpro.app/api/v1/balances",
+    headers={"Authorization": f"Bearer {os.environ['SPLITPRO_API_KEY']}"},
+)
+print(res.json())
+```
+
+A positive amount means they owe you. A negative amount means you owe them.
+
+</Step>
+<Step>
+
+### Add an expense
+
+Find the group's id with `GET /groups`, then add 60.00 split equally between its members. The `Idempotency-Key` makes the request safe to retry.
+
+```bash tab="curl" tab-group="lang"
+curl https://splitpro.app/api/v1/expenses \
+  -H "Authorization: Bearer $SPLITPRO_API_KEY" \
+  -H "Content-Type: application/json" \
+  -H "Idempotency-Key: $(uuidgen)" \
+  -d '{
+    "name": "Dinner",
+    "amount": "60.00",
+    "group_id": 42,
+    "split": { "type": "equal" }
+  }'
+```
+
+```js tab="JavaScript" tab-group="lang"
+const res = await fetch('https://splitpro.app/api/v1/expenses', {
+  method: 'POST',
+  headers: {
+    Authorization: `Bearer ${process.env.SPLITPRO_API_KEY}`,
+    'Content-Type': 'application/json',
+    'Idempotency-Key': crypto.randomUUID(),
+  },
+  body: JSON.stringify({
+    name: 'Dinner',
+    amount: '60.00',
+    group_id: 42,
+    split: { type: 'equal' },
+  }),
+});
+console.log(await res.json());
+```
+
+```python tab="Python" tab-group="lang"
+import uuid
+
+res = requests.post(
+    "https://splitpro.app/api/v1/expenses",
+    headers={
+        "Authorization": f"Bearer {os.environ['SPLITPRO_API_KEY']}",
+        "Idempotency-Key": str(uuid.uuid4()),
+    },
+    json={
+        "name": "Dinner",
+        "amount": "60.00",
+        "group_id": 42,
+        "split": {"type": "equal"},
+    },
+)
+print(res.json())
+```
+
+</Step>
+</Steps>
+
+## Next steps
+
+- Read [Amounts and money](/guides/money) before you send amounts.
+- Browse every endpoint in the [API reference](/api-reference).
+- Prefer to ask in plain words? [Connect an AI assistant](/connect).

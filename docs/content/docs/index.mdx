@@ -1,0 +1,39 @@
+---
+title: Introduction
+description: Use SplitPro from an AI assistant or your own code.
+---
+
+SplitPro keeps track of shared expenses and who owes whom. You can use it from outside the app in two ways:
+
+- **MCP server.** Add SplitPro to Claude, ChatGPT, Cursor or another AI assistant. Ask it who owes you, or tell it to add an expense.
+- **REST API.** Call SplitPro from your own scripts with an API key.
+
+Both run the same operations with the same rules as the app. An expense added by an assistant is the same as one added in the app.
+
+<Cards>
+  <Card title="Quickstart" href="/quickstart">
+    Make your first API call in a few minutes.
+  </Card>
+  <Card title="Connect an AI assistant" href="/connect">
+    Add SplitPro to Claude, ChatGPT, Cursor and others.
+  </Card>
+  <Card title="Amounts and money" href="/guides/money">
+    How amounts, currencies and splits work.
+  </Card>
+  <Card title="API reference" href="/api-reference">
+    Every endpoint, with examples.
+  </Card>
+</Cards>
+
+## Base URLs
+
+| What       | URL                            |
+| ---------- | ------------------------------ |
+| MCP server | `https://splitpro.app/mcp`     |
+| REST API   | `https://splitpro.app/api/v1`  |
+| OpenAPI    | `https://splitpro.app/api/v1/openapi.json` |
+
+<Callout title="SplitPro never moves money">
+  It only records shared expenses and who owes whom. Recording a settle-up notes that a payment
+  happened. It does not send one.
+</Callout>
