@@ -1,6 +1,7 @@
 import { type GetServerSideProps } from 'next';
 import { QUICK_SPLIT_PATH, SITE_URL } from '~/components/Site/constants';
 import { getAllPosts } from '~/lib/blog';
+import { isApiEnabled } from '~/server/api/public/config';
 
 const STATIC_PAGES = [
   { path: '/', priority: '1.0' },
@@ -14,6 +15,7 @@ const STATIC_PAGES = [
 export const getServerSideProps: GetServerSideProps = async ({ res }) => {
   const urls = [
     ...STATIC_PAGES.map((page) => ({ loc: `${SITE_URL}${page.path}`, priority: page.priority })),
+    ...(isApiEnabled() ? [{ loc: `${SITE_URL}/docs/api`, priority: '0.5' }] : []),
     ...getAllPosts().map((post) => ({
       loc: `${SITE_URL}/blog/${post.slug}`,
       priority: '0.7',
