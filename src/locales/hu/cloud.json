@@ -79,7 +79,9 @@
     "user_gets_back": "{name} visszakap: {amount}",
     "you_get_back": "Visszakapsz: {amount}",
     "payers_two": "{actor, select, you {Te és {name} fizettetek {amount}} other {{name} és {other} fizetett {amount}}}",
-    "payers_many": "{actor, select, you {Te és {count, plural, one {# másik ember} other {# másik ember}} fizettetek {amount}} other {{name} és {count, plural, one {# másik ember} other {# másik ember}} fizetett {amount}}}"
+    "payers_many": "{actor, select, you {Te és {count, plural, one {# másik ember} other {# másik ember}} fizettetek {amount}} other {{name} és {count, plural, one {# másik ember} other {# másik ember}} fizetett {amount}}}",
+    "added_via_api": "API-n keresztül hozzáadva",
+    "added_via_app": "{name} által hozzáadva"
   },
   "feedback": {
     "too_long": "A visszajelzés legfeljebb 5000 karakter lehet"
@@ -201,5 +203,47 @@
   "expense_search": {
     "no_matches": "Egy költség sem felel meg a keresésnek",
     "settlements": "Kiegyenlítések"
+  },
+  "account": {
+    "api_access": "API és MI"
+  },
+  "api_access": {
+    "title": "API és MI",
+    "intro": "Csatlakoztass MI-asszisztenseket, például a Claude-ot vagy a ChatGPT-t, vagy saját szkripteket a SplitPro-fiókodhoz.",
+    "mcp_title": "MCP-szerver",
+    "mcp_hint": "Add hozzá ezt az URL-t egy MCP-t támogató MI-asszisztenshez. Bejelentkezést kér, vagy megadsz neki egy API-kulcsot.",
+    "docs_link": "Csatlakozás és az API használata",
+    "keys_title": "API-kulcsok",
+    "keys_hint": "Szkriptekhez és kulcsot elfogadó asszisztensekhez. Minden kulcs a nevedben jár el.",
+    "keys_empty": "Még nincsenek API-kulcsok.",
+    "create_key": "API-kulcs létrehozása",
+    "create": "Létrehozás",
+    "key": "API-kulcs",
+    "key_name": "Név",
+    "key_name_placeholder": "pl. Claude Code a laptopomon",
+    "name_required": "Adj nevet a kulcsnak",
+    "access": "Hozzáférés",
+    "read_only": "Csak olvasás",
+    "read_only_hint": "Egyenlegeid, csoportjaid és kiadásaid megtekintése",
+    "read_write": "Olvasás és írás",
+    "read_write_hint": "Kiadások hozzáadása, módosítása és törlése, valamint kiegyenlítések rögzítése is",
+    "created_title": "Másold ki a kulcsot",
+    "created_hint": "Másold ki most: többé nem fogod látni. Tartsd titokban, bárki, akinél megvan, használhatja a fiókodat.",
+    "copy": "Másolás",
+    "done": "Kész",
+    "create_failed": "Nem sikerült létrehozni a kulcsot",
+    "last_used": "Utoljára használva: {date}",
+    "never_used": "Még nem használt",
+    "revoke": "Visszavonás",
+    "revoke_title": "Visszavonod ezt a kulcsot?",
+    "revoke_description": "Minden, ami a(z) {name} kulcsot használja, azonnal leáll. Ez nem vonható vissza.",
+    "revoked": "Kulcs visszavonva",
+    "apps_title": "Csatlakoztatott alkalmazások",
+    "apps_hint": "Alkalmazások, amelyeknek bejelentkezéssel engedélyezted a fiókod használatát, például a Claude vagy a ChatGPT.",
+    "apps_empty": "Nincsenek csatlakoztatott alkalmazások.",
+    "disconnect": "Leválasztás",
+    "disconnect_title": "Leválasztod: {name}?",
+    "disconnect_description": "Azonnal elveszíti a hozzáférést. Később újra csatlakoztathatod.",
+    "disconnected": "Alkalmazás leválasztva"
   }
 }

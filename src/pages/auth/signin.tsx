@@ -5,6 +5,8 @@ import { useRouter } from 'next/router';
 import { Button } from '~/components/ui/button';
 import Image from 'next/image';
 import { type GetServerSideProps } from 'next';
+import { getSafeCallbackPath } from '~/utils/callbackPath';
+import { isReviewerLoginEnabled } from '~/server/reviewerLogin';
 import { getServerAuthSession } from '~/server/auth';
 import { useState } from 'react';
 import { Input } from '~/components/ui/input';
@@ -101,14 +103,19 @@ const providerSvgs = {
   ),
 };
 
-const Home: NextPage<{ feedbackEmail: string; providers: ClientSafeProvider[] }> &
-  TranslatedPage = ({ providers, feedbackEmail }) => {
+const Home: NextPage<{
+  feedbackEmail: string;
+  providers: ClientSafeProvider[];
+  reviewerLogin?: boolean;
+}> &
+  TranslatedPage = ({ providers, feedbackEmail, reviewerLogin }) => {
   const { t } = useTranslation();
   const [emailStatus, setEmailStatus] = useState<'idle' | 'sending' | 'success' | 'error'>('idle');
   const [emailError, setEmailError] = useState<string>('');
   const router = useRouter();
   const queryError = 'string' === typeof router.query.error ? router.query.error : '';
   const accountDeleted = '1' === router.query.deleted;
+  const callbackPath = getSafeCallbackPath(router.query.callbackUrl);
 
   const emailForm = useForm<z.infer<typeof emailSchema>>({
     resolver: zodResolver(emailSchema),
@@ -124,7 +131,11 @@ const Home: NextPage<{ feedbackEmail: string; providers: ClientSafeProvider[] }>
 
     const email = values.email.toLowerCase();
 
-    const result = await signIn('email', { email, redirect: false });
+    const result = await signIn('email', {
+      email,
+      redirect: false,
+      ...(callbackPath ? { callbackUrl: callbackPath } : {}),
+    });
 
     if (result?.error) {
       setEmailError(getSignInErrorMessage(t, result.error));
@@ -141,9 +152,10 @@ const Home: NextPage<{ feedbackEmail: string; providers: ClientSafeProvider[] }>
 
     const callbackUrl = window.location.origin;
 
+    const after = `${callbackUrl}${callbackPath ?? '/balances'}`;
     window.location.href = `/api/auth/callback/email?email=${encodeURIComponent(
       email.toLowerCase(),
-    )}&token=${values.otp.toUpperCase()}${callbackUrl ? `&callbackUrl=${callbackUrl}/balances` : ''}`;
+    )}&token=${values.otp.toUpperCase()}&callbackUrl=${encodeURIComponent(after)}`;
   }
 
   return (
@@ -168,7 +180,9 @@ const Home: NextPage<{ feedbackEmail: string; providers: ClientSafeProvider[] }>
             .map((provider) => (
               <Button
                 className="mx-auto flex w-[300px] items-center gap-3 bg-white hover:bg-gray-100 focus:bg-gray-100"
-                onClick={() => signIn(provider.id)}
+                onClick={() =>
+                  signIn(provider.id, callbackPath ? { callbackUrl: callbackPath } : undefined)
+                }
                 key={provider.id}
               >
                 {providerSvgs[provider.id as keyof typeof providerSvgs]}
@@ -284,6 +298,15 @@ const Home: NextPage<{ feedbackEmail: string; providers: ClientSafeProvider[] }>
               {feedbackEmail ?? ''}
             </a>
           </p>
+          {reviewerLogin ? (
+            // English only: it is only for app directory reviewers
+            <a
+              className="mt-4 text-xs text-muted-foreground underline"
+              href={`/auth/reviewer${callbackPath ? `?callbackUrl=${encodeURIComponent(callbackPath)}` : ''}`}
+            >
+              App review sign-in
+            </a>
+          ) : null}
         </div>
       </main>
     </>
@@ -301,7 +324,7 @@ export const getServerSideProps: GetServerSideProps = async (context) => {
   if (session) {
     return {
       redirect: {
-        destination: '/balances',
+        destination: getSafeCallbackPath(context.query.callbackUrl) ?? '/balances',
         permanent: false,
       },
     };
@@ -311,6 +334,7 @@ export const getServerSideProps: GetServerSideProps = async (context) => {
     props: {
       feedbackEmail: env.FEEDBACK_EMAIL ?? '',
       providers: Object.values(providers ?? {}),
+      reviewerLogin: isReviewerLoginEnabled(),
     },
   };
 };

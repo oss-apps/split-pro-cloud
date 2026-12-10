@@ -192,6 +192,10 @@ model Expense {
     /// The rule this expense was repeated by, and the local date it stands for.
     recurringId         Int?
     occurrenceDate      DateTime?            @db.Date
+    /// How it was added, when not in the app: `api` (an API key) or `oauth` (an app the user
+    /// connected), with that app's name in `sourceName`. Null for the app itself.
+    source              String?
+    sourceName          String?
     group               Group?               @relation(fields: [groupId], references: [id], onDelete: Cascade)
     paidByUser          User                 @relation(name: "PaidByUser", fields: [paidBy], references: [id], onDelete: Cascade)
     addedByUser         User                 @relation(name: "AddedByUser", fields: [addedBy], references: [id], onDelete: Cascade)
@@ -472,4 +476,114 @@ model UserPlatformDay {
     // Day first, so the stats read a range of days straight from the key
     @@id([day, platform, userId])
     @@index([userId])
+}
+
+enum ApiScope {
+    READ
+    WRITE
+}
+
+/// Personal API keys (Settings > API & AI). Only the key's sha256 is kept. No foreign key to
+/// "User", like UserPlatformDay: keys are deleted with the account (see accountDeletion.ts).
+model ApiKey {
+    id         String    @id @default(cuid())
+    userId     Int
+    name       String
+    /// The start of the key, e.g. `sp_Ab3dE`, so the user can tell keys apart
+    prefix     String
+    tokenHash  String    @unique
+    scope      ApiScope
+    createdAt  DateTime  @default(now())
+    lastUsedAt DateTime?
+    revokedAt  DateTime?
+
+    @@index([userId])
+}
+
+/// A write sent with an idempotency key, so a retry replays the first result instead of doing it
+/// again. Keyed by user, so a retry still matches after a token refresh. Kept for a day.
+model ApiIdempotencyKey {
+    userId      Int
+    key         String
+    operation   String
+    /// sha256 of the operation's input: the same key with another input is refused
+    requestHash String
+    /// The attempt that holds the key: only it may record a result (and commit its change)
+    attemptId   String
+    /// The result to replay; null while the first request is still running
+    response    Json?
+    createdAt   DateTime  @default(now())
+    completedAt DateTime?
+    expiresAt   DateTime
+
+    @@id([userId, key])
+    @@index([expiresAt])
+}
+
+/// Apps that can ask to connect to an account with OAuth (MCP clients): registered with dynamic
+/// client registration (`dcr`, a random id), or known by a client ID metadata document (`cimd`,
+/// the document's URL is the id, refetched after an hour).
+model OAuthClient {
+    id           String    @id
+    kind         String
+    name         String
+    redirectUris String[]
+    clientUri    String?
+    logoUri      String?
+    createdAt    DateTime  @default(now())
+    fetchedAt    DateTime?
+
+    @@index([kind, createdAt])
+}
+
+/// A one-time code from the consent screen, exchanged for tokens with its PKCE verifier.
+model OAuthAuthorizationCode {
+    codeHash      String    @id
+    clientId      String
+    userId        Int
+    redirectUri   String
+    codeChallenge String
+    scope         String
+    resource      String
+    expiresAt     DateTime
+    usedAt        DateTime?
+    /// The grant it was exchanged for, revoked if the code is used twice
+    grantId       String?
+    createdAt     DateTime  @default(now())
+
+    @@index([expiresAt])
+}
+
+/// An app a user connected (Account > API & AI). Its tokens rotate on every refresh; only their
+/// sha256 is kept. Revoking it ends every token at once. No foreign key to "User", like ApiKey.
+model OAuthGrant {
+    id                       String    @id @default(cuid())
+    userId                   Int
+    clientId                 String
+    clientName               String
+    /// Space separated, e.g. `splitpro.read splitpro.write`
+    scope                    String
+    /// The MCP server URL the tokens are for (RFC 8707)
+    resource                 String
+    accessTokenHash          String?   @unique
+    accessExpiresAt          DateTime?
+    refreshTokenHash         String?   @unique
+    refreshExpiresAt         DateTime?
+    createdAt                DateTime  @default(now())
+    lastUsedAt               DateTime?
+    revokedAt                DateTime?
+    spentRefreshTokens       OAuthSpentRefreshToken[]
+
+    @@index([userId])
+}
+
+/// Every refresh token a grant has used up. Presenting one again means it leaked (or two copies
+/// raced), so the whole grant is revoked. Kept for the grant's lifetime.
+model OAuthSpentRefreshToken {
+    tokenHash String     @id
+    grantId   String
+    createdAt DateTime   @default(now())
+    grant     OAuthGrant @relation(fields: [grantId], references: [id], onDelete: Cascade)
+
+    @@index([grantId])
 }

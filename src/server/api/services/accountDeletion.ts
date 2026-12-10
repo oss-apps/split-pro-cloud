@@ -369,6 +369,11 @@ const anonymiseAccount = async (
   // No foreign key, see UserPlatformDay. A write racing this one waits for the account's lock and
   // then skips it, see platformActivity.ts
   await tx.userPlatformDay.deleteMany({ where: { userId } });
+  // No foreign keys either: API keys and pending idempotent writes go with the account
+  await tx.apiKey.deleteMany({ where: { userId } });
+  await tx.apiIdempotencyKey.deleteMany({ where: { userId } });
+  await tx.oAuthGrant.deleteMany({ where: { userId } });
+  await tx.oAuthAuthorizationCode.deleteMany({ where: { userId } });
   await tx.verificationToken.deleteMany({
     where: {
       OR: [

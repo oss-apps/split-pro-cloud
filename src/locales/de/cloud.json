@@ -79,7 +79,9 @@
     "user_gets_back": "{name} bekommt {amount} zurück",
     "you_get_back": "Du bekommst {amount} zurück",
     "payers_two": "{actor, select, you {Du und {name} habt {amount} bezahlt} other {{name} und {other} haben {amount} bezahlt}}",
-    "payers_many": "{actor, select, you {Du und {count, plural, one {# weitere Person} other {# weitere Personen}} habt {amount} bezahlt} other {{name} und {count, plural, one {# weitere Person} other {# weitere Personen}} haben {amount} bezahlt}}"
+    "payers_many": "{actor, select, you {Du und {count, plural, one {# weitere Person} other {# weitere Personen}} habt {amount} bezahlt} other {{name} und {count, plural, one {# weitere Person} other {# weitere Personen}} haben {amount} bezahlt}}",
+    "added_via_api": "Über die API hinzugefügt",
+    "added_via_app": "Über {name} hinzugefügt"
   },
   "feedback": {
     "too_long": "Feedback darf höchstens 5000 Zeichen lang sein"
@@ -198,5 +200,47 @@
   "expense_search": {
     "no_matches": "Keine Ausgaben passen zu deiner Suche",
     "settlements": "Ausgleichszahlungen"
+  },
+  "account": {
+    "api_access": "API & KI"
+  },
+  "api_access": {
+    "title": "API & KI",
+    "intro": "Verbinde KI-Assistenten wie Claude oder ChatGPT oder deine eigenen Skripte mit deinem SplitPro-Konto.",
+    "mcp_title": "MCP-Server",
+    "mcp_hint": "Füge diese URL in einem KI-Assistenten hinzu, der MCP unterstützt. Er bittet dich, dich anzumelden, oder du gibst ihm einen API-Schlüssel.",
+    "docs_link": "So verbindest du dich und nutzt die API",
+    "keys_title": "API-Schlüssel",
+    "keys_hint": "Für Skripte und Assistenten, die einen Schlüssel annehmen. Jeder Schlüssel handelt in deinem Namen.",
+    "keys_empty": "Noch keine API-Schlüssel.",
+    "create_key": "API-Schlüssel erstellen",
+    "create": "Erstellen",
+    "key": "API-Schlüssel",
+    "key_name": "Name",
+    "key_name_placeholder": "z. B. Claude Code auf meinem Laptop",
+    "name_required": "Gib dem Schlüssel einen Namen",
+    "access": "Zugriff",
+    "read_only": "Nur lesen",
+    "read_only_hint": "Deine Salden, Gruppen und Ausgaben sehen",
+    "read_write": "Lesen und schreiben",
+    "read_write_hint": "Außerdem Ausgaben hinzufügen, ändern und löschen und Ausgleichszahlungen erfassen",
+    "created_title": "Schlüssel kopieren",
+    "created_hint": "Kopiere ihn jetzt: Du siehst ihn nicht noch einmal. Halte ihn geheim, jeder mit diesem Schlüssel kann dein Konto nutzen.",
+    "copy": "Kopieren",
+    "done": "Fertig",
+    "create_failed": "Der Schlüssel konnte nicht erstellt werden",
+    "last_used": "Zuletzt verwendet am {date}",
+    "never_used": "Nie verwendet",
+    "revoke": "Widerrufen",
+    "revoke_title": "Diesen Schlüssel widerrufen?",
+    "revoke_description": "Alles, was {name} verwendet, funktioniert sofort nicht mehr. Das kann nicht rückgängig gemacht werden.",
+    "revoked": "Schlüssel widerrufen",
+    "apps_title": "Verbundene Apps",
+    "apps_hint": "Apps, denen du durch Anmelden Zugriff auf dein Konto gegeben hast, z. B. Claude oder ChatGPT.",
+    "apps_empty": "Keine verbundenen Apps.",
+    "disconnect": "Trennen",
+    "disconnect_title": "{name} trennen?",
+    "disconnect_description": "Die App verliert sofort den Zugriff. Du kannst sie später wieder verbinden.",
+    "disconnected": "App getrennt"
   }
 }

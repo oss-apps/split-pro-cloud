@@ -78,6 +78,13 @@ const ExpenseDetails: React.FC<ExpenseDetailsProps> = ({ user, expense, storageP
                 })}
               </p>
             )}
+            {expense.source ? (
+              <p className="text-xs text-gray-500" data-testid="expense-source">
+                {'oauth' === expense.source && expense.sourceName
+                  ? t('expense.added_via_app', { name: expense.sourceName })
+                  : t('expense.added_via_api')}
+              </p>
+            ) : null}
             {expense.recurringId ? <ExpenseRecurringRule ruleId={expense.recurringId} /> : null}
           </div>
         </div>

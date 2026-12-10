@@ -89,7 +89,8 @@
     "details_updated": "Updated details",
     "details_failed": "Error in updating details",
     "edit_details": "Edit details",
-    "name_placeholder": "Enter your name"
+    "name_placeholder": "Enter your name",
+    "api_access": "API & AI"
   },
   "feedback": {
     "required": "Feedback is required",
@@ -314,7 +315,9 @@
     "list_title": "Expenses",
     "nothing": "Nothing",
     "payers_two": "{actor, select, you {You and {name} paid {amount}} other {{name} and {other} paid {amount}}}",
-    "payers_many": "{actor, select, you {You and {count, plural, one {# other} other {# others}} paid {amount}} other {{name} and {count, plural, one {# other} other {# others}} paid {amount}}}"
+    "payers_many": "{actor, select, you {You and {count, plural, one {# other} other {# others}} paid {amount}} other {{name} and {count, plural, one {# other} other {# others}} paid {amount}}}",
+    "added_via_api": "Added via API",
+    "added_via_app": "Added via {name}"
   },
   "settle": {
     "all_balances": "All balances",
@@ -428,5 +431,44 @@
     "no_matches": "No expenses match your search",
     "settlements": "Settlements",
     "you": "You"
+  },
+  "api_access": {
+    "title": "API & AI",
+    "intro": "Connect AI assistants like Claude or ChatGPT, or your own scripts, to your SplitPro account.",
+    "mcp_title": "MCP server",
+    "mcp_hint": "Add this URL to an AI assistant that supports MCP. It asks you to sign in, or you give it an API key.",
+    "docs_link": "How to connect and use the API",
+    "keys_title": "API keys",
+    "keys_hint": "For scripts and for assistants that take a key. Each key acts as you.",
+    "keys_empty": "No API keys yet.",
+    "create_key": "Create API key",
+    "create": "Create",
+    "key": "API key",
+    "key_name": "Name",
+    "key_name_placeholder": "e.g. Claude Code on my laptop",
+    "name_required": "Give the key a name",
+    "access": "Access",
+    "read_only": "Read only",
+    "read_only_hint": "See your balances, groups and expenses",
+    "read_write": "Read and write",
+    "read_write_hint": "Also add, change and delete expenses and record settle-ups",
+    "created_title": "Copy your key",
+    "created_hint": "Copy it now: you won't see it again. Keep it secret, anyone with it can use your account.",
+    "copy": "Copy",
+    "done": "Done",
+    "create_failed": "Couldn't create the key",
+    "last_used": "Last used {date}",
+    "never_used": "Never used",
+    "revoke": "Revoke",
+    "revoke_title": "Revoke this key?",
+    "revoke_description": "Anything using {name} stops working right away. This can't be undone.",
+    "revoked": "Key revoked",
+    "apps_title": "Connected apps",
+    "apps_hint": "Apps you allowed to use your account by signing in, such as Claude or ChatGPT.",
+    "apps_empty": "No connected apps.",
+    "disconnect": "Disconnect",
+    "disconnect_title": "Disconnect {name}?",
+    "disconnect_description": "It loses access right away. You can connect it again later.",
+    "disconnected": "App disconnected"
   }
 }

@@ -79,7 +79,9 @@
     "user_gets_back": "{name} riceve indietro {amount}",
     "you_get_back": "Ricevi indietro {amount}",
     "payers_two": "{actor, select, you {Tu e {name} avete pagato {amount}} other {{name} e {other} hanno pagato {amount}}}",
-    "payers_many": "{actor, select, you {Tu e {count, plural, one {# altra persona} other {# altre persone}} avete pagato {amount}} other {{name} e {count, plural, one {# altra persona} other {# altre persone}} hanno pagato {amount}}}"
+    "payers_many": "{actor, select, you {Tu e {count, plural, one {# altra persona} other {# altre persone}} avete pagato {amount}} other {{name} e {count, plural, one {# altra persona} other {# altre persone}} hanno pagato {amount}}}",
+    "added_via_api": "Aggiunta tramite l'API",
+    "added_via_app": "Aggiunta tramite {name}"
   },
   "feedback": {
     "too_long": "Il feedback deve avere al massimo 5000 caratteri"
@@ -200,5 +202,47 @@
   "expense_search": {
     "no_matches": "Nessuna spesa corrisponde alla ricerca",
     "settlements": "Saldi"
+  },
+  "account": {
+    "api_access": "API e IA"
+  },
+  "api_access": {
+    "title": "API e IA",
+    "intro": "Collega al tuo account SplitPro assistenti IA come Claude o ChatGPT, o i tuoi script.",
+    "mcp_title": "Server MCP",
+    "mcp_hint": "Aggiungi questo URL a un assistente IA che supporta MCP. Ti chiederà di accedere, oppure gli dai una chiave API.",
+    "docs_link": "Come collegarsi e usare l'API",
+    "keys_title": "Chiavi API",
+    "keys_hint": "Per gli script e gli assistenti che accettano una chiave. Ogni chiave agisce a tuo nome.",
+    "keys_empty": "Ancora nessuna chiave API.",
+    "create_key": "Crea chiave API",
+    "create": "Crea",
+    "key": "Chiave API",
+    "key_name": "Nome",
+    "key_name_placeholder": "ad es. Claude Code sul mio portatile",
+    "name_required": "Dai un nome alla chiave",
+    "access": "Accesso",
+    "read_only": "Sola lettura",
+    "read_only_hint": "Vedere saldi, gruppi e spese",
+    "read_write": "Lettura e scrittura",
+    "read_write_hint": "Anche aggiungere, modificare ed eliminare spese e registrare i saldi",
+    "created_title": "Copia la chiave",
+    "created_hint": "Copiala ora: non la vedrai più. Tienila segreta, chiunque la abbia può usare il tuo account.",
+    "copy": "Copia",
+    "done": "Fatto",
+    "create_failed": "Impossibile creare la chiave",
+    "last_used": "Ultimo utilizzo: {date}",
+    "never_used": "Mai usata",
+    "revoke": "Revoca",
+    "revoke_title": "Revocare questa chiave?",
+    "revoke_description": "Tutto ciò che usa {name} smette subito di funzionare. Questa azione è irreversibile.",
+    "revoked": "Chiave revocata",
+    "apps_title": "App collegate",
+    "apps_hint": "App a cui hai permesso di usare il tuo account accedendo, come Claude o ChatGPT.",
+    "apps_empty": "Nessuna app collegata.",
+    "disconnect": "Scollega",
+    "disconnect_title": "Scollegare {name}?",
+    "disconnect_description": "Perde subito l'accesso. Potrai collegarla di nuovo in seguito.",
+    "disconnected": "App scollegata"
   }
 }
