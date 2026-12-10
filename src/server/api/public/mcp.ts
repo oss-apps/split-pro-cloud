@@ -15,6 +15,7 @@ import { json } from './http';
 import { toJsonSchema } from './openapi';
 import { type Operation, runOperation } from './operation';
 import { OPERATIONS, getOperation } from './operations';
+import { getProtectedResourceMetadataUrl, getResourceForHost, matchMcpResource } from './oauth/config';
 import { type Principal, SCOPE_READ, SCOPE_WRITE, authenticate } from './principal';
 
 /**
@@ -158,9 +159,29 @@ const withHeaders = (response: Response, headers: Record<string, string>) => {
   return copy;
 };
 
-/** The challenge sent with a 401: what went wrong, and the scopes to ask for. */
-const buildChallenge = (_request: Request, error: ApiError) =>
-  `Bearer realm="SplitPro", error="invalid_token", error_description="${error.message.replace(/…/g, '...').replace(/[^\x20-\x7E]|["\\]/g, '')}", scope="${SCOPE_READ} ${SCOPE_WRITE}"`;
+const headerText = (text: string) => text.replace(/…/g, '...').replace(/[^\x20-\x7E]|["\\]/g, '');
+
+/**
+ * The challenge sent with a 401 or 403: where the protected resource metadata of the host the
+ * client connected to is (it starts OAuth discovery), the scopes to ask for, and what went wrong
+ * when a token was sent (RFC 6750 sends no error code when there was none).
+ */
+const buildChallenge = (request: Request, error?: { code: string; message: string }) =>
+  [
+    `Bearer resource_metadata="${getProtectedResourceMetadataUrl(getResourceForHost(request.url))}"`,
+    `scope="${SCOPE_READ} ${SCOPE_WRITE}"`,
+    ...(error ? [`error="${error.code}"`, `error_description="${headerText(error.message)}"`] : []),
+  ].join(', ');
+
+/** The tool a JSON-RPC tools/call body asks for, if that's what it is. */
+const getCalledTool = async (request: Request) => {
+  try {
+    const body = (await request.clone().json()) as { method?: unknown; params?: { name?: unknown } };
+    return 'tools/call' === body.method && 'string' === typeof body.params?.name ? getOperation(body.params.name) : undefined;
+  } catch {
+    return undefined;
+  }
+};
 
 /** Serves one request to /mcp, on any host routed to the app. */
 export const handleMcpRequest = async (request: Request): Promise<Response> => {
@@ -179,17 +200,40 @@ export const handleMcpRequest = async (request: Request): Promise<Response> => {
   }
 
   let principal: Principal;
+  const hasCredentials = !!request.headers.get('authorization');
   try {
     principal = await authenticate(request.headers.get('authorization'));
+    // Tokens are only good for the MCP server they were issued for (RFC 8707).
+    const resource = principal.credential.resource;
+    if ('oauth' === principal.credential.kind && (!resource || !matchMcpResource(resource))) {
+      throw new ApiError('unauthorized', 'This access token was not issued for this server.');
+    }
   } catch (error) {
     const apiError = toApiError(error);
     if ('unauthorized' !== apiError.code) {
       return withHeaders(json(apiError.status, apiError.toBody()), cors);
     }
     return withHeaders(
-      json(401, { error: 'invalid_token', error_description: apiError.message }, { 'www-authenticate': buildChallenge(request, apiError) }),
+      json(401, { error: 'invalid_token', error_description: apiError.message }, {
+        'www-authenticate': buildChallenge(request, hasCredentials ? { code: 'invalid_token', message: apiError.message } : undefined),
+      }),
       cors,
     );
+  }
+
+  // A connected app allowed only to read gets a step-up challenge for tools that write; API keys
+  // can't step up, so they get a tool error that says to use another key.
+  if ('oauth' === principal.credential.kind && !principal.credential.scopes.includes(SCOPE_WRITE)) {
+    const op = await getCalledTool(request);
+    if ('write' === op?.scope) {
+      const message = `${op.name} changes data; this connection may only read. Reconnect and allow changes.`;
+      return withHeaders(
+        json(403, { error: 'insufficient_scope', error_description: message }, {
+          'www-authenticate': buildChallenge(request, { code: 'insufficient_scope', message }),
+        }),
+        cors,
+      );
+    }
   }
 
   const authInfo: AuthInfo = {

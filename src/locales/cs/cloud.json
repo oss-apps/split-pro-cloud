@@ -237,6 +237,13 @@
     "revoke": "Zrušit",
     "revoke_title": "Zrušit tento klíč?",
     "revoke_description": "Vše, co používá {name}, okamžitě přestane fungovat. Tuto akci nelze vrátit.",
-    "revoked": "Klíč zrušen"
+    "revoked": "Klíč zrušen",
+    "apps_title": "Připojené aplikace",
+    "apps_hint": "Aplikace, kterým jste přihlášením povolili používat váš účet, například Claude nebo ChatGPT.",
+    "apps_empty": "Žádné připojené aplikace.",
+    "disconnect": "Odpojit",
+    "disconnect_title": "Odpojit {name}?",
+    "disconnect_description": "Okamžitě ztratí přístup. Později ji můžete připojit znovu.",
+    "disconnected": "Aplikace odpojena"
   }
 }

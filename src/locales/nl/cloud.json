@@ -234,6 +234,13 @@
     "revoke": "Intrekken",
     "revoke_title": "Deze sleutel intrekken?",
     "revoke_description": "Alles wat {name} gebruikt, werkt meteen niet meer. Dit kan niet ongedaan worden gemaakt.",
-    "revoked": "Sleutel ingetrokken"
+    "revoked": "Sleutel ingetrokken",
+    "apps_title": "Gekoppelde apps",
+    "apps_hint": "Apps die je door in te loggen toegang tot je account hebt gegeven, zoals Claude of ChatGPT.",
+    "apps_empty": "Geen gekoppelde apps.",
+    "disconnect": "Ontkoppelen",
+    "disconnect_title": "{name} ontkoppelen?",
+    "disconnect_description": "De app verliest meteen de toegang. Je kunt hem later opnieuw koppelen.",
+    "disconnected": "App ontkoppeld"
   }
 }

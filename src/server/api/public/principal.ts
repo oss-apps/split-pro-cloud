@@ -23,6 +23,8 @@ export type Principal = {
     /** The key's name, or the connected app's name */
     name: string;
     scopes: ApiScopeName[];
+    /** OAuth only: the MCP server URL the token was issued for */
+    resource?: string;
   };
 };
 
@@ -49,6 +51,13 @@ export const INVALID_CREDENTIAL_MESSAGE =
 /** A principal for a token it recognizes, null for one it recognizes but rejects. */
 type TokenResolver = (token: string) => Promise<Principal | null | undefined>;
 
+const resolveAccessToken: TokenResolver = async (token) => {
+  // Loaded when used: the token code itself builds principals with this module's helpers.
+  const { resolveAccessToken: resolve } = await import('./oauth/tokens');
+  const principal = await resolve(token);
+  return principal ? { ...principal, credential: { ...principal.credential, resource: principal.resource } } : principal;
+};
+
 const resolveApiKey: TokenResolver = async (token) => {
   if (!token.startsWith('sp_')) {
     return undefined;
@@ -74,7 +83,7 @@ export const authenticate = async (authorization: string | null | undefined) => 
   if (!token) {
     throw new ApiError('unauthorized', MISSING_CREDENTIAL_MESSAGE);
   }
-  for (const resolve of [resolveApiKey]) {
+  for (const resolve of [resolveApiKey, resolveAccessToken]) {
     const principal = await resolve(token);
     if (null === principal) {
       break;

@@ -237,6 +237,13 @@
     "revoke": "Unieważnij",
     "revoke_title": "Unieważnić ten klucz?",
     "revoke_description": "Wszystko, co używa klucza {name}, natychmiast przestanie działać. Tej operacji nie można cofnąć.",
-    "revoked": "Klucz unieważniony"
+    "revoked": "Klucz unieważniony",
+    "apps_title": "Połączone aplikacje",
+    "apps_hint": "Aplikacje, którym po zalogowaniu pozwoliłeś korzystać z konta, np. Claude lub ChatGPT.",
+    "apps_empty": "Brak połączonych aplikacji.",
+    "disconnect": "Odłącz",
+    "disconnect_title": "Odłączyć {name}?",
+    "disconnect_description": "Aplikacja natychmiast straci dostęp. Możesz ją później połączyć ponownie.",
+    "disconnected": "Aplikacja odłączona"
   }
 }

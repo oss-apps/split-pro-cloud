@@ -237,6 +237,13 @@
     "revoke": "Visszavonás",
     "revoke_title": "Visszavonod ezt a kulcsot?",
     "revoke_description": "Minden, ami a(z) {name} kulcsot használja, azonnal leáll. Ez nem vonható vissza.",
-    "revoked": "Kulcs visszavonva"
+    "revoked": "Kulcs visszavonva",
+    "apps_title": "Csatlakoztatott alkalmazások",
+    "apps_hint": "Alkalmazások, amelyeknek bejelentkezéssel engedélyezted a fiókod használatát, például a Claude vagy a ChatGPT.",
+    "apps_empty": "Nincsenek csatlakoztatott alkalmazások.",
+    "disconnect": "Leválasztás",
+    "disconnect_title": "Leválasztod: {name}?",
+    "disconnect_description": "Azonnal elveszíti a hozzáférést. Később újra csatlakoztathatod.",
+    "disconnected": "Alkalmazás leválasztva"
   }
 }

@@ -234,6 +234,13 @@
     "revoke": "Revocar",
     "revoke_title": "¿Revocar esta clave?",
     "revoke_description": "Todo lo que use {name} va a dejar de funcionar de inmediato. Esto no se puede deshacer.",
-    "revoked": "Clave revocada"
+    "revoked": "Clave revocada",
+    "apps_title": "Apps conectadas",
+    "apps_hint": "Apps a las que les permitiste usar tu cuenta iniciando sesión, como Claude o ChatGPT.",
+    "apps_empty": "No hay apps conectadas.",
+    "disconnect": "Desconectar",
+    "disconnect_title": "¿Desconectar {name}?",
+    "disconnect_description": "Va a perder el acceso de inmediato. Podés volver a conectarla más tarde.",
+    "disconnected": "App desconectada"
   }
 }

@@ -4,6 +4,7 @@ import { z } from 'zod';
 
 import { MAX_KEYS_PER_USER, createApiKey, listApiKeys, revokeApiKey } from '~/server/api/public/apiKeys';
 import { getMcpUrl, getRestBaseUrl, isApiEnabled } from '~/server/api/public/config';
+import { listConnections, revokeConnection } from '~/server/api/public/oauth/tokens';
 import { createTRPCRouter, protectedProcedure } from '~/server/api/trpc';
 import { db } from '~/server/db';
 import { RateLimitedError, consumeRateLimit } from '~/server/rateLimit';
@@ -21,6 +22,13 @@ const KEY_CREATE_RULE = { name: 'api-key-create:1h', limit: 10, windowSeconds: 6
 export const apiAccessRouter = createTRPCRouter({
   list: apiProcedure.query(async ({ ctx }) => ({
     keys: await listApiKeys(ctx.session.user.id),
+    connections: (await listConnections(ctx.session.user.id)).map((grant) => ({
+      id: grant.id,
+      name: grant.clientName,
+      canWrite: grant.scope.split(' ').includes('splitpro.write'),
+      createdAt: grant.createdAt,
+      lastUsedAt: grant.lastUsedAt,
+    })),
     restBaseUrl: getRestBaseUrl(),
     mcpUrl: getMcpUrl(),
   })),
@@ -47,6 +55,16 @@ export const apiAccessRouter = createTRPCRouter({
       }
       const { key, row } = await createApiKey(userId, input.name, input.scope);
       return { key, id: row.id, name: row.name, prefix: row.prefix, scope: row.scope };
+    }),
+
+  /** Disconnects an app: all its tokens stop working at once. */
+  revokeConnection: apiProcedure
+    .input(z.object({ id: z.string().min(1) }))
+    .mutation(async ({ ctx, input }) => {
+      if (!(await revokeConnection(ctx.session.user.id, input.id))) {
+        throw new TRPCError({ code: 'NOT_FOUND', message: 'Connection not found' });
+      }
+      return { revoked: true };
     }),
 
   revokeKey: apiProcedure

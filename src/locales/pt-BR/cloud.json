@@ -234,6 +234,13 @@
     "revoke": "Revogar",
     "revoke_title": "Revogar esta chave?",
     "revoke_description": "Tudo o que usa {name} para de funcionar na hora. Isso não pode ser desfeito.",
-    "revoked": "Chave revogada"
+    "revoked": "Chave revogada",
+    "apps_title": "Apps conectados",
+    "apps_hint": "Apps que você autorizou a usar sua conta entrando nela, como o Claude ou o ChatGPT.",
+    "apps_empty": "Nenhum app conectado.",
+    "disconnect": "Desconectar",
+    "disconnect_title": "Desconectar {name}?",
+    "disconnect_description": "Ele perde o acesso na hora. Você pode conectá-lo de novo depois.",
+    "disconnected": "App desconectado"
   }
 }

@@ -372,6 +372,8 @@ const anonymiseAccount = async (
   // No foreign keys either: API keys and pending idempotent writes go with the account
   await tx.apiKey.deleteMany({ where: { userId } });
   await tx.apiIdempotencyKey.deleteMany({ where: { userId } });
+  await tx.oAuthGrant.deleteMany({ where: { userId } });
+  await tx.oAuthAuthorizationCode.deleteMany({ where: { userId } });
   await tx.verificationToken.deleteMany({
     where: {
       OR: [

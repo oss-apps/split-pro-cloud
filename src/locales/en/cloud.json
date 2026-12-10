@@ -462,6 +462,13 @@
     "revoke": "Revoke",
     "revoke_title": "Revoke this key?",
     "revoke_description": "Anything using {name} stops working right away. This can't be undone.",
-    "revoked": "Key revoked"
+    "revoked": "Key revoked",
+    "apps_title": "Connected apps",
+    "apps_hint": "Apps you allowed to use your account by signing in, such as Claude or ChatGPT.",
+    "apps_empty": "No connected apps.",
+    "disconnect": "Disconnect",
+    "disconnect_title": "Disconnect {name}?",
+    "disconnect_description": "It loses access right away. You can connect it again later.",
+    "disconnected": "App disconnected"
   }
 }

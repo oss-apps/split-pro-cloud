@@ -236,6 +236,13 @@
     "revoke": "Revoca",
     "revoke_title": "Revocare questa chiave?",
     "revoke_description": "Tutto ciò che usa {name} smette subito di funzionare. Questa azione è irreversibile.",
-    "revoked": "Chiave revocata"
+    "revoked": "Chiave revocata",
+    "apps_title": "App collegate",
+    "apps_hint": "App a cui hai permesso di usare il tuo account accedendo, come Claude o ChatGPT.",
+    "apps_empty": "Nessuna app collegata.",
+    "disconnect": "Scollega",
+    "disconnect_title": "Scollegare {name}?",
+    "disconnect_description": "Perde subito l'accesso. Potrai collegarla di nuovo in seguito.",
+    "disconnected": "App scollegata"
   }
 }

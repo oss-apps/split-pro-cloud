@@ -101,6 +101,17 @@ export const env = createEnv({
     MCP_URL: z.string().url().optional(),
     /** Extra origins allowed to call /mcp from a browser, comma separated (e.g. a hosted inspector). */
     MCP_ALLOWED_ORIGINS: z.string().optional(),
+    /**
+     * The OAuth issuer for MCP clients. Defaults to NEXTAUTH_URL: it must be the app's host, where
+     * people are signed in, even when MCP_URL is on another host.
+     */
+    OAUTH_ISSUER: z.string().url().optional(),
+    /** Redirect URIs (comma separated) dynamically registered clients may use, besides the defaults. */
+    OAUTH_EXTRA_REDIRECT_URIS: z.string().optional(),
+    /** Served as /.well-known/openai-apps-challenge, for OpenAI's domain check. 404 when unset. */
+    OPENAI_APPS_CHALLENGE: z.string().optional(),
+    /** Served as /.well-known/mcp-registry-auth, for the MCP Registry's domain check. 404 when unset. */
+    MCP_REGISTRY_AUTH: z.string().optional(),
   },
 
   /**
@@ -162,6 +173,10 @@ export const env = createEnv({
     API_ENABLED: process.env.API_ENABLED === 'true',
     MCP_URL: process.env.MCP_URL,
     MCP_ALLOWED_ORIGINS: process.env.MCP_ALLOWED_ORIGINS,
+    OAUTH_ISSUER: process.env.OAUTH_ISSUER,
+    OAUTH_EXTRA_REDIRECT_URIS: process.env.OAUTH_EXTRA_REDIRECT_URIS,
+    OPENAI_APPS_CHALLENGE: process.env.OPENAI_APPS_CHALLENGE,
+    MCP_REGISTRY_AUTH: process.env.MCP_REGISTRY_AUTH,
   },
   /**
    * Run `build` or `dev` with `SKIP_ENV_VALIDATION` to skip env validation. This is especially

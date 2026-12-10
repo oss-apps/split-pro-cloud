@@ -234,6 +234,13 @@
     "revoke": "Widerrufen",
     "revoke_title": "Diesen Schlüssel widerrufen?",
     "revoke_description": "Alles, was {name} verwendet, funktioniert sofort nicht mehr. Das kann nicht rückgängig gemacht werden.",
-    "revoked": "Schlüssel widerrufen"
+    "revoked": "Schlüssel widerrufen",
+    "apps_title": "Verbundene Apps",
+    "apps_hint": "Apps, denen du durch Anmelden Zugriff auf dein Konto gegeben hast, z. B. Claude oder ChatGPT.",
+    "apps_empty": "Keine verbundenen Apps.",
+    "disconnect": "Trennen",
+    "disconnect_title": "{name} trennen?",
+    "disconnect_description": "Die App verliert sofort den Zugriff. Du kannst sie später wieder verbinden.",
+    "disconnected": "App getrennt"
   }
 }

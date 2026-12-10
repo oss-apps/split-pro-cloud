@@ -114,6 +114,13 @@ export const handleRestRequest = async (request: Request, path: string): Promise
   const { op, params } = route;
   try {
     const principal = await authenticate(request.headers.get('authorization'));
+    if ('oauth' === principal.credential.kind) {
+      // Issued for the MCP server (its audience), not for this API.
+      throw new ApiError(
+        'unauthorized',
+        'This access token is for the SplitPro MCP server. The REST API takes an API key from SplitPro (Account > API & AI).',
+      );
+    }
     const url = new URL(request.url);
     const body = 'POST' === op.rest.method || 'PATCH' === op.rest.method ? await readJsonBody(request) : fromQuery(op, url.searchParams);
     const input = { ...body, ...params };

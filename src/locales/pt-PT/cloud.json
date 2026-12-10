@@ -238,6 +238,13 @@
     "revoke": "Revogar",
     "revoke_title": "Revogar esta chave?",
     "revoke_description": "Tudo o que usa {name} deixa de funcionar de imediato. Esta ação não pode ser anulada.",
-    "revoked": "Chave revogada"
+    "revoked": "Chave revogada",
+    "apps_title": "Apps ligadas",
+    "apps_hint": "Apps que autorizou a usar a sua conta ao iniciar sessão, como o Claude ou o ChatGPT.",
+    "apps_empty": "Nenhuma app ligada.",
+    "disconnect": "Desligar",
+    "disconnect_title": "Desligar {name}?",
+    "disconnect_description": "Perde o acesso de imediato. Pode voltar a ligá-la mais tarde.",
+    "disconnected": "App desligada"
   }
 }

@@ -234,6 +234,13 @@
     "revoke": "Cabut",
     "revoke_title": "Cabut kunci ini?",
     "revoke_description": "Semua yang menggunakan {name} langsung berhenti berfungsi. Tindakan ini tidak dapat dibatalkan.",
-    "revoked": "Kunci dicabut"
+    "revoked": "Kunci dicabut",
+    "apps_title": "Aplikasi terhubung",
+    "apps_hint": "Aplikasi yang Anda izinkan menggunakan akun Anda dengan masuk, seperti Claude atau ChatGPT.",
+    "apps_empty": "Tidak ada aplikasi yang terhubung.",
+    "disconnect": "Putuskan",
+    "disconnect_title": "Putuskan {name}?",
+    "disconnect_description": "Aplikasi langsung kehilangan akses. Anda dapat menghubungkannya lagi nanti.",
+    "disconnected": "Aplikasi diputuskan"
   }
 }

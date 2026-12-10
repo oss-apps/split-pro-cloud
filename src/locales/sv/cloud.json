@@ -234,6 +234,13 @@
     "revoke": "Återkalla",
     "revoke_title": "Återkalla den här nyckeln?",
     "revoke_description": "Allt som använder {name} slutar fungera direkt. Det går inte att ångra.",
-    "revoked": "Nyckeln återkallad"
+    "revoked": "Nyckeln återkallad",
+    "apps_title": "Anslutna appar",
+    "apps_hint": "Appar som du har gett åtkomst till ditt konto genom att logga in, till exempel Claude eller ChatGPT.",
+    "apps_empty": "Inga anslutna appar.",
+    "disconnect": "Koppla från",
+    "disconnect_title": "Koppla från {name}?",
+    "disconnect_description": "Appen förlorar åtkomsten direkt. Du kan ansluta den igen senare.",
+    "disconnected": "Appen frånkopplad"
   }
 }

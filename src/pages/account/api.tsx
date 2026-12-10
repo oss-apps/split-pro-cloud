@@ -1,5 +1,5 @@
 import { ApiScope } from '@prisma/client';
-import { Check, ChevronLeft, Copy, KeyRound, Plus } from 'lucide-react';
+import { AppWindow, Check, ChevronLeft, Copy, KeyRound, Plus } from 'lucide-react';
 import { type GetServerSideProps } from 'next';
 import Head from 'next/head';
 import Link from 'next/link';
@@ -217,6 +217,45 @@ const RevokeKey: React.FC<{ id: string; name: string }> = ({ id, name }) => {
   );
 };
 
+const Disconnect: React.FC<{ id: string; name: string }> = ({ id, name }) => {
+  const { t } = useTranslation();
+  const utils = api.useUtils();
+  const revoke = api.apiAccess.revokeConnection.useMutation();
+  return (
+    <AlertDialog>
+      <AlertDialogTrigger asChild>
+        <Button variant="ghost" size="sm" className="text-red-500 hover:text-red-500">
+          {t('api_access.disconnect')}
+        </Button>
+      </AlertDialogTrigger>
+      <AlertDialogContent className="max-w-xs rounded-lg">
+        <AlertDialogHeader>
+          <AlertDialogTitle>{t('api_access.disconnect_title', { name })}</AlertDialogTitle>
+          <AlertDialogDescription>{t('api_access.disconnect_description')}</AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>{t('common.cancel')}</AlertDialogCancel>
+          <AlertDialogAction
+            size="sm"
+            variant="destructive"
+            onClick={async () => {
+              try {
+                await revoke.mutateAsync({ id });
+                toast.success(t('api_access.disconnected'));
+                await utils.apiAccess.list.invalidate();
+              } catch {
+                toast.error(t('common.something_went_wrong'));
+              }
+            }}
+          >
+            {t('api_access.disconnect')}
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  );
+};
+
 const ApiAccessPage: NextPageWithUser = () => {
   const { t, i18n } = useTranslation();
   const list = api.apiAccess.list.useQuery();
@@ -245,6 +284,34 @@ const ApiAccessPage: NextPageWithUser = () => {
             <Link href="/docs/api" className="text-sm text-primary underline-offset-4 hover:underline">
               {t('api_access.docs_link')}
             </Link>
+          </section>
+
+          <section className="mt-8">
+            <h2 className="text-lg font-semibold">{t('api_access.apps_title')}</h2>
+            <p className="mt-1 text-sm text-muted-foreground">{t('api_access.apps_hint')}</p>
+            <ul className="mt-4 flex flex-col divide-y divide-border rounded-lg border border-border">
+              {list.data?.connections.length ? (
+                list.data.connections.map((connection) => (
+                  <li key={connection.id} className="flex items-center gap-3 p-3">
+                    <AppWindow className="h-5 w-5 shrink-0 text-muted-foreground" />
+                    <div className="min-w-0 flex-1">
+                      <div className="truncate font-medium">{connection.name}</div>
+                      <div className="truncate text-xs text-muted-foreground">
+                        {connection.canWrite ? t('api_access.read_write') : t('api_access.read_only')} ·{' '}
+                        {connection.lastUsedAt
+                          ? t('api_access.last_used', { date: formatDate(connection.lastUsedAt, i18n.language) })
+                          : t('api_access.never_used')}
+                      </div>
+                    </div>
+                    <Disconnect id={connection.id} name={connection.name} />
+                  </li>
+                ))
+              ) : (
+                <li className="p-4 text-sm text-muted-foreground">
+                  {list.isLoading ? '…' : t('api_access.apps_empty')}
+                </li>
+              )}
+            </ul>
           </section>
 
           <section className="mt-8">
