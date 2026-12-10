@@ -25,8 +25,8 @@ import { type Principal, SCOPE_READ, SCOPE_WRITE, authenticate } from './princip
 /**
  * The MCP front door: a Streamable HTTP endpoint (stateless, protocol 2026-07-28 plus 2025-era
  * clients) whose tools are the API's operations. Tool failures an agent can fix or retry come
- * back as tool results with `isError: true`, an actionable text and the API error object in
- * `structuredContent`; malformed requests and unknown tools are JSON-RPC errors, and missing or
+ * back as tool results with `isError: true` and an actionable text that ends with the error
+ * code; malformed requests and unknown tools are JSON-RPC errors, and missing or
  * bad credentials are HTTP 401 with a `WWW-Authenticate` challenge.
  */
 
@@ -88,10 +88,11 @@ const toolResult = (op: Operation, output: unknown, replayed: boolean): CallTool
   structuredContent: output as Record<string, unknown>,
 });
 
+// No structuredContent: clients (the official SDK among them) check it against the tool's
+// outputSchema even when isError is set, and would drop the error. The text carries the code.
 export const toolError = (error: ApiError): CallToolResult => ({
   isError: true,
   content: [{ type: 'text', text: toToolErrorText(error) }],
-  structuredContent: error.toBody(),
 });
 
 const callTool = async (
