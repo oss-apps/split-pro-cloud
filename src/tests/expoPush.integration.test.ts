@@ -227,7 +227,13 @@ void test(
 
     try {
       await db.devicePushToken.createMany({
-        data: [goneToken, backToken].map((token) => ({ userId: user.id, token, platform: 'ios' })),
+        // Registered a second before the send, so they can't share its millisecond
+        data: [goneToken, backToken].map((token) => ({
+          userId: user.id,
+          token,
+          platform: 'ios',
+          updatedAt: new Date(Date.now() - 1000),
+        })),
       });
       const sentAt = new Date();
       await new Promise((resolve) => setTimeout(resolve, 10));
