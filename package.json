@@ -8,7 +8,7 @@
   },
   "scripts": {
     "build": "pnpm docs:build && next build",
-    "docs:build": "tsx scripts/export-openapi.ts && NODE_ENV=development pnpm --dir docs install --frozen-lockfile && pnpm --dir docs build && rm -rf public/docs && cp -R docs/out public/docs",
+    "docs:build": "tsx scripts/export-openapi.ts && NODE_ENV=development pnpm --dir docs install --frozen-lockfile --force && pnpm --dir docs build && rm -rf public/docs && cp -R docs/out public/docs",
     "just-build": "next build",
     "db:push": "prisma db push",
     "db:studio": "prisma studio",
