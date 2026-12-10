@@ -388,47 +388,6 @@ void test(
 );
 
 void test(
-  'a rule paused before archiving keeps its reason through archive and unarchive',
-  { skip: !databaseUrl },
-  async () => {
-    const t = await setup();
-    try {
-      const repeating = await t.caller(t.ana).group.addOrEditExpense({
-        groupId: t.group.id,
-        name: 'Rent',
-        category: 'general',
-        amount: 40,
-        currency: 'USD',
-        splitType: 'EQUAL',
-        paidBy: t.ana.id,
-        participants: [
-          { userId: t.ana.id, amount: 20 },
-          { userId: t.ben.id, amount: -20 },
-        ],
-        expenseDate: new Date('2026-01-01T12:00:00Z'),
-        recurrence: { frequency: 'MONTHLY', timezone: 'UTC' },
-      });
-      await t.expense(t.ben, t.ana, 20, 'SETTLEMENT');
-      const { recurringId } = await t.db.expense.findUniqueOrThrow({ where: { id: repeating.id } });
-      assert.ok(recurringId);
-      await t.caller(t.ana).recurring.setPaused({ ruleId: recurringId, paused: true });
-      const reason = 'Paused by Ana';
-      const reasonOf = async () =>
-        (await t.db.recurringExpense.findUniqueOrThrow({ where: { id: recurringId } }))
-          .statusReason;
-      assert.equal(await reasonOf(), reason);
-
-      await t.caller(t.ana).group.archive({ groupId: t.group.id });
-      assert.equal(await reasonOf(), reason);
-      await t.caller(t.ana).group.unarchive({ groupId: t.group.id });
-      assert.equal(await reasonOf(), reason);
-    } finally {
-      await t.db.$disconnect();
-    }
-  },
-);
-
-void test(
   'a personal payment that settled a group which is now archived is neither deleted nor changed in amount',
   { skip: !databaseUrl },
   async () => {

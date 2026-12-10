@@ -50,15 +50,12 @@ export const oracleIdeals = (c: UnitCase): [bigint, bigint][] => {
  * an exact half toward minus infinity once signed, then the total fixed one cent at a time in
  * ascending id among those rounded the way that needs undoing.
  */
-export const oracleOwed = (c: UnitCase, flippedTies: ReadonlySet<number> = new Set()): number[] => {
+export const oracleOwed = (c: UnitCase): number[] => {
   const sign = 0 > c.amount ? -1n : 1n;
   // Work on signed ideals directly: nearest, halves down (toward minus infinity).
   const signed = oracleIdeals(c).map(([n, d]) => [n * sign, d] as const);
-  const owed = signed.map(([n, d], i) => {
-    const tie = (2n * n) % d === 0n && n % d !== 0n;
-    // ceil(n/d - 1/2) = -floor((d - 2n) / 2d); a flipped tie goes up instead: floor(n/d + 1/2).
-    return tie && flippedTies.has(i) ? floorDiv(2n * n + d, 2n * d) : -floorDiv(d - 2n * n, 2n * d);
-  });
+  // ceil(n/d - 1/2) = -floor((d - 2n) / 2d)
+  const owed = signed.map(([n, d]) => -floorDiv(d - 2n * n, 2n * d));
   let missing = BigInt(c.amount) - owed.reduce((s, o) => s + o, 0n);
   const ascending = c.ids.map((id, i) => [id, i] as const).sort((a, b) => a[0] - b[0]);
   for (const [, i] of ascending) {
@@ -75,26 +72,6 @@ export const oracleOwed = (c: UnitCase, flippedTies: ReadonlySet<number> = new S
   }
   assert(0n === missing);
   return owed.map((o) => Number(o) || 0);
-};
-
-/** Who has an exact half-cent share (a tie for rounding), by index. */
-export const halfCentTies = (c: UnitCase) =>
-  oracleIdeals(c).flatMap(([n, d], i) => ((2n * n) % d === 0n && n % d !== 0n ? [i] : []));
-
-/**
- * Whether `owed` is the policy with some exact half-cent ties broken the other way: what float
- * rounding noise did to main's results (0.545 * 100 is 54.50000000000001).
- */
-export const isPolicyWithTiesFlipped = (c: UnitCase, owed: number[]) => {
-  const ties = halfCentTies(c);
-  const target = JSON.stringify(owed);
-  for (let mask = 1; mask < 1 << ties.length; mask += 1) {
-    const flipped = new Set(ties.filter((_, bit) => mask & (1 << bit)));
-    if (JSON.stringify(oracleOwed(c, flipped)) === target) {
-      return true;
-    }
-  }
-  return false;
 };
 
 /** Floor and ceiling of each ideal, signed like the amount (low <= high). */

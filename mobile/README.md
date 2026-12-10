@@ -136,8 +136,8 @@ Brand cyan is **only** the tint. Don't paint backgrounds, cards or headers with 
 
 The tint is split because iOS always draws white on prominent bar buttons: white needs cyan-700
 (`tintFill`) for 4.5:1, which is too dark to read as text on black, so dark mode uses the bright
-cyan for `tint`. The hex values live in `theme/palette.ts`, and `palette.test.ts` fails if a pair
-drops below WCAG AA. Never put `onTint` on `tint`.
+cyan for `tint`. The hex values live in `theme/palette.ts`; keep every pair at WCAG AA or above.
+Never put `onTint` on `tint`.
 
 ### Theme: type
 
