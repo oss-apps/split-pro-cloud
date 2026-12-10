@@ -1,6 +1,8 @@
 import {
   Bell,
+  Check,
   Coins,
+  Copy,
   Divide,
   FileUp,
   Globe2,
@@ -11,10 +13,14 @@ import {
 } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
+import { useEffect, useRef, useState } from 'react';
 import {
   ANDROID_PLAY_STORE_URL,
+  DOCS_CONNECT_PATH,
+  DOCS_PATH,
   GITHUB_URL,
   IOS_APP_STORE_URL,
+  MCP_URL,
   QUICK_SPLIT_PATH,
   SITE_URL,
 } from '~/components/Site/constants';
@@ -62,6 +68,41 @@ const FAQS: FaqItem[] = [
       '119 currencies. Every expense keeps the currency it was paid in, and balances stay separate per currency.',
   },
   {
+    question: 'Does SplitPro have an API?',
+    answer:
+      'Yes. SplitPro has a free REST API and an MCP server. Create a read-only or read and write API key in Account > API & AI on the web. You can read balances, groups, friends, and expenses, add, edit, or delete expenses, and record settle-ups. SplitPro never moves money. See the API docs at splitpro.app/docs.',
+    content: (
+      <>
+        Yes. SplitPro has a free REST API and an MCP server. Create a read-only or read and write
+        API key in Account &gt; API &amp; AI on the web. You can read balances, groups, friends, and
+        expenses, add, edit, or delete expenses, and record settle-ups. SplitPro never moves money.
+        See the{' '}
+        <a href={DOCS_PATH} className="text-primary hover:underline">
+          API docs
+        </a>
+        .
+      </>
+    ),
+  },
+  {
+    question: 'Can I use SplitPro with Claude or ChatGPT?',
+    answer:
+      "Yes. Add SplitPro's MCP server at https://mcp.splitpro.app/mcp. It works with Claude (Claude.ai, desktop, and Claude Code), Cursor, VS Code, Codex, Gemini CLI, and other MCP clients, and in ChatGPT where custom MCP connectors are available. It asks you to sign in and choose read only or read and write access. Free, same as the app. See Connect an AI assistant at splitpro.app/docs/connect.",
+    content: (
+      <>
+        Yes. Add SplitPro&apos;s MCP server at{' '}
+        <code className="font-mono text-gray-200">{MCP_URL}</code>. It works with Claude (Claude.ai,
+        desktop, and Claude Code), Cursor, VS Code, Codex, Gemini CLI, and other MCP clients, and in
+        ChatGPT where custom MCP connectors are available. It asks you to sign in and choose read
+        only or read and write access. Free, same as the app. See{' '}
+        <a href={DOCS_CONNECT_PATH} className="text-primary hover:underline">
+          Connect an AI assistant
+        </a>
+        .
+      </>
+    ),
+  },
+  {
     question: 'Is SplitPro open source?',
     answer:
       'Yes, under the MIT license. You can read the code on GitHub or host your own copy on your own server.',
@@ -100,13 +141,14 @@ export default function Home() {
     <SiteLayout>
       <Seo
         title="SplitPro: split expenses with friends for free"
-        description="Track shared expenses for trips and shared homes. Split uneven bills, see who owes whom, and add unlimited expenses. Free and open source."
+        description="Track shared expenses for trips and shared homes. Split uneven bills, add unlimited expenses, and use the API or AI assistants. Free and open source."
         path="/"
         jsonLd={JSON_LD}
       />
       <Hero />
       <Features />
       <Showcase />
+      <AiAndApi />
       <QuickSplitPromo />
       <Why />
       <section className="mx-auto mt-24 max-w-3xl px-5 lg:px-8">
@@ -256,6 +298,100 @@ const Showcase = () => (
     </div>
   </section>
 );
+
+const AiAndApi = () => {
+  const [copied, setCopied] = useState(false);
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (timerRef.current) {
+        clearTimeout(timerRef.current);
+      }
+    };
+  }, []);
+
+  const handleCopy = () => {
+    if (!navigator.clipboard) {
+      return;
+    }
+    navigator.clipboard
+      .writeText(MCP_URL)
+      .then(() => {
+        setCopied(true);
+        if (timerRef.current) {
+          clearTimeout(timerRef.current);
+        }
+        timerRef.current = setTimeout(() => setCopied(false), 2000);
+      })
+      .catch(() => {
+        // Ignore clipboard errors in restricted contexts.
+      });
+  };
+
+  return (
+    <section className="mx-auto mt-24 grid max-w-6xl items-center gap-10 px-5 lg:grid-cols-2 lg:px-8">
+      <div>
+        <SectionHeading
+          align="left"
+          title="Use SplitPro from an AI assistant or code"
+          description="Connect SplitPro to Claude, Cursor, VS Code, Codex, Gemini CLI, or other MCP clients, or call the REST API with a key from Account > API & AI."
+        />
+        <p className="mt-4 text-pretty leading-relaxed text-gray-400">
+          Read balances, groups, friends, and expenses. Add, edit, or delete expenses and record
+          settle-ups. When you sign in, you choose read only or read and write access. Free, same as
+          the app. SplitPro never moves money.
+        </p>
+        <div className="mt-6 flex flex-wrap items-center gap-4">
+          <SecondaryLink href={DOCS_CONNECT_PATH}>Connect an AI assistant</SecondaryLink>
+          <a href={DOCS_PATH} className="text-sm font-medium text-primary hover:underline">
+            API docs
+          </a>
+        </div>
+      </div>
+      <div className="overflow-hidden rounded-xl border border-white/10 text-sm">
+        <div className="flex items-center justify-between border-b border-white/10 px-5 py-3 text-xs text-gray-400">
+          <span className="font-medium text-gray-300">Example</span>
+          <span className="font-mono text-gray-500">MCP</span>
+        </div>
+        <div className="space-y-4 p-5">
+          <div>
+            <p className="text-xs text-gray-500">You</p>
+            <p className="mt-1.5 rounded-lg bg-white/5 px-3.5 py-2.5 text-gray-100">
+              Add dinner, 84.60, split with Alex and Sam
+            </p>
+          </div>
+          <div>
+            <p className="text-xs text-gray-500">Assistant</p>
+            <p className="mt-1.5 leading-relaxed text-gray-300">
+              Added Dinner ($84.60), split equally between you, Alex, and Sam. Alex and Sam each owe
+              you $28.20.
+            </p>
+          </div>
+        </div>
+        <div className="flex items-center justify-between gap-3 border-t border-white/10 px-5 py-3">
+          <div className="min-w-0">
+            <p className="text-xs text-gray-500">MCP server</p>
+            <code className="mt-0.5 block truncate font-mono text-xs text-gray-200">{MCP_URL}</code>
+          </div>
+          <button
+            type="button"
+            onClick={handleCopy}
+            aria-label={copied ? 'Copied MCP server URL' : 'Copy MCP server URL'}
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-white/15 px-2.5 py-1.5 text-xs text-gray-300 transition-colors hover:bg-white/5 hover:text-white"
+          >
+            {copied ? (
+              <Check className="h-3.5 w-3.5 text-primary" />
+            ) : (
+              <Copy className="h-3.5 w-3.5" />
+            )}
+            {copied ? 'Copied' : 'Copy'}
+          </button>
+        </div>
+      </div>
+    </section>
+  );
+};
 
 const QuickSplitPromo = () => (
   <section className="mx-auto mt-24 max-w-6xl px-5 lg:px-8">

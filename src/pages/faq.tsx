@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { CtaBand, Faq, type FaqItem } from '~/components/Site/blocks';
+import { DOCS_CONNECT_PATH, DOCS_PATH, MCP_URL } from '~/components/Site/constants';
 import { Seo, faqJsonLd } from '~/components/Site/Seo';
 import { SiteLayout } from '~/components/Site/SiteLayout';
 
@@ -35,6 +36,41 @@ const FAQS: FaqItem[] = [
       "Yes. On a friend's page, Export downloads a CSV of every expense between you and that friend, including expenses in shared groups. On the Account page, Download splitpro data saves a JSON file with your friends, groups, and current balances. Group-level CSV export is not available yet.",
   },
   {
+    question: 'Does SplitPro have an API?',
+    answer:
+      'Yes. SplitPro has a free REST API and an MCP server. Create a read-only or read and write API key in Account > API & AI on the web. You can read balances, groups, friends, and expenses, add, edit, or delete expenses, and record settle-ups. SplitPro never moves money. See the API docs at splitpro.app/docs.',
+    content: (
+      <>
+        Yes. SplitPro has a free REST API and an MCP server. Create a read-only or read and write
+        API key in Account &gt; API &amp; AI on the web. You can read balances, groups, friends, and
+        expenses, add, edit, or delete expenses, and record settle-ups. SplitPro never moves money.
+        See the{' '}
+        <a href={DOCS_PATH} className="text-primary hover:underline">
+          API docs
+        </a>
+        .
+      </>
+    ),
+  },
+  {
+    question: 'Can I use SplitPro with Claude or ChatGPT?',
+    answer:
+      "Yes. Add SplitPro's MCP server at https://mcp.splitpro.app/mcp. It works with Claude (Claude.ai, desktop, and Claude Code), Cursor, VS Code, Codex, Gemini CLI, and other MCP clients, and in ChatGPT where custom MCP connectors are available. It asks you to sign in and choose read only or read and write access. Free, same as the app. See Connect an AI assistant at splitpro.app/docs/connect.",
+    content: (
+      <>
+        Yes. Add SplitPro&apos;s MCP server at{' '}
+        <code className="font-mono text-gray-200">{MCP_URL}</code>. It works with Claude (Claude.ai,
+        desktop, and Claude Code), Cursor, VS Code, Codex, Gemini CLI, and other MCP clients, and in
+        ChatGPT where custom MCP connectors are available. It asks you to sign in and choose read
+        only or read and write access. Free, same as the app. See{' '}
+        <a href={DOCS_CONNECT_PATH} className="text-primary hover:underline">
+          Connect an AI assistant
+        </a>
+        .
+      </>
+    ),
+  },
+  {
     question: 'How do I delete my account?',
     answer:
       'Open the Account page and choose Delete account. Your name, email, profile photo, sessions, and push tokens are removed. Shared expenses and balances stay under "Deleted user" so other people keep an accurate record.',
@@ -45,8 +81,8 @@ export default function FaqPage() {
   return (
     <SiteLayout>
       <Seo
-        title="SplitPro FAQ: limits, offline use, currencies, and export"
-        description="Direct answers about SplitPro: cost, limits, offline support, currencies, debt simplification, and exporting your data."
+        title="SplitPro FAQ: limits, offline use, currencies, API, and export"
+        description="Direct answers about SplitPro: cost, limits, offline support, currencies, debt simplification, API and AI assistants, and data export."
         path="/faq"
         jsonLd={faqJsonLd(FAQS)}
       />
@@ -55,7 +91,7 @@ export default function FaqPage() {
           Frequently asked questions
         </h1>
         <p className="mt-3 text-pretty text-lg leading-relaxed text-gray-400">
-          Limits, offline support, currencies, and how to export your data.
+          Limits, offline support, currencies, API and AI assistants, and exporting your data.
         </p>
         <div className="mt-10">
           <Faq items={FAQS} />
