@@ -192,12 +192,12 @@ const Hero = () => (
       </p>
     </div>
     <div className="mx-auto w-full max-w-[300px]">
-      <div className="overflow-hidden rounded-[2rem] border border-white/10">
+      <div className="overflow-hidden rounded-[2.75rem] border border-white/10">
         <Image
           src="/hero.webp"
-          alt="SplitPro balances screen showing what each friend owes"
-          width={1125}
-          height={2436}
+          alt="SplitPro iPhone app Balances screen showing what you owe and what you get from each friend"
+          width={1206}
+          height={2622}
           priority
           sizes="300px"
           className="h-auto w-full"
