@@ -22,25 +22,40 @@ const withPwa = pwa({
 });
 
 const escapeRegex = (/** @type {string} */ value) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-const mcpUrlHost = (() => {
+const urlOf = (/** @type {string | undefined} */ value) => {
   try {
-    return process.env.MCP_URL ? new URL(process.env.MCP_URL).hostname : null;
+    return value ? new URL(value) : null;
   } catch {
     return null;
   }
-})();
+};
+const appHost = urlOf(process.env.NEXTAUTH_URL)?.hostname.toLowerCase();
+const mcpUrl = urlOf(process.env.MCP_URL);
+// MCP_URL's host, when MCP_URL is a root URL on a host of its own
+const mcpUrlHost =
+  mcpUrl && '/' === mcpUrl.pathname && mcpUrl.hostname.toLowerCase() !== appHost
+    ? mcpUrl.hostname.toLowerCase()
+    : null;
 /**
- * The MCP host (mcp.<anything>, or MCP_URL's host when it is set at build time) serves the MCP
- * server at its root. Matched on the Host header and, behind a proxy, x-forwarded-host.
- * src/middleware.ts first sends browsers opening it to the docs, and the rest of the host to the app.
+ * The MCP host serves the MCP server at its root: mcp.<anything>, or MCP_URL's host when MCP_URL is
+ * a root URL set at build time (a custom MCP host not named mcp.* needs it then). Never the app's
+ * own host. Matched on the Host header and, behind a proxy, x-forwarded-host (its first value, as
+ * src/middleware.ts reads it). The middleware first sends browsers opening it to the docs, and the
+ * rest of the host to the app.
  */
 const MCP_ROOT_HOST = `(?:mcp\\..+${mcpUrlHost ? `|${escapeRegex(mcpUrlHost)}` : ''})`;
+const notAppHost = appHost ? [{ type: 'host', value: escapeRegex(appHost) }] : [];
 const mcpRootRewrites = [
   { type: 'host', value: MCP_ROOT_HOST },
-  { type: 'header', key: 'x-forwarded-host', value: `${MCP_ROOT_HOST}(?::\\d+)?` },
+  {
+    type: 'header',
+    key: 'x-forwarded-host',
+    value: `\\s*${MCP_ROOT_HOST}(?::\\d+)?\\s*(?:,.*)?`,
+  },
 ].map((condition) => ({
   source: '/',
   has: [condition],
+  missing: notAppHost,
   // mcp_root tells src/pages/api/mcp.ts which resource the request is for
   destination: '/api/mcp?mcp_root=1',
 }));
