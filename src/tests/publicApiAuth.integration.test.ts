@@ -133,6 +133,48 @@ void test('OAuth and reviewer sign-in', { skip: !process.env.TEST_DATABASE_URL }
     }
   }
 
+  // ChatGPT's real client metadata document (it prefers private_key_jwt and also lists "none")
+  const chatgpt = 'https://chatgpt.com/oauth/client.json';
+  await db.oAuthClient.deleteMany({ where: { id: chatgpt } });
+  const document = {
+    client_id: chatgpt,
+    client_uri: 'https://chatgpt.com/',
+    redirect_uris: ['https://chatgpt.com/connector_platform_oauth_redirect'],
+    client_name: 'ChatGPT',
+    token_endpoint_auth_method: 'private_key_jwt',
+    token_endpoint_auth_methods_supported: ['none', 'private_key_jwt'],
+    grant_types: [
+      'authorization_code',
+      'refresh_token',
+      'urn:ietf:params:oauth:grant-type:jwt-bearer',
+    ],
+    response_types: ['code'],
+  };
+  const chatgptCheck = await authorization.checkAuthorizationRequest(
+    params({
+      client_id: chatgpt,
+      redirect_uri: 'https://chatgpt.com/connector_platform_oauth_redirect',
+    }),
+    {
+      fetchDocument: async () => ({
+        status: 200,
+        body: JSON.stringify(document),
+        cacheControl: null,
+      }),
+    },
+  );
+  assert.equal(chatgptCheck.kind, 'ok', JSON.stringify(chatgptCheck));
+
+  // A registered client keeps working after its connections end and old registrations are pruned
+  await db.oAuthGrant.updateMany({ where: { clientId }, data: { revokedAt: new Date() } });
+  await db.oAuthClient.update({
+    where: { id: clientId },
+    data: { createdAt: new Date(Date.now() - 7 * 86_400_000) },
+  });
+  await oauth('register', { client_name: 'Other', redirect_uris: ['http://127.0.0.1/cb'] }, 'json');
+  await new Promise((resolve) => setTimeout(resolve, 200));
+  assert.ok(await connect(), 'the same client_id still connects');
+
   // The reviewer password signs in the demo account only
   const reviewer = await api.makeUser('Reviewer');
   const other = await api.makeUser('Someone');

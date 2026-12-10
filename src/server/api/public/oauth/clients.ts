@@ -52,7 +52,7 @@ const isHttpsUrl = (uri: string) => {
   }
 };
 
-const UNUSED_DCR_CLIENT_TTL_MS = 24 * 60 * 60_000;
+const UNUSED_DCR_CLIENT_TTL_MS = 90 * 24 * 60 * 60_000;
 
 const registrationSchema = z.object({
   redirect_uris: z.array(z.string().max(2000)).min(1).max(10),
@@ -108,11 +108,13 @@ export const registerClient = async (body: unknown) => {
     );
   }
 
-  // Clients register again on every new connection: drop day-old ones nothing is connected with.
+  // Some clients register on every connection, others keep their client_id for good: only drop
+  // registrations nothing has authorized with for 90 days.
+  const unusedSince = new Date(Date.now() - UNUSED_DCR_CLIENT_TTL_MS);
   db.$executeRaw`
     DELETE FROM "OAuthClient" c
-    WHERE c.kind = 'dcr' AND c."createdAt" < ${new Date(Date.now() - UNUSED_DCR_CLIENT_TTL_MS)}
-      AND NOT EXISTS (SELECT 1 FROM "OAuthGrant" g WHERE g."clientId" = c.id AND g."revokedAt" IS NULL)`.catch(
+    WHERE c.kind = 'dcr' AND c."createdAt" < ${unusedSince}
+      AND NOT EXISTS (SELECT 1 FROM "OAuthGrant" g WHERE g."clientId" = c.id AND g."createdAt" >= ${unusedSince})`.catch(
     console.error,
   );
 
@@ -146,6 +148,7 @@ const metadataDocumentSchema = z.object({
   client_uri: z.string().optional(),
   logo_uri: z.string().optional(),
   token_endpoint_auth_method: z.string().optional(),
+  token_endpoint_auth_methods_supported: z.array(z.string()).optional(),
 });
 
 export type DocumentFetcher = (url: string) => Promise<FetchedDocument>;
@@ -201,10 +204,17 @@ const loadMetadataDocument = async (
       'The client metadata document is for another client_id.',
     );
   }
-  if (metadata.token_endpoint_auth_method && 'none' !== metadata.token_endpoint_auth_method) {
+  // Every client is treated as public (PKCE, no secret): fine when it can authenticate with "none",
+  // even if it prefers another method (ChatGPT's says private_key_jwt and lists "none" too).
+  const methods = metadata.token_endpoint_auth_methods_supported ?? [];
+  if (
+    metadata.token_endpoint_auth_method &&
+    'none' !== metadata.token_endpoint_auth_method &&
+    !methods.includes('none')
+  ) {
     throw new OAuthClientError(
       'invalid_client',
-      'Only public clients (token_endpoint_auth_method "none") are supported.',
+      'Only public clients are supported: the client must accept token_endpoint_auth_method "none".',
     );
   }
   // Its own https redirects, and loopback ones; nothing else (no custom schemes, no plain http).
