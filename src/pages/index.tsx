@@ -147,13 +147,13 @@ export default function Home() {
       <AiAndApi />
       <QuickSplitPromo />
       <Why />
-      <section className="mx-auto mt-24 max-w-3xl px-5 lg:px-8">
+      <section className="mx-auto mt-32 max-w-3xl px-5 sm:mt-40 lg:px-8">
         <SectionHeading title="Common questions" />
         <div className="mt-8">
           <Faq items={FAQS} />
         </div>
       </section>
-      <div className="mt-24">
+      <div className="mt-32 sm:mt-40">
         <CtaBand />
       </div>
     </SiteLayout>
@@ -260,7 +260,7 @@ const FEATURES = [
 ] as const;
 
 const Features = () => (
-  <section className="mx-auto mt-24 max-w-6xl px-5 lg:px-8">
+  <section className="mx-auto mt-32 max-w-6xl px-5 sm:mt-40 lg:px-8">
     <SectionHeading title="What SplitPro does" />
     <div className="mt-12 grid gap-x-8 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
       {FEATURES.map((feature) => (
@@ -278,7 +278,7 @@ const Features = () => (
 
 const AiAndApi = () => {
   return (
-    <section className="mx-auto mt-24 grid max-w-6xl items-center gap-10 px-5 lg:grid-cols-2 lg:px-8">
+    <section className="mx-auto mt-32 grid max-w-6xl items-center gap-10 px-5 sm:mt-40 lg:grid-cols-2 lg:px-8">
       <div>
         <SectionHeading
           align="left"
@@ -312,7 +312,7 @@ const AiAndApi = () => {
 };
 
 const QuickSplitPromo = () => (
-  <section className="mx-auto mt-24 max-w-6xl px-5 lg:px-8">
+  <section className="mx-auto mt-32 max-w-6xl px-5 sm:mt-40 lg:px-8">
     <div className="flex flex-col gap-6 rounded-xl border border-white/10 p-6 sm:flex-row sm:items-center sm:justify-between sm:p-8">
       <div className="max-w-xl">
         <h2 className="text-xl font-semibold text-white">Split a single trip without an account</h2>
@@ -335,7 +335,7 @@ const COMPARISON = [
 ] as const;
 
 const Why = () => (
-  <section className="mx-auto mt-24 grid max-w-6xl items-center gap-10 px-5 lg:grid-cols-2 lg:px-8">
+  <section className="mx-auto mt-32 grid max-w-6xl items-center gap-10 px-5 sm:mt-40 lg:grid-cols-2 lg:px-8">
     <div>
       <SectionHeading
         align="left"
