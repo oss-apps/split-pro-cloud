@@ -350,25 +350,14 @@ const AiAndApi = () => {
         </div>
       </div>
       <div className="overflow-hidden rounded-xl border border-white/10 text-sm">
-        <div className="flex items-center justify-between border-b border-white/10 px-5 py-3 text-xs text-gray-400">
-          <span className="font-medium text-gray-300">Example</span>
-          <span className="font-mono text-gray-500">MCP</span>
-        </div>
-        <div className="space-y-4 p-5">
-          <div>
-            <p className="text-xs text-gray-500">You</p>
-            <p className="mt-1.5 rounded-lg bg-white/5 px-3.5 py-2.5 text-gray-100">
-              Add dinner, 84.60, split with Alex and Sam
-            </p>
-          </div>
-          <div>
-            <p className="text-xs text-gray-500">Assistant</p>
-            <p className="mt-1.5 leading-relaxed text-gray-300">
-              Added Dinner ($84.60), split equally between you, Alex, and Sam. Alex and Sam each owe
-              you $28.20.
-            </p>
-          </div>
-        </div>
+        <Image
+          src="/images/ai/assistant-splitpro.webp"
+          alt="An AI assistant chat using SplitPro: it adds Dinner at Café Lua ($84.60) split equally with Maya and Tom, then lists who owes you in the Porto weekend group"
+          width={1200}
+          height={1172}
+          sizes="(min-width: 1024px) 544px, 100vw"
+          className="h-auto w-full"
+        />
         <div className="flex items-center justify-between gap-3 border-t border-white/10 px-5 py-3">
           <div className="min-w-0">
             <p className="text-xs text-gray-500">MCP server</p>
