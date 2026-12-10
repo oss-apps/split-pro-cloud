@@ -9,7 +9,7 @@ import { InvalidExpenseError } from '~/utils/splits';
 
 /**
  * The one error shape of the public API, for REST (as the response body, with the HTTP status)
- * and MCP (as a tool result with `isError: true` and this object in `structuredContent`).
+ * and MCP (as a tool result with `isError: true` whose text ends with the code).
  * Codes are stable and documented in the OpenAPI document; messages say what to change.
  */
 
