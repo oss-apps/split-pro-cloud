@@ -112,6 +112,13 @@ export const env = createEnv({
     OPENAI_APPS_CHALLENGE: z.string().optional(),
     /** Served as /.well-known/mcp-registry-auth, for the MCP Registry's domain check. 404 when unset. */
     MCP_REGISTRY_AUTH: z.string().optional(),
+    /**
+     * A password sign-in (/auth/reviewer) for this one demo account only, for app directory
+     * reviewers. Off unless both are set. Make the hash with `pnpm reviewer:hash`; fill the account
+     * with `pnpm reviewer:seed`.
+     */
+    REVIEWER_LOGIN_EMAIL: z.string().email().optional(),
+    REVIEWER_LOGIN_PASSWORD_HASH: z.string().optional(),
   },
 
   /**
@@ -177,6 +184,8 @@ export const env = createEnv({
     OAUTH_EXTRA_REDIRECT_URIS: process.env.OAUTH_EXTRA_REDIRECT_URIS,
     OPENAI_APPS_CHALLENGE: process.env.OPENAI_APPS_CHALLENGE,
     MCP_REGISTRY_AUTH: process.env.MCP_REGISTRY_AUTH,
+    REVIEWER_LOGIN_EMAIL: process.env.REVIEWER_LOGIN_EMAIL,
+    REVIEWER_LOGIN_PASSWORD_HASH: process.env.REVIEWER_LOGIN_PASSWORD_HASH,
   },
   /**
    * Run `build` or `dev` with `SKIP_ENV_VALIDATION` to skip env validation. This is especially

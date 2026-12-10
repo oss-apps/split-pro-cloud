@@ -21,6 +21,8 @@
     "test": "tsx --test --test-concurrency=1 src/tests/*.test.ts",
     "reconcile:balances": "tsx src/scripts/reconcile-balances.ts",
     "repair:balances": "tsx src/scripts/repair-balances.ts",
+    "reviewer:hash": "tsx src/scripts/reviewer-password-hash.ts",
+    "reviewer:seed": "tsx src/scripts/seed-reviewer-demo.ts",
     "start": "sleep 3 && pnpm prisma:prod && next start",
     "start-with-latest-migrations": "prisma migrate deploy && next start",
     "d": "pnpm dx && pnpm dev",
