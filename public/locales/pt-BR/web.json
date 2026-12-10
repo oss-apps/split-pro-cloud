@@ -1,5 +1,6 @@
 {
   "account": {
+    "api_access": "API e IA",
     "details_failed": "Não foi possível atualizar os detalhes",
     "details_updated": "Detalhe atualizado",
     "download_data": "Baixar dados do SplitPro",
@@ -64,6 +65,38 @@
   "ads": {
     "keeps_free": "Mantém o SplitPro gratuito",
     "sponsored": "Patrocinado"
+  },
+  "api_access": {
+    "access": "Acesso",
+    "copy": "Copiar",
+    "create": "Criar",
+    "create_failed": "Não foi possível criar a chave",
+    "create_key": "Criar chave de API",
+    "created_hint": "Copie agora: você não vai vê-la de novo. Mantenha-a em segredo, qualquer pessoa com ela pode usar sua conta.",
+    "created_title": "Copie sua chave",
+    "docs_link": "Como se conectar e usar a API",
+    "done": "Concluir",
+    "intro": "Conecte assistentes de IA como o Claude ou o ChatGPT, ou seus próprios scripts, à sua conta do SplitPro.",
+    "key": "Chave de API",
+    "key_name": "Nome",
+    "key_name_placeholder": "ex.: Claude Code no meu notebook",
+    "keys_empty": "Nenhuma chave de API ainda.",
+    "keys_hint": "Para scripts e assistentes que aceitam uma chave. Cada chave age em seu nome.",
+    "keys_title": "Chaves de API",
+    "last_used": "Último uso em {date}",
+    "mcp_hint": "Adicione esta URL a um assistente de IA compatível com MCP. Ele pede que você entre na conta, ou você fornece uma chave de API.",
+    "mcp_title": "Servidor MCP",
+    "name_required": "Dê um nome à chave",
+    "never_used": "Nunca usada",
+    "read_only": "Somente leitura",
+    "read_only_hint": "Ver seus saldos, grupos e despesas",
+    "read_write": "Leitura e escrita",
+    "read_write_hint": "Também adicionar, alterar e excluir despesas e registrar acertos",
+    "revoke": "Revogar",
+    "revoke_description": "Tudo o que usa {name} para de funcionar na hora. Isso não pode ser desfeito.",
+    "revoke_title": "Revogar esta chave?",
+    "revoked": "Chave revogada",
+    "title": "API e IA"
   },
   "app_download": {
     "dismiss": "Fechar",
@@ -190,6 +223,8 @@
   },
   "expense": {
     "added_by": "Adicionado por {name} em {date}",
+    "added_via_api": "Adicionado pela API",
+    "added_via_app": "Adicionado pelo {name}",
     "delete_description": "Esta ação não pode ser desfeita. Sua despesa será apagada permanentemente.",
     "delete_failed": "Não foi possível excluir a despesa",
     "deleted_by": "Removido por {name} em {date}",

@@ -1,5 +1,6 @@
 {
   "account": {
+    "api_access": "API et IA",
     "details_failed": "Une erreur est survenue lors de la mise à jour de tes infos de profil",
     "details_updated": "Profil enregistré",
     "download_data": "Télécharger les données de SplitPro",
@@ -64,6 +65,38 @@
   "ads": {
     "keeps_free": "Garde SplitPro gratuit",
     "sponsored": "Sponsorisé"
+  },
+  "api_access": {
+    "access": "Accès",
+    "copy": "Copier",
+    "create": "Créer",
+    "create_failed": "La clé n'a pas pu être créée",
+    "create_key": "Créer une clé API",
+    "created_hint": "Copiez-la maintenant : vous ne la reverrez plus. Gardez-la secrète, toute personne qui l'a peut utiliser votre compte.",
+    "created_title": "Copiez votre clé",
+    "docs_link": "Se connecter et utiliser l'API",
+    "done": "Terminé",
+    "intro": "Connectez des assistants IA comme Claude ou ChatGPT, ou vos propres scripts, à votre compte SplitPro.",
+    "key": "Clé API",
+    "key_name": "Nom",
+    "key_name_placeholder": "ex. : Claude Code sur mon ordinateur portable",
+    "keys_empty": "Aucune clé API pour le moment.",
+    "keys_hint": "Pour les scripts et les assistants qui acceptent une clé. Chaque clé agit en votre nom.",
+    "keys_title": "Clés API",
+    "last_used": "Dernière utilisation le {date}",
+    "mcp_hint": "Ajoutez cette URL à un assistant IA compatible MCP. Il vous demande de vous connecter, ou vous lui donnez une clé d'API.",
+    "mcp_title": "Serveur MCP",
+    "name_required": "Donnez un nom à la clé",
+    "never_used": "Jamais utilisée",
+    "read_only": "Lecture seule",
+    "read_only_hint": "Voir vos soldes, groupes et dépenses",
+    "read_write": "Lecture et écriture",
+    "read_write_hint": "Aussi ajouter, modifier et supprimer des dépenses et enregistrer des remboursements",
+    "revoke": "Révoquer",
+    "revoke_description": "Tout ce qui utilise {name} cesse de fonctionner immédiatement. Cette action est irréversible.",
+    "revoke_title": "Révoquer cette clé ?",
+    "revoked": "Clé révoquée",
+    "title": "API et IA"
   },
   "app_download": {
     "dismiss": "Fermer",
@@ -190,6 +223,8 @@
   },
   "expense": {
     "added_by": "Ajoutée par {name} le {date}",
+    "added_via_api": "Ajouté via l'API",
+    "added_via_app": "Ajouté via {name}",
     "delete_description": "Cette action n'est pas réversible. Ceci supprimera définitivement ta dépense.",
     "delete_failed": "Impossible de supprimer la dépense",
     "deleted_by": "Supprimée par {name} le {date}",

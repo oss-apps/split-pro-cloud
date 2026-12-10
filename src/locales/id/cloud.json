@@ -79,7 +79,9 @@
     "user_gets_back": "{name} mendapat kembali {amount}",
     "you_get_back": "Anda mendapat kembali {amount}",
     "payers_two": "{actor, select, you {Anda dan {name} membayar {amount}} other {{name} dan {other} membayar {amount}}}",
-    "payers_many": "{actor, select, you {Anda dan {count, plural, other {# orang lainnya}} membayar {amount}} other {{name} dan {count, plural, other {# orang lainnya}} membayar {amount}}}"
+    "payers_many": "{actor, select, you {Anda dan {count, plural, other {# orang lainnya}} membayar {amount}} other {{name} dan {count, plural, other {# orang lainnya}} membayar {amount}}}",
+    "added_via_api": "Ditambahkan melalui API",
+    "added_via_app": "Ditambahkan melalui {name}"
   },
   "feedback": {
     "too_long": "Masukan maksimal 5000 karakter"
@@ -198,5 +200,40 @@
   "expense_search": {
     "no_matches": "Tidak ada pengeluaran yang cocok dengan pencarianmu",
     "settlements": "Pelunasan"
+  },
+  "account": {
+    "api_access": "API & AI"
+  },
+  "api_access": {
+    "title": "API & AI",
+    "intro": "Hubungkan asisten AI seperti Claude atau ChatGPT, atau skrip Anda sendiri, ke akun SplitPro Anda.",
+    "mcp_title": "Server MCP",
+    "mcp_hint": "Tambahkan URL ini ke asisten AI yang mendukung MCP. Asisten akan meminta Anda masuk, atau Anda memberinya kunci API.",
+    "docs_link": "Cara menghubungkan dan menggunakan API",
+    "keys_title": "Kunci API",
+    "keys_hint": "Untuk skrip dan asisten yang menerima kunci. Setiap kunci bertindak atas nama Anda.",
+    "keys_empty": "Belum ada kunci API.",
+    "create_key": "Buat kunci API",
+    "create": "Buat",
+    "key": "Kunci API",
+    "key_name": "Nama",
+    "key_name_placeholder": "mis. Claude Code di laptop saya",
+    "name_required": "Beri nama kunci ini",
+    "access": "Akses",
+    "read_only": "Hanya baca",
+    "read_only_hint": "Melihat saldo, grup, dan pengeluaran Anda",
+    "read_write": "Baca dan tulis",
+    "read_write_hint": "Juga menambah, mengubah, dan menghapus pengeluaran serta mencatat pelunasan",
+    "created_title": "Salin kunci Anda",
+    "created_hint": "Salin sekarang: Anda tidak akan melihatnya lagi. Rahasiakan, siapa pun yang memilikinya dapat menggunakan akun Anda.",
+    "copy": "Salin",
+    "done": "Selesai",
+    "create_failed": "Kunci tidak dapat dibuat",
+    "last_used": "Terakhir digunakan {date}",
+    "never_used": "Belum pernah digunakan",
+    "revoke": "Cabut",
+    "revoke_title": "Cabut kunci ini?",
+    "revoke_description": "Semua yang menggunakan {name} langsung berhenti berfungsi. Tindakan ini tidak dapat dibatalkan.",
+    "revoked": "Kunci dicabut"
   }
 }

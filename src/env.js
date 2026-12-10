@@ -88,6 +88,19 @@ export const env = createEnv({
      * its GeoIP lookup, putting every visitor in one country.
      */
     UMAMI_UPSTREAM_URL: z.string().url().default('https://umami-production-d4b8.up.railway.app'),
+    /**
+     * The public REST API (/api/v1), the MCP server (/mcp) and Settings > API & AI. Off by default:
+     * the routes answer 404 and the settings section is hidden.
+     */
+    API_ENABLED: z.boolean(),
+    /**
+     * The MCP server's canonical URL, e.g. https://mcp.splitpro.app/mcp: its OAuth resource
+     * identifier, and what the docs tell people to add. Defaults to NEXTAUTH_URL + /mcp. Any host
+     * routed to this app serves /mcp; only this URL is advertised.
+     */
+    MCP_URL: z.string().url().optional(),
+    /** Extra origins allowed to call /mcp from a browser, comma separated (e.g. a hosted inspector). */
+    MCP_ALLOWED_ORIGINS: z.string().optional(),
   },
 
   /**
@@ -146,6 +159,9 @@ export const env = createEnv({
     RECURRING_RUNNER_DISABLED: process.env.RECURRING_RUNNER_DISABLED === 'true',
     RECURRING_RUNNER_INTERVAL_SECONDS: process.env.RECURRING_RUNNER_INTERVAL_SECONDS,
     UMAMI_UPSTREAM_URL: process.env.UMAMI_UPSTREAM_URL,
+    API_ENABLED: process.env.API_ENABLED === 'true',
+    MCP_URL: process.env.MCP_URL,
+    MCP_ALLOWED_ORIGINS: process.env.MCP_ALLOWED_ORIGINS,
   },
   /**
    * Run `build` or `dev` with `SKIP_ENV_VALIDATION` to skip env validation. This is especially

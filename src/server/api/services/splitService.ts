@@ -49,6 +49,18 @@ export type ExpenseInput = {
   payers?: PayerInput[];
   /** Whether the client can show and edit expenses paid by several people. */
   supportsMultiPayer?: boolean;
+  /** Where a new expense came from, when not the app. */
+  source?: ExpenseWriteExtras['source'];
+};
+
+/**
+ * For writes from the public API: where the expense came from (new expenses only), and work to do
+ * in the same transaction once the change is made, e.g. recording an idempotent result, so it
+ * commits (or rolls back) with the expense.
+ */
+export type ExpenseWriteExtras = {
+  source?: { source: string; sourceName: string | null };
+  inTransaction?: (tx: Prisma.TransactionClient, expenseId: string) => Promise<void>;
 };
 
 /** Multi-payer options of the API, passed through to the service. */
@@ -283,6 +295,8 @@ export const insertExpense = async (
       settlementAllocationVersion: tracksAllocations ? SETTLEMENT_ALLOCATION_VERSION : null,
       recurringId: occurrence?.recurringId,
       occurrenceDate: occurrence?.occurrenceDate,
+      source: input.source?.source,
+      sourceName: input.source?.sourceName,
     },
   });
 
@@ -311,6 +325,7 @@ const createExpense = async (
   groupId: number | null,
   input: ExpenseInput,
   recurrence?: RecurrenceInput,
+  inTransaction?: ExpenseWriteExtras['inTransaction'],
 ) => {
   const expense = await runBalanceTransaction(async (tx) => {
     const occurrence = recurrence
@@ -325,6 +340,7 @@ const createExpense = async (
     if (occurrence) {
       await setRuleTemplate(tx, occurrence.recurringId, expense.id);
     }
+    await inTransaction?.(tx, expense.id);
     return expense;
   });
 
@@ -346,11 +362,13 @@ export async function createGroupExpense(
   fileKey?: string,
   recurrence?: RecurrenceInput,
   multiPayer?: MultiPayerOptions,
+  extras?: ExpenseWriteExtras,
 ) {
   return createExpense(
     groupId,
     {
       ...multiPayer,
+      source: extras?.source,
       paidBy,
       name,
       category,
@@ -363,6 +381,7 @@ export async function createGroupExpense(
       fileKey,
     },
     recurrence,
+    extras?.inTransaction,
   );
 }
 
@@ -379,11 +398,13 @@ export async function addUserExpense(
   fileKey?: string,
   recurrence?: RecurrenceInput,
   multiPayer?: MultiPayerOptions,
+  extras?: ExpenseWriteExtras,
 ) {
   return createExpense(
     null,
     {
       ...multiPayer,
+      source: extras?.source,
       paidBy,
       name,
       category,
@@ -396,10 +417,15 @@ export async function addUserExpense(
       fileKey,
     },
     recurrence,
+    extras?.inTransaction,
   );
 }
 
-export async function deleteExpense(expenseId: string, deletedBy: number) {
+export async function deleteExpense(
+  expenseId: string,
+  deletedBy: number,
+  extras?: Pick<ExpenseWriteExtras, 'inTransaction'>,
+) {
   const deleted = await runBalanceTransaction(async (tx) => {
     await lockRuleOfExpense(tx, expenseId);
     const expense = await tx.expense.findUnique({
@@ -438,6 +464,7 @@ export async function deleteExpense(expenseId: string, deletedBy: number) {
       },
       -1,
     );
+    await extras?.inTransaction?.(tx, expenseId);
 
     return { deleted: true, changedRuleId };
   });
@@ -572,6 +599,7 @@ export async function editExpense(
   fileKey?: string,
   recurrence?: RecurrenceInput | null,
   multiPayer?: MultiPayerOptions,
+  extras?: Pick<ExpenseWriteExtras, 'inTransaction'>,
 ) {
   const input: ExpenseInput = {
     ...multiPayer,
@@ -601,6 +629,7 @@ export async function editExpense(
       }
       await setExpenseRecurrence(tx, expenseId, recurrence, currentUserId);
     }
+    await extras?.inTransaction?.(tx, expenseId);
     return { edited, changedRuleIds };
   });
 

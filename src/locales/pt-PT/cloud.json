@@ -80,7 +80,9 @@
     "user_gets_back": "{name} recebe de volta {amount}",
     "you_get_back": "Recebes de volta {amount}",
     "payers_two": "{actor, select, you {Tu e {name} pagaram {amount}} other {{name} e {other} pagaram {amount}}}",
-    "payers_many": "{actor, select, you {Tu e {count, plural, one {mais # pessoa} other {mais # pessoas}} pagaram {amount}} other {{name} e {count, plural, one {mais # pessoa} other {mais # pessoas}} pagaram {amount}}}"
+    "payers_many": "{actor, select, you {Tu e {count, plural, one {mais # pessoa} other {mais # pessoas}} pagaram {amount}} other {{name} e {count, plural, one {mais # pessoa} other {mais # pessoas}} pagaram {amount}}}",
+    "added_via_api": "Adicionada através da API",
+    "added_via_app": "Adicionada através de {name}"
   },
   "feedback": {
     "too_long": "O feedback deve ter no máximo 5000 caracteres"
@@ -202,5 +204,40 @@
   "expense_search": {
     "no_matches": "Nenhuma despesa corresponde à tua pesquisa",
     "settlements": "Acertos de contas"
+  },
+  "account": {
+    "api_access": "API e IA"
+  },
+  "api_access": {
+    "title": "API e IA",
+    "intro": "Ligue assistentes de IA como o Claude ou o ChatGPT, ou os seus próprios scripts, à sua conta SplitPro.",
+    "mcp_title": "Servidor MCP",
+    "mcp_hint": "Adicione este URL a um assistente de IA compatível com MCP. Este pede-lhe que inicie sessão, ou fornece-lhe uma chave de API.",
+    "docs_link": "Como ligar e usar a API",
+    "keys_title": "Chaves de API",
+    "keys_hint": "Para scripts e assistentes que aceitam uma chave. Cada chave age em seu nome.",
+    "keys_empty": "Ainda não há chaves de API.",
+    "create_key": "Criar chave de API",
+    "create": "Criar",
+    "key": "Chave de API",
+    "key_name": "Nome",
+    "key_name_placeholder": "p. ex., Claude Code no meu portátil",
+    "name_required": "Dê um nome à chave",
+    "access": "Acesso",
+    "read_only": "Só leitura",
+    "read_only_hint": "Ver os seus saldos, grupos e despesas",
+    "read_write": "Leitura e escrita",
+    "read_write_hint": "Também adicionar, alterar e eliminar despesas e registar acertos",
+    "created_title": "Copie a sua chave",
+    "created_hint": "Copie-a agora: não a voltará a ver. Mantenha-a em segredo, qualquer pessoa que a tenha pode usar a sua conta.",
+    "copy": "Copiar",
+    "done": "Concluir",
+    "create_failed": "Não foi possível criar a chave",
+    "last_used": "Última utilização a {date}",
+    "never_used": "Nunca usada",
+    "revoke": "Revogar",
+    "revoke_title": "Revogar esta chave?",
+    "revoke_description": "Tudo o que usa {name} deixa de funcionar de imediato. Esta ação não pode ser anulada.",
+    "revoked": "Chave revogada"
   }
 }

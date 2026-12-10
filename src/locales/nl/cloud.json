@@ -79,7 +79,9 @@
     "user_gets_back": "{name} krijgt {amount} terug",
     "you_get_back": "Je krijgt {amount} terug",
     "payers_two": "{actor, select, you {Jij en {name} betaalden {amount}} other {{name} en {other} betaalden {amount}}}",
-    "payers_many": "{actor, select, you {Jij en {count, plural, one {# ander} other {# anderen}} betaalden {amount}} other {{name} en {count, plural, one {# ander} other {# anderen}} betaalden {amount}}}"
+    "payers_many": "{actor, select, you {Jij en {count, plural, one {# ander} other {# anderen}} betaalden {amount}} other {{name} en {count, plural, one {# ander} other {# anderen}} betaalden {amount}}}",
+    "added_via_api": "Toegevoegd via de API",
+    "added_via_app": "Toegevoegd via {name}"
   },
   "feedback": {
     "too_long": "Feedback mag maximaal 5000 tekens lang zijn"
@@ -198,5 +200,40 @@
   "expense_search": {
     "no_matches": "Geen uitgaven gevonden voor je zoekopdracht",
     "settlements": "Verrekeningen"
+  },
+  "account": {
+    "api_access": "API & AI"
+  },
+  "api_access": {
+    "title": "API & AI",
+    "intro": "Koppel AI-assistenten zoals Claude of ChatGPT, of je eigen scripts, aan je SplitPro-account.",
+    "mcp_title": "MCP-server",
+    "mcp_hint": "Voeg deze URL toe aan een AI-assistent die MCP ondersteunt. Die vraagt je in te loggen, of je geeft hem een API-sleutel.",
+    "docs_link": "Zo maak je verbinding en gebruik je de API",
+    "keys_title": "API-sleutels",
+    "keys_hint": "Voor scripts en assistenten die een sleutel accepteren. Elke sleutel handelt namens jou.",
+    "keys_empty": "Nog geen API-sleutels.",
+    "create_key": "API-sleutel maken",
+    "create": "Maken",
+    "key": "API-sleutel",
+    "key_name": "Naam",
+    "key_name_placeholder": "bijv. Claude Code op mijn laptop",
+    "name_required": "Geef de sleutel een naam",
+    "access": "Toegang",
+    "read_only": "Alleen lezen",
+    "read_only_hint": "Je saldi, groepen en uitgaven bekijken",
+    "read_write": "Lezen en schrijven",
+    "read_write_hint": "Ook uitgaven toevoegen, wijzigen en verwijderen en terugbetalingen vastleggen",
+    "created_title": "Kopieer je sleutel",
+    "created_hint": "Kopieer hem nu: je ziet hem niet nog een keer. Houd hem geheim, iedereen die hem heeft kan je account gebruiken.",
+    "copy": "Kopiëren",
+    "done": "Klaar",
+    "create_failed": "De sleutel kon niet worden gemaakt",
+    "last_used": "Laatst gebruikt op {date}",
+    "never_used": "Nooit gebruikt",
+    "revoke": "Intrekken",
+    "revoke_title": "Deze sleutel intrekken?",
+    "revoke_description": "Alles wat {name} gebruikt, werkt meteen niet meer. Dit kan niet ongedaan worden gemaakt.",
+    "revoked": "Sleutel ingetrokken"
   }
 }

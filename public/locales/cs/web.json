@@ -1,5 +1,6 @@
 {
   "account": {
+    "api_access": "API a AI",
     "details_failed": "Aktualizace podrobností selhala",
     "details_updated": "Podrobnosti aktualizovány",
     "download_data": "Stáhnout data SplitPro",
@@ -64,6 +65,38 @@
   "ads": {
     "keeps_free": "Díky tomu je SplitPro zdarma",
     "sponsored": "Sponzorováno"
+  },
+  "api_access": {
+    "access": "Přístup",
+    "copy": "Kopírovat",
+    "create": "Vytvořit",
+    "create_failed": "Klíč se nepodařilo vytvořit",
+    "create_key": "Vytvořit klíč API",
+    "created_hint": "Zkopírujte ho teď: znovu ho už neuvidíte. Uchovejte ho v tajnosti, kdokoli s ním může používat váš účet.",
+    "created_title": "Zkopírujte klíč",
+    "docs_link": "Jak se připojit a používat API",
+    "done": "Hotovo",
+    "intro": "Propojte se svým účtem SplitPro asistenty AI, jako je Claude nebo ChatGPT, nebo vlastní skripty.",
+    "key": "Klíč API",
+    "key_name": "Název",
+    "key_name_placeholder": "např. Claude Code na mém notebooku",
+    "keys_empty": "Zatím žádné klíče API.",
+    "keys_hint": "Pro skripty a asistenty, kteří přijímají klíč. Každý klíč jedná vaším jménem.",
+    "keys_title": "Klíče API",
+    "last_used": "Naposledy použit {date}",
+    "mcp_hint": "Přidejte tuto adresu URL do asistenta AI, který podporuje MCP. Požádá vás o přihlášení, nebo mu zadáte klíč API.",
+    "mcp_title": "MCP server",
+    "name_required": "Pojmenujte klíč",
+    "never_used": "Nikdy nepoužit",
+    "read_only": "Jen čtení",
+    "read_only_hint": "Zobrazit vaše zůstatky, skupiny a výdaje",
+    "read_write": "Čtení a zápis",
+    "read_write_hint": "Také přidávat, měnit a mazat výdaje a zaznamenávat vyrovnání",
+    "revoke": "Zrušit",
+    "revoke_description": "Vše, co používá {name}, okamžitě přestane fungovat. Tuto akci nelze vrátit.",
+    "revoke_title": "Zrušit tento klíč?",
+    "revoked": "Klíč zrušen",
+    "title": "API a AI"
   },
   "app_download": {
     "dismiss": "Zavřít",
@@ -190,6 +223,8 @@
   },
   "expense": {
     "added_by": "Přidáno: {name}, {date}",
+    "added_via_api": "Přidáno přes API",
+    "added_via_app": "Přidáno přes {name}",
     "delete_description": "Tato akce nemůže být vrácena. Výš výdaj bude nenávratně smazán.",
     "delete_failed": "Výdaj se nepodařilo smazat",
     "deleted_by": "Smazáno: {name}, {date}",

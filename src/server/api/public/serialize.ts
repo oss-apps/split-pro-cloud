@@ -1,0 +1,117 @@
+import { type Prisma, SplitType } from '@prisma/client';
+import { z } from 'zod/v4';
+
+import { type Money, moneySchema, toMoney } from './money';
+import { API_SPLIT_TYPE_OF } from './split';
+
+/** How the API shows a person: their id and name (or email when they have no name). */
+export const personSchema = z.object({
+  id: z.number().int(),
+  name: z.string().nullable().describe('Display name, or null for a deleted account'),
+});
+
+export const toPerson = (user: { id: number; name: string | null; email?: string | null }) => ({
+  id: user.id,
+  name: user.name ?? user.email ?? null,
+});
+
+const userSelect = { id: true, name: true, email: true } as const;
+
+export const expenseInclude = {
+  expenseParticipants: { include: { user: { select: userSelect } }, orderBy: { userId: 'asc' } },
+  paidByUser: { select: userSelect },
+  addedByUser: { select: userSelect },
+  updatedByUser: { select: userSelect },
+  deletedByUser: { select: userSelect },
+  group: { select: { id: true, name: true, archivedAt: true } },
+} satisfies Prisma.ExpenseInclude;
+
+export type ExpenseRow = Prisma.ExpenseGetPayload<{ include: typeof expenseInclude }>;
+
+const positionSchema = z.object({
+  paid: moneySchema.describe('What they paid'),
+  owed: moneySchema.describe('Their share of the expense'),
+  net: moneySchema.describe('paid minus owed: positive means others owe them'),
+});
+
+export const expenseSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  category: z.string(),
+  date: z.string().describe('When it happened (ISO 8601)'),
+  amount: moneySchema,
+  split_type: z
+    .string()
+    .describe('equal, exact, percent, shares, adjustment (made in the app) or settlement'),
+  is_settlement: z.boolean().describe('A recorded settle-up payment, not a shared expense'),
+  group: z.object({ id: z.number().int(), name: z.string(), archived: z.boolean() }).nullable(),
+  paid_by: personSchema.describe('Who paid (the one who paid the most when several did)'),
+  participants: z.array(positionSchema.extend({ person: personSchema })),
+  you: positionSchema
+    .nullable()
+    .describe('Your own share, or null when you are not part of it (e.g. a group expense between others)'),
+  added_by: personSchema,
+  added_via: z
+    .enum(['app', 'api', 'oauth'])
+    .describe('app: in SplitPro; api: with an API key; oauth: by a connected app (named in added_via_name)'),
+  added_via_name: z.string().nullable(),
+  created_at: z.string(),
+  updated_at: z.string(),
+  deleted: z.boolean(),
+});
+
+export type ApiExpense = z.infer<typeof expenseSchema>;
+
+const positionOf = (expense: ExpenseRow, row: ExpenseRow['expenseParticipants'][number]) => {
+  // Several payers store what each paid; otherwise `paidBy` paid it all.
+  const paid = row.paid ?? (row.userId === expense.paidBy ? expense.amount : 0);
+  return { paid, owed: paid - row.amount, net: row.amount };
+};
+
+const money = (minor: number, currency: string): Money => toMoney(minor, currency);
+
+export const serializeExpense = (expense: ExpenseRow, callerId: number): ApiExpense => {
+  const participants = expense.expenseParticipants.map((row) => {
+    const position = positionOf(expense, row);
+    return {
+      person: toPerson(row.user),
+      paid: money(position.paid, expense.currency),
+      owed: money(position.owed, expense.currency),
+      net: money(position.net, expense.currency),
+    };
+  });
+  const mine = expense.expenseParticipants.find((row) => row.userId === callerId);
+  const you = mine ? positionOf(expense, mine) : null;
+
+  return {
+    id: expense.id,
+    name: expense.name,
+    category: expense.category,
+    date: expense.expenseDate.toISOString(),
+    amount: money(expense.amount, expense.currency),
+    split_type: API_SPLIT_TYPE_OF[expense.splitType],
+    is_settlement: SplitType.SETTLEMENT === expense.splitType,
+    group: expense.group
+      ? { id: expense.group.id, name: expense.group.name, archived: null !== expense.group.archivedAt }
+      : null,
+    paid_by: toPerson(expense.paidByUser),
+    participants,
+    you: you
+      ? {
+          paid: money(you.paid, expense.currency),
+          owed: money(you.owed, expense.currency),
+          net: money(you.net, expense.currency),
+        }
+      : null,
+    added_by: toPerson(expense.addedByUser),
+    added_via: 'api' === expense.source ? 'api' : 'oauth' === expense.source ? 'oauth' : 'app',
+    added_via_name: expense.sourceName,
+    created_at: expense.createdAt.toISOString(),
+    updated_at: expense.updatedAt.toISOString(),
+    deleted: null !== expense.deletedAt,
+  };
+};
+
+/** Loads an expense for the API through `client` (a transaction while it is being written). */
+export const loadExpense = (client: Prisma.TransactionClient, expenseId: string) =>
+  client.expense.findUnique({ where: { id: expenseId }, include: expenseInclude });

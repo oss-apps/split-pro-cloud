@@ -79,7 +79,9 @@
     "user_gets_back": "{name} dostane zpět {amount}",
     "you_get_back": "Dostanete zpět {amount}",
     "payers_two": "{actor, select, you {Vy a {name}: zaplaceno {amount}} other {{name} a {other}: zaplaceno {amount}}}",
-    "payers_many": "{actor, select, you {Vy a {count, plural, one {# další} few {# další} many {# dalšího} other {# dalších}}: zaplaceno {amount}} other {{name} a {count, plural, one {# další} few {# další} many {# dalšího} other {# dalších}}: zaplaceno {amount}}}"
+    "payers_many": "{actor, select, you {Vy a {count, plural, one {# další} few {# další} many {# dalšího} other {# dalších}}: zaplaceno {amount}} other {{name} a {count, plural, one {# další} few {# další} many {# dalšího} other {# dalších}}: zaplaceno {amount}}}",
+    "added_via_api": "Přidáno přes API",
+    "added_via_app": "Přidáno přes {name}"
   },
   "feedback": {
     "too_long": "Zpětná vazba může mít nejvýše 5000 znaků"
@@ -201,5 +203,40 @@
   "expense_search": {
     "no_matches": "Hledání neodpovídají žádné výdaje",
     "settlements": "Vyrovnání"
+  },
+  "account": {
+    "api_access": "API a AI"
+  },
+  "api_access": {
+    "title": "API a AI",
+    "intro": "Propojte se svým účtem SplitPro asistenty AI, jako je Claude nebo ChatGPT, nebo vlastní skripty.",
+    "mcp_title": "MCP server",
+    "mcp_hint": "Přidejte tuto adresu URL do asistenta AI, který podporuje MCP. Požádá vás o přihlášení, nebo mu zadáte klíč API.",
+    "docs_link": "Jak se připojit a používat API",
+    "keys_title": "Klíče API",
+    "keys_hint": "Pro skripty a asistenty, kteří přijímají klíč. Každý klíč jedná vaším jménem.",
+    "keys_empty": "Zatím žádné klíče API.",
+    "create_key": "Vytvořit klíč API",
+    "create": "Vytvořit",
+    "key": "Klíč API",
+    "key_name": "Název",
+    "key_name_placeholder": "např. Claude Code na mém notebooku",
+    "name_required": "Pojmenujte klíč",
+    "access": "Přístup",
+    "read_only": "Jen čtení",
+    "read_only_hint": "Zobrazit vaše zůstatky, skupiny a výdaje",
+    "read_write": "Čtení a zápis",
+    "read_write_hint": "Také přidávat, měnit a mazat výdaje a zaznamenávat vyrovnání",
+    "created_title": "Zkopírujte klíč",
+    "created_hint": "Zkopírujte ho teď: znovu ho už neuvidíte. Uchovejte ho v tajnosti, kdokoli s ním může používat váš účet.",
+    "copy": "Kopírovat",
+    "done": "Hotovo",
+    "create_failed": "Klíč se nepodařilo vytvořit",
+    "last_used": "Naposledy použit {date}",
+    "never_used": "Nikdy nepoužit",
+    "revoke": "Zrušit",
+    "revoke_title": "Zrušit tento klíč?",
+    "revoke_description": "Vše, co používá {name}, okamžitě přestane fungovat. Tuto akci nelze vrátit.",
+    "revoked": "Klíč zrušen"
   }
 }

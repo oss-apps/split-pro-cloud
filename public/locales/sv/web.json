@@ -1,5 +1,6 @@
 {
   "account": {
+    "api_access": "API och AI",
     "details_failed": "Kunde inte uppdatera detaljer",
     "details_updated": "Detaljer uppdaterad",
     "download_data": "Ladda ner SplitPro data",
@@ -64,6 +65,38 @@
   "ads": {
     "keeps_free": "Håller SplitPro gratis",
     "sponsored": "Sponsrat"
+  },
+  "api_access": {
+    "access": "Åtkomst",
+    "copy": "Kopiera",
+    "create": "Skapa",
+    "create_failed": "Det gick inte att skapa nyckeln",
+    "create_key": "Skapa API-nyckel",
+    "created_hint": "Kopiera den nu: du ser den inte igen. Håll den hemlig, alla som har den kan använda ditt konto.",
+    "created_title": "Kopiera din nyckel",
+    "docs_link": "Så ansluter du och använder API:t",
+    "done": "Klar",
+    "intro": "Anslut AI-assistenter som Claude eller ChatGPT, eller dina egna skript, till ditt SplitPro-konto.",
+    "key": "API-nyckel",
+    "key_name": "Namn",
+    "key_name_placeholder": "t.ex. Claude Code på min laptop",
+    "keys_empty": "Inga API-nycklar än.",
+    "keys_hint": "För skript och assistenter som tar en nyckel. Varje nyckel agerar som du.",
+    "keys_title": "API-nycklar",
+    "last_used": "Senast använd {date}",
+    "mcp_hint": "Lägg till den här URL:en i en AI-assistent som stöder MCP. Den ber dig logga in, eller så ger du den en API-nyckel.",
+    "mcp_title": "MCP-server",
+    "name_required": "Ge nyckeln ett namn",
+    "never_used": "Aldrig använd",
+    "read_only": "Endast läsning",
+    "read_only_hint": "Se dina saldon, grupper och utgifter",
+    "read_write": "Läsa och skriva",
+    "read_write_hint": "Även lägga till, ändra och ta bort utgifter och registrera återbetalningar",
+    "revoke": "Återkalla",
+    "revoke_description": "Allt som använder {name} slutar fungera direkt. Det går inte att ångra.",
+    "revoke_title": "Återkalla den här nyckeln?",
+    "revoked": "Nyckeln återkallad",
+    "title": "API och AI"
   },
   "app_download": {
     "dismiss": "Stäng",
@@ -190,6 +223,8 @@
   },
   "expense": {
     "added_by": "Tillagd av {name} den {date}",
+    "added_via_api": "Tillagd via API:t",
+    "added_via_app": "Tillagd via {name}",
     "delete_description": "Denna åtgärd går inte att ångra. Denna utgift kommer att raderas permanent.",
     "delete_failed": "Det gick inte att radera utgiften",
     "deleted_by": "Raderad av {name} den {date}",

@@ -40,6 +40,8 @@ const config = {
     return [
       { source: '/stats/script.js', destination: '/api/stats/script' },
       { source: '/stats/api/send', destination: '/api/stats/send' },
+      // The MCP server's public URL (see MCP_URL)
+      { source: '/mcp', destination: '/api/mcp' },
     ];
   },
   images: {

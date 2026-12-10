@@ -1,5 +1,6 @@
 {
   "account": {
+    "api_access": "API & KI",
     "details_failed": "Fehler beim Aktualisieren deines Profils",
     "details_updated": "Profil aktualisiert",
     "download_data": "SplitPro-Daten herunterladen",
@@ -64,6 +65,38 @@
   "ads": {
     "keeps_free": "Hält SplitPro kostenlos",
     "sponsored": "Gesponsert"
+  },
+  "api_access": {
+    "access": "Zugriff",
+    "copy": "Kopieren",
+    "create": "Erstellen",
+    "create_failed": "Der Schlüssel konnte nicht erstellt werden",
+    "create_key": "API-Schlüssel erstellen",
+    "created_hint": "Kopiere ihn jetzt: Du siehst ihn nicht noch einmal. Halte ihn geheim, jeder mit diesem Schlüssel kann dein Konto nutzen.",
+    "created_title": "Schlüssel kopieren",
+    "docs_link": "So verbindest du dich und nutzt die API",
+    "done": "Fertig",
+    "intro": "Verbinde KI-Assistenten wie Claude oder ChatGPT oder deine eigenen Skripte mit deinem SplitPro-Konto.",
+    "key": "API-Schlüssel",
+    "key_name": "Name",
+    "key_name_placeholder": "z. B. Claude Code auf meinem Laptop",
+    "keys_empty": "Noch keine API-Schlüssel.",
+    "keys_hint": "Für Skripte und Assistenten, die einen Schlüssel annehmen. Jeder Schlüssel handelt in deinem Namen.",
+    "keys_title": "API-Schlüssel",
+    "last_used": "Zuletzt verwendet am {date}",
+    "mcp_hint": "Füge diese URL in einem KI-Assistenten hinzu, der MCP unterstützt. Er bittet dich, dich anzumelden, oder du gibst ihm einen API-Schlüssel.",
+    "mcp_title": "MCP-Server",
+    "name_required": "Gib dem Schlüssel einen Namen",
+    "never_used": "Nie verwendet",
+    "read_only": "Nur lesen",
+    "read_only_hint": "Deine Salden, Gruppen und Ausgaben sehen",
+    "read_write": "Lesen und schreiben",
+    "read_write_hint": "Außerdem Ausgaben hinzufügen, ändern und löschen und Ausgleichszahlungen erfassen",
+    "revoke": "Widerrufen",
+    "revoke_description": "Alles, was {name} verwendet, funktioniert sofort nicht mehr. Das kann nicht rückgängig gemacht werden.",
+    "revoke_title": "Diesen Schlüssel widerrufen?",
+    "revoked": "Schlüssel widerrufen",
+    "title": "API & KI"
   },
   "app_download": {
     "dismiss": "Schließen",
@@ -190,6 +223,8 @@
   },
   "expense": {
     "added_by": "Von {name} hinzugefügt am {date}",
+    "added_via_api": "Über die API hinzugefügt",
+    "added_via_app": "Über {name} hinzugefügt",
     "delete_description": "Diese Aktion kann nicht rückgängig gemacht werden. Diese Ausgabe wird dauerhaft gelöscht.",
     "delete_failed": "Ausgabe konnte nicht gelöscht werden",
     "deleted_by": "Von {name} gelöscht am {date}",

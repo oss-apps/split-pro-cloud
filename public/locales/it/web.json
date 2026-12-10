@@ -1,5 +1,6 @@
 {
   "account": {
+    "api_access": "API e IA",
     "details_failed": "Invio del feedback fallito",
     "details_updated": "Dettagli aggiornati",
     "download_data": "Scarica i dati di SplitPro",
@@ -64,6 +65,38 @@
   "ads": {
     "keeps_free": "Mantiene SplitPro gratuito",
     "sponsored": "Sponsorizzato"
+  },
+  "api_access": {
+    "access": "Accesso",
+    "copy": "Copia",
+    "create": "Crea",
+    "create_failed": "Impossibile creare la chiave",
+    "create_key": "Crea chiave API",
+    "created_hint": "Copiala ora: non la vedrai più. Tienila segreta, chiunque la abbia può usare il tuo account.",
+    "created_title": "Copia la chiave",
+    "docs_link": "Come collegarsi e usare l'API",
+    "done": "Fatto",
+    "intro": "Collega al tuo account SplitPro assistenti IA come Claude o ChatGPT, o i tuoi script.",
+    "key": "Chiave API",
+    "key_name": "Nome",
+    "key_name_placeholder": "ad es. Claude Code sul mio portatile",
+    "keys_empty": "Ancora nessuna chiave API.",
+    "keys_hint": "Per gli script e gli assistenti che accettano una chiave. Ogni chiave agisce a tuo nome.",
+    "keys_title": "Chiavi API",
+    "last_used": "Ultimo utilizzo: {date}",
+    "mcp_hint": "Aggiungi questo URL a un assistente IA che supporta MCP. Ti chiederà di accedere, oppure gli dai una chiave API.",
+    "mcp_title": "Server MCP",
+    "name_required": "Dai un nome alla chiave",
+    "never_used": "Mai usata",
+    "read_only": "Sola lettura",
+    "read_only_hint": "Vedere saldi, gruppi e spese",
+    "read_write": "Lettura e scrittura",
+    "read_write_hint": "Anche aggiungere, modificare ed eliminare spese e registrare i saldi",
+    "revoke": "Revoca",
+    "revoke_description": "Tutto ciò che usa {name} smette subito di funzionare. Questa azione è irreversibile.",
+    "revoke_title": "Revocare questa chiave?",
+    "revoked": "Chiave revocata",
+    "title": "API e IA"
   },
   "app_download": {
     "dismiss": "Chiudi",
@@ -190,6 +223,8 @@
   },
   "expense": {
     "added_by": "Aggiunta da {name} il {date}",
+    "added_via_api": "Aggiunta tramite l'API",
+    "added_via_app": "Aggiunta tramite {name}",
     "delete_description": "Questa azione non può essere annullata. La spesa verrà eliminata definitivamente.",
     "delete_failed": "Impossibile eliminare la spesa",
     "deleted_by": "Eliminata da {name} il {date}",

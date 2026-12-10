@@ -1,0 +1,32 @@
+import { type Operation } from '../operation';
+import {
+  createExpense,
+  deleteExpenseOp,
+  editExpenseOp,
+  getExpense,
+  listExpenses,
+  previewExpense,
+  recordSettlement,
+} from './expenses';
+import { findPeople, getBalances, listFriends, listGroups, me } from './read';
+
+/**
+ * Every operation of the public API, in the order tools are listed and documented. Adding one
+ * here exposes it as a REST route, in the OpenAPI document and as an MCP tool.
+ */
+export const OPERATIONS: readonly Operation[] = [
+  me,
+  findPeople,
+  listFriends,
+  listGroups,
+  getBalances,
+  listExpenses,
+  getExpense,
+  previewExpense,
+  createExpense,
+  editExpenseOp,
+  deleteExpenseOp,
+  recordSettlement,
+];
+
+export const getOperation = (name: string) => OPERATIONS.find((op) => op.name === name);

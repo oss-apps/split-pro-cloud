@@ -79,7 +79,9 @@
     "user_gets_back": "{name} récupère {amount}",
     "you_get_back": "Tu récupères {amount}",
     "payers_two": "{actor, select, you {Toi et {name} avez payé {amount}} other {{name} et {other} ont payé {amount}}}",
-    "payers_many": "{actor, select, you {Toi et {count, plural, one {# autre personne} other {# autres personnes}} avez payé {amount}} other {{name} et {count, plural, one {# autre personne} other {# autres personnes}} ont payé {amount}}}"
+    "payers_many": "{actor, select, you {Toi et {count, plural, one {# autre personne} other {# autres personnes}} avez payé {amount}} other {{name} et {count, plural, one {# autre personne} other {# autres personnes}} ont payé {amount}}}",
+    "added_via_api": "Ajouté via l'API",
+    "added_via_app": "Ajouté via {name}"
   },
   "feedback": {
     "too_long": "Le feedback doit faire au maximum 5000 caractères"
@@ -198,5 +200,40 @@
   "expense_search": {
     "no_matches": "Aucune dépense ne correspond à ta recherche",
     "settlements": "Remboursements"
+  },
+  "account": {
+    "api_access": "API et IA"
+  },
+  "api_access": {
+    "title": "API et IA",
+    "intro": "Connectez des assistants IA comme Claude ou ChatGPT, ou vos propres scripts, à votre compte SplitPro.",
+    "mcp_title": "Serveur MCP",
+    "mcp_hint": "Ajoutez cette URL à un assistant IA compatible MCP. Il vous demande de vous connecter, ou vous lui donnez une clé d'API.",
+    "docs_link": "Se connecter et utiliser l'API",
+    "keys_title": "Clés API",
+    "keys_hint": "Pour les scripts et les assistants qui acceptent une clé. Chaque clé agit en votre nom.",
+    "keys_empty": "Aucune clé API pour le moment.",
+    "create_key": "Créer une clé API",
+    "create": "Créer",
+    "key": "Clé API",
+    "key_name": "Nom",
+    "key_name_placeholder": "ex. : Claude Code sur mon ordinateur portable",
+    "name_required": "Donnez un nom à la clé",
+    "access": "Accès",
+    "read_only": "Lecture seule",
+    "read_only_hint": "Voir vos soldes, groupes et dépenses",
+    "read_write": "Lecture et écriture",
+    "read_write_hint": "Aussi ajouter, modifier et supprimer des dépenses et enregistrer des remboursements",
+    "created_title": "Copiez votre clé",
+    "created_hint": "Copiez-la maintenant : vous ne la reverrez plus. Gardez-la secrète, toute personne qui l'a peut utiliser votre compte.",
+    "copy": "Copier",
+    "done": "Terminé",
+    "create_failed": "La clé n'a pas pu être créée",
+    "last_used": "Dernière utilisation le {date}",
+    "never_used": "Jamais utilisée",
+    "revoke": "Révoquer",
+    "revoke_title": "Révoquer cette clé ?",
+    "revoke_description": "Tout ce qui utilise {name} cesse de fonctionner immédiatement. Cette action est irréversible.",
+    "revoked": "Clé révoquée"
   }
 }

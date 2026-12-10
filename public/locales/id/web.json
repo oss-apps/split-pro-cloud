@@ -1,5 +1,6 @@
 {
   "account": {
+    "api_access": "API & AI",
     "details_failed": "Gagal memperbarui detail",
     "details_updated": "Detail diperbarui",
     "download_data": "Unduh data SplitPro",
@@ -64,6 +65,38 @@
   "ads": {
     "keeps_free": "Membuat SplitPro tetap gratis",
     "sponsored": "Bersponsor"
+  },
+  "api_access": {
+    "access": "Akses",
+    "copy": "Salin",
+    "create": "Buat",
+    "create_failed": "Kunci tidak dapat dibuat",
+    "create_key": "Buat kunci API",
+    "created_hint": "Salin sekarang: Anda tidak akan melihatnya lagi. Rahasiakan, siapa pun yang memilikinya dapat menggunakan akun Anda.",
+    "created_title": "Salin kunci Anda",
+    "docs_link": "Cara menghubungkan dan menggunakan API",
+    "done": "Selesai",
+    "intro": "Hubungkan asisten AI seperti Claude atau ChatGPT, atau skrip Anda sendiri, ke akun SplitPro Anda.",
+    "key": "Kunci API",
+    "key_name": "Nama",
+    "key_name_placeholder": "mis. Claude Code di laptop saya",
+    "keys_empty": "Belum ada kunci API.",
+    "keys_hint": "Untuk skrip dan asisten yang menerima kunci. Setiap kunci bertindak atas nama Anda.",
+    "keys_title": "Kunci API",
+    "last_used": "Terakhir digunakan {date}",
+    "mcp_hint": "Tambahkan URL ini ke asisten AI yang mendukung MCP. Asisten akan meminta Anda masuk, atau Anda memberinya kunci API.",
+    "mcp_title": "Server MCP",
+    "name_required": "Beri nama kunci ini",
+    "never_used": "Belum pernah digunakan",
+    "read_only": "Hanya baca",
+    "read_only_hint": "Melihat saldo, grup, dan pengeluaran Anda",
+    "read_write": "Baca dan tulis",
+    "read_write_hint": "Juga menambah, mengubah, dan menghapus pengeluaran serta mencatat pelunasan",
+    "revoke": "Cabut",
+    "revoke_description": "Semua yang menggunakan {name} langsung berhenti berfungsi. Tindakan ini tidak dapat dibatalkan.",
+    "revoke_title": "Cabut kunci ini?",
+    "revoked": "Kunci dicabut",
+    "title": "API & AI"
   },
   "app_download": {
     "dismiss": "Tutup",
@@ -190,6 +223,8 @@
   },
   "expense": {
     "added_by": "Ditambahkan oleh {name} pada {date}",
+    "added_via_api": "Ditambahkan melalui API",
+    "added_via_app": "Ditambahkan melalui {name}",
     "delete_description": "Tindakan ini tidak dapat dibatalkan. Ini akan menghapus pengeluaran Anda secara permanen.",
     "delete_failed": "Gagal menghapus pengeluaran",
     "deleted_by": "Dihapus oleh {name} pada {date}",

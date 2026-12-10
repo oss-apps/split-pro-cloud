@@ -79,7 +79,9 @@
     "user_gets_back": "{name} får tillbaka {amount}",
     "you_get_back": "Du får tillbaka {amount}",
     "payers_two": "{actor, select, you {Du och {name} betalade {amount}} other {{name} och {other} betalade {amount}}}",
-    "payers_many": "{actor, select, you {Du och {count, plural, one {# annan} other {# andra}} betalade {amount}} other {{name} och {count, plural, one {# annan} other {# andra}} betalade {amount}}}"
+    "payers_many": "{actor, select, you {Du och {count, plural, one {# annan} other {# andra}} betalade {amount}} other {{name} och {count, plural, one {# annan} other {# andra}} betalade {amount}}}",
+    "added_via_api": "Tillagd via API:t",
+    "added_via_app": "Tillagd via {name}"
   },
   "feedback": {
     "too_long": "Feedback får vara högst 5000 tecken"
@@ -198,5 +200,40 @@
   "expense_search": {
     "no_matches": "Inga utgifter matchar din sökning",
     "settlements": "Kvittningar"
+  },
+  "account": {
+    "api_access": "API och AI"
+  },
+  "api_access": {
+    "title": "API och AI",
+    "intro": "Anslut AI-assistenter som Claude eller ChatGPT, eller dina egna skript, till ditt SplitPro-konto.",
+    "mcp_title": "MCP-server",
+    "mcp_hint": "Lägg till den här URL:en i en AI-assistent som stöder MCP. Den ber dig logga in, eller så ger du den en API-nyckel.",
+    "docs_link": "Så ansluter du och använder API:t",
+    "keys_title": "API-nycklar",
+    "keys_hint": "För skript och assistenter som tar en nyckel. Varje nyckel agerar som du.",
+    "keys_empty": "Inga API-nycklar än.",
+    "create_key": "Skapa API-nyckel",
+    "create": "Skapa",
+    "key": "API-nyckel",
+    "key_name": "Namn",
+    "key_name_placeholder": "t.ex. Claude Code på min laptop",
+    "name_required": "Ge nyckeln ett namn",
+    "access": "Åtkomst",
+    "read_only": "Endast läsning",
+    "read_only_hint": "Se dina saldon, grupper och utgifter",
+    "read_write": "Läsa och skriva",
+    "read_write_hint": "Även lägga till, ändra och ta bort utgifter och registrera återbetalningar",
+    "created_title": "Kopiera din nyckel",
+    "created_hint": "Kopiera den nu: du ser den inte igen. Håll den hemlig, alla som har den kan använda ditt konto.",
+    "copy": "Kopiera",
+    "done": "Klar",
+    "create_failed": "Det gick inte att skapa nyckeln",
+    "last_used": "Senast använd {date}",
+    "never_used": "Aldrig använd",
+    "revoke": "Återkalla",
+    "revoke_title": "Återkalla den här nyckeln?",
+    "revoke_description": "Allt som använder {name} slutar fungera direkt. Det går inte att ångra.",
+    "revoked": "Nyckeln återkallad"
   }
 }

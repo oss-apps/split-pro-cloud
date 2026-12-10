@@ -192,6 +192,10 @@ model Expense {
     /// The rule this expense was repeated by, and the local date it stands for.
     recurringId         Int?
     occurrenceDate      DateTime?            @db.Date
+    /// How it was added, when not in the app: `api` (an API key) or `oauth` (an app the user
+    /// connected), with that app's name in `sourceName`. Null for the app itself.
+    source              String?
+    sourceName          String?
     group               Group?               @relation(fields: [groupId], references: [id], onDelete: Cascade)
     paidByUser          User                 @relation(name: "PaidByUser", fields: [paidBy], references: [id], onDelete: Cascade)
     addedByUser         User                 @relation(name: "AddedByUser", fields: [addedBy], references: [id], onDelete: Cascade)
@@ -472,4 +476,44 @@ model UserPlatformDay {
     // Day first, so the stats read a range of days straight from the key
     @@id([day, platform, userId])
     @@index([userId])
+}
+
+enum ApiScope {
+    READ
+    WRITE
+}
+
+/// Personal API keys (Settings > API & AI). Only the key's sha256 is kept. No foreign key to
+/// "User", like UserPlatformDay: keys are deleted with the account (see accountDeletion.ts).
+model ApiKey {
+    id         String    @id @default(cuid())
+    userId     Int
+    name       String
+    /// The start of the key, e.g. `sp_Ab3dE`, so the user can tell keys apart
+    prefix     String
+    tokenHash  String    @unique
+    scope      ApiScope
+    createdAt  DateTime  @default(now())
+    lastUsedAt DateTime?
+    revokedAt  DateTime?
+
+    @@index([userId])
+}
+
+/// A write sent with an idempotency key, so a retry replays the first result instead of doing it
+/// again. Keyed by user, so a retry still matches after a token refresh. Kept for a day.
+model ApiIdempotencyKey {
+    userId      Int
+    key         String
+    operation   String
+    /// sha256 of the operation's input: the same key with another input is refused
+    requestHash String
+    /// The result to replay; null while the first request is still running
+    response    Json?
+    createdAt   DateTime  @default(now())
+    completedAt DateTime?
+    expiresAt   DateTime
+
+    @@id([userId, key])
+    @@index([expiresAt])
 }

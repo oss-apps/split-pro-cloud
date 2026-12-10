@@ -14,6 +14,7 @@ import {
 } from '../services/splitService';
 import { withPayers } from '../services/expensePayers';
 import { isMultiPayerUiEnabled } from '~/server/featureFlags';
+import { isApiEnabled } from '~/server/api/public/config';
 import {
   addFriendship,
   assertCanSavePersonalExpense,
@@ -662,6 +663,8 @@ export const userRouter = createTRPCRouter({
     storagePublicUrl: env.R2_PUBLIC_URL ? env.R2_PUBLIC_URL : null,
     /** "Paid by: multiple people" in the app, on with the web's MULTI_PAYER_UI_ENABLED. */
     multiPayerEnabled: isMultiPayerUiEnabled(),
+    /** Settings > API & AI (web only for now). */
+    apiEnabled: isApiEnabled(),
   })),
 
   getAdConfig: protectedProcedure.query(() => {
