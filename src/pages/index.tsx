@@ -13,8 +13,11 @@ import Image from 'next/image';
 import Link from 'next/link';
 import {
   ANDROID_PLAY_STORE_URL,
+  DOCS_CONNECT_PATH,
+  DOCS_PATH,
   GITHUB_URL,
   IOS_APP_STORE_URL,
+  MCP_URL,
   QUICK_SPLIT_PATH,
   SITE_URL,
 } from '~/components/Site/constants';
@@ -62,6 +65,41 @@ const FAQS: FaqItem[] = [
       '119 currencies. Every expense keeps the currency it was paid in, and balances stay separate per currency.',
   },
   {
+    question: 'Does SplitPro have an API?',
+    answer:
+      'Yes. SplitPro has a free REST API and an MCP server. Create a read-only or read and write API key in Account > API & AI on the web. You can read balances, groups, friends, and expenses, add, edit, or delete expenses, and record settle-ups. SplitPro never moves money. See the API docs at splitpro.app/docs.',
+    content: (
+      <>
+        Yes. SplitPro has a free REST API and an MCP server. Create a read-only or read and write
+        API key in Account &gt; API &amp; AI on the web. You can read balances, groups, friends, and
+        expenses, add, edit, or delete expenses, and record settle-ups. SplitPro never moves money.
+        See the{' '}
+        <a href={DOCS_PATH} className="text-primary hover:underline">
+          API docs
+        </a>
+        .
+      </>
+    ),
+  },
+  {
+    question: 'Can I use SplitPro with Claude or ChatGPT?',
+    answer:
+      "Yes. Add SplitPro's MCP server at https://mcp.splitpro.app/mcp. It works with Claude (Claude.ai, desktop, and Claude Code), Cursor, VS Code, Codex, Gemini CLI, and other MCP clients, and in ChatGPT where custom MCP connectors are available. It asks you to sign in and choose read only or read and write access. Free, same as the app. See Connect an AI assistant at splitpro.app/docs/connect.",
+    content: (
+      <>
+        Yes. Add SplitPro&apos;s MCP server at{' '}
+        <code className="font-mono text-gray-200">{MCP_URL}</code>. It works with Claude (Claude.ai,
+        desktop, and Claude Code), Cursor, VS Code, Codex, Gemini CLI, and other MCP clients, and in
+        ChatGPT where custom MCP connectors are available. It asks you to sign in and choose read
+        only or read and write access. Free, same as the app. See{' '}
+        <a href={DOCS_CONNECT_PATH} className="text-primary hover:underline">
+          Connect an AI assistant
+        </a>
+        .
+      </>
+    ),
+  },
+  {
     question: 'Is SplitPro open source?',
     answer:
       'Yes, under the MIT license. You can read the code on GitHub or host your own copy on your own server.',
@@ -100,22 +138,22 @@ export default function Home() {
     <SiteLayout>
       <Seo
         title="SplitPro: split expenses with friends for free"
-        description="Track shared expenses for trips and shared homes. Split uneven bills, see who owes whom, and add unlimited expenses. Free and open source."
+        description="Track shared expenses for trips and shared homes. Split uneven bills, add unlimited expenses, and use the API or AI assistants. Free and open source."
         path="/"
         jsonLd={JSON_LD}
       />
       <Hero />
       <Features />
-      <Showcase />
+      <AiAndApi />
       <QuickSplitPromo />
       <Why />
-      <section className="mx-auto mt-24 max-w-3xl px-5 lg:px-8">
+      <section className="mx-auto mt-40 max-w-3xl px-5 sm:mt-56 lg:px-8">
         <SectionHeading title="Common questions" />
         <div className="mt-8">
           <Faq items={FAQS} />
         </div>
       </section>
-      <div className="mt-24">
+      <div className="mt-40 sm:mt-56">
         <CtaBand />
       </div>
     </SiteLayout>
@@ -154,12 +192,12 @@ const Hero = () => (
       </p>
     </div>
     <div className="mx-auto w-full max-w-[300px]">
-      <div className="overflow-hidden rounded-[2rem] border border-white/10">
+      <div className="overflow-hidden rounded-[2.75rem] border border-white/10">
         <Image
           src="/hero.webp"
-          alt="SplitPro balances screen showing what each friend owes"
-          width={1125}
-          height={2436}
+          alt="SplitPro iPhone app Balances screen showing what you owe and what you get from each friend"
+          width={1206}
+          height={2622}
           priority
           sizes="300px"
           className="h-auto w-full"
@@ -222,7 +260,7 @@ const FEATURES = [
 ] as const;
 
 const Features = () => (
-  <section className="mx-auto mt-24 max-w-6xl px-5 lg:px-8">
+  <section className="mx-auto mt-40 max-w-6xl px-5 sm:mt-56 lg:px-8">
     <SectionHeading title="What SplitPro does" />
     <div className="mt-12 grid gap-x-8 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
       {FEATURES.map((feature) => (
@@ -238,27 +276,43 @@ const Features = () => (
   </section>
 );
 
-const Showcase = () => (
-  <section className="mx-auto mt-24 max-w-6xl px-5 lg:px-8">
-    <SectionHeading
-      title="Phone and browser, always in sync"
-      description="Log a bill from your phone or check monthly totals on your laptop. Same account everywhere."
-    />
-    <div className="mt-10 overflow-hidden rounded-xl border border-white/10">
-      <Image
-        src="/Desktop.webp"
-        alt="SplitPro on a desktop browser"
-        width={2910}
-        height={1920}
-        sizes="(min-width: 1152px) 1088px, 100vw"
-        className="h-auto w-full"
-      />
-    </div>
-  </section>
-);
+const AiAndApi = () => {
+  return (
+    <section className="mx-auto mt-40 grid max-w-6xl items-center gap-10 px-5 sm:mt-56 lg:grid-cols-2 lg:px-8">
+      <div>
+        <SectionHeading
+          align="left"
+          title="Use SplitPro from an AI assistant or code"
+          description="Connect SplitPro to Claude, Cursor, VS Code, Codex, Gemini CLI, or other MCP clients, or call the REST API with a key from Account > API & AI."
+        />
+        <p className="mt-4 text-pretty leading-relaxed text-gray-400">
+          Read balances, groups, friends, and expenses. Add, edit, or delete expenses and record
+          settle-ups. When you sign in, you choose read only or read and write access. Free, same as
+          the app. SplitPro never moves money.
+        </p>
+        <div className="mt-6 flex flex-wrap items-center gap-4">
+          <SecondaryLink href={DOCS_CONNECT_PATH}>Connect an AI assistant</SecondaryLink>
+          <a href={DOCS_PATH} className="text-sm font-medium text-primary hover:underline">
+            API docs
+          </a>
+        </div>
+      </div>
+      <div className="overflow-hidden rounded-xl border border-white/10 text-sm">
+        <Image
+          src="/images/ai/assistant-splitpro.webp"
+          alt="An AI assistant chat using SplitPro: it adds Dinner at Café Lua ($84.60) split equally with Maya and Tom, then lists who owes you in the Porto weekend group"
+          width={1200}
+          height={1172}
+          sizes="(min-width: 1024px) 544px, 100vw"
+          className="h-auto w-full"
+        />
+      </div>
+    </section>
+  );
+};
 
 const QuickSplitPromo = () => (
-  <section className="mx-auto mt-24 max-w-6xl px-5 lg:px-8">
+  <section className="mx-auto mt-40 max-w-6xl px-5 sm:mt-56 lg:px-8">
     <div className="flex flex-col gap-6 rounded-xl border border-white/10 p-6 sm:flex-row sm:items-center sm:justify-between sm:p-8">
       <div className="max-w-xl">
         <h2 className="text-xl font-semibold text-white">Split a single trip without an account</h2>
@@ -281,7 +335,7 @@ const COMPARISON = [
 ] as const;
 
 const Why = () => (
-  <section className="mx-auto mt-24 grid max-w-6xl items-center gap-10 px-5 lg:grid-cols-2 lg:px-8">
+  <section className="mx-auto mt-40 grid max-w-6xl items-center gap-10 px-5 sm:mt-56 lg:grid-cols-2 lg:px-8">
     <div>
       <SectionHeading
         align="left"

@@ -7,6 +7,7 @@ import { useEffect, useState } from 'react';
 import { cn } from '~/lib/utils';
 import {
   AUTHOR_URL,
+  DOCS_PATH,
   GITHUB_URL,
   ISSUES_URL,
   QUICK_SPLIT_PATH,
@@ -18,9 +19,12 @@ import {
 
 const NAV_LINKS = [
   { href: QUICK_SPLIT_PATH, label: 'Quick split' },
+  { href: DOCS_PATH, label: 'Docs' },
   { href: '/blog', label: 'Blog' },
   { href: '/blog/need-for-splitwise-alternative', label: 'Why SplitPro' },
 ] as const;
+
+const isStaticDocsPath = (href: string) => href === DOCS_PATH || href.startsWith(`${DOCS_PATH}/`);
 
 export const SiteLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   return (
@@ -62,18 +66,21 @@ const SiteHeader = () => {
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-5 lg:px-8">
         <Logo />
         <nav className="hidden items-center gap-8 text-sm text-gray-300 md:flex">
-          {NAV_LINKS.map((link) => (
-            <Link
-              key={link.href}
-              href={link.href}
-              className={cn(
-                'transition-colors hover:text-white',
-                router.pathname === link.href && 'text-white',
-              )}
-            >
-              {link.label}
-            </Link>
-          ))}
+          {NAV_LINKS.map((link) => {
+            const className = cn(
+              'transition-colors hover:text-white',
+              router.pathname === link.href && 'text-white',
+            );
+            return isStaticDocsPath(link.href) ? (
+              <a key={link.href} href={link.href} className={className}>
+                {link.label}
+              </a>
+            ) : (
+              <Link key={link.href} href={link.href} className={className}>
+                {link.label}
+              </Link>
+            );
+          })}
           <a
             href={GITHUB_URL}
             target="_blank"
@@ -109,15 +116,25 @@ const SiteHeader = () => {
       </div>
       {open ? (
         <nav className="border-t border-white/10 px-5 pb-5 pt-2 md:hidden">
-          {[...NAV_LINKS, { href: '/auth/signin', label: 'Sign in' }].map((link) => (
-            <Link
-              key={link.href}
-              href={link.href}
-              className="block border-b border-white/5 py-3 text-gray-200 last:border-0"
-            >
-              {link.label}
-            </Link>
-          ))}
+          {[...NAV_LINKS, { href: '/auth/signin', label: 'Sign in' }].map((link) =>
+            isStaticDocsPath(link.href) ? (
+              <a
+                key={link.href}
+                href={link.href}
+                className="block border-b border-white/5 py-3 text-gray-200 last:border-0"
+              >
+                {link.label}
+              </a>
+            ) : (
+              <Link
+                key={link.href}
+                href={link.href}
+                className="block border-b border-white/5 py-3 text-gray-200 last:border-0"
+              >
+                {link.label}
+              </Link>
+            ),
+          )}
         </nav>
       ) : null}
     </header>
@@ -138,6 +155,7 @@ const FOOTER_COLUMNS = [
   {
     title: 'Resources',
     links: [
+      { href: DOCS_PATH, label: 'Docs' },
       { href: '/blog', label: 'Blog' },
       { href: '/faq', label: 'FAQ' },
       { href: '/blog/splitwise-alternatives', label: 'Splitwise alternatives' },
@@ -187,6 +205,10 @@ const SiteFooter = () => (
                     rel="noreferrer"
                     className="transition-colors hover:text-white"
                   >
+                    {link.label}
+                  </a>
+                ) : isStaticDocsPath(link.href) ? (
+                  <a href={link.href} className="transition-colors hover:text-white">
                     {link.label}
                   </a>
                 ) : (
