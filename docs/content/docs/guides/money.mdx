@@ -1,0 +1,75 @@
+---
+title: Amounts and money
+description: How to send amounts, read them back, and split expenses.
+---
+
+## Send amounts as strings
+
+Send amounts as decimal strings like `"12.50"`, never as JSON numbers. Use at most 2 decimals.
+
+SplitPro keeps every currency to the hundredth, like the app. So ¥1 split two ways is ¥0.50 each, and any balance can be settled exactly.
+
+## Amounts you get back
+
+Every amount in a response looks like this:
+
+```json
+{ "currency": "EUR", "amount": "12.50", "minor": 1250 }
+```
+
+`minor` is the same amount in hundredths, as an integer. Currencies are never converted.
+
+## Balances
+
+In balances, a positive amount means they owe you. A negative amount means you owe them.
+
+## Splits
+
+You say who shares an expense and how. SplitPro works out each person's share exactly, like the app.
+
+| Type      | Each participant gives       | Rule                               |
+| --------- | ---------------------------- | ---------------------------------- |
+| `equal`   | nothing                      | Everyone listed pays the same      |
+| `percent` | `percent`, e.g. `"33.33"`    | Must add up to exactly 100         |
+| `shares`  | `shares`, e.g. `"2"`         | Any positive numbers               |
+| `exact`   | `amount`, e.g. `"12.50"`     | Must add up to the total to the cent |
+
+In a group, leave out `participants` to split between all its members. Someone who paid but isn't listed pays without owing a share.
+
+If exact amounts don't add up, nothing is saved. The error says by how much they are off:
+
+```json
+{
+  "error": {
+    "code": "amounts_do_not_add_up",
+    "message": "The exact amounts add up to 59.99 but the expense amount is 60.00 (short by 0.01).",
+    "retryable": false,
+    "details": {
+      "field": "split.participants",
+      "difference": { "currency": "USD", "amount": "-0.01", "minor": -1 }
+    }
+  }
+}
+```
+
+An exact split that adds up:
+
+```json
+{
+  "name": "Groceries",
+  "amount": "45.67",
+  "currency": "USD",
+  "split": {
+    "type": "exact",
+    "participants": [
+      { "user_id": 7, "amount": "20.00" },
+      { "user_id": 9, "amount": "25.67" }
+    ]
+  }
+}
+```
+
+<Callout>
+  Use [`POST /expenses/preview`](/api-reference/preview_expense) (or the `preview_expense` tool) to see each
+  person's share before you save.
+</Callout>

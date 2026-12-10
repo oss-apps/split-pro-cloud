@@ -1,0 +1,32 @@
+---
+title: Idempotency and retries
+description: Retry any change safely without saving it twice.
+---
+
+Networks fail, and assistants retry. Give every change a key you make up, like a UUID. If you retry with the same key, SplitPro does the change only once and returns the first result again.
+
+## REST
+
+Send the key in the `Idempotency-Key` header:
+
+```bash
+curl https://splitpro.app/api/v1/settlements \
+  -H "Authorization: Bearer $SPLITPRO_API_KEY" \
+  -H "Content-Type: application/json" \
+  -H "Idempotency-Key: 2f1c8e1a-6a51-4f3e-9b1e-0d7c1f0a9e42" \
+  -d '{ "to_user_id": 3, "amount": "25.00", "currency": "USD" }'
+```
+
+A replayed response has the header `Idempotent-Replayed: true`.
+
+## MCP
+
+Pass the key as the `idempotency_key` argument of any tool that changes data.
+
+## Rules
+
+- Use a new key for each new change.
+- Reuse the same key and the same request when you retry.
+- The same key with a different request is refused with `idempotency_key_reused`.
+- While the first request is still running, a retry gets `idempotency_in_progress`. Wait and retry.
+- Keys are kept for 24 hours.

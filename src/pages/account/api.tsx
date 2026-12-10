@@ -288,7 +288,7 @@ const ApiAccessPage: NextPageWithUser = () => {
               <CopyField value={list.data.mcpUrl} label={t('api_access.mcp_title')} />
             ) : null}
             <Link
-              href="/docs/api"
+              href="/docs/connect"
               className="text-sm text-primary underline-offset-4 hover:underline"
             >
               {t('api_access.docs_link')}

@@ -6,8 +6,15 @@ import { API_SPLIT_TYPE_OF } from './split';
 
 /** How the API shows a person: their id and name (or email when they have no name). */
 export const personSchema = z.object({
-  id: z.number().int(),
-  name: z.string().nullable().describe('Display name, or null for a deleted account'),
+  id: z
+    .number()
+    .int()
+    .meta({ examples: [7] }),
+  name: z
+    .string()
+    .nullable()
+    .describe('Display name, or null for a deleted account')
+    .meta({ examples: ['Ana'] }),
 });
 
 export const toPerson = (user: { id: number; name: string | null; email?: string | null }) => ({
@@ -35,16 +42,32 @@ const positionSchema = z.object({
 });
 
 export const expenseSchema = z.object({
-  id: z.string(),
-  name: z.string(),
-  category: z.string(),
-  date: z.string().describe('When it happened (ISO 8601)'),
+  id: z.string().meta({ examples: ['cm4x2k9p80001abcd1234efgh'] }),
+  name: z.string().meta({ examples: ['Dinner'] }),
+  category: z.string().meta({ examples: ['diningOut'] }),
+  date: z
+    .string()
+    .describe('When it happened (ISO 8601)')
+    .meta({ examples: ['2026-12-01T19:30:00.000Z'] }),
   amount: moneySchema,
   split_type: z
     .string()
-    .describe('equal, exact, percent, shares, adjustment (made in the app) or settlement'),
-  is_settlement: z.boolean().describe('A recorded settle-up payment, not a shared expense'),
-  group: z.object({ id: z.number().int(), name: z.string(), archived: z.boolean() }).nullable(),
+    .describe('equal, exact, percent, shares, adjustment (made in the app) or settlement')
+    .meta({ examples: ['equal'] }),
+  is_settlement: z
+    .boolean()
+    .describe('A recorded settle-up payment, not a shared expense')
+    .meta({ examples: [false] }),
+  group: z
+    .object({
+      id: z
+        .number()
+        .int()
+        .meta({ examples: [42] }),
+      name: z.string().meta({ examples: ['Lisbon trip'] }),
+      archived: z.boolean().meta({ examples: [false] }),
+    })
+    .nullable(),
   paid_by: personSchema.describe('Who paid (the one who paid the most when several did)'),
   participants: z.array(positionSchema.extend({ person: personSchema })),
   you: positionSchema
@@ -59,9 +82,9 @@ export const expenseSchema = z.object({
       'app: in SplitPro; api: with an API key; oauth: by a connected app (named in added_via_name)',
     ),
   added_via_name: z.string().nullable(),
-  created_at: z.string(),
-  updated_at: z.string(),
-  deleted: z.boolean(),
+  created_at: z.string().meta({ examples: ['2026-12-01T19:31:12.000Z'] }),
+  updated_at: z.string().meta({ examples: ['2026-12-01T19:31:12.000Z'] }),
+  deleted: z.boolean().meta({ examples: [false] }),
 });
 
 export type ApiExpense = z.infer<typeof expenseSchema>;

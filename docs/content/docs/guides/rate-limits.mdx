@@ -1,0 +1,11 @@
+---
+title: Rate limits
+description: How many calls you can make.
+---
+
+| Limit                   | Applies to                    |
+| ----------------------- | ----------------------------- |
+| 120 calls a minute      | Each API key or connected app |
+| 30 changes a minute     | Each account, across all keys and apps |
+
+Over a limit, you get `rate_limited` (HTTP `429`). The error has `retry_after_seconds`, and REST responses also have a `Retry-After` header. Wait that long, then retry with the same idempotency key.

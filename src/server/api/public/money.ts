@@ -28,14 +28,19 @@ export const currencySchema = z
   .string()
   .regex(/^[A-Z]{3}$/, { error: 'Use a 3-letter ISO 4217 code in capitals, e.g. "USD" or "EUR"' })
   .refine(isKnownCurrency, { error: 'SplitPro does not support this currency code' })
-  .describe('ISO 4217 currency code, e.g. "USD"');
+  .describe('ISO 4217 currency code, e.g. "USD"')
+  .meta({ examples: ['USD'] });
 
 const DECIMAL = /^(\d+)(?:\.(\d+))?$/;
 
 /** A positive-or-zero decimal string as described above. */
-export const decimalStringSchema = z.string().regex(DECIMAL, {
-  error: 'Write amounts as a decimal string with a dot, e.g. "12.50" (no currency sign, no commas)',
-});
+export const decimalStringSchema = z
+  .string()
+  .regex(DECIMAL, {
+    error:
+      'Write amounts as a decimal string with a dot, e.g. "12.50" (no currency sign, no commas)',
+  })
+  .meta({ examples: ['12.50'] });
 
 /**
  * Exact hundredths of a decimal string, or an ApiError naming `field`. Rejects more than 2
@@ -95,14 +100,21 @@ export const toMoney = (minor: number, currency: string): Money => ({
 
 export const moneySchema = z
   .object({
-    currency: z.string().describe('ISO 4217 code'),
-    amount: z.string().describe('Decimal string with two decimals, e.g. "12.50" or "-3.00"'),
+    currency: z
+      .string()
+      .describe('ISO 4217 code')
+      .meta({ examples: ['USD'] }),
+    amount: z
+      .string()
+      .describe('Decimal string with two decimals, e.g. "12.50" or "-3.00"')
+      .meta({ examples: ['12.50'] }),
     minor: z
       .number()
       .int()
       .describe(
         'The same amount in hundredths of the currency unit (SplitPro stores every currency this way): 1250 for 12.50',
-      ),
+      )
+      .meta({ examples: [1250] }),
   })
   .describe('An exact amount of money');
 

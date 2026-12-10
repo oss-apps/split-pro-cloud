@@ -1,0 +1,20 @@
+---
+title: Overview
+description: Every endpoint of the SplitPro REST API.
+---
+
+The REST API lives at:
+
+```text
+https://splitpro.app/api/v1
+```
+
+Send an [API key](/authentication) with every request as `Authorization: Bearer sp_...`. Request and response bodies are JSON.
+
+Every endpoint is also an [MCP tool](/connect/tools) with the same name. The pages in this section are generated from the [OpenAPI document](https://splitpro.app/api/v1/openapi.json), so they always match the API.
+
+Before you start, read:
+
+- [Amounts and money](/guides/money): amounts are strings, and how splits work.
+- [Errors](/guides/errors): the error shape and every code.
+- [Idempotency and retries](/guides/idempotency): how to retry changes safely.

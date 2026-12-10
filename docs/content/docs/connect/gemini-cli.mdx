@@ -1,0 +1,16 @@
+---
+title: Gemini CLI
+description: Add SplitPro to Google's Gemini CLI.
+---
+
+Add this to `~/.gemini/settings.json`:
+
+```json title="~/.gemini/settings.json"
+{
+  "mcpServers": {
+    "splitpro": { "httpUrl": "https://splitpro.app/mcp" }
+  }
+}
+```
+
+Then run `/mcp auth splitpro` in Gemini CLI to sign in.

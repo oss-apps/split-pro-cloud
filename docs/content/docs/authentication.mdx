@@ -1,0 +1,39 @@
+---
+title: Authentication
+description: API keys for scripts, sign-in for AI apps.
+---
+
+## API keys
+
+Use an API key for scripts, the REST API, and assistants that take a header.
+
+1. In SplitPro, open **Account › API & AI**.
+2. Create a key. Choose **Read only** or **Read and write**.
+3. Copy it. It starts with `sp_` and is shown only once.
+
+Send it in the `Authorization` header:
+
+```http
+Authorization: Bearer sp_...
+```
+
+Never put a key in a URL. Each key acts as you, so keep it secret. Revoke it in **Account › API & AI** when you no longer need it.
+
+A read only key can call every `GET` endpoint and `POST /expenses/preview`. Anything that changes data needs a read and write key, or you get `insufficient_scope`.
+
+## Sign in (OAuth)
+
+Connectors like Claude and ChatGPT sign in with OAuth 2.1 instead of a key. SplitPro opens in your browser, shows which app is asking, and lets you choose read only or read and write.
+
+Connected apps are listed in **Account › API & AI**, where you can disconnect them.
+
+<Callout type="warn">
+  Sign-in tokens work with the MCP server only. The REST API takes API keys.
+</Callout>
+
+## Scopes
+
+| Scope            | Allows                                     |
+| ---------------- | ------------------------------------------ |
+| `splitpro.read`  | Reading people, groups, balances, expenses |
+| `splitpro.write` | Adding, editing and deleting expenses, and recording settle-ups |

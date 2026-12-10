@@ -1,0 +1,18 @@
+{
+  "pages": [
+    "index",
+    "me",
+    "find_people",
+    "list_friends",
+    "list_groups",
+    "get_balances",
+    "list_expenses",
+    "get_expense",
+    "preview_expense",
+    "create_expense",
+    "edit_expense",
+    "delete_expense",
+    "record_settlement",
+    "..."
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "pages": [
+    "index",
+    "claude",
+    "chatgpt",
+    "claude-code",
+    "cursor",
+    "vscode",
+    "codex",
+    "gemini-cli",
+    "other",
+    "tools"
+  ]
+}

@@ -1,0 +1,56 @@
+---
+title: Errors
+description: One error shape, with a message that says what to fix.
+---
+
+import openapi from '../../../openapi.json';
+
+Every error has the same shape:
+
+```json
+{
+  "error": {
+    "code": "not_found",
+    "message": "No group with id 42 among your groups. list_groups (GET /groups) gives the ids you can use.",
+    "retryable": false
+  }
+}
+```
+
+- `code` is stable. Match on it, not on the message.
+- `message` says what to change.
+- `retryable` says if the same request can succeed later.
+- `retry_after_seconds` is set when you are rate limited.
+
+## REST
+
+Errors come with the HTTP status below. A `429` also has a `Retry-After` header.
+
+## MCP
+
+Problems with a tool call come back as a tool result with `isError: true`, the error object in `structuredContent` and the message as text. The assistant can read it and fix its call.
+
+Unknown tools and malformed requests are JSON-RPC errors. Missing or invalid credentials are HTTP `401`.
+
+## Codes
+
+<table>
+  <thead>
+    <tr>
+      <th>Code</th>
+      <th>HTTP</th>
+      <th>Retry?</th>
+      <th>Meaning</th>
+    </tr>
+  </thead>
+  <tbody>
+    {Object.entries(openapi.components.schemas.Error['x-error-codes']).map(([code, info]) => (
+      <tr key={code}>
+        <td><code>{code}</code></td>
+        <td>{info.status}</td>
+        <td>{info.retryable ? 'Yes' : 'No'}</td>
+        <td>{info.description.replace(/`/g, '')}</td>
+      </tr>
+    ))}
+  </tbody>
+</table>

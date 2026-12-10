@@ -4,7 +4,7 @@ const config = {
   parserOptions: {
     project: true,
   },
-  ignorePatterns: ["mobile/"],
+  ignorePatterns: ["mobile/", "docs/"],
   plugins: ["@typescript-eslint"],
   extends: [
     "next/core-web-vitals",

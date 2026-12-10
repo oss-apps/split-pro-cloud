@@ -56,3 +56,6 @@ certificates
 reports/mutation/
 .stryker-tmp-server/
 .stryker-tmp-calc/
+
+# docs site (docs/), exported into public/ by `pnpm docs:build`
+/public/docs

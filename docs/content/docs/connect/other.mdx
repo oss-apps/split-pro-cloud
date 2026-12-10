@@ -1,0 +1,22 @@
+---
+title: Other MCP clients
+description: Zed, Windsurf and any client that supports remote MCP servers.
+---
+
+SplitPro works with any client that supports remote MCP servers over Streamable HTTP. Add this URL:
+
+```text
+https://splitpro.app/mcp
+```
+
+The client finds the sign-in on its own. If it can't sign in, send an [API key](/authentication) as `Authorization: Bearer sp_...`.
+
+## Zed
+
+```json title="settings.json"
+{
+  "context_servers": {
+    "splitpro": { "url": "https://splitpro.app/mcp" }
+  }
+}
+```
