@@ -12,7 +12,7 @@ import { getMDXComponents } from '@/components/mdx';
 import { OpenAPIPage } from '@/components/api-page';
 import type { Metadata } from 'next';
 import { createRelativeLink } from 'fumadocs-ui/mdx';
-import { basePath, getPageImageUrl, gitConfig } from '@/lib/shared';
+import { getPageImageUrl, gitConfig } from '@/lib/shared';
 
 export default async function Page(props: PageProps<'/[[...slug]]'>) {
   const params = await props.params;
@@ -32,7 +32,8 @@ export default async function Page(props: PageProps<'/[[...slug]]'>) {
 
   const { body: MDX, toc } = await page.data.load();
   // fetched by the browser, so it needs the base path
-  const markdownUrl = `${basePath}/llms.mdx${getMarkdownPath(page.url)}`;
+  // Fumadocs' page actions add the base path themselves
+  const markdownUrl = `/llms.mdx${getMarkdownPath(page.url)}`;
 
   return (
     <DocsPage toc={toc} full={page.data.full}>
