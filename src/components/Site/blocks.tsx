@@ -76,8 +76,8 @@ export const Faq: React.FC<{ items: readonly FaqItem[] }> = ({ items }) => (
 );
 
 export const CtaBand: React.FC<{ title?: string; description?: string }> = ({
-  title = 'Keep a running tab with your people',
-  description = 'Groups, trips and shared homes in one place. SplitPro remembers who paid what, so nobody has to.',
+  title = 'Start tracking shared expenses',
+  description = 'Keep a running balance for trips and shared homes. Free on phone and web.',
 }) => (
   <section className="mx-auto max-w-6xl px-5 lg:px-8">
     <div className="rounded-xl border border-white/10 px-6 py-12 text-center sm:px-12">

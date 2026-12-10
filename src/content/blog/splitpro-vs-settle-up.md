@@ -1,74 +1,60 @@
 ---
-title: SplitPro vs Settle Up: features and pricing compared
-description: How SplitPro and Settle Up compare on what is free, split types, currencies, offline use and apps, and when each one is the better choice.
+title: SplitPro vs Settle Up: features and limits compared
+description: How SplitPro and Settle Up compare on split types, currencies, offline entry, receipts, recurring expenses, and open source access.
 date: 2026-10-14
+updated: 2026-12-10
 author: KM Koushik
 tags: Settle Up, Comparisons
 ---
 
-SplitPro is free with no daily limit on expenses. Receipt photos, categories, recurring expenses and a default split per group are included, with no paid tier. It is open source under the MIT license and runs on iPhone, Android and the web.
+SplitPro is free, open source under the MIT license, and includes receipt photos, categories, recurring expenses, and default group splits. It runs on iPhone, Android, and the web.
 
-Settle Up has a free version and a paid Premium upgrade, which is where its receipt photos, categories, recurring transactions, Excel export and charts are. It runs on Android, iPhone and the web.
+Settle Up offers a free tier plus an optional Premium upgrade (as a subscription or a one-time purchase for a single group). Its free tier includes offline entry, multiple payers, debt minimization, and currency conversion; Premium adds receipt photos, custom categories, recurring transactions, Excel export, and charts.
 
-_Last checked October 14, 2026, against Settle Up's own website and app store listings. SplitPro is our app._
+_Checked December 10, 2026 against Settle Up's website and app store listings. SplitPro is our app._
 
 ## Side by side
 
-|                                    | SplitPro                                      | Settle Up                          |
-| ---------------------------------- | --------------------------------------------- | ---------------------------------- |
-| Price                              | Free                                          | Free, with optional Premium        |
-| Split types                        | Equal, percentage, shares, exact, adjustments | Even, weights, items from a bill   |
-| Several payers on one expense      | No                                            | Yes                                |
-| Fewest payments to settle a group  | Only in quick split                           | Yes                                |
-| Recurring expenses                 | Free                                          | Premium                            |
-| Receipt photos                     | Free                                          | Premium                            |
-| Expense categories                 | Free                                          | Premium                            |
-| Currencies                         | 100+, balances kept per currency              | All, with real-time exchange rates |
-| Add expenses offline               | No                                            | Yes                                |
-| Export your data                   | CSV per friend, full JSON download            | CSV; Excel is Premium              |
-| Charts                             | No                                            | Premium                            |
-| Where it runs                      | iPhone, Android and web                       | Android, iPhone and web            |
-| Open source, can run your own copy | Yes                                           | No                                 |
+| Feature                        | SplitPro                                      | Settle Up                      |
+| ------------------------------ | --------------------------------------------- | ------------------------------ |
+| Cost                           | Free                                          | Free, with optional Premium    |
+| Split types                    | Equal, percentage, shares, exact, adjustments | Even, weighted, itemized bills |
+| Multiple payers on one expense | No                                            | Yes                            |
+| Simplify debts in groups       | No (available in quick split only)            | Yes                            |
+| Recurring expenses             | Free                                          | Premium                        |
+| Receipt photos                 | Free (up to 5 MB)                             | Premium                        |
+| Expense categories             | Free                                          | Premium                        |
+| Currencies                     | 119, balances kept per currency               | All, with daily exchange rates |
+| Offline entry                  | No                                            | Yes                            |
+| Data export                    | CSV per friend, JSON of friends and groups    | CSV; Excel is Premium          |
+| Charts                         | No                                            | Premium                        |
+| Platforms                      | iPhone, Android, and web                      | Android, iPhone, and web       |
+| Open source and self-hostable  | Yes (MIT license)                             | No                             |
 
-## Where SplitPro is stronger
+## When SplitPro fits better
 
-- Receipt photos, categories and recurring expenses are free.
-- A default split per group, so new expenses start the way your group usually splits.
-- One account for all your groups and one-to-one balances with friends.
-- Imports your friends and groups, with balances, from a Splitwise backup.
-- Open source under the MIT license, and you can host it yourself.
+- You want receipt photos, categories, recurring bills, and default group splits free.
+- You want one account that tracks both groups and one-to-one balances with friends.
+- You want to import friends and groups from a Splitwise JSON backup.
+- You prefer open source software you can host yourself.
 
-## Where Settle Up is stronger
+## When Settle Up fits better
 
-- Offline entry in its phone apps.
-- Several payers on one expense, and items from a bill.
-- Works out the fewest transfers to settle a group.
-- Converts between currencies with real-time exchange rates.
-
-## Which should you pick?
-
-**Pick SplitPro if** you want receipts, categories and recurring costs like rent without paying for an upgrade, or you prefer open source software.
-
-**Pick Settle Up if** you need offline entry, several payers on one expense, currency conversion or charts.
+- You need to enter expenses offline and sync later.
+- You split bills paid by multiple people or itemize receipts.
+- You want automatic debt minimization inside groups.
+- You want automatic exchange-rate conversion between currencies.
 
 ## Common questions
 
-### Is Settle Up free?
+### How do they handle multiple currencies?
 
-It has a free version. Premium adds receipt photos, categories, recurring transactions, Excel export and charts, as a subscription or a one-time purchase for one group.
+Settle Up converts between currencies using daily exchange rates that you can edit. SplitPro supports 119 currencies and keeps each expense and balance in the original currency without converting.
 
-### Does SplitPro work offline?
+### Can friends view balances without installing an app?
 
-No. SplitPro needs a connection to add expenses.
+Yes, in both apps. Settle Up lets you share a group link for browser viewing. SplitPro runs in any browser, and [quick split](/split) shares a trip split with no sign-up required.
 
-### Which handles multiple currencies better?
-
-Settle Up converts with real-time exchange rates. SplitPro supports more than 100 currencies and keeps each expense and balance in the currency it was paid in, without converting.
-
-### Can friends see balances without installing an app?
-
-Yes, in both. Settle Up can share a group as a link. SplitPro runs in the browser, and quick split shares a link that needs no account.
-
-Apps change their plans and features. If something here is out of date, please [tell us](https://github.com/oss-apps/split-pro-cloud/issues) and we will fix it.
+Apps update their plans over time. If a detail here is outdated, [let us know on GitHub](https://github.com/oss-apps/split-pro-cloud/issues).
 
 More comparisons: [SplitPro vs Splitwise](/blog/splitpro-vs-splitwise) and [SplitPro vs Tricount](/blog/splitpro-vs-tricount).

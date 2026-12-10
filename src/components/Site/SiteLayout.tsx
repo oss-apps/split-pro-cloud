@@ -160,7 +160,7 @@ const SiteFooter = () => (
       <div className="max-w-xs">
         <Logo />
         <p className="mt-4 text-sm leading-relaxed text-gray-400">
-          The open source way to share expenses with friends, roommates and travel buddies.
+          Free, open source expense splitting for friends and groups.
         </p>
         <a
           href={SPONSOR_URL}

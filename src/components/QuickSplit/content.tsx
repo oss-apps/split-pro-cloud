@@ -1,71 +1,72 @@
 import Link from 'next/link';
-import { SITE_URL } from '~/components/Site/constants';
 
 export const QUICK_SPLIT_DESCRIPTION =
-  'Split costs for a trip, a dinner or a weekend away without signing up. Add who paid for what, see who owes whom in as few payments as possible, and share one link with everyone.';
+  'Split shared costs for a trip or group event without signing up. Log who paid for what, see the fewest payments to settle up, and share one link.';
 
 export const QUICK_SPLIT_FAQS = [
   {
     question: 'Do my friends need to sign up?',
-    answer:
-      'No. Nobody needs an account. Share the link in your group chat and everyone can open it, see the balances and add expenses.',
+    answer: 'No. Share the link in your group chat and anyone can view balances and add expenses.',
   },
   {
-    question: 'Do I need to share the link again after adding expenses?',
+    question: 'Does the link change when I add expenses?',
     answer:
-      'No. The link never changes. Your split is saved on SplitPro, and everyone who has the link sees new expenses within a few seconds.',
+      'No. Your split is saved on SplitPro, and everyone with the link sees new expenses within a few seconds.',
   },
   {
     question: 'Who can see my split?',
     answer:
-      'Anyone with the link can view and edit it, so share it only with the people in the split. Links are long and random, so they cannot be guessed, and split pages are hidden from search engines.',
+      'Anyone with the link can view and edit it, so share it only with your group. Links use long random IDs and are excluded from search engines.',
   },
   {
     question: 'How does it keep the number of payments low?',
     answer:
-      'It works out what each person paid minus what they owe, then repeatedly matches whoever owes the most with whoever is owed the most. Every payment settles at least one person, so a group of n people never needs more than n − 1 payments.',
+      'It totals what each person paid minus their share, then matches whoever owes the most with whoever is owed the most until everyone is settled. A group of n people never needs more than n - 1 payments.',
   },
   {
     question: 'How are odd cents handled?',
     answer:
-      'Everything is calculated in whole cents. When a bill does not divide evenly, the leftover cents go to the first people in the split, so the shares always add up to exactly what was paid.',
+      'All math uses whole minor units (like cents). When a bill does not divide evenly, the leftover cents go to the first people in the split so shares add up to the exact total.',
+  },
+  {
+    question: 'What are the limits?',
+    answer: 'A quick split supports up to 20 people, up to 300 expenses, and one currency.',
   },
 ] as const;
 
 export const QuickSplitGuide = () => (
   <>
-    <h2>How to split a trip without an app</h2>
+    <h2>How to split costs without an account</h2>
     <ol>
       <li>
-        <strong>Start a split</strong> and add everyone’s name. Nobody needs an account.
+        <strong>Start a split</strong> with everyone&apos;s name and pick a currency.
       </li>
       <li>
-        <strong>Share the link</strong> in your group chat. Everyone sees the same split and can add
-        their own expenses.
+        <strong>Share the link</strong> with your group so anyone can add their own expenses.
       </li>
       <li>
-        <strong>Add each expense</strong> as it happens: what it was, how much, and who paid. It is
-        split equally by default. Untick anyone who wasn’t part of it, or switch to exact amounts.
+        <strong>Log each expense</strong> with the payer and amount. Expenses split equally by
+        default, or you can untick people and enter exact amounts.
       </li>
       <li>
-        <strong>Settle up</strong> with the suggested payments, and tap “Mark paid” as people pay
-        each other back.
+        <strong>Settle up</strong> using the suggested transfers, and tap Mark paid as each payment
+        goes through.
       </li>
     </ol>
-    <h2>Why there are fewer payments than receipts</h2>
+    <h2>Why there are fewer payments than expenses</h2>
     <p>
-      If Priya paid for groceries and Sam paid for dinner, you might expect everyone to pay each of
-      them back. That works, but it creates a lot of small transfers. Quick split nets everything
-      first, so someone who paid a little and owes a little might not need to pay anyone at all.
+      If Priya paid for groceries and Sam paid for dinner, paying each receipt back separately
+      creates a pile of small transfers. Quick split nets everyone&apos;s balances first, so someone
+      who paid a little and owes a little may not need to send anything.
     </p>
     <p>
-      We explain the idea step by step in{' '}
-      <Link href="/blog/simplify-debts-explained">how “simplify debts” works</Link>.
+      Read the full breakdown in{' '}
+      <Link href="/blog/simplify-debts-explained">how simplify debts works</Link>.
     </p>
     <p>
-      Splitting with the same people every month? A{' '}
-      <Link href={`${SITE_URL}/auth/signin`}>free SplitPro account</Link> keeps a running tab for
-      each group, with notifications, receipts and more.
+      For ongoing costs with roommates or regular friends, a{' '}
+      <Link href="/auth/signin">free SplitPro account</Link> keeps a running balance across groups,
+      with recurring bills, receipt photos, and push notifications.
     </p>
   </>
 );

@@ -7,13 +7,13 @@ import { SiteLayout } from '~/components/Site/SiteLayout';
 import { type PostMeta, getAllPosts } from '~/lib/blog';
 
 const DESCRIPTION =
-  'Guides on splitting rent, trips and shared costs fairly, moving off Splitwise, and how SplitPro works.';
+  'Guides on splitting shared expenses, moving from Splitwise, and how SplitPro works.';
 
 const BlogIndex: React.FC<{ posts: PostMeta[] }> = ({ posts }) => {
   return (
     <SiteLayout>
       <Seo
-        title="SplitPro blog: guides to sharing money fairly"
+        title="SplitPro blog: guides on splitting shared expenses"
         description={DESCRIPTION}
         path="/blog"
         jsonLd={{

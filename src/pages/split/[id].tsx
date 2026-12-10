@@ -101,8 +101,8 @@ const QuickSplitGroupPage = () => {
       </section>
       <div className="mt-24">
         <CtaBand
-          title="Splitting with the same people often?"
-          description="A free SplitPro account keeps a running tab for every group, with notifications, receipts and more."
+          title="Track ongoing expenses with a free account"
+          description="Keep a running balance for every group, with recurring bills, receipt photos, and push notifications."
         />
       </div>
     </SiteLayout>

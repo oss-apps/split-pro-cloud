@@ -73,11 +73,9 @@ const BlogPost: React.FC<{ post: Post; related: PostMeta[] }> = ({ post, related
           />
           <aside className="mt-16 rounded-xl border border-white/10 p-6 sm:p-8">
             <p className="text-xl font-semibold text-white">
-              Split your next expense with SplitPro
+              Try SplitPro for your next group expense
             </p>
-            <p className="mt-2 text-gray-400">
-              Free and open source, with no limit on how many expenses you add.
-            </p>
+            <p className="mt-2 text-gray-400">Free, open source, and no daily limit on expenses.</p>
             <div className="mt-6 flex flex-col gap-3 sm:flex-row">
               <PrimaryLink href="/auth/signin">Start splitting for free</PrimaryLink>
               <SecondaryLink href={QUICK_SPLIT_PATH}>Try a quick split</SecondaryLink>

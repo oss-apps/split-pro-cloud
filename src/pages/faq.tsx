@@ -7,27 +7,37 @@ const FAQS: FaqItem[] = [
   {
     question: 'Is SplitPro free?',
     answer:
-      'Yes. Signing up, adding expenses, creating groups, settling up, recurring expenses, receipt photos and the Splitwise import are all free, and nothing is locked behind a paid plan. SplitPro is open source under the MIT license, so you can also run your own copy on your own server.',
+      'Yes. Accounts, groups, unlimited expenses, recurring bills, receipt photos, and Splitwise import are all free. SplitPro is open source under the MIT license, so you can also host your own copy.',
   },
   {
     question: 'Are there any limits?',
     answer:
-      'There is no limit on how many expenses you can add per day, and no cap on groups or friends. The limits that do exist are practical ones: a single amount or balance can be at most 21,474,836.47 in its currency, receipt photos can be up to 5 MB, and a quick split (no sign-up) holds up to 20 people. For comparison, Splitwise’s help center says its free plan allows 4 expenses per day, as of October 2026.',
+      'There is no daily cap on expenses and no limit on groups or friends. Technical limits: a single expense or balance can be up to 21,474,836.47 in its currency, receipt images can be up to 5 MB, and a no-account quick split holds up to 20 people and 300 expenses.',
   },
   {
     question: 'Does SplitPro work offline?',
     answer:
-      'No. The iPhone and Android apps and the web app all need an internet connection to add, edit or settle up an expense. Changes are not saved on your device to sync later. If you are somewhere without signal, note the expense and add it when you are back online. You can pick the date it happened when you add it.',
+      'No. The iPhone, Android, and web apps all require an internet connection to add, edit, or settle expenses. Changes are not queued locally. If you are offline, note the expense and add it with its original date once you reconnect.',
   },
   {
     question: 'Which currencies does SplitPro support?',
     answer:
-      'More than 100. Each expense keeps the currency it was paid in, and each group has a default currency for new expenses. Balances are kept separately per currency, so a friend can owe you in euros and dollars at the same time. SplitPro does not convert between currencies with exchange rates. A quick split uses one currency for the whole split.',
+      '119 currencies. Every expense stays in the currency you paid in, and each group can have a default currency. Balances are kept separately per currency, so a friend can owe you in euros and dollars at the same time. SplitPro does not convert between currencies. A quick split uses one currency.',
+  },
+  {
+    question: 'Does SplitPro simplify debts in groups?',
+    answer:
+      'Not in groups yet. Inside a group you settle up per person, or you can clear your full balance with a friend across groups. Quick split (no account needed) does calculate the fewest payments to settle a group.',
   },
   {
     question: 'Can I export my data?',
     answer:
-      'Yes. On a friend’s page, Export downloads a CSV file of every expense between you and that friend, including expenses in groups you share, with who paid, the amount, currency, date and each side’s share. On the Account page, “Download splitpro data” saves a JSON file with your friends, your groups and their current balances. There is no CSV export for a whole group yet.',
+      "Yes. On a friend's page, Export downloads a CSV of every expense between you and that friend, including expenses in shared groups. On the Account page, Download splitpro data saves a JSON file with your friends, groups, and current balances. Group-level CSV export is not available yet.",
+  },
+  {
+    question: 'How do I delete my account?',
+    answer:
+      'Open the Account page and choose Delete account. Your name, email, profile photo, sessions, and push tokens are removed. Shared expenses and balances stay under "Deleted user" so other people keep an accurate record.',
   },
 ];
 
@@ -35,8 +45,8 @@ export default function FaqPage() {
   return (
     <SiteLayout>
       <Seo
-        title="SplitPro FAQ: free, limits, offline use, currencies and export"
-        description="Answers about SplitPro: is it free, what limits apply, whether it works offline, which currencies it supports and how to export your data."
+        title="SplitPro FAQ: limits, offline use, currencies, and export"
+        description="Direct answers about SplitPro: cost, limits, offline support, currencies, debt simplification, and exporting your data."
         path="/faq"
         jsonLd={faqJsonLd(FAQS)}
       />
@@ -45,13 +55,13 @@ export default function FaqPage() {
           Frequently asked questions
         </h1>
         <p className="mt-3 text-pretty text-lg leading-relaxed text-gray-400">
-          What SplitPro costs, what it can and can’t do today, and how to take your data with you.
+          Limits, offline support, currencies, and how to export your data.
         </p>
         <div className="mt-10">
           <Faq items={FAQS} />
         </div>
         <p className="mt-8 text-sm text-gray-400">
-          Moving from Splitwise? Read{' '}
+          Switching from Splitwise: read{' '}
           <Link
             href="/blog/move-from-splitwise-to-splitpro"
             className="text-primary hover:underline"

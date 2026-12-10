@@ -1,74 +1,74 @@
 ---
-title: How "simplify debts" works, explained with an example
-description: Why a group can settle up in far fewer payments than there were expenses, how the calculation works step by step, and its one trade-off.
+title: How simplify debts works, explained with an example
+description: Why a group of n people never needs more than n - 1 payments to settle up, how the calculation works step by step, and its main trade-off.
 date: 2026-10-10
 author: KM Koushik
 tags: How it works
 ---
 
-After a trip, you'd expect the number of payments to grow with the number of expenses. Six friends, thirty expenses: that's a lot of transfers. In practice, any group can settle up in **at most one payment fewer than the number of people**, however many expenses there were. Four people never need more than three payments.
+After a group trip with 30 expenses, you might expect dozens of bank transfers to settle up. In practice, any group can settle every debt in **at most one payment fewer than the number of people**, regardless of how many expenses were logged. Four people never need more than three payments.
 
-Apps call this "simplify debts" or "minimize payments". Here is how it works.
+Expense apps call this "simplify debts" or "minimize payments". Here is how the math works.
 
-## Step 1: Forget the individual expenses
+## Step 1: Collapse everything into one balance per person
 
-The trick is to stop thinking about _who paid for what_, and look only at where each person ended up.
+Stop looking at individual receipts and focus only on each person's net position.
 
-For each person, add up:
+For every person in the group, total two numbers:
 
-- **Paid**: everything they paid for.
-- **Share**: their part of every expense they were in.
+- **Paid**: everything they paid out of pocket.
+- **Share**: their portion of every expense they joined.
 
-Their **balance** is paid minus share. Positive means the group owes them money. Negative means they owe the group.
+Their **balance** is paid minus share. A positive balance means the group owes them money. A negative balance means they owe the group.
 
 Take a weekend trip with four friends:
 
-- Alex paid **$480** for the cabin, split four ways.
-- Priya paid **$126.40** for groceries, split four ways.
-- Jordan paid **$72** for gas, split between Alex, Jordan and Sam (Priya traveled separately).
-- Sam paid **$186** for Saturday dinner, split four ways.
+- Alex paid **$480.00** for the cabin, split four ways ($120.00 each).
+- Priya paid **$126.40** for groceries, split four ways ($31.60 each).
+- Jordan paid **$72.00** for gas, split among Alex, Jordan, and Sam ($24.00 each; Priya drove separately).
+- Sam paid **$186.00** for dinner, split four ways ($46.50 each).
 
-|        | Paid    | Share   | Balance      |
+| Person | Paid    | Share   | Balance      |
 | ------ | ------- | ------- | ------------ |
 | Alex   | $480.00 | $222.10 | **+$257.90** |
-| Priya  | $126.40 | $198.10 | **−$71.70**  |
-| Jordan | $72.00  | $222.10 | **−$150.10** |
-| Sam    | $186.00 | $222.10 | **−$36.10**  |
+| Priya  | $126.40 | $198.10 | **-$71.70**  |
+| Jordan | $72.00  | $222.10 | **-$150.10** |
+| Sam    | $186.00 | $222.10 | **-$36.10**  |
 
-The balances always add up to zero: every dollar someone is owed, someone else owes.
+Balances always sum to zero: every dollar owed to one person is owed by someone else.
 
-## Step 2: Match debtors with creditors
+## Step 2: Match the largest debtor with the largest creditor
 
-Now ignore the expenses entirely. We only need payments that bring every balance to zero. A simple method that works well:
+Now ignore the receipts and clear the balances with a simple greedy loop:
 
-1. Take the person who **owes the most** and the person who **is owed the most**.
-2. The debtor pays the creditor the smaller of the two amounts. At least one of them is now settled.
-3. Repeat until everyone is at zero.
+1. Pick the person who **owes the most** and the person who **is owed the most**.
+2. The debtor pays the creditor the smaller of the two amounts, settling at least one of them.
+3. Repeat until every balance is zero.
 
-In the example, Alex is owed $257.90 and Jordan owes the most, $150.10:
+Using the table above, Alex is owed $257.90 and Jordan owes the most ($150.10):
 
-1. **Jordan pays Alex $150.10.** Jordan is done. Alex is still owed $107.80.
-2. **Priya pays Alex $71.70.** Priya is done. Alex is still owed $36.10.
-3. **Sam pays Alex $36.10.** Everyone is done.
+1. **Jordan pays Alex $150.10.** Jordan is settled. Alex is owed $107.80.
+2. **Priya pays Alex $71.70.** Priya is settled. Alex is owed $36.10.
+3. **Sam pays Alex $36.10.** Everyone is settled.
 
-Three payments. Paying back every expense directly would take 11 transfers for the same result, because almost everyone owes almost everyone else a little.
+That takes three transfers instead of the 11 separate payments you would make if everyone repaid each receipt directly.
 
-## Why it never takes more than n − 1 payments
+## Why it never takes more than n - 1 payments
 
-Every payment in step 2 settles at least one person completely. With four people, after three payments at most one person can be left, and since the balances add up to zero, their balance must be zero too. So the group never needs more than three payments. For six people, never more than five.
+Each transfer in step 2 brings at least one person's balance to zero. In a group of four, three transfers leave at most one person unsettled. Because all balances add up to zero, that last person must already be at zero too. Four people take at most three payments; six people take at most five.
 
-## The trade-off: you might pay someone you didn't owe
+## The trade-off: paying someone you never split with
 
-Simplifying can create payments between people who never had an expense together. If Priya owed Sam for a coffee and Sam owed Alex for the cabin, the simplified result might have Priya pay Alex directly and leave Sam out.
+Simplifying debts can ask you to pay someone who never covered anything for you. If Priya owed Sam for coffee and Sam owed Alex for the cabin, the simplified plan may have Priya pay Alex directly and leave Sam out.
 
-The totals are identical and nobody pays a cent more. But it can feel strange to send money to someone who never paid for anything you had. That's why it helps to explain the idea to your group once, or to share the full balance table along with the payments.
+Every dollar still adds up identically, and nobody pays a cent extra. Still, sending money to someone you did not directly owe can confuse people unless you share the balance table alongside the payment list.
 
-## Is this the smallest possible number of payments?
+## Is the greedy method always the true minimum?
 
-Usually, but not always. Finding the true minimum in every case is a famously hard problem in computer science: it means searching for groups of people whose balances cancel out exactly, and the number of combinations explodes as the group grows. The greedy method above is fast, easy to check by hand, and in everyday groups it almost always gives the minimum or comes within one payment of it.
+Usually, not always. Finding the strict minimum number of transfers requires finding subsets of people whose balances cancel out to zero exactly, which is NP-hard as group size grows. Matching the biggest debtor and creditor is fast, easy to check by hand, and produces the minimum or within one payment of it for normal group trips.
 
-## Try it with your own numbers
+## Try it yourself
 
-Our free [quick split](/split) does exactly this. Add the people and the expenses, untick anyone who wasn't part of something, and it shows the balances and the payments. It runs in your browser, and you can share it with a link.
+SplitPro's [quick split](/split) uses this exact algorithm in your browser with no account required. Add names and expenses, untick anyone who skipped an expense, and share the link to see the balances and suggested payments.
 
-For trips that are still going on, or for a group you split with every week, [SplitPro](/auth/signin) keeps a running balance for everyone, so settling up is just a matter of looking at the numbers.
+Note: ongoing groups in a SplitPro account currently track per-person balances rather than running automatic debt simplification. If you want a running balance across trips and shared homes, [sign in to SplitPro](/auth/signin) for free.
