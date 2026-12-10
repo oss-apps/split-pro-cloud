@@ -1,8 +1,6 @@
 import {
   Bell,
-  Check,
   Coins,
-  Copy,
   Divide,
   FileUp,
   Globe2,
@@ -13,7 +11,6 @@ import {
 } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { useEffect, useRef, useState } from 'react';
 import {
   ANDROID_PLAY_STORE_URL,
   DOCS_CONNECT_PATH,
@@ -147,7 +144,6 @@ export default function Home() {
       />
       <Hero />
       <Features />
-      <Showcase />
       <AiAndApi />
       <QuickSplitPromo />
       <Why />
@@ -280,55 +276,7 @@ const Features = () => (
   </section>
 );
 
-const Showcase = () => (
-  <section className="mx-auto mt-24 max-w-6xl px-5 lg:px-8">
-    <SectionHeading
-      title="Phone and browser, always in sync"
-      description="Log a bill from your phone or check monthly totals on your laptop. Same account everywhere."
-    />
-    <div className="mt-10 overflow-hidden rounded-xl border border-white/10">
-      <Image
-        src="/Desktop.webp"
-        alt="SplitPro on a desktop browser"
-        width={2910}
-        height={1920}
-        sizes="(min-width: 1152px) 1088px, 100vw"
-        className="h-auto w-full"
-      />
-    </div>
-  </section>
-);
-
 const AiAndApi = () => {
-  const [copied, setCopied] = useState(false);
-  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  useEffect(() => {
-    return () => {
-      if (timerRef.current) {
-        clearTimeout(timerRef.current);
-      }
-    };
-  }, []);
-
-  const handleCopy = () => {
-    if (!navigator.clipboard) {
-      return;
-    }
-    navigator.clipboard
-      .writeText(MCP_URL)
-      .then(() => {
-        setCopied(true);
-        if (timerRef.current) {
-          clearTimeout(timerRef.current);
-        }
-        timerRef.current = setTimeout(() => setCopied(false), 2000);
-      })
-      .catch(() => {
-        // Ignore clipboard errors in restricted contexts.
-      });
-  };
-
   return (
     <section className="mx-auto mt-24 grid max-w-6xl items-center gap-10 px-5 lg:grid-cols-2 lg:px-8">
       <div>
@@ -358,25 +306,6 @@ const AiAndApi = () => {
           sizes="(min-width: 1024px) 544px, 100vw"
           className="h-auto w-full"
         />
-        <div className="flex items-center justify-between gap-3 border-t border-white/10 px-5 py-3">
-          <div className="min-w-0">
-            <p className="text-xs text-gray-500">MCP server</p>
-            <code className="mt-0.5 block truncate font-mono text-xs text-gray-200">{MCP_URL}</code>
-          </div>
-          <button
-            type="button"
-            onClick={handleCopy}
-            aria-label={copied ? 'Copied MCP server URL' : 'Copy MCP server URL'}
-            className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-white/15 px-2.5 py-1.5 text-xs text-gray-300 transition-colors hover:bg-white/5 hover:text-white"
-          >
-            {copied ? (
-              <Check className="h-3.5 w-3.5 text-primary" />
-            ) : (
-              <Copy className="h-3.5 w-3.5" />
-            )}
-            {copied ? 'Copied' : 'Copy'}
-          </button>
-        </div>
       </div>
     </section>
   );
