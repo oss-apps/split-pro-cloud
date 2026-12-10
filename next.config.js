@@ -21,6 +21,30 @@ const withPwa = pwa({
   // disable: process.env.NODE_ENV === 'development',
 });
 
+const escapeRegex = (/** @type {string} */ value) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const mcpUrlHost = (() => {
+  try {
+    return process.env.MCP_URL ? new URL(process.env.MCP_URL).hostname : null;
+  } catch {
+    return null;
+  }
+})();
+/**
+ * The MCP host (mcp.<anything>, or MCP_URL's host when it is set at build time) serves the MCP
+ * server at its root. Matched on the Host header and, behind a proxy, x-forwarded-host.
+ * src/middleware.ts first sends browsers opening it to the docs, and the rest of the host to the app.
+ */
+const MCP_ROOT_HOST = `(?:mcp\\..+${mcpUrlHost ? `|${escapeRegex(mcpUrlHost)}` : ''})`;
+const mcpRootRewrites = [
+  { type: 'host', value: MCP_ROOT_HOST },
+  { type: 'header', key: 'x-forwarded-host', value: `${MCP_ROOT_HOST}(?::\\d+)?` },
+].map((condition) => ({
+  source: '/',
+  has: [condition],
+  // mcp_root tells src/pages/api/mcp.ts which resource the request is for
+  destination: '/api/mcp?mcp_root=1',
+}));
+
 const config = {
   reactStrictMode: true,
   output: process.env.DOCKER_OUTPUT ? 'standalone' : undefined,
@@ -37,17 +61,21 @@ const config = {
   // Analytics runs on our own origin. Umami derives its collect endpoint from the directory the
   // script was loaded from, so /stats/script.js fixes the second path.
   async rewrites() {
-    return [
-      { source: '/stats/script.js', destination: '/api/stats/script' },
-      { source: '/stats/api/send', destination: '/api/stats/send' },
-      // The MCP server's public URL (see MCP_URL), and OAuth discovery and domain checks
-      { source: '/mcp', destination: '/api/mcp' },
-      { source: '/.well-known/:path*', destination: '/api/well-known/:path*' },
-      // The docs site (docs/) is a static export in public/docs. Its pages are .html files; these
-      // apply only when no file matches, so its assets are served as they are.
-      { source: '/docs', destination: '/docs/index.html' },
-      { source: '/docs/:path+', destination: '/docs/:path+.html' },
-    ];
+    return {
+      // Before pages: / is the landing page everywhere else
+      beforeFiles: mcpRootRewrites,
+      afterFiles: [
+        { source: '/stats/script.js', destination: '/api/stats/script' },
+        { source: '/stats/api/send', destination: '/api/stats/send' },
+        // The MCP server's public URL (see MCP_URL), and OAuth discovery and domain checks
+        { source: '/mcp', destination: '/api/mcp' },
+        { source: '/.well-known/:path*', destination: '/api/well-known/:path*' },
+        // The docs site (docs/) is a static export in public/docs. Its pages are .html files; these
+        // apply only when no file matches, so its assets are served as they are.
+        { source: '/docs', destination: '/docs/index.html' },
+        { source: '/docs/:path+', destination: '/docs/:path+.html' },
+      ],
+    };
   },
   async redirects() {
     return [{ source: '/docs/api', destination: '/docs/api-reference', permanent: true }];
