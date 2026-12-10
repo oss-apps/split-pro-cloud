@@ -25,8 +25,8 @@ const QuickSplitPage = () => (
   <ToolPage
     path={QUICK_SPLIT_PATH}
     name="Quick split"
-    title="Split a trip with friends. No sign-up."
-    seoTitle="Quick split: split group expenses online without signing up | SplitPro"
+    title="Split group expenses without an account"
+    seoTitle="Quick split: split expenses without signing up | SplitPro"
     description={QUICK_SPLIT_DESCRIPTION}
     faqs={QUICK_SPLIT_FAQS}
     guide={<QuickSplitGuide />}
@@ -38,16 +38,16 @@ const QuickSplitPage = () => (
 const STEPS = [
   {
     title: 'Add the people',
-    description: 'Type the names of everyone in the split. Nobody needs an account.',
+    description: "Enter everyone's name. Nobody needs an account.",
   },
   {
-    title: 'Add expenses as they happen',
-    description: 'Who paid, how much, and who it was for.',
+    title: 'Log each expense',
+    description: 'Pick who paid, enter the amount, and choose who shared it.',
   },
   {
     title: 'Share the link',
     description:
-      'Everyone sees the same split and who pays whom. The link stays the same as you add more.',
+      'Send one link to your group. Everyone sees the same balances and suggested payments as you add more.',
   },
 ] as const;
 
@@ -81,7 +81,7 @@ const Setup = () => {
           >
             <p className="text-lg font-medium text-white">Start a split</p>
             <p className="mt-1 text-sm text-gray-400">
-              Takes ten seconds. You can add people later.
+              Add at least two names. You can add more people later.
             </p>
 
             <div className="mt-6 grid gap-4 sm:grid-cols-[1fr_12rem]">

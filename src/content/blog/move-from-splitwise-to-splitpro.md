@@ -1,61 +1,69 @@
 ---
 title: How to move from Splitwise to SplitPro
-description: A step-by-step guide to bringing your friends, groups and balances from Splitwise into SplitPro, and what to do with your expense history.
+description: A step-by-step guide to bringing your friends, balances, and groups from Splitwise into SplitPro, and keeping a record of past expenses.
 date: 2026-10-10
-updated: 2026-10-12
+updated: 2026-12-10
 author: KM Koushik
 tags: Splitwise, Guides
 ---
 
-Moving to a new expense app is mostly about one thing: making sure nobody loses track of what they owe. This guide covers what SplitPro can import from Splitwise, how to get the file it needs, and a simple plan for switching a group without confusion.
+Switching expense apps comes down to one thing: carrying your balances over accurately so nobody loses track of what they owe. This guide covers what SplitPro imports from Splitwise, how to get the backup file, and how to move a group cleanly.
 
 ## What gets imported
 
-SplitPro's importer reads your Splitwise data file and brings over:
+SplitPro reads your Splitwise JSON backup and imports:
 
-- **Friends who have a balance with you**, with the amount in each currency.
-- **Groups**, with their members and each member's balance.
+- **Friends who have a balance with you**, along with your overall balance with each friend in every currency.
+- **Groups and their members**, created in SplitPro with the same names and email addresses.
 
-It does **not** import individual past expenses. Your balances arrive correct, but the list of who paid for which dinner stays in Splitwise. For most people that is fine: the balance is what matters going forward. If you want a record of the history, export it too (see step 2).
+It does **not** import individual past expenses or separate per-group balances. Your overall balance with each friend arrives intact, while the transaction history stays in Splitwise. If you want a record of past bills, export each group as a spreadsheet before you switch.
 
-Each friend and group member is added by their email address. When they sign in to SplitPro with the same email, they see the same balances you do.
+Friends and group members are matched by email address. When they sign in to SplitPro with that email, their balances and groups are already there.
 
-## Step 1: Pick a good moment
+## Step 1: Pick a clean handoff point
 
-The cleanest time to switch is between trips, right after a round of settling up. Smaller balances mean fewer questions later. It also helps to tell your group before you move, so nobody keeps adding expenses in the old app.
+The easiest time to move is between trips or right after settling up. Smaller balances leave less room for confusion. Let your group know before you import so nobody keeps logging new expenses in Splitwise.
 
-## Step 2: Get your data out of Splitwise
+## Step 2: Export your data from Splitwise
 
-SplitPro's importer reads Splitwise's **JSON backup** of your account. According to [Splitwise's help center](https://kb.splitwise.com/account-issues/how-do-i-export-my-splitwise-data):
+SplitPro needs a **JSON backup** of your Splitwise account. Per Splitwise's help center:
 
-- **Pro subscribers** can download it on the web: click your name, choose **Your account**, scroll to **Advanced features** and click **Download JSON backup**.
-- **On the free plan**, the help center says you can email support@splitwise.com to ask for a full export of your account.
+- **Splitwise Pro accounts** can download it on the web: click your name, open **Your account**, scroll to **Advanced features**, and click **Download JSON backup**.
+- **Free accounts** can email Splitwise support to request a full account export.
 
-While you're there, also export each group as a spreadsheet: open the group, click the settings icon and choose **Export as spreadsheet**. SplitPro doesn't need this file, but it is a handy record of every past expense if a question ever comes up.
+Before leaving Splitwise, open each active group, click the settings icon, and choose **Export as spreadsheet**. SplitPro does not read this file, but it gives you a permanent archive of every past expense.
 
 ## Step 3: Import into SplitPro
 
-1. Sign in at [splitpro.app](https://splitpro.app) with the email you want to use.
+1. Sign in at [splitpro.app](https://splitpro.app) with your email or Google account.
 2. Open **Account** and choose **Import from Splitwise**.
-3. Choose the JSON file you downloaded. SplitPro lists the friends with a balance and the groups it found.
-4. Untick anything you don't want to bring over, then tap **Import**.
+3. Select the JSON file you downloaded. SplitPro lists the friends with balances and the groups it found.
+4. Untick anything you do not want to bring over, then tap **Import**.
 
-Your balances page now shows the same amounts as Splitwise did. Check two or three of them against Splitwise before you tell everyone you're done.
+Check a few balances against Splitwise to confirm everything matches before telling your group.
 
-## Step 4: Bring your group along
+## Step 4: Bring your group over
 
-Send your friends a short message with the link. Something like:
+Send your group a short note, such as:
 
-> We're moving our expenses to SplitPro (splitpro.app). It's free and has no daily limit. Sign in with the same email you use for Splitwise and our balances will be there.
+> We moved our expenses to SplitPro (splitpro.app). It is free with no daily expense limit. Sign in with the same email you used on Splitwise and our balances will already be there.
 
-Anyone who signs in with that email sees their balances straight away. They can install the app from the App Store or Google Play, or use the web app in any browser.
+Everyone can download the app from the App Store or Google Play, or use the web app in any browser.
 
 ## Common questions
 
-**What if someone in the group doesn't want to switch?** Their balance is still tracked, because you added it. They just won't see updates until they sign in. Settling up with them works the same as before.
+### What if someone in the group does not sign in right away?
 
-**Can I import the same group twice?** Avoid it. Import once, check the balances, and add new expenses in SplitPro from then on.
+Their balance is still tracked because they were added by email. They will see everything once they sign in, and you can record settlements with them normally in the meantime.
 
-**What about recurring costs like rent?** Add the expense once and set it to repeat. SplitPro adds it again every week, month or year, just like an expense you add yourself.
+### Should I import more than once?
 
-**I only need to settle one last trip.** You don't have to import anything. Enter the trip's expenses into a free [quick split](/split), share the link, and start fresh in SplitPro.
+No. Import once, verify the balances, and log all new expenses in SplitPro from that point on.
+
+### What about repeating bills like rent?
+
+Add the expense once in SplitPro and set it to repeat daily, weekly, monthly, on the last day of the month, or yearly.
+
+### What if we only need to settle one last trip?
+
+Skip the import. Use [quick split](/split) to enter that trip's expenses and share one link, with no accounts required.

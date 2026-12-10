@@ -4,7 +4,7 @@
   </a>
 
   <h1 align="center">SplitPro</h1>
-  <h2 align="center">An open source alternative to Splitwise</h2>
+  <h2 align="center">Free, open source expense splitting</h2>
 
 <p align="center">
     <a href="https://splitpro.app"><strong>Open splitpro.app »</strong></a>
@@ -14,35 +14,34 @@
 </p>
 
 > [!IMPORTANT]
-> This repository is for the hosted instance at [splitpro.app](https://splitpro.app). If you use splitpro.app, post your issues here.
+> This repository is for the hosted app at [splitpro.app](https://splitpro.app). Report issues with splitpro.app here.
 >
-> To self-host SplitPro, use [oss-apps/split-pro](https://github.com/oss-apps/split-pro).
+> To self-host SplitPro on your own server, use [oss-apps/split-pro](https://github.com/oss-apps/split-pro).
 
 ## About
 
-[splitpro.app](https://splitpro.app) is the online version of SplitPro, an open source way to share expenses with friends. It is designed as a replacement for Splitwise.
-
-There is no server to set up or run. Sign in and start adding expenses, for free.
+[splitpro.app](https://splitpro.app) is the hosted version of SplitPro, an open source app for splitting shared expenses with friends and groups. There is no server to set up and no daily limit on expenses.
 
 ## Getting started
 
-1. Open [splitpro.app](https://splitpro.app).
-2. Sign in with Google or with your email (we send you a sign-in link).
-3. Add a friend or create a group, and add your first expense.
-4. Get the app for [iPhone](https://apps.apple.com/app/id6829118222) or [Android](https://play.google.com/store/apps/details?id=app.splitpro), or keep using splitpro.app in any browser.
+1. Open [splitpro.app](https://splitpro.app), or download the app from the [App Store](https://apps.apple.com/app/id6829118222) or [Google Play](https://play.google.com/store/apps/details?id=app.splitpro).
+2. Sign in with Google or email (and Sign in with Apple on iPhone).
+3. Add a friend by email or create a group, then log your first expense.
 
 ## Features
 
-- Add expenses with a friend or a group.
-- Split methods: equal, percentage, share, exact amounts, adjustments, and settlements.
-- Multiple currencies.
-- Categories, dates, and receipt uploads.
-- Overall balances across friends and groups, with a detailed view per person and per group.
-- Activity feed for everything that happens in your groups.
-- Invite friends to a group with a link or by email.
-- Push notifications for new expenses.
-- Import friends and groups from Splitwise.
-- Download all your data at any time.
+- Split expenses directly with a friend or inside a group.
+- Split methods: equal, percentage, shares, exact amounts, and adjustments.
+- Default split per group so new expenses start prefilled.
+- 119 currencies, with balances tracked per currency.
+- Recurring expenses: daily, weekly, monthly, last day of the month, or yearly.
+- Categories, custom dates, expense search, and receipt photo uploads (up to 5 MB).
+- Group invite links, group statistics, and group archiving once settled.
+- Activity feed across all your groups and friends.
+- Push notifications on iPhone, Android, and the web when expenses change.
+- Import friends (with balances) and groups from a Splitwise JSON backup.
+- No-account quick splits with simplified payments at [splitpro.app/split](https://splitpro.app/split).
+- Export expenses with any friend as CSV, or download a JSON summary of your friends, groups, and balances.
 
 ## Screenshots
 
@@ -56,66 +55,56 @@ There is no server to set up or run. Sign in and start adding expenses, for free
 
 ### Groups
 
-Groups are the easiest way to use SplitPro. Create a group for a trip, your home or a dinner, share the invite link, and everyone who joins can add expenses. Group balances show who owes whom, and settling up records a payment.
+Create a group for a trip or shared home, share the invite link, and anyone who joins can add expenses. Set a default currency and default split for the group, view group totals, record settlements, and archive the group once everyone is settled up.
 
 ### Friends
 
-You don't need a group to split with one person. Add a friend by email and split expenses directly. Their balance shows up on your **Balances** page.
+You do not need a group to split with one person. Add a friend by email and log expenses directly. Their net balance shows up on your **Balances** page, and they see it as soon as they sign in with that email.
 
-### Install the app
+### Apps
 
-SplitPro is on the [App Store](https://apps.apple.com/app/id6829118222) and [Google Play](https://play.google.com/store/apps/details?id=app.splitpro). splitpro.app also works in any browser.
+SplitPro is available on the [App Store](https://apps.apple.com/app/id6829118222), [Google Play](https://play.google.com/store/apps/details?id=app.splitpro), and in any browser at [splitpro.app](https://splitpro.app).
 
 ### Moving from Splitwise
 
-Go to **Account** and choose **Import from Splitwise** to bring over your friends and groups.
+Open **Account** and choose **Import from Splitwise** to upload a Splitwise JSON backup. This imports friends who have a balance with you (along with their balances per currency) and your groups with their members. Individual past expenses are not imported.
 
 ### Your data
 
-Your data is yours. You can download everything you have stored on splitpro.app from the **Account** page. See the [privacy policy](https://splitpro.app/privacy) and [terms](https://splitpro.app/terms).
+Export expenses with any friend as CSV from that friend's page, or download a JSON file of your friends, groups, and current balances from **Account**. You can also delete your account from **Account**. See the [privacy policy](https://splitpro.app/privacy) and [terms](https://splitpro.app/terms).
 
 ## Reporting issues
 
-- **Something wrong on splitpro.app?** [Open an issue here](https://github.com/oss-apps/split-pro-cloud/issues/new/choose). Include your device, browser and the steps to reproduce it. Never post personal data or expense details you don't want to be public.
-- **Running your own SplitPro server?** Use [oss-apps/split-pro](https://github.com/oss-apps/split-pro) instead.
+- **Bug on splitpro.app:** [Open an issue here](https://github.com/oss-apps/split-pro-cloud/issues/new/choose). Include your device, app or browser version, and steps to reproduce. Do not post private personal or expense details.
+- **Self-hosted SplitPro:** Use [oss-apps/split-pro](https://github.com/oss-apps/split-pro).
 
 ## Why
 
-Splitwise is one of the best apps to add expenses and bills.
-
-I understand that every app needs to make money, After all, lots of effort has been put into Splitwise. My main problem is how they implemented this.
-
-Monetising on pro features or ads is fine, but asking money for adding expenses (core feature) is frustrating.
-
-I was searching for other open-source alternatives (Let's be honest, any closed-source product might do the same and I don't have any reason to believe otherwise).
-
-I managed to find a good app [spliit.app](https://spliit.app/) by [Sebastien Castiel](https://scastiel.dev/) but it's not a complete replacement and didn't suit my workflow sadly. Check it out to see if it fits you.
-
-_That's when I decided to work on this_
+SplitPro exists because logging shared expenses with friends should not hit a daily cap. Keeping it open source under the MIT license means anyone can inspect the code or run their own server if they want to.
 
 ## FAQ
 
-#### Is splitpro.app free?
+### Is splitpro.app free?
 
-Yes. Adding expenses, groups and friends is free, with no limits on the number of expenses.
+Yes. Adding expenses, creating groups, recurring bills, receipt photos, and settling up are all free, with no daily cap.
 
-#### How precise are the numbers?
+### How precise are the numbers?
 
-All amounts are stored as whole numbers in the smallest unit of the currency (for example cents), never as floating point numbers. This keeps your balances free of rounding errors.
+All amounts are stored as whole numbers in minor units (such as cents), never floating point, so balances do not drift from rounding errors.
 
-#### Can I host SplitPro myself instead?
+### Can I host SplitPro myself?
 
-Yes. Self-hosted SplitPro lives in [oss-apps/split-pro](https://github.com/oss-apps/split-pro), with Docker images and setup guides.
+Yes. Self-hosted SplitPro is maintained at [oss-apps/split-pro](https://github.com/oss-apps/split-pro) with Docker images and setup instructions.
 
 ## Tech stack
 
-- [NextJS](https://nextjs.org/)
-- [Tailwind](https://tailwindcss.com/)
+- [Next.js](https://nextjs.org/)
+- [Tailwind CSS](https://tailwindcss.com/)
 - [tRPC](https://trpc.io/)
-- [ShadcnUI](https://ui.shadcn.com/)
+- [shadcn/ui](https://ui.shadcn.com/)
 - [Prisma](https://www.prisma.io/)
-- [Postgres](https://www.postgresql.org/)
-- [NextAuth](https://next-auth.js.org/)
+- [PostgreSQL](https://www.postgresql.org/)
+- [NextAuth.js](https://next-auth.js.org/)
 
 ## Contributing
 
@@ -123,25 +112,22 @@ Contributions to splitpro.app are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md
 
 ### Prerequisites
 
-- Node.js (Version: >=18.x)
+- Node.js 22.x
 - PostgreSQL
-- pnpm (recommended)
+- pnpm
 
 ### Install dependencies
 
 ```bash
 corepack enable
-```
-
-```bash
 pnpm i
 ```
 
 ### Set up the environment
 
-- Copy the env.example file into .env
-- Setup google oauth required for auth https://next-auth.js.org/providers/google or Email provider by setting SMTP details
-- Login to minio console using `splitpro` user and password `password` and [create access keys](http://localhost:9001/access-keys/new-account) and the R2 related env variables
+- Copy `.env.example` to `.env`.
+- Configure Google OAuth ([NextAuth Google provider](https://next-auth.js.org/providers/google)) or an SMTP email provider.
+- Log in to the MinIO console with user `splitpro` and password `password`, [create access keys](http://localhost:9001/access-keys/new-account), and add the R2 environment variables to `.env`.
 
 ### Run the app
 
@@ -151,14 +137,14 @@ pnpm d
 
 ## Sponsors
 
-We are grateful for the support of our sponsors.
+Thank you to our sponsors.
 
-### Our Sponsors
+### Our sponsors
 
 <a href="https://hekuta.net/en" target="_blank">
   <img src="https://avatars.githubusercontent.com/u/70084358?v=4" alt="hekuta" style="width:60px;height:60px;">
 </a>
 
-## Star History
+## Star history
 
 [![Star History Chart](https://api.star-history.com/svg?repos=oss-apps/split-pro&type=Date)](https://star-history.com/#oss-apps/split-pro&Date)

@@ -1,77 +1,75 @@
 ---
 title: Splitwise alternatives without a daily expense limit
-description: Splitwise's free plan now caps how many expenses you can add each day. Here is what to look for in a replacement, and the options worth trying.
+description: Splitwise's free plan caps free accounts at 4 expenses a day. Here is what to look for in a replacement and the main options available.
 date: 2026-10-10
+updated: 2026-12-10
 author: KM Koushik
 tags: Splitwise, Guides
 ---
 
-Splitwise is still the app most people think of when they need to split costs. But if you use it on the free plan, you have probably met the upgrade screen. Splitwise's help center says that [free users can add up to 4 expenses each day](https://kb.splitwise.com/pro/what-is-splitwise-pro). After that, you wait until tomorrow, ask a friend to add the expense for you, or pay for Pro.
+Splitwise's help center states that free accounts can add up to 4 expenses per day. Once you hit that cap, you wait for it to reset, ask someone else in the group to log the bill, or upgrade to Pro.
 
-Four a day sounds like plenty until you go on a trip. Breakfast, train tickets, a museum, lunch, groceries and dinner is already six. So people start batching expenses at night, or keeping notes to add later, and the whole point of the app, writing it down while you remember, gets lost.
+Four entries a day works for a quiet week at home, then breaks down on day one of a trip. Breakfast, train tickets, lunch, museum tickets, and dinner already put you over the limit. People fall back to notes or batch entries at night, and bills get forgotten.
 
-This guide is about what to look for in an alternative, and which ones are worth a look.
+Here is what matters when picking a replacement, followed by the main options.
 
-## What a good replacement needs
+## What to look for
 
-Before comparing apps, it helps to know what actually matters when you split money with other people.
+**No daily expense cap.** Recording an expense is the core job of the app. A daily limit breaks the habit of logging costs while you still remember them.
 
-**No cap on the core feature.** Adding an expense is the one thing the app is for. Charge for extras if you must, but a limit on the basic action pushes people away from recording things as they happen.
+**Uneven splits.** Real bills are rarely even. Look for exact amounts, percentages, or shares, plus a quick way to exclude someone who did not join an activity.
 
-**Uneven splits.** Real life is rarely 50/50. You need to split by exact amounts, by percentage or by shares, and leave someone out of an expense they weren't part of.
+**Multiple currencies.** On an international trip, expenses should keep the currency you paid in instead of mixing euros and dollars into one number.
 
-**Multiple currencies.** If you travel, each expense should keep the currency it was paid in. Mixing a trip in euros with rent in dollars makes balances hard to trust.
+**Browser access.** Every group has someone who will not install another app. A working web app avoids that friction while phone apps cover everyone else.
 
-**Something everyone can use.** In every group there is someone who will not install a new app. A web app that works in any browser removes that argument, and phone apps are there for those who want them.
+**Data export.** You should be able to download your records cleanly if you ever leave.
 
-**Your data, exportable.** You should be able to download what you've entered, and leave without losing years of history.
-
-**A reason to believe it will stay this way.** Free apps change their plans. An open source app is harder to lock down, because anyone can run their own copy of the code.
+**Open source code.** Any closed-source app can change its free limits later. Open source software lets you inspect the code or run your own copy.
 
 ## The options
 
 ### SplitPro
 
-[SplitPro](https://splitpro.app) is the app we build, so take this section with that in mind. It is free, open source under the MIT license, and has no limit on how many expenses you add.
+[SplitPro](https://splitpro.app) is our app, so read this section accordingly. It is free, open source under the MIT license, and has no daily cap on expenses.
 
-- Groups, one-to-one balances, and every common split type: equal, percentage, shares, exact amounts and adjustments.
-- More than 100 currencies, with balances kept per currency.
-- Receipt photos, push notifications, iPhone and Android apps, and a web app.
-- Imports your friends and groups from Splitwise, with their balances.
-- You can use the hosted version at splitpro.app, or [run it yourself](https://github.com/oss-apps/split-pro).
+- Groups and one-to-one balances under one account.
+- Equal, percentage, shares, exact amount, and adjustment splits.
+- 119 currencies, with balances kept per currency.
+- Recurring expenses, default group splits, receipt photos (up to 5 MB), and push notifications.
+- Apps for iPhone and Android, plus the web app at splitpro.app, or [self-host it from GitHub](https://github.com/oss-apps/split-pro).
+- Imports friends (with balances) and groups from a Splitwise JSON backup.
 
-What it doesn't do yet: the Splitwise import brings over balances, not every past expense. If you need your full history, keep a Splitwise export as a record.
+Limitations to know upfront: SplitPro requires an internet connection (no offline entry), does not simplify debts inside regular groups yet (only in [quick split](/split)), and its Splitwise importer brings over overall friend balances and group memberships rather than past transactions.
 
 ### Spliit
 
-[Spliit](https://spliit.app) is another open source project. It works without accounts: you create a group, share the link, and everyone adds expenses from that page. That makes it very quick for a one-off trip with people you won't split with again. The trade-off is that there is no personal account tying all your groups and friends together.
+Spliit is an open source web app that works without accounts. You create a group, share the URL, and anyone with the link adds expenses. It works well for a one-off trip, though there is no personal account combining balances across multiple groups.
 
-### Tricount, Settle Up and other mobile apps
+### Tricount and Settle Up
 
-Tricount and Settle Up are popular mobile apps with free plans. Both are built around groups. Check what each free plan includes today, because plans change over time, and that is exactly the problem we are trying to avoid.
+Both are established mobile expense apps with free tiers. Tricount (owned by bunq) has no daily limit, works offline, and converts trip currencies, though it is mobile-only and does not offer recurring expenses. Settle Up supports offline entry, multiple payers, and currency conversion on its free tier, while receipt photos, categories, recurring bills, and charts require Premium. See our detailed comparisons: [SplitPro vs Tricount](/blog/splitpro-vs-tricount) and [SplitPro vs Settle Up](/blog/splitpro-vs-settle-up).
 
 ### A shared spreadsheet
 
-A Google Sheet with columns for date, description, who paid and the amount works, and costs nothing. It falls apart when splits are uneven or there are several currencies, and someone has to own the formulas. It is a good fallback for a group of two, and a hard one for six.
+A shared Google Sheet costs nothing and has no limits. It works fine for two people splitting rent, and turns tedious with six people on a trip once splits are uneven or currencies mix.
 
 ## Quick comparison
 
-|                    | SplitPro  | Spliit    | Spreadsheet     |
-| ------------------ | --------- | --------- | --------------- |
-| Expenses per day   | Unlimited | Unlimited | Unlimited       |
-| Account needed     | Yes, free | No        | Google account  |
-| Uneven splits      | Yes       | Yes       | Manual formulas |
-| Works in a browser | Yes       | Yes       | Yes             |
-| Open source        | Yes       | Yes       | n/a             |
+| Feature            | SplitPro                              | Spliit    | Spreadsheet     |
+| ------------------ | ------------------------------------- | --------- | --------------- |
+| Expenses per day   | Unlimited                             | Unlimited | Unlimited       |
+| Account needed     | Free account (quick split needs none) | No        | Google account  |
+| Uneven splits      | Yes                                   | Yes       | Manual formulas |
+| Works in a browser | Yes                                   | Yes       | Yes             |
+| Open source        | Yes                                   | Yes       | No              |
 
-## How to switch without losing track
+## Switching without losing track
 
-The easiest switch happens between trips, not in the middle of one.
+Move between trips rather than halfway through one:
 
-1. **Settle what you can** in Splitwise first, so you start with smaller balances.
-2. **Export a record** of each group from Splitwise, in case you ever need to look something up.
-3. **Import or re-create** your groups in the new app, and tell everyone where to find them.
+1. **Settle what you can** in Splitwise so you carry over smaller balances.
+2. **Export each group as a spreadsheet** from Splitwise to keep a record of past transactions.
+3. **Import or recreate your groups** in the new app and send your group the link.
 
-We wrote a step-by-step guide for the third part: [how to move from Splitwise to SplitPro](/blog/move-from-splitwise-to-splitpro).
-
-And if you just need to settle one trip right now, without signing up for anything, our free [quick split](/split) works out who owes whom in a minute.
+See [how to move from Splitwise to SplitPro](/blog/move-from-splitwise-to-splitpro) for the exact import steps. If you only need to settle one trip with no sign-up, use [quick split](/split).

@@ -32,39 +32,39 @@ import { SiteLayout } from '~/components/Site/SiteLayout';
 
 const FAQS: FaqItem[] = [
   {
-    question: 'Is SplitPro really free?',
+    question: 'Is SplitPro free?',
     answer:
-      'Yes. Signing up, adding expenses, creating groups and settling up are all free, and there is no daily limit on how many expenses you can add.',
+      'Yes. Signing up, adding expenses, creating groups, recurring bills, receipt photos, and settling up are all free. There is no daily limit on expenses.',
   },
   {
-    question: 'Do I need to install an app?',
+    question: 'Do I need to download an app?',
     answer:
-      'No. There are iPhone and Android apps on the App Store and Google Play, and SplitPro also runs in any browser.',
+      'No. SplitPro has apps on the App Store and Google Play, and your account also works in any browser at splitpro.app.',
   },
   {
     question: 'Do my friends need an account?',
     answer:
-      'You can add friends by email and start adding expenses right away. They sign in with that email whenever they want to see their balances.',
+      'Not before you start. Add a friend by email and log expenses right away. When they sign in with that email, their balances are waiting for them.',
   },
   {
-    question: 'Can I move my groups over from Splitwise?',
+    question: 'Can I move my data from Splitwise?',
     answer:
-      'Yes. SplitPro imports your friends and groups, with their current balances, from a Splitwise JSON backup. Past individual expenses are not imported. Our blog has a step-by-step guide.',
+      'Yes. Upload a Splitwise JSON backup to import your friends with their current balances, along with your groups and members. Individual past expenses are not imported. See the blog for step-by-step instructions.',
   },
   {
-    question: 'Can SplitPro add repeating costs like rent automatically?',
+    question: 'Can SplitPro repeat expenses like rent automatically?',
     answer:
-      'Yes. Set an expense to repeat every day, week, month or year, or on the last day of every month. Each repeat is added like a normal expense, with the same notification as when you add one yourself. Anyone in the expense can pause or stop it. In a group, they also need to still be a member.',
+      'Yes. Set an expense to repeat daily, weekly, monthly, on the last day of the month, or yearly. Each repeat posts like a normal expense and sends the same notification. Anyone in the expense can pause or stop it (in a group, as long as they are still a member).',
   },
   {
     question: 'Which currencies are supported?',
     answer:
-      'More than 100. Every expense has its own currency, and balances are kept per currency, so a trip abroad never gets mixed up with your rent.',
+      '119 currencies. Every expense keeps the currency it was paid in, and balances stay separate per currency.',
   },
   {
     question: 'Is SplitPro open source?',
     answer:
-      'Yes, under the MIT license. Anyone can read the code, and you can run your own copy on your own server if you prefer.',
+      'Yes, under the MIT license. You can read the code on GitHub or host your own copy on your own server.',
   },
 ];
 
@@ -75,7 +75,7 @@ const JSON_LD = [
     name: 'SplitPro',
     url: SITE_URL,
     description:
-      'Split expenses with friends, roommates and travel groups. Free, open source, with no daily limit on expenses.',
+      'Track shared expenses with friends and groups, see who owes whom, and settle up. Free, open source, and no daily limit on expenses.',
     applicationCategory: 'FinanceApplication',
     operatingSystem: 'Any',
     isAccessibleForFree: true,
@@ -99,8 +99,8 @@ export default function Home() {
   return (
     <SiteLayout>
       <Seo
-        title="SplitPro: Split expenses with friends for free"
-        description="Track shared expenses for trips, homes and nights out. See who owes whom, settle up in fewer payments, and add as many expenses as you like. Free and open source."
+        title="SplitPro: split expenses with friends for free"
+        description="Track shared expenses for trips and shared homes. Split uneven bills, see who owes whom, and add unlimited expenses. Free and open source."
         path="/"
         jsonLd={JSON_LD}
       />
@@ -110,7 +110,7 @@ export default function Home() {
       <QuickSplitPromo />
       <Why />
       <section className="mx-auto mt-24 max-w-3xl px-5 lg:px-8">
-        <SectionHeading title="Questions" />
+        <SectionHeading title="Common questions" />
         <div className="mt-8">
           <Faq items={FAQS} />
         </div>
@@ -129,8 +129,8 @@ const Hero = () => (
         Split expenses with friends, for free
       </h1>
       <p className="mx-auto mt-5 max-w-xl text-pretty text-lg leading-relaxed text-gray-400 lg:mx-0">
-        Add what you spent on trips, rent or dinners. SplitPro shows who owes whom. No daily limits,
-        no paywall for the basics.
+        Log shared costs for a trip or a shared apartment. SplitPro tracks who paid what and who
+        owes whom, with no daily limit on expenses.
       </p>
       <div className="mt-8 flex flex-col items-center gap-3 sm:flex-row sm:justify-center lg:justify-start">
         <PrimaryLink href="/auth/signin" className="w-44 whitespace-nowrap">
@@ -150,7 +150,7 @@ const Hero = () => (
         </SecondaryLink>
       </div>
       <p className="mt-6 text-sm text-gray-500">
-        Free · Open source · Works on any phone or computer
+        Free and open source. Available on iPhone, Android, and the web.
       </p>
     </div>
     <div className="mx-auto w-full max-w-[300px]">
@@ -174,54 +174,56 @@ const FEATURES = [
     icon: Divide,
     title: 'Split any way',
     description:
-      'Equally, by percentage, by shares or by exact amounts. Totals add up to the cent.',
+      'Equal, percentage, shares, exact amounts, or adjustments. Every split adds up to the cent.',
   },
   {
     icon: Users,
     title: 'Groups and friends',
-    description: 'A group for every trip or home, or split a one-off cost with a friend.',
+    description: 'Create a group for a trip or shared home, or split directly with one friend.',
   },
   {
     icon: Repeat,
     title: 'Recurring expenses',
-    description: 'Rent and subscriptions add themselves every week, month or year.',
+    description: 'Repeat rent and regular bills daily, weekly, monthly, month-end, or yearly.',
   },
   {
     icon: SlidersHorizontal,
     title: 'Default split per group',
     description:
-      'Choose an equal, percentage or shares split, and new expenses in the group start from it.',
+      'Set an equal, percentage, or shares split for a group so new expenses start prefilled.',
   },
   {
     icon: Coins,
-    title: 'Settle up in a group',
-    description: 'Record a payment in one group, or settle up with a friend in one currency.',
+    title: 'Settle up',
+    description:
+      'Record a payment in one group, or clear your full balance with a friend in one currency.',
   },
   {
     icon: Globe2,
-    title: '100+ currencies',
-    description: 'Add each expense in the currency you paid in. Balances stay separate.',
+    title: '119 currencies',
+    description:
+      'Record each expense in the currency you paid. Balances stay separate per currency.',
   },
   {
     icon: Bell,
     title: 'iPhone and Android apps',
-    description: 'Get notified on your phone when someone adds an expense.',
+    description: 'Get push notifications when someone adds, edits, or settles an expense.',
   },
   {
     icon: Import,
     title: 'Import from Splitwise',
-    description: 'Bring your friends and groups over with their balances.',
+    description: 'Bring over your friends, their balances, and your groups from a JSON backup.',
   },
   {
     icon: FileUp,
-    title: 'Receipts',
-    description: 'Attach a photo of the receipt to any expense.',
+    title: 'Receipt photos',
+    description: 'Attach a receipt image up to 5 MB to any expense.',
   },
 ] as const;
 
 const Features = () => (
   <section className="mx-auto mt-24 max-w-6xl px-5 lg:px-8">
-    <SectionHeading title="Everything you need to split fairly" />
+    <SectionHeading title="What SplitPro does" />
     <div className="mt-12 grid gap-x-8 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
       {FEATURES.map((feature) => (
         <div key={feature.title}>
@@ -239,8 +241,8 @@ const Features = () => (
 const Showcase = () => (
   <section className="mx-auto mt-24 max-w-6xl px-5 lg:px-8">
     <SectionHeading
-      title="On your phone or your laptop"
-      description="Add an expense at the table, check the totals later. Everything stays in sync."
+      title="Phone and browser, always in sync"
+      description="Log a bill from your phone or check monthly totals on your laptop. Same account everywhere."
     />
     <div className="mt-10 overflow-hidden rounded-xl border border-white/10">
       <Image
@@ -259,10 +261,10 @@ const QuickSplitPromo = () => (
   <section className="mx-auto mt-24 max-w-6xl px-5 lg:px-8">
     <div className="flex flex-col gap-6 rounded-xl border border-white/10 p-6 sm:flex-row sm:items-center sm:justify-between sm:p-8">
       <div className="max-w-xl">
-        <h2 className="text-xl font-semibold text-white">Just one trip? Skip the sign-up.</h2>
+        <h2 className="text-xl font-semibold text-white">Split a single trip without an account</h2>
         <p className="mt-2 text-gray-400">
-          Add names and expenses, see who owes whom, and share one link with the group. Nobody needs
-          an account.
+          Add names and expenses, see the fewest payments to settle up, and share one link. Nobody
+          needs to sign up.
         </p>
       </div>
       <SecondaryLink href={QUICK_SPLIT_PATH} className="shrink-0">
@@ -283,12 +285,12 @@ const Why = () => (
     <div>
       <SectionHeading
         align="left"
-        title="Adding an expense shouldn't cost money"
-        description="Many expense apps start free, then limit the one thing you came for. SplitPro is open source, so the core stays free."
+        title="Open source and free to use"
+        description="Add as many expenses as you need. SplitPro is MIT-licensed, so you can read the code or run your own copy."
       />
       <div className="mt-6 flex flex-wrap gap-x-6 gap-y-2 text-sm">
         <Link href="/blog/need-for-splitwise-alternative" className="text-primary hover:underline">
-          Read the story
+          Read why I built SplitPro
         </Link>
         <a
           href={GITHUB_URL}
@@ -317,16 +319,7 @@ const Why = () => (
         </div>
       ))}
       <p className="border-t border-white/10 px-5 py-3 text-xs text-gray-500">
-        Splitwise limits are from{' '}
-        <a
-          href="https://kb.splitwise.com/pro/what-is-splitwise-pro"
-          className="underline underline-offset-2 hover:text-gray-300"
-          target="_blank"
-          rel="noreferrer"
-        >
-          its help center
-        </a>{' '}
-        as of October 2026.
+        Splitwise&apos;s free daily limit is from Splitwise&apos;s help center as of December 2026.
       </p>
     </div>
   </section>

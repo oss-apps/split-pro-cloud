@@ -25,7 +25,7 @@ const MyApp: AppType<{ session: Session | null }> = ({
   return (
     <main className={clsx(poppins.className, 'h-full')}>
       <Head>
-        <title key="title">SplitPro: Split Expenses with your friends for free</title>
+        <title key="title">SplitPro: split expenses with friends for free</title>
         <link rel="icon" href="/favicon.ico" />
         <meta name="application-name" content="SplitPro" />
         <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -33,7 +33,7 @@ const MyApp: AppType<{ session: Session | null }> = ({
         <meta
           key="description"
           name="description"
-          content="Split Expenses with your friends for free"
+          content="Track shared expenses with friends and groups, see who owes whom, and settle up. Free and open source."
         />
         <meta name="format-detection" content="telephone=no" />
         <meta name="mobile-web-app-capable" content="yes" />
@@ -61,7 +61,7 @@ const MyApp: AppType<{ session: Session | null }> = ({
         <meta
           key="twitter:description"
           name="twitter:description"
-          content="Split Expenses with your friends for free"
+          content="Track shared expenses with friends and groups, see who owes whom, and settle up. Free and open source."
         />
         <meta
           key="twitter:image"
@@ -74,7 +74,7 @@ const MyApp: AppType<{ session: Session | null }> = ({
         <meta
           key="og:description"
           property="og:description"
-          content="Split Expenses with your friends for free"
+          content="Track shared expenses with friends and groups, see who owes whom, and settle up. Free and open source."
         />
         <meta key="og:site_name" property="og:site_name" content="SplitPro" />
         <meta key="og:url" property="og:url" content="https://splitpro.app" />

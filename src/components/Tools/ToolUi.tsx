@@ -47,8 +47,8 @@ export const ToolPage: React.FC<{
     </section>
     <div className="mt-24">
       <CtaBand
-        title="Splitting with the same people again?"
-        description="SplitPro keeps a running tab for your group, so next time you just add the expense and everyone sees who owes whom."
+        title="Track ongoing expenses with a free account"
+        description="Keep a running balance across trips and shared homes, with recurring bills, receipt photos, and push notifications."
       />
     </div>
   </SiteLayout>
