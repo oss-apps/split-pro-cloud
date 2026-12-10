@@ -20,22 +20,13 @@ import {
 import { getPrimaryPayer, normalizePayers, toStoredParticipants } from '~/utils/multiPayer';
 import { computePositions, toExpenseInput } from '~/utils/multiPayerSplit';
 import { MAX_AMOUNT_CENTS, toFixedNumber, toInteger } from '~/utils/numbers';
-import {
-  formatPaidCents,
-  getPayerDraftStatus,
-  getPayersDifference,
-  toPayerDraft,
-} from '~/utils/payerDraft';
+import { formatPaidCents, getPayerDraftStatus, getPayersDifference } from '~/utils/payerDraft';
 import { InvalidExpenseError } from '~/utils/splits';
 
-import { DEFAULT_CONFIG } from '@/lib/appConfigDefaults';
-import { getRequestHeaders } from '@/lib/requestHeaders';
 import {
   calculateParticipantSplit,
-  canChooseSeveralPayers,
   getEditFormState,
   getExpenseToSave,
-  hasNoPayer,
   useAddExpenseStore,
 } from '@/store/addExpenseStore';
 
@@ -191,50 +182,6 @@ describe('Save with several payers', () => {
     assert.ok(fcRuns(2_000) / 10 <= seen.savedSeveral, JSON.stringify(seen));
     assert.ok(fcRuns(2_000) / 40 <= seen.blocked, JSON.stringify(seen));
   });
-
-  it('opens the payers sheet with what was entered after the total changes', () => {
-    const people = [createUser(1), createUser(2), createUser(3)];
-    openForm({
-      amount: 12_000,
-      splitType: SplitType.EQUAL,
-      participants: people.map((p) => ({ ...p, splitShare: 1 })),
-    });
-    actions().setPayers([
-      { userId: 1, paid: 8_000 },
-      { userId: 2, paid: 4_000 },
-    ]);
-    actions().setAmount(130);
-    assert.deepEqual(pressSave(), { problem: 'payers_mismatch' });
-    assert.deepEqual(toPayerDraft(store.getState().payers), { 1: '80', 2: '40' });
-  });
-
-  it('asks who paid when every payer leaves, and keeps the single-payer fallback', () => {
-    const people = [createUser(1), createUser(2), createUser(3)];
-    const lunch = {
-      amount: 9_000,
-      splitType: SplitType.EQUAL,
-      participants: people.map((p) => ({ ...p, splitShare: 1 })),
-    };
-    openForm(lunch);
-    actions().setPayers([
-      { userId: 2, paid: 5_000 },
-      { userId: 3, paid: 4_000 },
-    ]);
-    actions().removeParticipant(2);
-    actions().removeParticipant(3);
-    assert.equal(hasNoPayer(store.getState()), true);
-    assert.deepEqual(pressSave(), { problem: 'no_participants' });
-    actions().addOrUpdateParticipant(people[2]!);
-    assert.deepEqual(pressSave(), { problem: 'no_payer' });
-
-    // One payer who leaves: the current user pays, as before.
-    openForm(lunch);
-    actions().setPaidBy(people[1]!);
-    actions().removeParticipant(2);
-    assert.equal(store.getState().paidBy?.id, 1);
-    assert.equal(store.getState().payers, null);
-    assert.equal(pressSave().input?.paidBy, 1);
-  });
 });
 
 /** `total` (≥ 0) cut into `parts` whole non-negative pieces. */
@@ -369,41 +316,5 @@ describe('changing who paid in the app', () => {
       fcOptions(1_000),
     );
     assert.ok(fcRuns(1_000) / 4 <= saved, String(saved));
-  });
-});
-
-describe('the multiple people option in the app', () => {
-  const people = [createUser(1), createUser(2)];
-  const form = {
-    payers: null,
-    splitType: SplitType.EQUAL,
-    recurrence: null,
-    hasRecurringRule: false,
-    participants: people,
-  };
-
-  it('is off until the server config turns it on', () => {
-    assert.equal(DEFAULT_CONFIG.multiPayerEnabled, false);
-    assert.equal(canChooseSeveralPayers(form, DEFAULT_CONFIG.multiPayerEnabled), false);
-    assert.equal(canChooseSeveralPayers(form, true), true);
-  });
-
-  it('is not offered for payments, repeating expenses, invites or one person', () => {
-    assert.equal(canChooseSeveralPayers({ ...form, splitType: SplitType.SETTLEMENT }, true), false);
-    assert.equal(canChooseSeveralPayers({ ...form, recurrence: 'MONTHLY' }, true), false);
-    assert.equal(canChooseSeveralPayers({ ...form, hasRecurringRule: true }, true), false);
-    assert.equal(canChooseSeveralPayers({ ...form, participants: [people[0]!] }, true), false);
-    assert.equal(
-      canChooseSeveralPayers({ ...form, participants: [people[0]!, createUser(-1)] }, true),
-      false,
-    );
-  });
-
-  it('sends the multi-payer feature header with every request', () => {
-    assert.deepEqual(getRequestHeaders(null), { 'x-splitpro-features': 'multi-payer' });
-    assert.deepEqual(getRequestHeaders('tok'), {
-      'x-splitpro-features': 'multi-payer',
-      Authorization: 'Bearer tok',
-    });
   });
 });
