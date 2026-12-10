@@ -153,7 +153,7 @@ export default function Home() {
           <Faq items={FAQS} />
         </div>
       </section>
-      <div className="mt-32 sm:mt-40">
+      <div className="mt-40 sm:mt-56">
         <CtaBand />
       </div>
     </SiteLayout>
