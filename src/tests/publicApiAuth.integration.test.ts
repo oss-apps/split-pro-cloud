@@ -13,13 +13,19 @@ import { setupPublicApi } from './helpers/publicApi';
 void test('OAuth and reviewer sign-in', { skip: !process.env.TEST_DATABASE_URL }, async () => {
   const api = await setupPublicApi();
   const { db, env } = api;
-  const [authorization, { handleOAuthEndpoint }, { hashReviewerPassword }, reviewerRoute] =
-    await Promise.all([
-      import('~/server/api/public/oauth/authorization'),
-      import('~/server/api/public/oauth/endpoints'),
-      import('~/server/reviewerPassword'),
-      import('~/pages/api/reviewer-login'),
-    ]);
+  const [
+    authorization,
+    { handleOAuthEndpoint, handleWellKnown },
+    { hashReviewerPassword },
+    reviewerRoute,
+    { handleMcpRequest },
+  ] = await Promise.all([
+    import('~/server/api/public/oauth/authorization'),
+    import('~/server/api/public/oauth/endpoints'),
+    import('~/server/reviewerPassword'),
+    import('~/pages/api/reviewer-login'),
+    import('~/server/api/public/mcp'),
+  ]);
   const ana = await api.makeUser('Ana');
   const oauth = async (
     endpoint: string,
@@ -84,8 +90,8 @@ void test('OAuth and reviewer sign-in', { skip: !process.env.TEST_DATABASE_URL }
   );
 
   /** A new connection's tokens, as after the user allows it on the consent screen. */
-  const connect = async () => {
-    const check = await authorization.checkAuthorizationRequest(params());
+  const connect = async (extra: Record<string, string> = {}) => {
+    const check = await authorization.checkAuthorizationRequest(params(extra));
     assert.equal(check.kind, 'ok');
     const consent = authorization.signConsent(
       (check as { request: Parameters<typeof authorization.signConsent>[0] }).request,
@@ -132,6 +138,44 @@ void test('OAuth and reviewer sign-in', { skip: !process.env.TEST_DATABASE_URL }
       assert.equal((await refresh(result.body.refresh_token)).body.error, 'invalid_grant');
     }
   }
+
+  // The MCP host's root is a resource of its own: discovery there describes it, its tokens (asked
+  // for with or without a trailing slash) work there, and /mcp on that host is still its own
+  const root = 'https://mcp.splitpro.test';
+  const callRoot = async (token?: string) =>
+    handleMcpRequest(
+      new Request(`${root}/`, {
+        method: 'POST',
+        headers: {
+          ...(token ? { authorization: `Bearer ${token}` } : {}),
+          'content-type': 'application/json',
+          accept: 'application/json, text/event-stream',
+          'mcp-protocol-version': '2025-06-18',
+        },
+        body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list' }),
+      }),
+      '/',
+    );
+  assert.match(
+    (await callRoot()).headers.get('www-authenticate') ?? '',
+    /resource_metadata="https:\/\/mcp\.splitpro\.test\/\.well-known\/oauth-protected-resource"/,
+  );
+  const metadataFor = async (path: string) =>
+    (
+      (await (await handleWellKnown(new Request(`${root}/.well-known/${path}`), path)).json()) as {
+        resource: string;
+      }
+    ).resource;
+  assert.equal(await metadataFor('oauth-protected-resource'), root);
+  assert.equal(await metadataFor('oauth-protected-resource/mcp'), `${root}/mcp`);
+  for (const resource of [root, `${root}/`]) {
+    const check = await authorization.checkAuthorizationRequest(params({ resource }));
+    assert.equal((check as { request?: { resource: string } }).request?.resource, root);
+  }
+  assert.equal(
+    (await callRoot((await connect({ resource: `${root}/` })).access_token)).status,
+    200,
+  );
 
   // The reviewer password signs in the demo account only
   const reviewer = await api.makeUser('Reviewer');

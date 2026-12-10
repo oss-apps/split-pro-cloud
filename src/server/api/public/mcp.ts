@@ -17,7 +17,7 @@ import { type Operation, runOperation } from './operation';
 import { OPERATIONS, getOperation } from './operations';
 import {
   getProtectedResourceMetadataUrl,
-  getResourceForHost,
+  getResourceForRequest,
   matchMcpResource,
 } from './oauth/config';
 import { type Principal, SCOPE_READ, SCOPE_WRITE, authenticate } from './principal';
@@ -161,6 +161,9 @@ const handler = createMcpHandler(
   { onerror: (error) => console.error('MCP handler error', error.message) },
 );
 
+/** Set by src/middleware.ts when it routes the MCP host's root to the MCP server. */
+export const MCP_ROOT_PARAM = 'mcp_root';
+
 const CORS_HEADERS = {
   'access-control-allow-methods': 'POST, GET, DELETE, OPTIONS',
   'access-control-allow-headers':
@@ -182,9 +185,13 @@ const headerText = (text: string) => text.replace(/…/g, '...').replace(/[^\x20
  * client connected to is (it starts OAuth discovery), the scopes to ask for, and what went wrong
  * when a token was sent (RFC 6750 sends no error code when there was none).
  */
-const buildChallenge = (request: Request, error?: { code: string; message: string }) =>
+const buildChallenge = (
+  request: Request,
+  path: string,
+  error?: { code: string; message: string },
+) =>
   [
-    `Bearer resource_metadata="${getProtectedResourceMetadataUrl(getResourceForHost(request.url))}"`,
+    `Bearer resource_metadata="${getProtectedResourceMetadataUrl(getResourceForRequest(request.url, path))}"`,
     `scope="${SCOPE_READ} ${SCOPE_WRITE}"`,
     ...(error ? [`error="${error.code}"`, `error_description="${headerText(error.message)}"`] : []),
   ].join(', ');
@@ -204,8 +211,14 @@ const getCalledTool = async (request: Request) => {
   }
 };
 
-/** Serves one request to /mcp, on any host routed to the app. */
-export const handleMcpRequest = async (request: Request): Promise<Response> => {
+/**
+ * Serves one request to the MCP server, on any host routed to the app: `path` is the public path
+ * it came to (/mcp, or / on the MCP host), which says which resource a 401 points at.
+ */
+export const handleMcpRequest = async (
+  request: Request,
+  path = new URL(request.url).pathname,
+): Promise<Response> => {
   // Browsers: only our own origins and configured ones (DNS rebinding, per the transport spec).
   const origin = request.headers.get('origin');
   const cors =
@@ -243,6 +256,7 @@ export const handleMcpRequest = async (request: Request): Promise<Response> => {
         {
           'www-authenticate': buildChallenge(
             request,
+            path,
             hasCredentials ? { code: 'invalid_token', message: apiError.message } : undefined,
           ),
         },
@@ -262,7 +276,10 @@ export const handleMcpRequest = async (request: Request): Promise<Response> => {
           403,
           { error: 'insufficient_scope', error_description: message },
           {
-            'www-authenticate': buildChallenge(request, { code: 'insufficient_scope', message }),
+            'www-authenticate': buildChallenge(request, path, {
+              code: 'insufficient_scope',
+              message,
+            }),
           },
         ),
         cors,

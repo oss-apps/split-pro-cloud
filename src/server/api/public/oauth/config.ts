@@ -40,12 +40,22 @@ export const matchMcpResource = (value: string) => {
 };
 
 /**
- * The MCP resource of the host a request came to, when it is one of ours: protected resource
- * metadata and 401 challenges describe the URL the client actually connected to.
+ * The MCP resource a request to `pathname` on its host is for, when it is one of ours: protected
+ * resource metadata and 401 challenges describe the URL the client actually connected to. With no
+ * exact match (e.g. the root metadata document on the app's host), the host's first resource.
  */
-export const getResourceForHost = (requestUrl: string) => {
+export const getResourceForRequest = (
+  requestUrl: string,
+  pathname = new URL(requestUrl).pathname,
+) => {
   const host = new URL(requestUrl).host.toLowerCase();
-  return getMcpUrls().find((url) => new URL(url).host.toLowerCase() === host) ?? getMcpUrl();
+  const path = pathname.replace(/\/+$/, '');
+  const onHost = getMcpUrls().filter((url) => new URL(url).host.toLowerCase() === host);
+  return (
+    onHost.find((url) => new URL(url).pathname.replace(/\/+$/, '') === path) ??
+    onHost[0] ??
+    getMcpUrl()
+  );
 };
 
 /** RFC 9728 path-aware location of the protected resource metadata for an MCP resource URL. */

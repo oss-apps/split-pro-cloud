@@ -89,9 +89,10 @@ export const env = createEnv({
      */
     UMAMI_UPSTREAM_URL: z.string().url().default('https://umami-production-d4b8.up.railway.app'),
     /**
-     * The MCP server's canonical URL, e.g. https://mcp.splitpro.app/mcp: its OAuth resource
-     * identifier, and what the docs tell people to add. Defaults to NEXTAUTH_URL + /mcp. Any host
-     * routed to this app serves /mcp; only this URL is advertised.
+     * The MCP server's canonical URL, e.g. https://mcp.splitpro.app (served at the root of the MCP
+     * host): its OAuth resource identifier, and what the settings page shows. Defaults to
+     * NEXTAUTH_URL + /mcp. Any host routed to this app serves /mcp, and mcp.<app host> (or this
+     * URL's host) also serves its root; only this URL is advertised.
      */
     MCP_URL: z.string().url().optional(),
     /** Extra origins allowed to call /mcp from a browser, comma separated (e.g. a hosted inspector). */

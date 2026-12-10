@@ -55,7 +55,7 @@ const FAQS: FaqItem[] = [
   {
     question: 'Can I use SplitPro with Claude or ChatGPT?',
     answer:
-      "Yes. Add SplitPro's MCP server at https://mcp.splitpro.app/mcp. It works with Claude (Claude.ai, desktop, and Claude Code), Cursor, VS Code, Codex, Gemini CLI, and other MCP clients, and in ChatGPT where custom MCP connectors are available. It asks you to sign in and choose read only or read and write access. Free, same as the app. See Connect an AI assistant at splitpro.app/docs/connect.",
+      "Yes. Add SplitPro's MCP server at https://mcp.splitpro.app. It works with Claude (Claude.ai, desktop, and Claude Code), Cursor, VS Code, Codex, Gemini CLI, and other MCP clients, and in ChatGPT where custom MCP connectors are available. It asks you to sign in and choose read only or read and write access. Free, same as the app. See Connect an AI assistant at splitpro.app/docs/connect.",
     content: (
       <>
         Yes. Add SplitPro&apos;s MCP server at{' '}
