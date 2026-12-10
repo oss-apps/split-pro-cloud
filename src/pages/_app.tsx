@@ -1,7 +1,7 @@
 import { type Session } from 'next-auth';
 import { SessionProvider, useSession } from 'next-auth/react';
 import { type AppType } from 'next/app';
-import { Poppins } from 'next/font/google';
+import { Inter } from 'next/font/google';
 import { ThemeProvider } from '~/components/theme-provider';
 import { api } from '~/utils/api';
 import clsx from 'clsx';
@@ -16,14 +16,21 @@ import { useAddExpenseStore } from '~/store/addStore';
 import { useAppStore } from '~/store/appStore';
 import { useAppLanguage, useEnglishOnly } from '~/utils/i18n';
 
-const poppins = Poppins({ weight: ['200', '300', '400', '500', '600', '700'], subsets: ['latin'] });
+// latin-ext covers Czech, Hungarian and Polish. Set on <html> too, so dialogs and toasts that render
+// outside <main> use the same font.
+const inter = Inter({ subsets: ['latin', 'latin-ext'] });
 
 const MyApp: AppType<{ session: Session | null }> = ({
   Component,
   pageProps: { session, ...pageProps },
 }) => {
   return (
-    <main className={clsx(poppins.className, 'h-full')}>
+    <main className={clsx(inter.className, 'h-full')}>
+      <style jsx global>{`
+        html {
+          font-family: ${inter.style.fontFamily};
+        }
+      `}</style>
       <Head>
         <title key="title">SplitPro: split expenses with friends for free</title>
         <link rel="icon" href="/favicon.ico" />
