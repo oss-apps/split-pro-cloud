@@ -1,37 +1,41 @@
 ---
-title: Why I built an open source Splitwise alternative
-description: Why SplitPro exists, and why an app for tracking shared expenses should be open source.
+title: A need for an open source Splitwise alternative
+description: Why SplitPro exists, and why the app you use to split expenses should be open source.
 date: 2024/3/17
 author: KM Koushik
 tags: Story
 ---
 
-Splitwise is a good product. I used it for years to split rent and trip expenses with friends. Then it added a daily cap on how many expenses free accounts can log.
+Splitwise doesn't need an introduction. It's a popular app for managing shared expenses. It's advertised as a free tool but they slowly started charging money for very basic features like adding more than 3 expenses in a day.
 
-When you split costs on a trip, adding an expense is the whole point of the app. Hitting a daily limit in the middle of a vacation pushes people back to notes and spreadsheets.
+Don't get me wrong, I'm fine with products charging money. After all, splitwise is a very good product and lot's of effort has been put on the product. But the problem is locking you after you've used the product for a long time and charge for features that doesn't convert to the value they provide.
 
-## Why open source matters here
+I will happily pay for the pro features, but this really frustrates me.
 
-Any closed-source expense app can lock down its core features once your group depends on it. Switching a whole household or friend group is painful, so people feel stuck.
+## Okay, what now?
 
-An open source app under the MIT license changes that balance. Anyone can inspect the code, contribute fixes, or host their own copy on their own server. Your group is never trapped in one hosted service.
+Creating an open source alternative is very important now. Any closed source alternative might do the same and I don't have any reason to believe otherwise. This will force us to create a better product and makes it hard to be evil. After all we will have an option to host the solution ourselves.
 
-## What SplitPro does
+Splitpro is designed to be an drop in open source replacement for Splitwise with all the important features. And completely free to use.
 
-SplitPro is free to use at [splitpro.app](https://splitpro.app), with native apps on the App Store and Google Play. Here is what it covers today:
+- ➕ Add expenses with an individual or groups.
+- 👥 Overall balances across the groups.
+- 💵 Multiple currency support
+- 📄 Upload expense bills
+- 📱 iPhone and Android apps, plus a web app
+- ✂️ Split expenses unequally (share, percentage, exact amounts)
+- 🔔 Push notification
+- ✅ Settle up expenses
+- 📲 Import data from Splitwise
 
-- Add expenses with a friend directly or inside a group.
-- Track overall balances across all your groups and friends.
-- Split equally, by percentage, by shares, by exact amounts, or with adjustments.
-- Record expenses in 119 currencies, with balances kept per currency.
-- Set recurring expenses for rent and regular bills (daily, weekly, monthly, month-end, or yearly).
-- Configure a default split per group so new expenses start prefilled.
-- Attach receipt photos up to 5 MB.
-- Get push notifications on iPhone, Android, and the web when expenses change.
-- Settle up inside a group or across your full balance with a friend.
-- Import friends (with balances) and groups from a Splitwise JSON backup.
-- Split a one-off trip with no account using [quick split](/split).
+## Will you make it paid?
 
-## How to help
+Any existing features will not be paid. But I have plans to introduce paid features which are not core for this product. This is mainly to fund this project.
 
-Use SplitPro, share it with your friends, and send feedback from the Account page when something feels rough. If you want to contribute code or run your own instance, the repository is on [GitHub](https://github.com/oss-apps/split-pro).
+## How are you running it for free?
+
+I working on a full time job and this is my side project. Even with very high usage, SplitPro won't cost more than $100 a month. I currently can afford this. As I said earlier I will add some paid pro features / open up donations to fund the project.
+
+## How can I help?
+
+Very simple! Use the product, share it with your friends and give feedback. If you want to contribute, head to our [github](https://github.com/oss-apps/split-pro) repo and open a PR.
