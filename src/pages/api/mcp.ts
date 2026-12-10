@@ -6,9 +6,12 @@ import {
   sendWebResponse,
   toWebRequest,
 } from '~/server/api/public/http';
-import { handleMcpRequest } from '~/server/api/public/mcp';
+import { MCP_PATH_HEADER, handleMcpRequest } from '~/server/api/public/mcp';
 
-/** The MCP server, served at /mcp (rewritten here, see next.config.js). See src/server/api/public. */
+/**
+ * The MCP server, served at /mcp (rewritten here, see next.config.js) and at the root of the MCP
+ * host (rewritten here by src/middleware.ts, which marks it). See src/server/api/public.
+ */
 export const config = { api: { bodyParser: false, responseLimit: false } };
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
@@ -24,5 +27,6 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       .json({ jsonrpc: '2.0', error: { code: -32600, message: 'Request body too large' } });
     return;
   }
-  await sendWebResponse(res, await handleMcpRequest(await toWebRequest(req, body)));
+  const path = '/' === req.headers[MCP_PATH_HEADER] ? '/' : '/mcp';
+  await sendWebResponse(res, await handleMcpRequest(await toWebRequest(req, body), path));
 }

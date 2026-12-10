@@ -10,7 +10,7 @@ import {
   SUPPORTED_SCOPES,
   getIssuer,
   getProtectedResourceMetadataUrl,
-  getResourceForHost,
+  getResourceForRequest,
 } from './config';
 import { handleTokenRequest, revokeToken } from './tokens';
 
@@ -88,8 +88,8 @@ export const getAuthorizationServerMetadata = () => {
   };
 };
 
-export const getProtectedResourceMetadata = (requestUrl: string) => ({
-  resource: getResourceForHost(requestUrl),
+export const getProtectedResourceMetadata = (resource: string) => ({
+  resource,
   authorization_servers: [getIssuer()],
   scopes_supported: [SCOPE_READ, SCOPE_WRITE],
   bearer_methods_supported: ['header'],
@@ -117,14 +117,15 @@ export const handleWellKnown = async (request: Request, path: string): Promise<R
     return text(env.MCP_REGISTRY_AUTH);
   }
   if ('oauth-protected-resource' === path || path.startsWith('oauth-protected-resource/')) {
-    const resource = getResourceForHost(request.url);
+    // /.well-known/oauth-protected-resource<resource path> (RFC 9728): the root document is the
+    // root resource's (e.g. https://mcp.splitpro.app), and the MCP spec's fallback for the others
+    const resourcePath = path.slice('oauth-protected-resource'.length) || '/';
+    const resource = getResourceForRequest(request.url, resourcePath);
     const expected = new URL(getProtectedResourceMetadataUrl(resource)).pathname;
-    const pathname = `/.well-known/${path}`;
-    // Path-aware (RFC 9728) for /mcp, and at the root as the MCP spec's fallback
-    if (pathname !== expected && '/.well-known/oauth-protected-resource' !== pathname) {
+    if ('/' !== resourcePath && `/.well-known/${path}` !== expected) {
       return notFound();
     }
-    return json(200, getProtectedResourceMetadata(request.url), {
+    return json(200, getProtectedResourceMetadata(resource), {
       'cache-control': 'public, max-age=300',
     });
   }

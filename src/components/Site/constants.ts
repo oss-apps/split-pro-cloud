@@ -11,7 +11,7 @@ export const AUTHOR_URL = 'https://koushik.dev';
 export const QUICK_SPLIT_PATH = '/split';
 export const DOCS_PATH = '/docs';
 export const DOCS_CONNECT_PATH = '/docs/connect';
-export const MCP_URL = 'https://mcp.splitpro.app/mcp';
+export const MCP_URL = 'https://mcp.splitpro.app';
 
 // Native app store listings, linked from the landing page, the Balances page and the "Download App" drawer.
 export const IOS_APP_STORE_URL = 'https://apps.apple.com/app/id6829118222';
