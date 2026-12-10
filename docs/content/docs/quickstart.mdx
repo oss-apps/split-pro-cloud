@@ -77,7 +77,7 @@ A positive amount means they owe you. A negative amount means you owe them.
 
 ### Add an expense
 
-Find the group's id with `GET /groups`, then add 60.00 split equally between its members. The `Idempotency-Key` makes the request safe to retry.
+Find the group's id with `GET /groups`, then add 60.00 split equally between its members. The `Idempotency-Key` makes the request safe to retry: make one key per expense, and send the same key again if you retry it.
 
 ```bash tab="curl" tab-group="lang"
 curl https://splitpro.app/api/v1/expenses \
