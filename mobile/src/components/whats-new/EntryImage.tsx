@@ -5,11 +5,13 @@ import { StyleSheet, View } from 'react-native';
 import { type ChangelogItem } from '~/lib/whatsNew';
 
 import { changelogImageUrl } from '@/lib/whatsNew';
+import { TINT_WASH_OPACITY } from '@/theme/palette';
 import { colors, spacing } from '@/theme/tokens';
 
 /**
- * An entry's picture: the top of a phone screenshot in a frame, or a wide screenshot whole. Entries
- * with two screenshots (the app and the web) have a phone first.
+ * An entry's picture on a dark well with a wash of the tint, like tinted buttons: the top of a
+ * phone screenshot in a frame, or a wide screenshot whole. Entries with two screenshots (the app
+ * and the web) have a phone first.
  */
 export const EntryImage: React.FC<{ entry: ChangelogItem; height: number; radius: number }> = ({
   entry,
@@ -28,6 +30,7 @@ export const EntryImage: React.FC<{ entry: ChangelogItem; height: number; radius
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
     >
+      <View style={[StyleSheet.absoluteFill, styles.wash]} />
       <Image
         source={{ uri: changelogImageUrl(src) }}
         style={phone ? styles.phone : styles.shot}
@@ -43,7 +46,11 @@ const styles = StyleSheet.create({
   well: {
     overflow: 'hidden',
     borderCurve: 'continuous',
-    backgroundColor: colors.tertiaryGroupedBackground,
+    backgroundColor: colors.groupedBackground,
+  },
+  wash: {
+    backgroundColor: colors.tint,
+    opacity: TINT_WASH_OPACITY,
   },
   phone: {
     flex: 1,

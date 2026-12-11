@@ -90,6 +90,8 @@ export const WhatsNewSheet = () => {
           <FlatList
             ref={list}
             data={cards}
+            // Its content's height, so the sheet fits it
+            style={styles.pages}
             horizontal
             pagingEnabled
             showsHorizontalScrollIndicator={false}
@@ -151,6 +153,9 @@ export const WhatsNewSheet = () => {
 };
 
 const styles = StyleSheet.create({
+  pages: {
+    flexGrow: 0,
+  },
   card: {
     paddingHorizontal: spacing[3],
   },

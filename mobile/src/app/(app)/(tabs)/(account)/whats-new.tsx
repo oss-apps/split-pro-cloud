@@ -54,9 +54,14 @@ const EntryCard: React.FC<{ entry: ChangelogItem }> = ({ entry }) => {
         </Text>
         {entry.items.length ? (
           entry.items.map((item) => (
-            <Text key={item} variant="subheadline" color="secondaryLabel">
-              {`•  ${item}`}
-            </Text>
+            <View key={item} style={styles.bullet}>
+              <Text variant="subheadline" color="secondaryLabel">
+                •
+              </Text>
+              <Text variant="subheadline" color="secondaryLabel" style={styles.bulletText}>
+                {item}
+              </Text>
+            </View>
           ))
         ) : entry.summary ? (
           <Text variant="body" color="secondaryLabel">
@@ -169,6 +174,13 @@ const styles = StyleSheet.create({
   },
   metaText: {
     flexShrink: 1,
+  },
+  bullet: {
+    flexDirection: 'row',
+    gap: spacing[2],
+  },
+  bulletText: {
+    flex: 1,
   },
 });
 

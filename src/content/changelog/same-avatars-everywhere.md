@@ -1,5 +1,5 @@
 ---
-title: Friends get the same colourful avatars everywhere
+title: The same colourful avatars everywhere
 summary: The apps now show the same avatars as the web.
 date: 2026-12-07
 tag: Improved
