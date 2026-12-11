@@ -38,7 +38,7 @@ import {
  * - *API & AI* (`api`) is the public API and MCP server: personal API keys, apps people connected
  *   with OAuth (Claude, ChatGPT, Cursor…, by the name the app registered with), and expenses added
  *   through either (`Expense.source`). Our own accounts are left out: the reviewer demo accounts
- *   (`internalEmails`) and every `@example.com` user. Keys and connections only keep when they
+ *   and any in `ADMIN_STATS_EXCLUDE_EMAILS` (`internalEmails`), and every `@example.com` user. Keys and connections only keep when they
  *   were last used (to the minute), so "used in the last 7 days" is exact but there's no history
  *   per day, no count of calls, nothing about read-only calls beyond that, and no way to tell a
  *   REST call from an MCP one. Expenses added through the API that were later deleted aren't
@@ -589,7 +589,7 @@ export const getAdminStats = async (
   }: {
     days: number;
     now?: Date;
-    /** Our own accounts (the reviewer demo logins), left out of `api` with `@example.com` */
+    /** Our own accounts (reviewer demo logins, `ADMIN_STATS_EXCLUDE_EMAILS`), left out of `api` with `@example.com` */
     internalEmails?: string[];
   },
 ) => {
