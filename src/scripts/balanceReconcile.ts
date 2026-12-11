@@ -289,6 +289,9 @@ export const readOnlySnapshot = async (tx: Tx, statementTimeoutMs: number, workM
   await tx.$executeRawUnsafe(`SET LOCAL statement_timeout = ${Math.floor(statementTimeoutMs)}`);
   await tx.$executeRawUnsafe(`SET LOCAL lock_timeout = 1000`);
   await tx.$executeRawUnsafe(`SET LOCAL idle_in_transaction_session_timeout = 120000`);
+  // Parallel workers share memory through /dev/shm, which is small on the production database
+  // ("could not resize shared memory segment … No space left on device"). One process is enough.
+  await tx.$executeRawUnsafe(`SET LOCAL max_parallel_workers_per_gather = 0`);
   if (workMem) {
     if (!WORK_MEM.test(workMem)) {
       throw new Error(`Invalid work_mem ${workMem}`);
