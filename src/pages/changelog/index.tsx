@@ -174,7 +174,8 @@ const Changelog: React.FC<{ entries: ChangelogEntry[] }> = ({ entries }) => (
             {DESCRIPTION}
           </p>
           <div className="mt-6 flex flex-wrap justify-center gap-3">
-            {/* A plain link: the feed isn't a page Next.js can navigate to on the client */}
+            {/* A plain link: the feed is XML, not a page Next.js can navigate to on the client */}
+            {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
             <a
               href="/changelog/rss.xml"
               className="inline-flex h-9 items-center justify-center gap-2 rounded-lg border border-white/15 px-3.5 text-sm font-medium text-gray-100 transition-colors hover:bg-white/5"
