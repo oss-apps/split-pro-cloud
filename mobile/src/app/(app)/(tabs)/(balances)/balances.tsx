@@ -8,6 +8,7 @@ import { BalanceTotals } from '@/components/friend/BalanceTotals';
 import { FriendBalanceRow } from '@/components/friend/FriendBalanceRow';
 import { NativeBalances } from '@/components/friend/NativeBalances';
 import { EmptyState, FullScreenSpinner, Separator, icons, rowInset } from '@/components/ui';
+import { WhatsNewSheet } from '@/components/whats-new/WhatsNewSheet';
 import { api } from '@/lib/api';
 import { API_URL } from '@/lib/config';
 import { colors, layout, spacing } from '@/theme/tokens';
@@ -135,6 +136,7 @@ const Balances = () => {
           actions={[{ label: t('balances.share_app'), icon: icons.share, onPress: shareApp }]}
         />
       )}
+      <WhatsNewSheet />
     </>
   );
 };

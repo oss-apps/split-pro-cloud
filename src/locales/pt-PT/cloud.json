@@ -246,5 +246,15 @@
     "disconnect_title": "Desligar {name}?",
     "disconnect_description": "Perde o acesso de imediato. Pode voltar a ligá-la mais tarde.",
     "disconnected": "App desligada"
+  },
+  "whats_new": {
+    "title": "Novidades",
+    "unseen": "Novas atualizações",
+    "try_it": "Experimentar",
+    "tag_new": "Novo",
+    "tag_improved": "Melhorado",
+    "tag_fixed": "Corrigido",
+    "also_new": "Também novo",
+    "see_all": "Ver todas as novidades"
   }
 }

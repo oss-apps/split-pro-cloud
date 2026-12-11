@@ -419,5 +419,20 @@
     "every_week_on": "Minden héten: {{weekday}}",
     "every_month_on": "Minden hónap {{day}}. napján",
     "every_year_on": "Minden évben: {{date}}"
+  },
+  "whats_new": {
+    "title": "Újdonságok",
+    "unseen": "Új frissítések",
+    "try_it": "Kipróbálom",
+    "tag_new": "Új",
+    "tag_improved": "Továbbfejlesztve",
+    "tag_fixed": "Javítva",
+    "subtitle": "A SplitPro újdonságai iPhone-on, Androidon és a weben.",
+    "eyebrow": "Új a SplitPróban",
+    "not_now": "Most nem",
+    "page": "{{page}}/{{total}}",
+    "load_failed": "Nem sikerült betölteni az újdonságokat.",
+    "row_more_one": "{{title}} és még {{count}}",
+    "row_more_other": "{{title}} és még {{count}}"
   }
 }

@@ -5,7 +5,7 @@ export const DEFAULT_OG_IMAGE = `${SITE_URL}/og_banner.png`;
 export const GITHUB_URL = 'https://github.com/oss-apps/split-pro';
 export const ISSUES_URL = 'https://github.com/oss-apps/split-pro-cloud/issues';
 export const SPONSOR_URL = 'https://github.com/sponsors/KMKoushik';
-export const TWITTER_URL = 'https://twitter.com/KM_Koushik_';
+export const TWITTER_URL = 'https://x.com/koushik';
 export const AUTHOR_URL = 'https://koushik.dev';
 
 export const QUICK_SPLIT_PATH = '/split';

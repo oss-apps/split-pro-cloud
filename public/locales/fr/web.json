@@ -470,5 +470,15 @@
     },
     "who_paid": "Qui a payé ?",
     "you": "toi"
+  },
+  "whats_new": {
+    "also_new": "Également nouveau",
+    "see_all": "Voir toutes les nouveautés",
+    "tag_fixed": "Corrigé",
+    "tag_improved": "Amélioré",
+    "tag_new": "Nouveau",
+    "title": "Nouveautés",
+    "try_it": "Essayer",
+    "unseen": "Nouvelles mises à jour"
   }
 }

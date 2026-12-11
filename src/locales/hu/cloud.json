@@ -245,5 +245,15 @@
     "disconnect_title": "Leválasztod: {name}?",
     "disconnect_description": "Azonnal elveszíti a hozzáférést. Később újra csatlakoztathatod.",
     "disconnected": "Alkalmazás leválasztva"
+  },
+  "whats_new": {
+    "title": "Újdonságok",
+    "unseen": "Új frissítések",
+    "try_it": "Kipróbálom",
+    "tag_new": "Új",
+    "tag_improved": "Továbbfejlesztve",
+    "tag_fixed": "Javítva",
+    "also_new": "Szintén új",
+    "see_all": "Összes újdonság"
   }
 }

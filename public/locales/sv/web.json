@@ -470,5 +470,15 @@
     },
     "who_paid": "Vem betalade?",
     "you": "dig"
+  },
+  "whats_new": {
+    "also_new": "Också nytt",
+    "see_all": "Se alla uppdateringar",
+    "tag_fixed": "Åtgärdat",
+    "tag_improved": "Förbättrat",
+    "tag_new": "Nytt",
+    "title": "Nyheter",
+    "try_it": "Testa",
+    "unseen": "Nya uppdateringar"
   }
 }

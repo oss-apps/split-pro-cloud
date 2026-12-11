@@ -470,5 +470,15 @@
     },
     "who_paid": "Kdo platil?",
     "you": "vámi"
+  },
+  "whats_new": {
+    "also_new": "Další novinky",
+    "see_all": "Zobrazit všechny novinky",
+    "tag_fixed": "Opraveno",
+    "tag_improved": "Vylepšeno",
+    "tag_new": "Nové",
+    "title": "Co je nového",
+    "try_it": "Vyzkoušet",
+    "unseen": "Nové aktualizace"
   }
 }

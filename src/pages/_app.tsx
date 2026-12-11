@@ -75,7 +75,7 @@ const MyApp: AppType<{ session: Session | null }> = ({
           name="twitter:image"
           content="https://splitpro.app/og_banner.png"
         />
-        <meta name="twitter:creator" content="@KM_Koushik_" />
+        <meta name="twitter:creator" content="@koushik" />
         <meta key="og:type" property="og:type" content="website" />
         <meta key="og:title" property="og:title" content="SplitPro" />
         <meta

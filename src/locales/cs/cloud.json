@@ -245,5 +245,15 @@
     "disconnect_title": "Odpojit {name}?",
     "disconnect_description": "Okamžitě ztratí přístup. Později ji můžete připojit znovu.",
     "disconnected": "Aplikace odpojena"
+  },
+  "whats_new": {
+    "title": "Co je nového",
+    "unseen": "Nové aktualizace",
+    "try_it": "Vyzkoušet",
+    "tag_new": "Nové",
+    "tag_improved": "Vylepšeno",
+    "tag_fixed": "Opraveno",
+    "also_new": "Další novinky",
+    "see_all": "Zobrazit všechny novinky"
   }
 }

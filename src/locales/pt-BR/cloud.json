@@ -242,5 +242,15 @@
     "disconnect_title": "Desconectar {name}?",
     "disconnect_description": "Ele perde o acesso na hora. Você pode conectá-lo de novo depois.",
     "disconnected": "App desconectado"
+  },
+  "whats_new": {
+    "title": "Novidades",
+    "unseen": "Novas atualizações",
+    "try_it": "Experimentar",
+    "tag_new": "Novo",
+    "tag_improved": "Melhorado",
+    "tag_fixed": "Corrigido",
+    "also_new": "Também novo",
+    "see_all": "Ver todas as novidades"
   }
 }

@@ -242,5 +242,15 @@
     "disconnect_title": "Putuskan {name}?",
     "disconnect_description": "Aplikasi langsung kehilangan akses. Anda dapat menghubungkannya lagi nanti.",
     "disconnected": "Aplikasi diputuskan"
+  },
+  "whats_new": {
+    "title": "Yang baru",
+    "unseen": "Ada pembaruan baru",
+    "try_it": "Coba",
+    "tag_new": "Baru",
+    "tag_improved": "Ditingkatkan",
+    "tag_fixed": "Diperbaiki",
+    "also_new": "Juga baru",
+    "see_all": "Lihat semua pembaruan"
   }
 }

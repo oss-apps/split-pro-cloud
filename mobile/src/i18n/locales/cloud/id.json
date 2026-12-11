@@ -403,5 +403,19 @@
     "every_week_on": "Setiap minggu pada hari {{weekday}}",
     "every_month_on": "Setiap bulan pada tanggal {{day}}",
     "every_year_on": "Setiap tahun pada {{date}}"
+  },
+  "whats_new": {
+    "title": "Yang baru",
+    "unseen": "Ada pembaruan baru",
+    "try_it": "Coba",
+    "tag_new": "Baru",
+    "tag_improved": "Ditingkatkan",
+    "tag_fixed": "Diperbaiki",
+    "subtitle": "Pembaruan SplitPro di iPhone, Android, dan web.",
+    "eyebrow": "Baru di SplitPro",
+    "not_now": "Nanti saja",
+    "page": "{{page}} dari {{total}}",
+    "load_failed": "Tidak dapat memuat pembaruan.",
+    "row_more_other": "{{title}}, dan {{count}} lainnya"
   }
 }

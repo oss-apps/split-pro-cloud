@@ -242,5 +242,15 @@
     "disconnect_title": "{name} ontkoppelen?",
     "disconnect_description": "De app verliest meteen de toegang. Je kunt hem later opnieuw koppelen.",
     "disconnected": "App ontkoppeld"
+  },
+  "whats_new": {
+    "title": "Wat is er nieuw",
+    "unseen": "Nieuwe updates",
+    "try_it": "Proberen",
+    "tag_new": "Nieuw",
+    "tag_improved": "Verbeterd",
+    "tag_fixed": "Opgelost",
+    "also_new": "Ook nieuw",
+    "see_all": "Alle updates bekijken"
   }
 }

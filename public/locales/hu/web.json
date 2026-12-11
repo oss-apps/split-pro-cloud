@@ -470,5 +470,15 @@
     },
     "who_paid": "Ki fizetett?",
     "you": "te"
+  },
+  "whats_new": {
+    "also_new": "Szintén új",
+    "see_all": "Összes újdonság",
+    "tag_fixed": "Javítva",
+    "tag_improved": "Továbbfejlesztve",
+    "tag_new": "Új",
+    "title": "Újdonságok",
+    "try_it": "Kipróbálom",
+    "unseen": "Új frissítések"
   }
 }

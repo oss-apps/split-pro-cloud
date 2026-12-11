@@ -413,5 +413,20 @@
     "every_week_on": "Elke week op {{weekday}}",
     "every_month_on": "Elke maand op de {{day}}e",
     "every_year_on": "Elk jaar op {{date}}"
+  },
+  "whats_new": {
+    "title": "Wat is er nieuw",
+    "unseen": "Nieuwe updates",
+    "try_it": "Proberen",
+    "tag_new": "Nieuw",
+    "tag_improved": "Verbeterd",
+    "tag_fixed": "Opgelost",
+    "subtitle": "Updates van SplitPro op iPhone, Android en het web.",
+    "eyebrow": "Nieuw in SplitPro",
+    "not_now": "Niet nu",
+    "page": "{{page}} van {{total}}",
+    "load_failed": "De updates konden niet worden geladen.",
+    "row_more_one": "{{title}} en {{count}} andere",
+    "row_more_other": "{{title}} en {{count}} andere"
   }
 }

@@ -7,6 +7,7 @@ import { Linking, RefreshControl, ScrollView, StyleSheet, View } from 'react-nat
 
 import { NotificationsSection } from '@/components/account/NotificationsSection';
 import { XLogo } from '@/components/account/XLogo';
+import { WhatsNewRow } from '@/components/account/WhatsNewRow';
 import { shareDataExport } from '@/components/account/downloadData';
 import {
   Avatar,
@@ -33,7 +34,7 @@ import { isSameSession } from '@/store/userState';
 import { colors, spacing } from '@/theme/tokens';
 
 const GITHUB_URL = 'https://github.com/oss-apps/split-pro';
-const X_URL = 'https://twitter.com/KM_Koushik_';
+const X_URL = 'https://x.com/koushik';
 const PROFILE_AVATAR_SIZE = 60;
 
 const openInApp = (url: string) => {
@@ -162,6 +163,8 @@ const Account = () => {
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
     >
       <Section>{profile}</Section>
+
+      <WhatsNewRow />
 
       <NotificationsSection />
 

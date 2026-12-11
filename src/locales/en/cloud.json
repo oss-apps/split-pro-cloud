@@ -470,5 +470,15 @@
     "disconnect_title": "Disconnect {name}?",
     "disconnect_description": "It loses access right away. You can connect it again later.",
     "disconnected": "App disconnected"
+  },
+  "whats_new": {
+    "title": "What's new",
+    "unseen": "New updates",
+    "try_it": "Try it",
+    "tag_new": "New",
+    "tag_improved": "Improved",
+    "tag_fixed": "Fixed",
+    "also_new": "Also new",
+    "see_all": "See all updates"
   }
 }

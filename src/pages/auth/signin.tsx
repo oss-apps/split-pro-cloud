@@ -8,7 +8,8 @@ import { type GetServerSideProps } from 'next';
 import { getSafeCallbackPath } from '~/utils/callbackPath';
 import { isReviewerLoginEnabled } from '~/server/reviewerLogin';
 import { getServerAuthSession } from '~/server/auth';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { startWhatsNewFresh } from '~/components/WhatsNew/useWhatsNew';
 import { Input } from '~/components/ui/input';
 import { env } from '~/env';
 import { z } from 'zod';
@@ -116,6 +117,8 @@ const Home: NextPage<{
   const queryError = 'string' === typeof router.query.error ? router.query.error : '';
   const accountDeleted = '1' === router.query.deleted;
   const callbackPath = getSafeCallbackPath(router.query.callbackUrl);
+
+  useEffect(startWhatsNewFresh, []);
 
   const emailForm = useForm<z.infer<typeof emailSchema>>({
     resolver: zodResolver(emailSchema),

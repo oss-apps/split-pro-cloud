@@ -439,5 +439,22 @@
     "every_week_on": "Každý týden: {{weekday}}",
     "every_month_on": "Každý měsíc {{day}}. dne",
     "every_year_on": "Každý rok: {{date}}"
+  },
+  "whats_new": {
+    "title": "Co je nového",
+    "unseen": "Nové aktualizace",
+    "try_it": "Vyzkoušet",
+    "tag_new": "Nové",
+    "tag_improved": "Vylepšeno",
+    "tag_fixed": "Opraveno",
+    "subtitle": "Novinky ve SplitPro pro iPhone, Android a web.",
+    "eyebrow": "Novinka ve SplitPro",
+    "not_now": "Teď ne",
+    "page": "{{page}} z {{total}}",
+    "load_failed": "Novinky se nepodařilo načíst.",
+    "row_more_one": "{{title}} a {{count}} další",
+    "row_more_few": "{{title}} a {{count}} další",
+    "row_more_many": "{{title}} a {{count}} dalších",
+    "row_more_other": "{{title}} a {{count}} dalších"
   }
 }
