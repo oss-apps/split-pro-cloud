@@ -470,5 +470,15 @@
     },
     "who_paid": "Wie heeft betaald?",
     "you": "jou"
+  },
+  "whats_new": {
+    "also_new": "Ook nieuw",
+    "see_all": "Alle updates bekijken",
+    "tag_fixed": "Opgelost",
+    "tag_improved": "Verbeterd",
+    "tag_new": "Nieuw",
+    "title": "Wat is er nieuw",
+    "try_it": "Proberen",
+    "unseen": "Nieuwe updates"
   }
 }

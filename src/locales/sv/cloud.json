@@ -242,5 +242,15 @@
     "disconnect_title": "Koppla från {name}?",
     "disconnect_description": "Appen förlorar åtkomsten direkt. Du kan ansluta den igen senare.",
     "disconnected": "Appen frånkopplad"
+  },
+  "whats_new": {
+    "title": "Nyheter",
+    "unseen": "Nya uppdateringar",
+    "try_it": "Testa",
+    "tag_new": "Nytt",
+    "tag_improved": "Förbättrat",
+    "tag_fixed": "Åtgärdat",
+    "also_new": "Också nytt",
+    "see_all": "Se alla uppdateringar"
   }
 }

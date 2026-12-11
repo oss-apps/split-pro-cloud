@@ -39,6 +39,7 @@ const buildLlmsTxt = () =>
     `- [Home](${SITE_URL}/): What SplitPro does, with answers to common questions`,
     `- [Quick split](${SITE_URL}${QUICK_SPLIT_PATH}): Split costs for one trip without signing up`,
     `- [Blog](${SITE_URL}/blog): Guides to sharing money fairly`,
+    `- [Changelog](${SITE_URL}/changelog): New features, improvements and fixes`,
     '',
     '## Blog',
     '',

@@ -413,5 +413,20 @@
     "every_week_on": "Varje vecka på {{weekday}}",
     "every_month_on": "Varje månad den {{day}}:e",
     "every_year_on": "Varje år den {{date}}"
+  },
+  "whats_new": {
+    "title": "Nyheter",
+    "unseen": "Nya uppdateringar",
+    "try_it": "Testa",
+    "tag_new": "Nytt",
+    "tag_improved": "Förbättrat",
+    "tag_fixed": "Åtgärdat",
+    "subtitle": "Uppdateringar av SplitPro på iPhone, Android och webben.",
+    "eyebrow": "Nytt i SplitPro",
+    "not_now": "Inte nu",
+    "page": "{{page}} av {{total}}",
+    "load_failed": "Det gick inte att läsa in uppdateringarna.",
+    "row_more_one": "{{title}} och {{count}} till",
+    "row_more_other": "{{title}} och {{count}} till"
   }
 }

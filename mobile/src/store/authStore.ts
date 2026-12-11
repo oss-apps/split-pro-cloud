@@ -3,6 +3,7 @@ import { create } from 'zustand';
 import { type SessionUser, type SignInResult, signOutSession } from '@/lib/authApi';
 import { forgetRegisteredPushToken, getRegisteredPushToken } from '@/lib/push';
 import { storage } from '@/lib/storage';
+import { startWhatsNewFresh } from '@/lib/whatsNew';
 import { useRecentCurrencies } from '@/store/recentCurrencies';
 import { clearAddExpenseUser } from '@/store/userState';
 
@@ -61,6 +62,7 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
   signIn: async ({ token, user }) => {
     await storage.setItem(TOKEN_KEY, token);
     await storage.setItem(USER_KEY, JSON.stringify(user));
+    startWhatsNewFresh();
     set({ status: 'signedIn', token, user });
   },
 

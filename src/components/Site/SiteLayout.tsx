@@ -21,6 +21,7 @@ const NAV_LINKS = [
   { href: QUICK_SPLIT_PATH, label: 'Quick split' },
   { href: DOCS_PATH, label: 'Docs' },
   { href: '/blog', label: 'Blog' },
+  { href: '/changelog', label: 'Changelog' },
   { href: '/blog/need-for-splitwise-alternative', label: 'Why SplitPro' },
 ] as const;
 
@@ -148,6 +149,7 @@ const FOOTER_COLUMNS = [
       { href: '/auth/signin', label: 'Get started' },
       { href: '/balances', label: 'Open the app' },
       { href: QUICK_SPLIT_PATH, label: 'Quick split, no sign-up' },
+      { href: '/changelog', label: 'Changelog' },
       { href: '/blog/need-for-splitwise-alternative', label: 'Why SplitPro' },
       { href: ISSUES_URL, label: 'Report a problem' },
     ],

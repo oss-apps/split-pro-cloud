@@ -200,7 +200,15 @@
     "split.remaining_to_split_equally",
     "split.total_shares",
     "split.who_paid",
-    "split.you"
+    "split.you",
+    "whats_new.also_new",
+    "whats_new.see_all",
+    "whats_new.tag_fixed",
+    "whats_new.tag_improved",
+    "whats_new.tag_new",
+    "whats_new.title",
+    "whats_new.try_it",
+    "whats_new.unseen"
   ],
   "de": [
     "account.api_access",
@@ -400,7 +408,15 @@
     "split.remaining_to_split_equally",
     "split.total_shares",
     "split.who_paid",
-    "split.you"
+    "split.you",
+    "whats_new.also_new",
+    "whats_new.see_all",
+    "whats_new.tag_fixed",
+    "whats_new.tag_improved",
+    "whats_new.tag_new",
+    "whats_new.title",
+    "whats_new.try_it",
+    "whats_new.unseen"
   ],
   "es": [
     "account.api_access",
@@ -600,7 +616,15 @@
     "split.remaining_to_split_equally",
     "split.total_shares",
     "split.who_paid",
-    "split.you"
+    "split.you",
+    "whats_new.also_new",
+    "whats_new.see_all",
+    "whats_new.tag_fixed",
+    "whats_new.tag_improved",
+    "whats_new.tag_new",
+    "whats_new.title",
+    "whats_new.try_it",
+    "whats_new.unseen"
   ],
   "es-AR": [
     "account.api_access",
@@ -800,7 +824,15 @@
     "split.remaining_to_split_equally",
     "split.total_shares",
     "split.who_paid",
-    "split.you"
+    "split.you",
+    "whats_new.also_new",
+    "whats_new.see_all",
+    "whats_new.tag_fixed",
+    "whats_new.tag_improved",
+    "whats_new.tag_new",
+    "whats_new.title",
+    "whats_new.try_it",
+    "whats_new.unseen"
   ],
   "es-MX": [
     "account.api_access",
@@ -1000,7 +1032,15 @@
     "split.remaining_to_split_equally",
     "split.total_shares",
     "split.who_paid",
-    "split.you"
+    "split.you",
+    "whats_new.also_new",
+    "whats_new.see_all",
+    "whats_new.tag_fixed",
+    "whats_new.tag_improved",
+    "whats_new.tag_new",
+    "whats_new.title",
+    "whats_new.try_it",
+    "whats_new.unseen"
   ],
   "fr": [
     "account.api_access",
@@ -1200,7 +1240,15 @@
     "split.remaining_to_split_equally",
     "split.total_shares",
     "split.who_paid",
-    "split.you"
+    "split.you",
+    "whats_new.also_new",
+    "whats_new.see_all",
+    "whats_new.tag_fixed",
+    "whats_new.tag_improved",
+    "whats_new.tag_new",
+    "whats_new.title",
+    "whats_new.try_it",
+    "whats_new.unseen"
   ],
   "hu": [
     "account.api_access",
@@ -1403,7 +1451,15 @@
     "split.remaining_to_split_equally",
     "split.total_shares",
     "split.who_paid",
-    "split.you"
+    "split.you",
+    "whats_new.also_new",
+    "whats_new.see_all",
+    "whats_new.tag_fixed",
+    "whats_new.tag_improved",
+    "whats_new.tag_new",
+    "whats_new.title",
+    "whats_new.try_it",
+    "whats_new.unseen"
   ],
   "id": [
     "account.api_access",
@@ -1603,7 +1659,15 @@
     "split.remaining_to_split_equally",
     "split.total_shares",
     "split.who_paid",
-    "split.you"
+    "split.you",
+    "whats_new.also_new",
+    "whats_new.see_all",
+    "whats_new.tag_fixed",
+    "whats_new.tag_improved",
+    "whats_new.tag_new",
+    "whats_new.title",
+    "whats_new.try_it",
+    "whats_new.unseen"
   ],
   "it": [
     "account.api_access",
@@ -1805,7 +1869,15 @@
     "split.remaining_to_split_equally",
     "split.total_shares",
     "split.who_paid",
-    "split.you"
+    "split.you",
+    "whats_new.also_new",
+    "whats_new.see_all",
+    "whats_new.tag_fixed",
+    "whats_new.tag_improved",
+    "whats_new.tag_new",
+    "whats_new.title",
+    "whats_new.try_it",
+    "whats_new.unseen"
   ],
   "nl": [
     "account.api_access",
@@ -2005,7 +2077,15 @@
     "split.remaining_to_split_equally",
     "split.total_shares",
     "split.who_paid",
-    "split.you"
+    "split.you",
+    "whats_new.also_new",
+    "whats_new.see_all",
+    "whats_new.tag_fixed",
+    "whats_new.tag_improved",
+    "whats_new.tag_new",
+    "whats_new.title",
+    "whats_new.try_it",
+    "whats_new.unseen"
   ],
   "pl": [
     "account.api_access",
@@ -2208,7 +2288,15 @@
     "split.remaining_to_split_equally",
     "split.total_shares",
     "split.who_paid",
-    "split.you"
+    "split.you",
+    "whats_new.also_new",
+    "whats_new.see_all",
+    "whats_new.tag_fixed",
+    "whats_new.tag_improved",
+    "whats_new.tag_new",
+    "whats_new.title",
+    "whats_new.try_it",
+    "whats_new.unseen"
   ],
   "pt-BR": [
     "account.api_access",
@@ -2408,7 +2496,15 @@
     "split.remaining_to_split_equally",
     "split.total_shares",
     "split.who_paid",
-    "split.you"
+    "split.you",
+    "whats_new.also_new",
+    "whats_new.see_all",
+    "whats_new.tag_fixed",
+    "whats_new.tag_improved",
+    "whats_new.tag_new",
+    "whats_new.title",
+    "whats_new.try_it",
+    "whats_new.unseen"
   ],
   "pt-PT": [
     "account.api_access",
@@ -2611,7 +2707,15 @@
     "split.remaining_to_split_equally",
     "split.total_shares",
     "split.who_paid",
-    "split.you"
+    "split.you",
+    "whats_new.also_new",
+    "whats_new.see_all",
+    "whats_new.tag_fixed",
+    "whats_new.tag_improved",
+    "whats_new.tag_new",
+    "whats_new.title",
+    "whats_new.try_it",
+    "whats_new.unseen"
   ],
   "sv": [
     "account.api_access",
@@ -2811,6 +2915,14 @@
     "split.remaining_to_split_equally",
     "split.total_shares",
     "split.who_paid",
-    "split.you"
+    "split.you",
+    "whats_new.also_new",
+    "whats_new.see_all",
+    "whats_new.tag_fixed",
+    "whats_new.tag_improved",
+    "whats_new.tag_new",
+    "whats_new.title",
+    "whats_new.try_it",
+    "whats_new.unseen"
   ]
 }

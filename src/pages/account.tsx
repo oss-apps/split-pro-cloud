@@ -28,6 +28,7 @@ import { useState } from 'react';
 import { LoadingSpinner } from '~/components/ui/spinner';
 import { LanguagePicker } from '~/components/Account/LanguagePicker';
 import { useTranslation } from 'react-i18next';
+import { WhatsNewAccountRow } from '~/components/WhatsNew/WhatsNew';
 
 const AccountPage: NextPageWithUser = ({ user }) => {
   const { t } = useTranslation();
@@ -75,6 +76,7 @@ const AccountPage: NextPageWithUser = ({ user }) => {
             </div>
           </div>
           <div className="mt-8 flex flex-col gap-4">
+            <WhatsNewAccountRow />
             <Link href="https://twitter.com/KM_Koushik_" target="_blank">
               <Button
                 variant="ghost"

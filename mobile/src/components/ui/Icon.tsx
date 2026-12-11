@@ -116,5 +116,6 @@ export const icons = {
   download: { ios: 'arrow.down.doc.fill', android: 'download' },
   import: { ios: 'square.and.arrow.down.fill', android: 'move_to_inbox' },
   star: { ios: 'star.fill', android: 'star' },
+  sparkles: { ios: 'sparkles', android: 'auto_awesome' },
   sendFill: { ios: 'paperplane.fill', android: 'send' },
 } as const satisfies Record<string, IconName>;

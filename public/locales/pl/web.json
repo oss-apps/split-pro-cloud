@@ -470,5 +470,15 @@
     },
     "who_paid": "Kto zapłacił?",
     "you": "Ciebie"
+  },
+  "whats_new": {
+    "also_new": "Również nowe",
+    "see_all": "Zobacz wszystkie aktualizacje",
+    "tag_fixed": "Naprawione",
+    "tag_improved": "Ulepszone",
+    "tag_new": "Nowość",
+    "title": "Co nowego",
+    "try_it": "Wypróbuj",
+    "unseen": "Nowe aktualizacje"
   }
 }

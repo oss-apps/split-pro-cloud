@@ -7,6 +7,7 @@ import { Linking, RefreshControl, ScrollView, StyleSheet, View } from 'react-nat
 
 import { NotificationsSection } from '@/components/account/NotificationsSection';
 import { XLogo } from '@/components/account/XLogo';
+import { WhatsNewRow } from '@/components/account/WhatsNewRow';
 import { shareDataExport } from '@/components/account/downloadData';
 import {
   Avatar,
@@ -162,6 +163,8 @@ const Account = () => {
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
     >
       <Section>{profile}</Section>
+
+      <WhatsNewRow />
 
       <NotificationsSection />
 

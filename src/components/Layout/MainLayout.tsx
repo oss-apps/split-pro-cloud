@@ -12,6 +12,7 @@ import {
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { useTranslation } from 'react-i18next';
+import { WhatsNewNavItem } from '~/components/WhatsNew/WhatsNew';
 
 interface MainLayoutProps {
   title?: React.ReactNode;
@@ -69,6 +70,7 @@ const MainLayout: React.FC<MainLayoutProps> = ({ children, actions, hideAppBar, 
             link="/account"
             currentPath={currentPath}
           />
+          <WhatsNewNavItem />
         </nav>
         <div className="w-full overflow-auto lg:border-x lg:border-gray-900 lg:px-6">
           {title ? (

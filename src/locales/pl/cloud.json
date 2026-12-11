@@ -245,5 +245,15 @@
     "disconnect_title": "Odłączyć {name}?",
     "disconnect_description": "Aplikacja natychmiast straci dostęp. Możesz ją później połączyć ponownie.",
     "disconnected": "Aplikacja odłączona"
+  },
+  "whats_new": {
+    "title": "Co nowego",
+    "unseen": "Nowe aktualizacje",
+    "try_it": "Wypróbuj",
+    "tag_new": "Nowość",
+    "tag_improved": "Ulepszone",
+    "tag_fixed": "Naprawione",
+    "also_new": "Również nowe",
+    "see_all": "Zobacz wszystkie aktualizacje"
   }
 }

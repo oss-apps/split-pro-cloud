@@ -28,7 +28,7 @@ export interface Post extends PostMeta {
   headings: PostHeading[];
 }
 
-const parseFrontmatter = (raw: string) => {
+export const parseFrontmatter = (raw: string) => {
   const match = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?/.exec(raw);
   if (!match) {
     return { data: {} as Record<string, string>, body: raw };
@@ -49,11 +49,11 @@ const parseFrontmatter = (raw: string) => {
 };
 
 /** Accepts 2024/3/17 or 2024-03-17 and returns 2024-03-17. */
-const normalizeDate = (value: string | undefined, slug: string) => {
+export const normalizeDate = (value: string | undefined, slug: string) => {
   const parts = (value ?? '').split(/[-/]/).map((part) => Number.parseInt(part, 10));
   const [year, month, day] = parts;
   if (!year || !month || !day) {
-    throw new Error(`Blog post "${slug}" has a missing or invalid date: ${value ?? ''}`);
+    throw new Error(`"${slug}" has a missing or invalid date: ${value ?? ''}`);
   }
   return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
 };

@@ -242,5 +242,15 @@
     "disconnect_title": "{name} trennen?",
     "disconnect_description": "Die App verliert sofort den Zugriff. Du kannst sie später wieder verbinden.",
     "disconnected": "App getrennt"
+  },
+  "whats_new": {
+    "title": "Neuigkeiten",
+    "unseen": "Neue Updates",
+    "try_it": "Ausprobieren",
+    "tag_new": "Neu",
+    "tag_improved": "Verbessert",
+    "tag_fixed": "Behoben",
+    "also_new": "Auch neu",
+    "see_all": "Alle Neuigkeiten ansehen"
   }
 }

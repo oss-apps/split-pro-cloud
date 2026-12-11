@@ -470,5 +470,15 @@
     },
     "who_paid": "Siapa yang membayar?",
     "you": "Anda"
+  },
+  "whats_new": {
+    "also_new": "Juga baru",
+    "see_all": "Lihat semua pembaruan",
+    "tag_fixed": "Diperbaiki",
+    "tag_improved": "Ditingkatkan",
+    "tag_new": "Baru",
+    "title": "Yang baru",
+    "try_it": "Coba",
+    "unseen": "Ada pembaruan baru"
   }
 }

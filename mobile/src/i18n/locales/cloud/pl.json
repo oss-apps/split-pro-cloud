@@ -439,5 +439,22 @@
     "every_week_on": "Co tydzień: {{weekday}}",
     "every_month_on": "Co miesiąc, {{day}}. dnia",
     "every_year_on": "Co roku: {{date}}"
+  },
+  "whats_new": {
+    "title": "Co nowego",
+    "unseen": "Nowe aktualizacje",
+    "try_it": "Wypróbuj",
+    "tag_new": "Nowość",
+    "tag_improved": "Ulepszone",
+    "tag_fixed": "Naprawione",
+    "subtitle": "Aktualizacje SplitPro na iPhone’a, Androida i w przeglądarce.",
+    "eyebrow": "Nowość w SplitPro",
+    "not_now": "Nie teraz",
+    "page": "{{page}} z {{total}}",
+    "load_failed": "Nie udało się wczytać aktualizacji.",
+    "row_more_one": "{{title}} i {{count}} inna",
+    "row_more_few": "{{title}} i {{count}} inne",
+    "row_more_many": "{{title}} i {{count}} innych",
+    "row_more_other": "{{title}} i {{count}} innych"
   }
 }

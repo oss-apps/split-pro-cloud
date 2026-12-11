@@ -244,5 +244,15 @@
     "disconnect_title": "Scollegare {name}?",
     "disconnect_description": "Perde subito l'accesso. Potrai collegarla di nuovo in seguito.",
     "disconnected": "App scollegata"
+  },
+  "whats_new": {
+    "title": "Novità",
+    "unseen": "Nuovi aggiornamenti",
+    "try_it": "Prova",
+    "tag_new": "Nuovo",
+    "tag_improved": "Migliorato",
+    "tag_fixed": "Corretto",
+    "also_new": "Altre novità",
+    "see_all": "Vedi tutte le novità"
   }
 }

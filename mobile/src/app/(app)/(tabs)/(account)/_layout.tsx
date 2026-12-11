@@ -18,6 +18,10 @@ const AccountLayout = () => {
         name="language"
         options={{ ...groupedScreenOptions, title: t('account.language') }}
       />
+      <Stack.Screen
+        name="whats-new"
+        options={{ ...tabRootOptions, ...groupedScreenOptions, title: t('whats_new.title') }}
+      />
     </Stack>
   );
 };

@@ -423,5 +423,21 @@
     "every_week_on": "Cada semana el {{weekday}}",
     "every_month_on": "Cada mes el día {{day}}",
     "every_year_on": "Cada año el {{date}}"
+  },
+  "whats_new": {
+    "title": "Novedades",
+    "unseen": "Hay novedades",
+    "try_it": "Probar",
+    "tag_new": "Nuevo",
+    "tag_improved": "Mejorado",
+    "tag_fixed": "Corregido",
+    "subtitle": "Novedades de SplitPro en iPhone, Android y la web.",
+    "eyebrow": "Novedad en SplitPro",
+    "not_now": "Ahora no",
+    "page": "{{page}} de {{total}}",
+    "load_failed": "No se pudieron cargar las novedades.",
+    "row_more_one": "{{title}} y {{count}} más",
+    "row_more_many": "{{title}} y {{count}} más",
+    "row_more_other": "{{title}} y {{count}} más"
   }
 }
