@@ -20,7 +20,7 @@ const Terms: NextPage<{ feedbackEmail: string }> = ({ feedbackEmail }) => {
 
         <p className="mt-12 text-xl font-semibold">1. Agreement</p>
         <p className="mt-1 text-lg text-gray-300">
-          By using Splitpro, you agree to these Terms of Service. Splitpro reserves the right to
+          By using SplitPro, you agree to these Terms of Service. SplitPro reserves the right to
           modify these Terms at any time. By continuing to use the Service, you agree to the updated
           Terms.
         </p>
@@ -52,13 +52,13 @@ const Terms: NextPage<{ feedbackEmail: string }> = ({ feedbackEmail }) => {
 
         <p className="mt-12 text-xl font-semibold">6. Governing Law</p>
         <p className="mt-1 text-lg text-gray-300">
-          These Terms shall be governed by the laws of US. Any disputes arising from these Terms
-          shall be resolved in the courts located in US.
+          These Terms shall be governed by the laws of the US. Any disputes arising from these Terms
+          shall be resolved in the courts located in the US.
         </p>
 
         <p className="mt-12 text-xl font-semibold">7. Privacy</p>
         <p className="mt-1 text-lg text-gray-300">
-          Please read our <Link href="/privacy">Privacy Policy</Link>
+          Please read our <Link href="/privacy">Privacy Policy</Link>.
         </p>
 
         <p className="mt-12 text-xl font-semibold">8. Contact</p>
