@@ -1,6 +1,6 @@
 import { Prisma, type PrismaClient } from '@prisma/client';
 
-import { readOnlySnapshot } from '~/scripts/balanceReconcile';
+import { expenseEdges, loadExpenseEdges, readOnlySnapshot } from '~/scripts/balanceReconcile';
 
 /**
  * Read-only detail of one Balance pair (two users, one currency) for investigating a
@@ -31,13 +31,13 @@ export type PairDetail = {
   balances: Record<string, Cell>[];
   /**
    * What the reconciler expects in Balance(userId -> friendId), over every row (not just the
-   * lists): live expenses paid by one of the two with a participant row for the other, plus
+   * lists): what the live expenses move between the two (~/utils/expenseFlows), plus
    * allocations of groups deleted since (their expenses are gone, the settlement still counts).
    */
   expected: { total: number; fromLiveExpenses: number; fromDeletedGroupAllocations: number };
   /**
    * Every expense paid by one of the two with the other as a participant, and every expense both
-   * are participants of (paid by someone else, it moves nothing between them: `pairEffect` 0).
+   * are participants of; `pairEffect` is what it moves between them (often 0).
    * Oldest first.
    */
   expenses: List;
@@ -120,10 +120,10 @@ export const pairDetail = async (
             OR ("userId" = ${friendId} AND "friendId" = ${userId}))
         ORDER BY "userId" = ${userId} DESC`;
 
-      // The reconciler's model (balanceReconcile.ts, contrib): an expense moves Balance(payer ->
-      // other) by -other.amount, whether or not the payer has a participant row. So towards
-      // Balance(user -> friend): -f.amount when the user paid, u.amount when the friend paid, and
-      // nothing when someone else paid (everything goes through `paidBy`, several payers too).
+      // The reconciler's model (balanceReconcile.ts, contrib): each edge of an expense moves
+      // Balance(payer -> other) by -amount. One payer: -f.amount when the user paid, u.amount
+      // when the friend paid, nothing when someone else paid. Several payers: their flows.
+      const edges = await loadExpenseEdges(tx);
       const [expenses] = await tx.$queryRaw<
         {
           rows: Record<string, Cell>[] | null;
@@ -140,9 +140,11 @@ export const pairDetail = async (
                  e."deletedAt" IS NULL AND e."deletedBy" IS NULL AS live,
                  u.amount AS "userAmount", ${paid('u')} AS "userPaid",
                  f.amount AS "friendAmount", ${paid('f')} AS "friendPaid",
-                 CASE WHEN e."paidBy" = ${userId} THEN -coalesce(f.amount, 0)
-                      WHEN e."paidBy" = ${friendId} THEN coalesce(u.amount, 0)
-                      ELSE 0 END::bigint AS "pairEffect"
+                 (SELECT coalesce(sum(CASE
+                           WHEN x.payer = ${userId} AND x.other = ${friendId} THEN -x.amount
+                           WHEN x.payer = ${friendId} AND x.other = ${userId} THEN x.amount
+                           ELSE 0 END), 0)
+                  FROM ${expenseEdges(edges)} x WHERE x.id = e.id)::bigint AS "pairEffect"
           FROM "Expense" e
           LEFT JOIN "ExpenseParticipant" u ON u."expenseId" = e.id AND u."userId" = ${userId}
           LEFT JOIN "ExpenseParticipant" f ON f."expenseId" = e.id AND f."userId" = ${friendId}

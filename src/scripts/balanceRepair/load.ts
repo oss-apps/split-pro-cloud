@@ -2,6 +2,7 @@ import { Prisma, type PrismaClient } from '@prisma/client';
 
 import {
   type ReplayExpense,
+  type ReplayParticipant,
   type ReplayInput,
   type StoredAllocation,
   type StoredBalance,
@@ -34,16 +35,16 @@ type ExpenseRow = {
   settlementAllocationVersion: number | null;
 };
 
-type ParticipantRow = { expenseId: string; userId: number; amount: number };
+type ParticipantRow = { expenseId: string; userId: number; amount: number; paid: number | null };
 
 const toExpenses = (expenseRows: ExpenseRow[], participantRows: ParticipantRow[]) => {
-  const participantsByExpense = new Map<string, { userId: number; amount: number }[]>();
-  participantRows.forEach(({ expenseId, userId, amount }) => {
+  const participantsByExpense = new Map<string, ReplayParticipant[]>();
+  participantRows.forEach(({ expenseId, userId, amount, paid }) => {
     const participants = participantsByExpense.get(expenseId);
     if (participants) {
-      participants.push({ userId, amount });
+      participants.push({ userId, amount, paid });
     } else {
-      participantsByExpense.set(expenseId, [{ userId, amount }]);
+      participantsByExpense.set(expenseId, [{ userId, amount, paid }]);
     }
   });
 
@@ -96,7 +97,7 @@ export const loadSnapshot = async (db: PrismaClient): Promise<Snapshot> =>
                "settlementAllocationVersion"
         FROM "Expense"`;
       const participantRows = await tx.$queryRaw<ParticipantRow[]>`
-        SELECT "expenseId", "userId", amount FROM "ExpenseParticipant"`;
+        SELECT "expenseId", "userId", amount, paid FROM "ExpenseParticipant"`;
       const balances = await tx.$queryRaw<StoredBalance[]>`
         SELECT "userId", "friendId", currency, amount, "importedFromSplitwise" FROM "Balance"`;
       const groupBalances = await tx.$queryRaw<StoredGroupBalance[]>`
@@ -188,7 +189,7 @@ export const loadPairSlice = async (
              SELECT 1 FROM "ExpenseParticipant" p
              WHERE p."expenseId" = e.id AND p."userId" = ANY(${neighbours}::int[]))))`;
   const participantRows = await tx.$queryRaw<ParticipantRow[]>`
-    SELECT "expenseId", "userId", amount FROM "ExpenseParticipant"
+    SELECT "expenseId", "userId", amount, paid FROM "ExpenseParticipant"
     WHERE "expenseId" = ANY(${expenseRows.map((row) => row.id)}::text[])`;
   const groupBalances = await tx.$queryRaw<StoredGroupBalance[]>`
     SELECT gb."groupId", gb.currency, gb."userId", gb."firendId" AS "friendId", gb.amount

@@ -2,7 +2,7 @@
  * The money math, as properties (fast-check; FC_SEED replays, FC_RUNS runs more):
  * - the split calculator equals an independent exact oracle (./helpers/splitOracle.ts);
  * - what any client computes, one payer or several, the server stores cent for cent, and its
- *   balance rows add up to zero, mirror and revert exactly;
+ *   balance rows add up to zero, mirror and revert exactly, and give everyone their net;
  * - the server refuses money that does not add up;
  * - single-payer requests, including what old app versions still send, are stored and balanced
  *   byte for byte like main did (frozen copies in ./fixtures).
@@ -16,12 +16,12 @@ import { calculateParticipantSplit } from '~/store/addStore';
 import { computeOwedCents, isValidOwed } from '~/utils/exactSplit';
 import {
   type PayerInput,
-  getBalanceRows,
   getPrimaryPayer,
   getStoredPayers,
   normalizePayers,
   toStoredParticipants,
 } from '~/utils/multiPayer';
+import { getBalanceRows } from '~/utils/expenseFlows';
 import { computePositions, toExpenseInput } from '~/utils/multiPayerSplit';
 import { MAX_AMOUNT_CENTS, toFixedNumber, toInteger } from '~/utils/numbers';
 import { InvalidExpenseError, PROPORTIONAL_SPLIT_TYPES } from '~/utils/splits';
@@ -155,7 +155,7 @@ void describe('client and server', () => {
           assert.ok(Math.abs(row.paid ?? 0) <= MAX_AMOUNT_CENTS);
         });
 
-        const rows = getBalanceRows(input.paidBy, stored, 1);
+        const rows = getBalanceRows({ paidBy: input.paidBy, expenseParticipants: stored }, 1);
         assert.equal(sum(rows.map((row) => row.amount)), 0);
         const byPair = new Map(rows.map((row) => [`${row.userId}:${row.friendId}`, row.amount]));
         rows.forEach((row) => {
@@ -168,7 +168,7 @@ void describe('client and server', () => {
             p.net,
           );
         });
-        const reverted = getBalanceRows(input.paidBy, stored, -1);
+        const reverted = getBalanceRows({ paidBy: input.paidBy, expenseParticipants: stored }, -1);
         rows.forEach((row, index) => assert.equal(row.amount + reverted[index]!.amount, 0));
       }),
       fcOptions(3_000),
@@ -447,7 +447,10 @@ void describe('single payer, as main stored it', () => {
           assert.ok(explicit.paid.every((value) => null === value));
           ([1, -1] as const).forEach((direction) => {
             assert.deepStrictEqual(
-              getBalanceRows(input.paidBy, outcome.rows, direction),
+              getBalanceRows(
+                { paidBy: input.paidBy, expenseParticipants: outcome.rows },
+                direction,
+              ),
               legacyBalanceRows(input.paidBy, expected.rows, direction),
             );
           });

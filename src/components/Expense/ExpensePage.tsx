@@ -15,6 +15,7 @@ import { env } from '~/env';
 import { ExpenseRecurringRule } from './RecurringRule';
 import { orderPayers } from '~/utils/multiPayer';
 import { translatePayersPaid } from '~/utils/payerText';
+import { expenseFlows } from '~/utils/expenseFlows';
 
 type ExpenseDetailsProps = {
   user: NextUser;
@@ -37,6 +38,18 @@ const ExpenseDetails: React.FC<ExpenseDetailsProps> = ({ user, expense, storageP
   // Several people paid: name them, then list what each paid.
   const payersPaid = translatePayersPaid(t, expense.expenseParticipants, user.id, amountText);
   const payers = payersPaid ? orderPayers(expense.expenseParticipants) : [];
+  // Who owes the current user and whom they owe, because of this expense: what their balances
+  // with each person moved by.
+  // Old one-payer expenses can lack the payer's own row
+  const people = new Map([
+    [expense.paidBy, expense.paidByUser],
+    ...expense.expenseParticipants.map((p) => [p.userId, p.user] as const),
+  ]);
+  const yourDebts = isSettlement
+    ? []
+    : expenseFlows(expense).filter(
+        (flow) => 0 < flow.amount && (flow.from === user.id || flow.to === user.id),
+      );
 
   const CategoryIcon = CategoryIcons[expense.category] ?? Banknote;
 
@@ -158,6 +171,11 @@ const ExpenseDetails: React.FC<ExpenseDetailsProps> = ({ user, expense, storageP
           })}
         </div>
       ) : null}
+      {isSettlement ? null : (
+        <p className="ml-14 mt-6 px-6 text-xs uppercase text-gray-500">
+          {t(`expense.split_types.${expense.splitType as Exclude<SplitType, 'SETTLEMENT'>}`)}
+        </p>
+      )}
       <div className="ml-14 mt-4 flex flex-col gap-4 px-6">
         {expense.expenseParticipants.map((p) =>
           isSettlement ? (
@@ -188,10 +206,36 @@ const ExpenseDetails: React.FC<ExpenseDetailsProps> = ({ user, expense, storageP
           ),
         )}
       </div>
+      {yourDebts.length ? (
+        <div className="ml-14 mt-6 flex flex-col gap-4 px-6" data-testid="your-debts">
+          {yourDebts.map((flow) => {
+            const owesYou = flow.to === user.id;
+            const other = people.get(owesYou ? flow.from : flow.to);
+            const values = {
+              friend: other?.name ?? other?.email ?? '',
+              amount: `${expense.currency} ${toUIString(flow.amount)}`,
+            };
+            return (
+              <div
+                key={`${flow.from}-${flow.to}`}
+                className={`flex items-center gap-2 text-sm ${owesYou ? 'text-emerald-500' : 'text-orange-600'}`}
+              >
+                {other ? <UserAvatar user={other} size={25} /> : null}
+                <p>
+                  {owesYou
+                    ? t('expense.friend_owes_you', values)
+                    : t('expense.you_owe_friend', values)}
+                </p>
+              </div>
+            );
+          })}
+        </div>
+      ) : null}
     </div>
   );
 };
 
+/** One person's share of the expense: a plain amount, not good or bad for anyone. */
 const ParticipantShare: React.FC<{
   participant: ExpenseParticipant & { user: User };
   share: number;
@@ -199,22 +243,16 @@ const ParticipantShare: React.FC<{
   currency: string;
 }> = ({ participant, share, isYou, currency }) => {
   const { t } = useTranslation();
-  const name = participant.user.name ?? participant.user.email ?? '';
-  const values = { name, amount: `${currency} ${toUIString(Math.abs(share))}` };
-  // A negative share is a refund they get back
-  const label =
-    0 > share
-      ? isYou
-        ? t('expense.you_get_back', values)
-        : t('expense.user_gets_back', values)
-      : isYou
-        ? t('expense.you_owe', values)
-        : t('expense.user_owes', values);
 
   return (
     <div className="flex items-center gap-2 text-sm text-gray-500">
       <UserAvatar user={participant.user} size={25} />
-      <p>{label}</p>
+      <p className="flex-1">
+        {isYou ? t('expense_search.you') : participant.user.name ?? participant.user.email}
+      </p>
+      <p className="tabular-nums">
+        {currency} {toSignedUIString(share)}
+      </p>
     </div>
   );
 };

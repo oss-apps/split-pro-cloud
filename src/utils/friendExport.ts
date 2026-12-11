@@ -1,6 +1,7 @@
 import { format } from 'date-fns';
 
 import { getNetWithFriend } from './expenseLabels';
+import { type PayerRow } from './payerText';
 import { toUIString } from './numbers';
 
 /** The friend CSV's columns. They stay English, like the rest of the data export. */
@@ -25,13 +26,15 @@ type ExportExpense = {
   splitType: string;
   expenseDate: Date;
   currency: string;
-  expenseParticipants: { userId: number; amount: number }[];
+  expenseParticipants: { userId: number; amount: number; paid?: number | null }[];
+  /** Every row, when several people paid. */
+  payers?: PayerRow[] | null;
 };
 
 /**
  * One row of the CSV of expenses with a friend, for the web and the app. "You Lent" and "You Owe"
- * follow what the expense moves between the two (`getNetWithFriend`), never who paid: with
- * several payers, someone who didn't pay the most can still be owed.
+ * are what the expense moves between the two (`getNetWithFriend`), never who paid. "Paid By" names
+ * whoever paid the most.
  */
 export const toFriendCsvRow = (
   expense: ExportExpense,
@@ -43,7 +46,11 @@ export const toFriendCsvRow = (
   const isSettlement = 'SETTLEMENT' === expense.splitType;
 
   return [
-    expense.paidBy === currentUserId ? 'You' : friendName,
+    expense.paidBy === currentUserId
+      ? 'You'
+      : expense.paidBy === friendId
+        ? friendName
+        : expense.payers?.find((payer) => payer.userId === expense.paidBy)?.user.name ?? '',
     expense.name,
     expense.category,
     toUIString(expense.amount ?? 0),

@@ -81,7 +81,13 @@
     "payers_two": "{actor, select, you {Ty i {name} płacicie {amount}} other {{name} i {other} płacą {amount}}}",
     "payers_many": "{actor, select, you {Ty i {count, plural, one {# inna osoba} few {# inne osoby} many {# innych osób} other {# innej osoby}} płacicie {amount}} other {{name} i {count, plural, one {# inna osoba} few {# inne osoby} many {# innych osób} other {# innej osoby}} płacą {amount}}}",
     "added_via_api": "Dodano przez API",
-    "added_via_app": "Dodano przez {name}"
+    "added_via_app": "Dodano przez {name}",
+    "split_types": {
+      "ADJUSTMENT": "Podziel z korektą",
+      "EXACT": "Podziel dokładnymi kwotami",
+      "PERCENTAGE": "Podziel procentowo",
+      "SHARE": "Podziel według udziałów"
+    }
   },
   "feedback": {
     "too_long": "Opinia może mieć maksymalnie 5000 znaków"

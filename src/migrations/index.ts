@@ -1,6 +1,7 @@
 import { type PrismaClient } from '@prisma/client';
 
 import { backfillUserCreatedAt } from './backfillUserCreatedAt';
+import { moveMultiPayerBalances } from './directDebts';
 
 /**
  * Data migrations: changes to existing rows that are too slow or too involved for a SQL migration,
@@ -26,12 +27,18 @@ export type DataMigration = {
 };
 
 export const USER_CREATED_AT_BACKFILL_VERSION = '1.0.0';
+export const DIRECT_DEBTS_VERSION = '1.1.0';
 
 export const DATA_MIGRATIONS: DataMigration[] = [
   {
     version: USER_CREATED_AT_BACKFILL_VERSION,
     name: 'Estimate User.createdAt',
     run: (db) => backfillUserCreatedAt(db),
+  },
+  {
+    version: DIRECT_DEBTS_VERSION,
+    name: 'Multi-payer expenses: debts straight to the people owed',
+    run: (db) => moveMultiPayerBalances(db),
   },
 ];
 

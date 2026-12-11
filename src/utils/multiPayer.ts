@@ -12,11 +12,8 @@ import { InvalidExpenseError, toBalancedParticipants } from './splits';
  * zero. An expense paid by several people also stores `paid` on every row (0 for those who paid
  * nothing); a single-payer expense keeps `paid` null, so its rows are exactly what they were.
  *
- * `Expense.paidBy` is the primary payer: the one who paid the most (the lowest user id on a tie).
- * Balances are written through the primary payer exactly like a single-payer expense: everyone
- * else's net moves their balance with the primary payer. That keeps every per-person total
- * correct, and every reader of `paidBy` (balances, reversal on edit and delete, the balance
- * repair, older app versions) keeps working unchanged.
+ * `Expense.paidBy` is the primary payer: the one who paid the most (the lowest user id on a tie),
+ * used to name and sort expenses. Who owes whom is not routed through it: see ~/utils/expenseFlows.
  */
 
 /** A payer as the API takes it: `amount` in major units, like participant amounts. */
@@ -27,9 +24,6 @@ export type Payer = { userId: number; paid: number };
 
 /** A participant row as stored. `paid` is null unless the expense has several payers. */
 export type StoredParticipant = { userId: number; amount: number; paid: number | null };
-
-/** One side of a balance change: positive means `friendId` owes `userId` more. */
-export type BalanceRow = { userId: number; friendId: number; amount: number };
 
 /** Clients that send this feature in this header can save and edit multi-payer expenses. */
 export const CLIENT_FEATURES_HEADER = 'x-splitpro-features';
@@ -207,24 +201,6 @@ export const toStoredParticipants = ({
 
   return rows;
 };
-
-/**
- * The balance rows an expense writes (direction 1) or reverts (direction -1): every participant
- * other than `paidBy` against `paidBy`, mirrored on both sides, in a stable order so concurrent
- * transactions don't deadlock. Shared by single- and multi-payer expenses.
- */
-export const getBalanceRows = (
-  paidBy: number,
-  participants: { userId: number; amount: number }[],
-  direction: 1 | -1,
-): BalanceRow[] =>
-  participants
-    .filter((participant) => participant.userId !== paidBy)
-    .flatMap((participant) => [
-      { userId: paidBy, friendId: participant.userId, amount: -participant.amount * direction },
-      { userId: participant.userId, friendId: paidBy, amount: participant.amount * direction },
-    ])
-    .sort((a, b) => a.userId - b.userId || a.friendId - b.friendId);
 
 /** Payers in the order to name them: who paid the most first, the lowest user id on a tie. */
 export const orderPayers = <T extends { userId: number; paid: number | null }>(rows: T[]) =>

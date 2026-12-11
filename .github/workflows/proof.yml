@@ -1,0 +1,46 @@
+name: Proof
+
+# Re-checks the Lean proof of how multi-payer expenses become debts (proofs/multiPayerFlows).
+on:
+  pull_request:
+    paths:
+      - 'proofs/**'
+      - 'src/utils/expenseFlows.ts'
+      - '.github/workflows/proof.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: proof-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lean:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: proofs/multiPayerFlows
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install elan
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh \
+            | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+
+      - name: Get Mathlib's prebuilt files
+        run: lake exe cache get
+
+      - name: Check the proofs
+        run: lake build
+
+      - name: Only standard axioms, no sorry
+        run: |
+          lake env lean Axioms.lean | tee axioms.txt
+          if grep -q sorryAx axioms.txt; then exit 1; fi
+          test "$(grep -c 'depends on axioms: \[propext, Classical.choice, Quot.sound\]' axioms.txt)" -eq 9

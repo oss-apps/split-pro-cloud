@@ -81,7 +81,13 @@
     "payers_two": "{actor, select, you {Te és {name} fizettetek {amount}} other {{name} és {other} fizetett {amount}}}",
     "payers_many": "{actor, select, you {Te és {count, plural, one {# másik ember} other {# másik ember}} fizettetek {amount}} other {{name} és {count, plural, one {# másik ember} other {# másik ember}} fizetett {amount}}}",
     "added_via_api": "API-n keresztül hozzáadva",
-    "added_via_app": "{name} által hozzáadva"
+    "added_via_app": "{name} által hozzáadva",
+    "split_types": {
+      "ADJUSTMENT": "Felosztás kiigazítással",
+      "EXACT": "Felosztás pontos összegekkel",
+      "PERCENTAGE": "Felosztás százalék szerint",
+      "SHARE": "Felosztás részek szerint"
+    }
   },
   "feedback": {
     "too_long": "A visszajelzés legfeljebb 5000 karakter lehet"

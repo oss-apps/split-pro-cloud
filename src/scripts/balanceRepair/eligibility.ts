@@ -2,6 +2,7 @@ import {
   type ReplayExpense,
   type ReplayInput,
   isPersonalSettlement,
+  expenseEdges,
   otherParticipants,
   pairKey,
   pairSign,
@@ -117,22 +118,31 @@ export const getPairIssues = (
 
   const rawSums = new Map<string, number>();
   const editedUserPairs: [number, number][] = [];
-  input.expenses.forEach((expense) =>
-    otherParticipants(expense).forEach((participant) => {
-      const key = pairKey(expense.currency, expense.paidBy, participant.userId);
-      track(key, expense.paidBy, participant.userId);
+  input.expenses.forEach((expense) => {
+    // History: every pair the expense touches, also a flow of 0 (conservative, as before flows)
+    const pairs = [
+      ...otherParticipants(expense).map((p) => [expense.paidBy, p.userId] as const),
+      ...expenseEdges(expense).map((edge) => [edge.payer, edge.other] as const),
+    ];
+    pairs.forEach(([a, b]) => {
+      const key = pairKey(expense.currency, a, b);
+      track(key, a, b);
       if (null !== expense.deletedAt) {
         add(key, 'deleted-expense');
-        return;
-      }
-      if (hasHiddenVersion(expense)) {
+      } else if (hasHiddenVersion(expense)) {
         add(key, 'edited-expense');
-        editedUserPairs.push([expense.paidBy, participant.userId]);
+        editedUserPairs.push([a, b]);
       }
-      const delta = pairSign(expense.paidBy, participant.userId) * -participant.amount;
-      rawSums.set(key, (rawSums.get(key) ?? 0) + delta);
-    }),
-  );
+    });
+    if (null !== expense.deletedAt) {
+      return;
+    }
+    // Money: what the expense moves (~/utils/expenseFlows)
+    expenseEdges(expense).forEach(({ payer, other, amount }) => {
+      const key = pairKey(expense.currency, payer, other);
+      rawSums.set(key, (rawSums.get(key) ?? 0) + pairSign(payer, other) * -amount);
+    });
+  });
 
   const storedBalances = new Map<string, number>();
   input.balances.forEach((balance) => {

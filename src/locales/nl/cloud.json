@@ -81,7 +81,13 @@
     "payers_two": "{actor, select, you {Jij en {name} betaalden {amount}} other {{name} en {other} betaalden {amount}}}",
     "payers_many": "{actor, select, you {Jij en {count, plural, one {# ander} other {# anderen}} betaalden {amount}} other {{name} en {count, plural, one {# ander} other {# anderen}} betaalden {amount}}}",
     "added_via_api": "Toegevoegd via de API",
-    "added_via_app": "Toegevoegd via {name}"
+    "added_via_app": "Toegevoegd via {name}",
+    "split_types": {
+      "ADJUSTMENT": "Splitsen met aanpassing",
+      "EXACT": "Splitsen op exacte bedragen",
+      "PERCENTAGE": "Splitsen op percentage",
+      "SHARE": "Splitsen op aandelen"
+    }
   },
   "feedback": {
     "too_long": "Feedback mag maximaal 5000 tekens lang zijn"

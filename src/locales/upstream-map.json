@@ -157,9 +157,11 @@
       "user": "name"
     }
   },
+  "expense.friend_owes_you": "balance_summary.friend_owes_you",
   "expense.list_title": "group_details.tabs.expenses",
   "expense.receipt_alt": "expense_details.receipt.title",
   "expense.receipt_title": "expense_details.receipt.title",
+  "expense.split_types.EQUAL": "expense_details.add_expense_details.split_type_section.split_equally",
   "expense.user_owes": {
     "key": "expense_details.balance_list.owes_amount",
     "select": {
@@ -188,6 +190,7 @@
     }
   },
   "expense.you_owe": "ui.expense.statements.you_owe_amount",
+  "expense.you_owe_friend": "balance_summary.you_owe_friend",
   "expense.you_paid": "activity.you_paid_amount",
   "expense.you_received": "activity.you_received_amount",
   "expense_search.clear": "ui.clear_search",

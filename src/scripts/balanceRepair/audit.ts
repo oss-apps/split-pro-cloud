@@ -1,4 +1,4 @@
-import { type ReplayInput, pairKey, pairSign } from './replay';
+import { type ReplayInput, expenseEdges, pairKey, pairSign } from './replay';
 
 const rowKey = (groupId: number, currency: string, userId: number, friendId: number) =>
   `${groupId}|${currency}|${userId}|${friendId}`;
@@ -38,18 +38,16 @@ export const getRawSums = (input: ReplayInput) => {
   input.expenses
     .filter((expense) => null === expense.deletedAt)
     .forEach((expense) =>
-      expense.participants
-        .filter((participant) => participant.userId !== expense.paidBy)
-        .forEach((participant) => {
-          const key = pairKey(expense.currency, expense.paidBy, participant.userId);
-          const delta = pairSign(expense.paidBy, participant.userId) * -participant.amount;
-          balance.set(key, (balance.get(key) ?? 0) + delta);
-          if (null !== expense.groupId) {
-            const groups = group.get(key) ?? new Map<number, number>();
-            groups.set(expense.groupId, (groups.get(expense.groupId) ?? 0) + delta);
-            group.set(key, groups);
-          }
-        }),
+      expenseEdges(expense).forEach(({ payer, other, amount }) => {
+        const key = pairKey(expense.currency, payer, other);
+        const delta = pairSign(payer, other) * -amount;
+        balance.set(key, (balance.get(key) ?? 0) + delta);
+        if (null !== expense.groupId) {
+          const groups = group.get(key) ?? new Map<number, number>();
+          groups.set(expense.groupId, (groups.get(expense.groupId) ?? 0) + delta);
+          group.set(key, groups);
+        }
+      }),
     );
 
   return { balance, group };

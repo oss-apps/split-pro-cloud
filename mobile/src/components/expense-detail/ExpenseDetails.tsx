@@ -4,6 +4,7 @@ import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 
+import { expenseFlows } from '~/utils/expenseFlows';
 import { orderPayers } from '~/utils/multiPayer';
 
 import { CategoryIcon } from '@/components/expense';
@@ -22,9 +23,9 @@ import {
 import { type RouterOutputs } from '@/lib/api';
 import { formatDate } from '@/lib/dates';
 import { formatMoney, formatSignedMoney } from '@/lib/money';
-import { type ColorName, colors, radii, spacing } from '@/theme/tokens';
+import { colors, radii, spacing } from '@/theme/tokens';
 
-import { type ParticipantLine, getParticipantLines, getShareTone } from './expenseDetail';
+import { type ParticipantLine, getParticipantLines } from './expenseDetail';
 import { ReceiptRow } from './ReceiptImage';
 import { ExpenseRecurringRule } from './RecurringRule';
 
@@ -32,12 +33,6 @@ type Expense = RouterOutputs['user']['getExpenseDetails'];
 
 const AVATAR_SIZE = 32;
 const HERO_TILE_SIZE = 64;
-
-const TONE_COLORS: Record<ReturnType<typeof getShareTone>, ColorName> = {
-  lent: 'positive',
-  owe: 'negative',
-  none: 'label',
-};
 
 const nameOf = (user: { name: string | null; email: string | null }) =>
   user.name ?? user.email ?? '';
@@ -77,20 +72,17 @@ const PersonRow: React.FC<{
   );
 };
 
-const ShareRow: React.FC<{ line: ParticipantLine; expense: Expense; userId: number }> = ({
-  line,
-  expense,
-  userId,
-}) => {
+/** One person's share: a plain amount, not good or bad for anyone (see "Balances" below). */
+const ShareRow: React.FC<{ line: ParticipantLine; expense: Expense }> = ({ line, expense }) => {
   const { t } = useTranslation();
   const amount = 'share' === line.kind ? line.share : line.amount;
-  const color = TONE_COLORS[getShareTone(line, expense.paidBy, userId)];
+  // A share is just an amount under "Split equally" & co; only a refund's is marked
   const subtitle =
     'received' === line.kind
       ? t('expense.detail.share_received')
       : 0 > line.share
         ? t('expense.detail.share_gets_back')
-        : t('expense.detail.share_owes');
+        : undefined;
 
   return (
     <PersonRow
@@ -98,7 +90,7 @@ const ShareRow: React.FC<{ line: ParticipantLine; expense: Expense; userId: numb
       isYou={line.isYou}
       subtitle={subtitle}
       right={
-        <Text color={color} weight="semibold" tabular numberOfLines={1}>
+        <Text weight="semibold" tabular numberOfLines={1}>
           {formatMoney(amount, expense.currency)}
         </Text>
       }
@@ -122,6 +114,17 @@ export const ExpenseDetails: React.FC<{ expense: Expense; userId: number }> = ({
   // Several people paid: each with what they paid, who paid the most first.
   const payers = isSettlement ? [] : orderPayers(expense.expenseParticipants);
   const payersPaid = 1 < payers.length ? formatPayersPaid(t, payers, userId, total) : null;
+  // Who owes the current user and whom they owe because of this expense (~/utils/expenseFlows).
+  // Old one-payer expenses can lack the payer's own row
+  const people = new Map([
+    [expense.paidBy, expense.paidByUser],
+    ...expense.expenseParticipants.map((p) => [p.userId, p.user] as const),
+  ]);
+  const yourDebts = isSettlement
+    ? []
+    : expenseFlows(expense).filter(
+        (flow) => 0 < flow.amount && (userId === flow.from || userId === flow.to),
+      );
 
   return (
     <View style={styles.container}>
@@ -210,8 +213,48 @@ export const ExpenseDetails: React.FC<{ expense: Expense; userId: number }> = ({
           separatorInset={separatorInset}
         >
           {lines.map((line) => (
-            <ShareRow key={line.user.id} line={line} expense={expense} userId={userId} />
+            <ShareRow key={line.user.id} line={line} expense={expense} />
           ))}
+        </Section>
+      ) : null}
+
+      {yourDebts.length ? (
+        <Section header={t('tabs.balances')} separatorInset={separatorInset}>
+          {yourDebts.map((flow) => {
+            const owesYou = userId === flow.to;
+            const other = people.get(owesYou ? flow.from : flow.to);
+            if (!other) {
+              return null;
+            }
+            return (
+              <ListRow
+                key={`${flow.from}-${flow.to}`}
+                left={
+                  <Avatar
+                    name={other.name}
+                    email={other.email}
+                    image={other.image}
+                    size={AVATAR_SIZE}
+                  />
+                }
+                title={
+                  owesYou
+                    ? t('groups.member_owes_you', { name: nameOf(other) })
+                    : t('groups.you_owe_member', { name: nameOf(other) })
+                }
+                right={
+                  <Text
+                    color={owesYou ? 'positive' : 'negative'}
+                    weight="semibold"
+                    tabular
+                    numberOfLines={1}
+                  >
+                    {formatMoney(flow.amount, expense.currency)}
+                  </Text>
+                }
+              />
+            );
+          })}
         </Section>
       ) : null}
 

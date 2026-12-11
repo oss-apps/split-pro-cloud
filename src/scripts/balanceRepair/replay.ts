@@ -7,7 +7,10 @@
  * The mirrored rows are the negation, which the audit checks separately.
  */
 
-export type ReplayParticipant = { userId: number; amount: number };
+import { expenseFlows } from '~/utils/expenseFlows';
+
+/** `paid` is set on every row of an expense several people paid (~/utils/expenseFlows). */
+export type ReplayParticipant = { userId: number; amount: number; paid?: number | null };
 
 export type ReplayExpense = {
   id: string;
@@ -93,11 +96,18 @@ export const parsePairKey = (key: string) => {
 export const otherParticipants = (expense: ReplayExpense) =>
   expense.participants.filter((participant) => participant.userId !== expense.paidBy);
 
+/**
+ * What an expense moves, written like a payer's row: Balance(payer, other) by -amount. One payer:
+ * each other participant against `paidBy`; several payers: their flows (~/utils/expenseFlows).
+ */
+export const expenseEdges = (expense: ReplayExpense) =>
+  expenseFlows({ paidBy: expense.paidBy, expenseParticipants: expense.participants }).map(
+    (flow) => ({ payer: flow.to, other: flow.from, amount: -flow.amount }),
+  );
+
 /** Pairs an expense moves, as canonical keys. */
 export const expensePairKeys = (expense: ReplayExpense) =>
-  otherParticipants(expense).map((participant) =>
-    pairKey(expense.currency, expense.paidBy, participant.userId),
-  );
+  expenseEdges(expense).map((edge) => pairKey(expense.currency, edge.payer, edge.other));
 
 const getPair = (state: ReplayState, key: string) => {
   const existing = state.get(key);
@@ -111,10 +121,10 @@ const getPair = (state: ReplayState, key: string) => {
 
 /** Applies (1) or reverts (-1) an expense, exactly like the upserts in splitService. */
 const applyExpense = (state: ReplayState, expense: ReplayExpense, direction: 1 | -1) => {
-  otherParticipants(expense).forEach((participant) => {
-    const pair = getPair(state, pairKey(expense.currency, expense.paidBy, participant.userId));
-    // Balance(payer, participant) moves by -participant.amount.
-    const delta = pairSign(expense.paidBy, participant.userId) * -participant.amount * direction;
+  expenseEdges(expense).forEach(({ payer, other, amount }) => {
+    const pair = getPair(state, pairKey(expense.currency, payer, other));
+    // Balance(payer, other) moves by -amount.
+    const delta = pairSign(payer, other) * -amount * direction;
     pair.amount += delta;
     pair.exists = true;
 

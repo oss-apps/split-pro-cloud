@@ -1,12 +1,17 @@
 import { Prisma, type PrismaClient } from '@prisma/client';
 
+import { expenseFlows } from '~/utils/expenseFlows';
+
 /**
  * Read-only reconciliation: recomputes every friend balance (`Balance`) and group balance
  * (`GroupBalance`) from scratch from the expenses and compares them with the stored rows.
  *
- * Expected values, exactly as `updateBalances` writes them (single- and multi-payer alike):
- * - every live expense moves, for each participant p other than `paidBy`,
+ * Expected values, exactly as `updateBalances` writes them (~/utils/expenseFlows):
+ * - a live single-payer expense moves, for each participant p other than `paidBy`,
  *   Balance(paidBy -> p) by -p.amount and Balance(p -> paidBy) by +p.amount;
+ * - a live multi-payer expense moves, for each of its flows (from owes to), Balance(to -> from)
+ *   by +amount and Balance(from -> to) by -amount. Those flows are worked out in Node, from the
+ *   multi-payer expenses' rows only, and passed in as arrays (`loadExpenseEdges`);
  * - group expenses move GroupBalance the same way;
  * - a personal payment that settled a pair set its group balances aside in
  *   `SettlementAllocation`, so GroupBalance = group expenses - allocations;
@@ -92,20 +97,74 @@ export type ReconcileReport = {
 
 type Tx = Prisma.TransactionClient;
 
+/** The multi-payer expenses' flows, as edges: see `expenseEdges`. */
+export type FlowEdges = { ids: string[]; payers: number[]; others: number[]; amounts: number[] };
+
+/**
+ * Loads the flows of every multi-payer expense (live or deleted) in the snapshot, as edges. Only
+ * those expenses' rows come to Node.
+ */
+export const loadExpenseEdges = async (tx: Tx): Promise<FlowEdges> => {
+  const rows = await tx.$queryRaw<
+    { expenseId: string; paidBy: number; userId: number; amount: number; paid: number | null }[]
+  >`
+    SELECT p."expenseId", e."paidBy", p."userId", p.amount, p.paid
+    FROM "ExpenseParticipant" p
+    JOIN "Expense" e ON e.id = p."expenseId"
+    WHERE p."expenseId" IN (SELECT "expenseId" FROM "ExpenseParticipant" WHERE paid IS NOT NULL)
+    ORDER BY p."expenseId", p."userId"`;
+  const byExpense = rows.reduce((map, row) => {
+    map.set(row.expenseId, [...(map.get(row.expenseId) ?? []), row]);
+    return map;
+  }, new Map<string, typeof rows>());
+
+  const edges: FlowEdges = { ids: [], payers: [], others: [], amounts: [] };
+  byExpense.forEach((expenseRows, id) => {
+    // Rows that don't add up have no flows; they are counted in expensesNotAddingUpToZero
+    if (0 !== expenseRows.reduce((sum, row) => sum + row.amount, 0)) {
+      return;
+    }
+    expenseFlows({ paidBy: expenseRows[0]!.paidBy, expenseParticipants: expenseRows }).forEach(
+      (flow) => {
+        // Like a payer row: Balance(to -> from) moves by +amount, written as -(-amount)
+        edges.ids.push(id);
+        edges.payers.push(flow.to);
+        edges.others.push(flow.from);
+        edges.amounts.push(-flow.amount);
+      },
+    );
+  });
+  return edges;
+};
+
+/**
+ * Every edge of every expense, live or deleted, as (id, payer, other, amount): it moves
+ * Balance(payer -> other) by -amount and Balance(other -> payer) by +amount. Single-payer
+ * expenses give one edge per participant other than `paidBy`; multi-payer ones their flows.
+ */
+export const expenseEdges = (edges: FlowEdges) => Prisma.sql`(
+    SELECT p."expenseId" AS id, e."paidBy" AS payer, p."userId" AS other, p.amount::bigint AS amount
+    FROM "ExpenseParticipant" p
+    JOIN "Expense" e ON e.id = p."expenseId"
+    WHERE p."userId" <> e."paidBy" AND p.paid IS NULL
+    UNION ALL
+    SELECT f.id, f.payer, f.other, f.amount
+    FROM unnest(${edges.ids}::text[], ${edges.payers}::int[], ${edges.others}::int[],
+                ${edges.amounts}::bigint[]) AS f(id, payer, other, amount)
+  )`;
+
 /**
  * Expected Balance and GroupBalance rows (see the top of this file) and the stored rows that
  * differ from them, as CTEs: `contrib`, `allocation`, `expectedBalance`, `expectedGroup`,
  * `balanceMismatch` and `groupMismatch`. Shared with the drilldown, so both always agree.
  */
-export const mismatchCtes = Prisma.sql`
+export const mismatchCtes = (edges: FlowEdges) => Prisma.sql`
   contrib AS MATERIALIZED (
-    SELECT e.currency, e."paidBy" AS payer, p."userId" AS other, e."groupId",
-           sum(p.amount)::bigint AS total
-    FROM "Expense" e
-    JOIN "ExpenseParticipant" p ON p."expenseId" = e.id
+    SELECT e.currency, x.payer, x.other, e."groupId", sum(x.amount)::bigint AS total
+    FROM ${expenseEdges(edges)} x
+    JOIN "Expense" e ON e.id = x.id
     WHERE e."deletedAt" IS NULL AND e."deletedBy" IS NULL
-      AND p."userId" <> e."paidBy"
-    GROUP BY e.currency, e."paidBy", p."userId", e."groupId"
+    GROUP BY e.currency, x.payer, x.other, e."groupId"
   ),
   allocation AS MATERIALIZED (
     SELECT a."groupId", a.currency, a."userId", a."friendId", a.amount::bigint AS amount,
@@ -349,6 +408,7 @@ export const reconcileBalances = async (
       }
 
       // ---- Expected balances vs stored rows, both tables, from one pass over the expenses ----
+      const edges = await loadExpenseEdges(tx);
       const [balances] = await tx.$queryRaw<
         {
           balanceCount: bigint;
@@ -358,7 +418,7 @@ export const reconcileBalances = async (
           groupRows: MismatchRow[] | null;
         }[]
       >`
-        WITH ${mismatchCtes}
+        WITH ${mismatchCtes(edges)}
         SELECT (SELECT count(*) FROM "balanceMismatch" WHERE NOT imported) AS "balanceCount",
                (SELECT count(*) FROM "balanceMismatch" WHERE imported) AS "balanceImported",
                (SELECT count(*) FROM "groupMismatch") AS "groupCount",

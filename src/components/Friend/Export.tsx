@@ -58,7 +58,11 @@ export const Export: React.FC<ExportCSVProps> = ({
       csvHeaders,
       ...csvData.map((row) =>
         row
-          .map((cell) => (typeof cell === 'string' && cell.includes(',') ? `"${cell}"` : cell))
+          .map((cell) =>
+            typeof cell === 'string' && /[",\n]/.test(cell)
+              ? `"${cell.replace(/"/g, '""')}"`
+              : cell,
+          )
           .join(','),
       ),
     ].join('\n');

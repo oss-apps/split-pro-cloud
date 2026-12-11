@@ -311,13 +311,22 @@
     "user_gets_back": "{name} gets back {amount}",
     "you_owe": "You owe {amount}",
     "user_owes": "{name} owes {amount}",
+    "friend_owes_you": "{friend} owes you {amount}",
+    "you_owe_friend": "You owe {friend} {amount}",
     "details_title": "Expense details",
     "list_title": "Expenses",
     "nothing": "Nothing",
     "payers_two": "{actor, select, you {You and {name} paid {amount}} other {{name} and {other} paid {amount}}}",
     "payers_many": "{actor, select, you {You and {count, plural, one {# other} other {# others}} paid {amount}} other {{name} and {count, plural, one {# other} other {# others}} paid {amount}}}",
     "added_via_api": "Added via API",
-    "added_via_app": "Added via {name}"
+    "added_via_app": "Added via {name}",
+    "split_types": {
+      "EQUAL": "Split equally",
+      "PERCENTAGE": "Split by percentage",
+      "EXACT": "Split by exact amounts",
+      "SHARE": "Split by shares",
+      "ADJUSTMENT": "Split by adjustment"
+    }
   },
   "settle": {
     "all_balances": "All balances",
