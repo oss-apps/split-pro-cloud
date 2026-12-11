@@ -4,7 +4,7 @@ summary: Sign in with the same account and everything is already there.
 date: 2026-11-28
 tag: New
 platforms: [ios, android]
-image: [/images/changelog/apps-ios.webp, /images/changelog/apps-android.webp]
+image: [/images/changelog/apps-balances.webp, /images/changelog/apps-activity.webp]
 ---
 
 SplitPro now has apps for iPhone and Android. Sign in with the same account and your balances, groups and activity are already there. The apps can also send you a notification when someone adds an expense.

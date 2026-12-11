@@ -4,7 +4,7 @@ summary: Split a bill that more than one person paid for.
 date: 2026-12-11
 tag: New
 platforms: [web, ios, android]
-image: [/images/changelog/multi-payer-ios.webp, /images/changelog/multi-payer-web.webp]
+image: [/images/changelog/multi-payer-who-paid.webp, /images/changelog/multi-payer-details.webp]
 tryPath: /add
 ---
 

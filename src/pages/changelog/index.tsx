@@ -29,22 +29,11 @@ const monthOf = (date: string) =>
 const frame =
   'relative overflow-hidden rounded-2xl bg-[radial-gradient(120%_80%_at_50%_0%,rgb(6_182_212/0.10),transparent_60%),linear-gradient(180deg,#0b1222,#060a15)] ring-1 ring-inset ring-white/[0.08] md:rounded-[1.25rem]';
 
+/** One or two iPhone screenshots, side by side and cut off at the bottom of the card. */
 const Media: React.FC<{ entry: ChangelogEntry }> = ({ entry }) => {
-  const [first, second] = entry.images;
-  if (!first) {
+  const phones = entry.images.slice(0, 2);
+  if (!phones.length) {
     return null;
-  }
-  if (!second) {
-    return (
-      <figure className={cn(frame, 'flex justify-center p-4 sm:p-8')}>
-        <img
-          src={first}
-          alt=""
-          loading="lazy"
-          className="max-h-[34rem] w-auto max-w-full rounded-xl shadow-[0_-20px_60px_-20px_rgb(6_182_212/0.25)] outline outline-1 -outline-offset-1 outline-white/10"
-        />
-      </figure>
-    );
   }
   return (
     <figure
@@ -53,7 +42,7 @@ const Media: React.FC<{ entry: ChangelogEntry }> = ({ entry }) => {
         'flex h-[17rem] items-start justify-center gap-4 pt-6 sm:h-[32rem] sm:gap-10 sm:pt-12',
       )}
     >
-      {[first, second].map((src, index) => (
+      {phones.map((src, index) => (
         <div
           key={src}
           className={cn(

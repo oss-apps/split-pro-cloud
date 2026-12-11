@@ -74,10 +74,7 @@ export const WhatsNewNavItem: React.FC = () => {
             <img
               src={image}
               alt=""
-              className={clsx(
-                'mx-auto rounded-t-lg',
-                featured.images.length > 1 ? 'mt-4 w-40' : 'mt-4 w-[88%] rounded-b-lg',
-              )}
+              className="mx-auto mt-4 w-40 rounded-t-[1.25rem] outline outline-1 -outline-offset-1 outline-white/[0.14]"
             />
           </div>
         ) : null}

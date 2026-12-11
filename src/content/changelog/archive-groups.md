@@ -4,7 +4,7 @@ summary: Archive a group instead of deleting it. You can unarchive it any time.
 date: 2026-12-07
 tag: New
 platforms: [web, ios, android]
-image: [/images/changelog/archive-groups.webp, /images/changelog/archive-group.webp]
+image: [/images/changelog/archive-list.webp, /images/changelog/archive-read-only.webp]
 tryPath: /groups
 ---
 

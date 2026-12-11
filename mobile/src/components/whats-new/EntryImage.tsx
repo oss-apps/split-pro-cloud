@@ -9,9 +9,8 @@ import { TINT_WASH_OPACITY } from '@/theme/palette';
 import { colors, spacing } from '@/theme/tokens';
 
 /**
- * An entry's picture on a dark well with a wash of the tint, like tinted buttons: the top of a
- * phone screenshot in a frame, or a wide screenshot whole. Entries with two screenshots (the app
- * and the web) have a phone first.
+ * The top of an entry's first iPhone screenshot in a phone frame, on a dark well with a wash of the
+ * tint, like tinted buttons.
  */
 export const EntryImage: React.FC<{ entry: ChangelogItem; height: number; radius: number }> = ({
   entry,
@@ -22,7 +21,6 @@ export const EntryImage: React.FC<{ entry: ChangelogItem; height: number; radius
   if (!src) {
     return null;
   }
-  const phone = 1 < entry.images.length;
 
   return (
     <View
@@ -33,8 +31,8 @@ export const EntryImage: React.FC<{ entry: ChangelogItem; height: number; radius
       <View style={[StyleSheet.absoluteFill, styles.wash]} />
       <Image
         source={{ uri: changelogImageUrl(src) }}
-        style={phone ? styles.phone : styles.shot}
-        contentFit={phone ? 'cover' : 'contain'}
+        style={styles.phone}
+        contentFit="cover"
         contentPosition="top"
         transition={150}
       />
@@ -60,9 +58,5 @@ const styles = StyleSheet.create({
     borderTopLeftRadius: 26,
     borderTopRightRadius: 26,
     borderCurve: 'continuous',
-  },
-  shot: {
-    flex: 1,
-    margin: spacing[4],
   },
 });

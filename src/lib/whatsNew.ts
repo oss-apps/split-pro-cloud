@@ -15,7 +15,7 @@ export interface ChangelogItem {
   date: string;
   tag: ChangelogTag;
   platforms: ChangelogPlatform[];
-  /** Site paths; the first is the one shown in the app and the popover. */
+  /** One or two iPhone screenshots (site paths); the first is shown in the app and the popover. */
   images: string[];
   /** Where "Try it" goes, a path that exists in both the web app and the app. */
   tryPath: string | null;

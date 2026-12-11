@@ -4,7 +4,7 @@ summary: Connect an assistant in Account > API & AI, then ask it to add expenses
 date: 2026-12-10
 tag: New
 platforms: [web]
-image: /images/ai/assistant-splitpro.webp
+image: /images/changelog/ai-chat.webp
 tryPath: /account/api
 ---
 
