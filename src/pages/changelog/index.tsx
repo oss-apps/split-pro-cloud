@@ -1,4 +1,4 @@
-import { Check, Rss, ThumbsUp, Twitter } from 'lucide-react';
+import { Check, Rss, Twitter } from 'lucide-react';
 import { type GetStaticProps } from 'next';
 import Head from 'next/head';
 import { Fragment } from 'react';
@@ -94,17 +94,6 @@ const Entry: React.FC<{ entry: ChangelogEntry }> = ({ entry }) => {
           {entry.platforms.map((platform) => (
             <PlatformBadge key={platform} platform={platform} />
           ))}
-          {entry.requestedBy ? (
-            <span
-              className={cn(
-                pillClass,
-                'gap-1.5 bg-amber-500/10 pl-1.5 text-amber-300 ring-amber-500/20',
-              )}
-            >
-              <ThumbsUp className="h-3 w-3" />
-              Requested by {entry.requestedBy} of you
-            </span>
-          ) : null}
         </div>
         <h2 className="text-balance text-2xl font-semibold tracking-tight text-white sm:text-[1.75rem] md:text-[2rem] md:leading-tight">
           {entry.title}

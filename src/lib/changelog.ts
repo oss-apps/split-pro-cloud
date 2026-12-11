@@ -57,7 +57,6 @@ const toEntry = (file: string): ChangelogEntry => {
       `Changelog entry "${slug}" needs a title, a tag (${TAGS.join(', ')}) and platforms from ${PLATFORMS.join(', ')}`,
     );
   }
-  const requestedBy = Number.parseInt(data.requestedBy ?? '', 10);
   const list = marked.lexer(body).find((token): token is Tokens.List => 'list' === token.type);
 
   return {
@@ -69,7 +68,6 @@ const toEntry = (file: string): ChangelogEntry => {
     platforms: platforms as ChangelogPlatform[],
     images: parseList(data.image),
     tryPath: data.tryPath ?? null,
-    requestedBy: 0 < requestedBy ? requestedBy : null,
     items: list?.items.map((item) => item.text) ?? [],
     html: marked.parse(body, { async: false }),
   };

@@ -19,8 +19,6 @@ export interface ChangelogItem {
   images: string[];
   /** Where "Try it" goes, a path that exists in both the web app and the app. */
   tryPath: string | null;
-  /** How many people asked for it in feedback, when we know. */
-  requestedBy: number | null;
   /** The bullet points of a "Fixes and polish" entry. */
   items: string[];
 }
