@@ -56,6 +56,7 @@ kept by telescoping (`Walk.lean`, `Cycle.lean`, `Round.lean`).
 
 ```bash
 curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+source "${ELAN_HOME:-$HOME/.elan}/env"
 cd proofs/multiPayerFlows
 lake exe cache get   # Mathlib's prebuilt files, a few minutes the first time
 lake build           # checks every proof, under a minute

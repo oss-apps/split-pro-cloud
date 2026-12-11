@@ -40,7 +40,11 @@ const ExpenseDetails: React.FC<ExpenseDetailsProps> = ({ user, expense, storageP
   const payers = payersPaid ? orderPayers(expense.expenseParticipants) : [];
   // Who owes the current user and whom they owe, because of this expense: what their balances
   // with each person moved by.
-  const people = new Map(expense.expenseParticipants.map((p) => [p.userId, p.user]));
+  // Old one-payer expenses can lack the payer's own row
+  const people = new Map([
+    [expense.paidBy, expense.paidByUser],
+    ...expense.expenseParticipants.map((p) => [p.userId, p.user] as const),
+  ]);
   const yourDebts = isSettlement
     ? []
     : expenseFlows(expense).filter(

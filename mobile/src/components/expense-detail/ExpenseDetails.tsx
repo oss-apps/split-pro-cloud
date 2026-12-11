@@ -115,7 +115,11 @@ export const ExpenseDetails: React.FC<{ expense: Expense; userId: number }> = ({
   const payers = isSettlement ? [] : orderPayers(expense.expenseParticipants);
   const payersPaid = 1 < payers.length ? formatPayersPaid(t, payers, userId, total) : null;
   // Who owes the current user and whom they owe because of this expense (~/utils/expenseFlows).
-  const people = new Map(expense.expenseParticipants.map((p) => [p.userId, p.user]));
+  // Old one-payer expenses can lack the payer's own row
+  const people = new Map([
+    [expense.paidBy, expense.paidByUser],
+    ...expense.expenseParticipants.map((p) => [p.userId, p.user] as const),
+  ]);
   const yourDebts = isSettlement
     ? []
     : expenseFlows(expense).filter(

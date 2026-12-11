@@ -1,6 +1,7 @@
 import { SplitType, type Prisma, type User } from '@prisma/client';
 import { TRPCError } from '@trpc/server';
 import { nanoid } from 'nanoid';
+import { DATA_VERSION_KEY, DIRECT_DEBTS_VERSION } from '~/migrations';
 import { db } from '~/server/db';
 import { type SplitwiseGroup, type SplitwiseUser } from '~/types';
 import {
@@ -130,6 +131,28 @@ const getBalancedParticipants = (groupId: number | null, input: ExpenseInput) =>
   });
 
 const REPEATING_MULTI_PAYER_MESSAGE = 'Repeating expenses can only have one payer for now';
+
+export const DIRECT_DEBTS_PENDING_MESSAGE =
+  'SplitPro is updating how this expense is shared out. Try again in a minute.';
+
+/**
+ * Multi-payer expenses saved before debts went straight to the people owed still have balances
+ * written the old way until data migration 1.1.0 moves them. Until it is done, their balances
+ * must not be reverted by the new rule, so changing their money or deleting them waits. Fresh
+ * databases (no data version yet) have none of them.
+ */
+const assertDirectDebtsReady = async (
+  tx: Prisma.TransactionClient,
+  participants: { paid: number | null }[],
+) => {
+  if (!isMultiPayer(participants)) {
+    return;
+  }
+  const version = await tx.appMetadata.findUnique({ where: { key: DATA_VERSION_KEY } });
+  if (version && version.value < DIRECT_DEBTS_VERSION) {
+    throw new TRPCError({ code: 'CONFLICT', message: DIRECT_DEBTS_PENDING_MESSAGE });
+  }
+};
 
 const isStoredMultiPayer = async (tx: Prisma.TransactionClient, expenseId: string) =>
   0 < (await tx.expenseParticipant.count({ where: { expenseId, paid: { not: null } } }));
@@ -449,6 +472,7 @@ export async function deleteExpense(
       return { deleted: false };
     }
     await assertGroupNotArchived(tx, expense.groupId);
+    await assertDirectDebtsReady(tx, expense.expenseParticipants);
 
     const { count } = await tx.expense.updateMany({
       where: { id: expenseId, deletedAt: null },
@@ -534,6 +558,7 @@ const updateExpense = async (
   if (isMultiPayer(expense.expenseParticipants) && !input.supportsMultiPayer) {
     throw new TRPCError({ code: 'BAD_REQUEST', message: MULTI_PAYER_UPDATE_MESSAGE });
   }
+  await assertDirectDebtsReady(tx, expense.expenseParticipants);
 
   const newParticipants = getBalancedParticipants(expense.groupId, input);
   if (null !== expense.recurringId && isMultiPayer(newParticipants)) {

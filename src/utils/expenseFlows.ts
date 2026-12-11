@@ -28,7 +28,7 @@ export type FlowExpense = {
 
 /**
  * Shares debts among credits: entry [i][j] is what debtor i pays creditor j. Inputs are positive
- * cents, sorted by user id, with equal totals T. The result is exact for every debtor (row sums)
+ * cents, sorted by user id, with equal totals T (it throws otherwise). The result is exact for every debtor (row sums)
  * and every creditor (column sums), and each entry is d[i]·c[j]/T rounded down or up.
  *
  * Starting from the exact shares, it removes the fractions a cycle at a time: around a cycle of
@@ -41,6 +41,9 @@ export const allocateDebts = (debts: bigint[], credits: bigint[]): bigint[][] =>
   const m = debts.length;
   const n = credits.length;
   const total = debts.reduce((sum, debt) => sum + debt, 0n);
+  if (total !== credits.reduce((sum, credit) => sum + credit, 0n)) {
+    throw new Error('Debts and credits must add up to the same total');
+  }
   if (0n === total) {
     return debts.map(() => credits.map(() => 0n));
   }

@@ -120,6 +120,10 @@ export const loadExpenseEdges = async (tx: Tx): Promise<FlowEdges> => {
 
   const edges: FlowEdges = { ids: [], payers: [], others: [], amounts: [] };
   byExpense.forEach((expenseRows, id) => {
+    // Rows that don't add up have no flows; they are counted in expensesNotAddingUpToZero
+    if (0 !== expenseRows.reduce((sum, row) => sum + row.amount, 0)) {
+      return;
+    }
     expenseFlows({ paidBy: expenseRows[0]!.paidBy, expenseParticipants: expenseRows }).forEach(
       (flow) => {
         // Like a payer row: Balance(to -> from) moves by +amount, written as -(-amount)

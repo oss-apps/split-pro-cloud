@@ -12,9 +12,13 @@ export const DIRECT_DEBTS_DONE_KEY = 'direct_debts_converted';
  * (`paidBy`): everyone else's net against them. Balances now follow ~/utils/expenseFlows: people
  * who owe pay the people owed directly. This moves each live multi-payer expense's balances from
  * the old rows to the new ones (Balance, and GroupBalance in a group), one expense per
- * transaction, with the expense row locked. Nothing else is touched: single-payer expenses, deleted
- * expenses (their balances are already reverted) and expenses in archived groups (read-only, and
- * settled when archived) are left as they are. Each expense is logged by id with what moved.
+ * transaction, with the expense row locked. Nothing else is touched: single-payer expenses and
+ * deleted expenses (their balances are already reverted) are left as they are. Expenses in archived
+ * groups move too, so every expense follows one rule (unarchiving and deleting one later must
+ * revert what it wrote). Each expense is logged by id with what moved.
+ *
+ * Until it is done, edits and deletes of multi-payer expenses are refused
+ * (`assertDirectDebtsReady` in splitService), so none is reverted by the other rule.
  */
 export const moveMultiPayerBalances = async (db: Db) => {
   const ids = await db.$queryRaw<{ id: string }[]>`
@@ -32,7 +36,6 @@ export const moveMultiPayerBalances = async (db: Db) => {
     unchanged: count('unchanged'),
     alreadyMoved: count('already moved'),
     deleted: count('deleted'),
-    archived: count('archived group'),
   };
 };
 
@@ -62,15 +65,6 @@ const moveExpense = async (tx: Tx, expenseId: string) => {
     if (!expense.live) {
       return 'deleted';
     }
-    if (null !== expense.groupId) {
-      const [group] = await tx.$queryRaw<{ archived: boolean }[]>`
-        SELECT "archivedAt" IS NOT NULL AS archived FROM "Group"
-        WHERE id = ${expense.groupId} FOR SHARE`;
-      if (group?.archived) {
-        return 'archived group';
-      }
-    }
-
     const participants = await tx.$queryRaw<
       { userId: number; amount: number; paid: number | null }[]
     >`
