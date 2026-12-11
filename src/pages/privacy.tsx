@@ -21,15 +21,15 @@ const Privacy: NextPage<{ feedbackEmail: string; adsEnabled: boolean }> = ({
         <p className="text-sm text-gray-400">Last Updated: 06 Mar, 2022</p>
 
         <p className="mt-4 text-lg text-gray-400">
-          Splitpro is committed to protecting your privacy. This Privacy Policy outlines how we
-          collect, use, and disclose your information when you use Splitpro.
+          SplitPro is committed to protecting your privacy. This Privacy Policy outlines how we
+          collect, use, and disclose your information when you use SplitPro.
         </p>
 
         <p className="mt-16 text-xl font-semibold">Information We Collect</p>
         <p className="mt-4 text-lg text-gray-300">Personal Information</p>
         <p className="mt-0.5 text-lg text-gray-400">
-          When you create an account, we collect your email address, name, photo (If you choose to
-          use continue with google)
+          When you create an account, we collect your email address, name, photo (if you choose to
+          continue with Google).
         </p>
         <p className="mt-4 text-lg text-gray-300">Usage Data</p>
         <p className="mt-0.5 text-lg text-gray-400">
@@ -55,7 +55,7 @@ const Privacy: NextPage<{ feedbackEmail: string; adsEnabled: boolean }> = ({
             <li>To provide and maintain the Service</li>
             <li>To improve and personalize your experience with the Service</li>
             <li>To communicate with you about updates, promotions, and customer support</li>
-            <li>To show people your name and photo if they have your email id</li>
+            <li>To show people your name and photo if they have your email address</li>
           </ul>
         </div>
         <p className="mt-16 text-xl font-semibold">Sharing Your Information</p>
@@ -94,7 +94,7 @@ const Privacy: NextPage<{ feedbackEmail: string; adsEnabled: boolean }> = ({
             </p>
           </>
         ) : null}
-        <p className="mt-16 text-xl font-semibold">4. Data Security</p>
+        <p className="mt-16 text-xl font-semibold">Data Security</p>
         <p className="mt-1 text-lg text-gray-400">
           We take reasonable steps to protect your information from unauthorized access, use, or
           disclosure. However, no method of transmission or storage is completely secure, and we
@@ -135,7 +135,7 @@ const Privacy: NextPage<{ feedbackEmail: string; adsEnabled: boolean }> = ({
         </p>
         <p className="mt-16 text-xl font-semibold">9. Contact</p>
         <p className="mt-1 text-lg text-gray-400">
-          If you have any questions or concerns regarding these Terms, please contact us at{' '}
+          If you have any questions or concerns regarding this Privacy Policy, please contact us at{' '}
           <a className="underline" href={'mailto:' + feedbackEmail}>
             {feedbackEmail ?? ''}
           </a>
