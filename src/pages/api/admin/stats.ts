@@ -6,9 +6,18 @@ import { db } from '~/server/db';
 // Read by `adminApiRoute`, once the request is authorised
 export const config = { api: { bodyParser: false } };
 
-/** Our demo accounts for app store and app directory reviewers, left out of the API numbers. */
+/**
+ * Our own accounts, left out of the API numbers: the demo accounts for app store and app directory
+ * reviewers, and any listed in `ADMIN_STATS_EXCLUDE_EMAILS`. Emails are compared without case.
+ */
 const internalEmails = () =>
-  [env.REVIEWER_LOGIN_EMAIL, env.REVIEW_LOGIN_EMAIL].filter((email): email is string => !!email);
+  [
+    env.REVIEWER_LOGIN_EMAIL,
+    env.REVIEW_LOGIN_EMAIL,
+    ...(env.ADMIN_STATS_EXCLUDE_EMAILS?.split(',') ?? []),
+  ]
+    .map((email) => email?.trim())
+    .filter((email): email is string => !!email);
 
 /**
  * GET /api/admin/stats?days=<1-365, default 90>
