@@ -35,6 +35,14 @@ import {
  *   `UserPlatformDay` table was added (`platformsSince`): days before then are zeros, not data.
  *   There's still no record of which app an expense was added from. Push devices by platform are
  *   in the totals.
+ * - *API & AI* (`api`) is the public API and MCP server: personal API keys, apps people connected
+ *   with OAuth (Claude, ChatGPT, Cursor…, by the name the app registered with), and expenses added
+ *   through either (`Expense.source`). Our own accounts are left out: the reviewer demo accounts
+ *   (`internalEmails`) and every `@example.com` user. Keys and connections only keep when they
+ *   were last used (to the minute), so "used in the last 7 days" is exact but there's no history
+ *   per day, no count of calls, nothing about read-only calls beyond that, and no way to tell a
+ *   REST call from an MCP one. Expenses added through the API that were later deleted aren't
+ *   counted, like everywhere else.
  */
 
 /** The migration that added `UserPlatformDay`: platform activity is recorded from then on. */
@@ -359,6 +367,173 @@ const getPlatformUsers = async (
 
 type PlatformRow = Awaited<ReturnType<typeof getPlatformUsers>>[number];
 
+/** `Expense.source` for an API key, and for an app connected with OAuth. */
+const SOURCE_API_KEY = 'api';
+const SOURCE_APP = 'oauth';
+const UNNAMED_APP = 'Unnamed app';
+
+/**
+ * Ids of our own accounts, left out of the API numbers: the given emails and `@example.com`.
+ * Emails are compared without case.
+ */
+const internalUserIds = (emails: string[]) => {
+  const lower = emails.map((email) => email.trim().toLowerCase()).filter(Boolean);
+  return Prisma.sql`SELECT "id" FROM "User"
+    WHERE lower("email") LIKE '%@example.com'
+    ${lower.length ? Prisma.sql`OR lower("email") IN (${Prisma.join(lower)})` : Prisma.empty}`;
+};
+
+/**
+ * API keys, connected apps and expenses added through them. `week` and `month` are the starts of
+ * the last 7 and 30 UTC days. Each table is read once; the expense scan is the one also done for
+ * the totals.
+ */
+const getApiUsage = async (
+  tx: Tx,
+  {
+    firstDay,
+    week,
+    month,
+    end,
+    now,
+    internalEmails,
+  }: { firstDay: Date; week: Date; month: Date; end: Date; now: Date; internalEmails: string[] },
+) => {
+  const internal = internalUserIds(internalEmails);
+
+  const [keys] = await tx.$queryRaw<CountRow[]>`
+    SELECT
+      COUNT(*) FILTER (WHERE "revokedAt" IS NULL) AS "active",
+      COUNT(DISTINCT "userId") FILTER (WHERE "revokedAt" IS NULL) AS "users",
+      COUNT(*) FILTER (WHERE "lastUsedAt" >= ${ts(week)}) AS "usedLast7Days",
+      COUNT(*) FILTER (WHERE "lastUsedAt" >= ${ts(month)}) AS "usedLast30Days"
+    FROM "ApiKey"
+    WHERE "userId" NOT IN (${internal})
+  `;
+
+  // A connection is active while it can still refresh, as Account > API & AI lists them
+  const isActive = Prisma.sql`("revokedAt" IS NULL AND "refreshExpiresAt" > ${ts(now)})`;
+  const apps = await tx.$queryRaw<(CountRow & { name: string | null })[]>`
+    SELECT
+      btrim("clientName") AS "name",
+      COUNT(*) FILTER (WHERE ${isActive}) AS "active",
+      COUNT(DISTINCT "userId") FILTER (WHERE ${isActive}) AS "users",
+      COUNT(DISTINCT "userId") FILTER (WHERE "lastUsedAt" >= ${ts(week)}) AS "usersLast7Days",
+      COUNT(DISTINCT "userId") FILTER (WHERE "lastUsedAt" >= ${ts(month)}) AS "usersLast30Days"
+    FROM "OAuthGrant"
+    WHERE "userId" NOT IN (${internal})
+    GROUP BY GROUPING SETS ((btrim("clientName")), ())
+  `;
+
+  const [users] = await tx.$queryRaw<CountRow[]>`
+    SELECT
+      COUNT(DISTINCT "userId") FILTER (WHERE "usedAt" >= ${ts(week)}) AS "last7Days",
+      COUNT(DISTINCT "userId") AS "last30Days"
+    FROM (
+      SELECT "userId", "lastUsedAt" AS "usedAt" FROM "ApiKey"
+      UNION ALL SELECT "userId", "lastUsedAt" FROM "OAuthGrant"
+    ) AS "uses"
+    WHERE "usedAt" >= ${ts(month)} AND "userId" NOT IN (${internal})
+  `;
+
+  // One row per app (null for an API key) and day since `since`; older expenses under a null day
+  const since = firstDay < month ? firstDay : month;
+  const expenses = await tx.$queryRaw<
+    { via: string | null; key: string | null; expenses: bigint }[]
+  >`
+    SELECT
+      CASE WHEN e."source" = ${SOURCE_API_KEY} THEN NULL
+        ELSE coalesce(nullif(btrim(e."sourceName"), ''), ${UNNAMED_APP}::text) END AS "via",
+      CASE WHEN e."createdAt" >= ${ts(since)}
+        THEN to_char(date_trunc('day', e."createdAt"), 'YYYY-MM-DD') END AS "key",
+      COUNT(*) AS "expenses"
+    FROM "Expense" e
+    WHERE e."source" IN (${SOURCE_API_KEY}, ${SOURCE_APP}) AND e."deletedAt" IS NULL
+      AND e."createdAt" < ${ts(end)} AND e."addedBy" NOT IN (${internal})
+    GROUP BY 1, 2
+  `;
+
+  return { keys, apps, users, expenses };
+};
+
+type ApiUsage = Awaited<ReturnType<typeof getApiUsage>>;
+
+/** Expenses added through the API: how many in all, by an API key, and by each app. */
+type ViaCounts = { total: number; apiKey: number; apps: Record<string, number> };
+
+const countVia = (rows: ApiUsage['expenses']): ViaCounts =>
+  rows.reduce<ViaCounts>(
+    (counts, row) => {
+      const n = Number(row.expenses);
+      counts.total += n;
+      if (null === row.via) {
+        counts.apiKey += n;
+      } else {
+        counts.apps[row.via] = (counts.apps[row.via] ?? 0) + n;
+      }
+      return counts;
+    },
+    { total: 0, apiKey: 0, apps: {} },
+  );
+
+const apiUsageStats = (
+  data: ApiUsage,
+  {
+    dayKeys,
+    weekKey,
+    monthKey: monthStart,
+  }: { dayKeys: string[]; weekKey: string; monthKey: string },
+) => {
+  const n = (row: CountRow | undefined, key: string) => Number(row?.[key] ?? 0);
+  const appCounts = (row: CountRow | undefined) => ({
+    /** Connections that can still be used */
+    active: n(row, 'active'),
+    /** People with at least one */
+    users: n(row, 'users'),
+    /** People who used one in the last 7 / 30 days, today included */
+    usersLast7Days: n(row, 'usersLast7Days'),
+    usersLast30Days: n(row, 'usersLast30Days'),
+  });
+  const allApps = data.apps.find((row) => null === row.name);
+  const byApp = data.apps
+    .filter((row) => null !== row.name)
+    .map((row) => ({ name: row.name ?? UNNAMED_APP, ...appCounts(row) }))
+    .filter((app) => 0 < app.active || 0 < app.usersLast30Days)
+    .sort((a, b) => b.active - a.active || b.usersLast30Days - a.usersLast30Days);
+
+  const dated = (from: string) =>
+    data.expenses.filter((row) => null !== row.key && row.key >= from);
+
+  return {
+    /** Personal API keys */
+    keys: {
+      /** Not revoked */
+      active: n(data.keys, 'active'),
+      /** People with at least one active key */
+      users: n(data.keys, 'users'),
+      /** Keys (revoked since or not) used in the last 7 / 30 days, today included */
+      usedLast7Days: n(data.keys, 'usedLast7Days'),
+      usedLast30Days: n(data.keys, 'usedLast30Days'),
+    },
+    /** Apps people connected with OAuth (MCP clients), in all and by the app's name */
+    apps: { ...appCounts(allApps), byApp },
+    /** People who used an API key or a connected app in the last 7 / 30 days, today included */
+    users: { last7Days: n(data.users, 'last7Days'), last30Days: n(data.users, 'last30Days') },
+    /** Expenses (settlements included) added through an API key or a connected app */
+    expenses: {
+      allTime: countVia(data.expenses),
+      window: countVia(dated(dayKeys[0]!)),
+      last7Days: countVia(dated(weekKey)),
+      last30Days: countVia(dated(monthStart)),
+      /** Lines up with `daily` */
+      daily: dayKeys.map((date) => ({
+        date,
+        ...countVia(data.expenses.filter((row) => date === row.key)),
+      })),
+    },
+  };
+};
+
 const platformKey = (platform: string | null) =>
   null === platform ? 'any' : PLATFORM_KEYS[platform as keyof typeof PLATFORM_KEYS];
 
@@ -407,10 +582,21 @@ export const newUsersMethod = (exactSince: Date | null) =>
 
 export const getAdminStats = async (
   db: Db,
-  { days, now = new Date() }: { days: number; now?: Date },
+  {
+    days,
+    now = new Date(),
+    internalEmails = [],
+  }: {
+    days: number;
+    now?: Date;
+    /** Our own accounts (the reviewer demo logins), left out of `api` with `@example.com` */
+    internalEmails?: string[];
+  },
 ) => {
   const periods = statsPeriods(now, Math.min(Math.max(1, Math.trunc(days)), MAX_DAYS));
   const { firstDay, since, end } = periods;
+  const week = addDays(end, -7);
+  const month = addDays(end, -30);
 
   // One read-only snapshot, so the numbers agree with each other. Each statement is capped, and
   // nothing waits long behind a lock.
@@ -433,11 +619,8 @@ export const getAdminStats = async (
         firstMonth: periods.monthStarts[0]!,
         end,
       });
-      const platforms = await getPlatformUsers(tx, {
-        firstDay,
-        weekStart: addDays(end, -7),
-        end,
-      });
+      const platforms = await getPlatformUsers(tx, { firstDay, weekStart: week, end });
+      const api = await getApiUsage(tx, { firstDay, week, month, end, now, internalEmails });
       const exactSince = await getCreatedAtExactSince(tx);
       const platformsSince = await getMigrationFinishedAt(tx, PLATFORM_DAY_MIGRATION);
       const [version] = await tx.$queryRaw<{ value: string }[]>`
@@ -449,6 +632,7 @@ export const getAdminStats = async (
         active,
         platforms,
         platformsSince,
+        api,
         exactSince,
         dataVersion: version?.value ?? null,
       };
@@ -505,6 +689,12 @@ export const getAdminStats = async (
       /** Lines up with `daily` */
       daily: dayKeys.map((date, i) => ({ date, ...platformDaily[i]! })),
     },
+    /** The public API and MCP server, without our own accounts. See the definitions above */
+    api: apiUsageStats(data.api, {
+      dayKeys,
+      weekKey: dayKey(week),
+      monthKey: dayKey(month),
+    }),
   };
 };
 
