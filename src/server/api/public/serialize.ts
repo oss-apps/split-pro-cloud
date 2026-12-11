@@ -1,6 +1,8 @@
 import { type Prisma, SplitType } from '@prisma/client';
 import { z } from 'zod/v4';
 
+import { expenseFlows } from '~/utils/expenseFlows';
+
 import { type Money, moneySchema, toMoney } from './money';
 import { API_SPLIT_TYPE_OF } from './split';
 
@@ -70,6 +72,17 @@ export const expenseSchema = z.object({
     .nullable(),
   paid_by: personSchema.describe('Who paid (the one who paid the most when several did)'),
   participants: z.array(positionSchema.extend({ person: personSchema })),
+  debts: z
+    .array(
+      z.object({
+        from: personSchema.describe('Who owes'),
+        to: personSchema.describe('Who is owed'),
+        amount: moneySchema,
+      }),
+    )
+    .describe(
+      'Who owes whom because of this expense, exactly as balances count it. With several payers, people who owe pay the people owed directly, in proportion to what each is owed.',
+    ),
   you: positionSchema
     .nullable()
     .describe(
@@ -107,6 +120,8 @@ export const serializeExpense = (expense: ExpenseRow, callerId: number): ApiExpe
       net: money(position.net, expense.currency),
     };
   });
+  const people = new Map(expense.expenseParticipants.map((row) => [row.userId, row.user]));
+  const person = (userId: number) => toPerson(people.get(userId) ?? { id: userId, name: null });
   const mine = expense.expenseParticipants.find((row) => row.userId === callerId);
   const you = mine ? positionOf(expense, mine) : null;
 
@@ -127,6 +142,13 @@ export const serializeExpense = (expense: ExpenseRow, callerId: number): ApiExpe
       : null,
     paid_by: toPerson(expense.paidByUser),
     participants,
+    debts: expenseFlows(expense)
+      .filter((flow) => 0 < flow.amount)
+      .map((flow) => ({
+        from: person(flow.from),
+        to: person(flow.to),
+        amount: money(flow.amount, expense.currency),
+      })),
     you: you
       ? {
           paid: money(you.paid, expense.currency),

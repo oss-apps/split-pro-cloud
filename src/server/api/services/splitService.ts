@@ -8,12 +8,12 @@ import {
   type StoredParticipant,
   MULTI_PAYER_FEATURE,
   MULTI_PAYER_UPDATE_MESSAGE,
-  getBalanceRows,
   getStoredPayers,
   isMultiPayer,
   normalizePayers,
   toStoredParticipants,
 } from '~/utils/multiPayer';
+import { getBalanceRows } from '~/utils/expenseFlows';
 import { toFixedNumber, toInteger } from '~/utils/numbers';
 import { InvalidExpenseError, assertGroupSettlement } from '~/utils/splits';
 import { captureSettlementAllocations, restoreSettlementAllocations } from './balanceProjection';
@@ -150,12 +150,11 @@ const updateBalances = async (
     groupId: number | null;
     paidBy: number;
     currency: string;
-    participants: { userId: number; amount: number }[];
+    participants: StoredParticipant[];
   },
   direction: 1 | -1,
 ) => {
-  // With several payers too, everything goes through `paidBy`, the primary payer: see multiPayer.ts.
-  const rows = getBalanceRows(paidBy, participants, direction);
+  const rows = getBalanceRows({ paidBy, expenseParticipants: participants }, direction);
 
   await Promise.all(
     rows.map((row) =>

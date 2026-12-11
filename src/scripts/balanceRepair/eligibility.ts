@@ -2,6 +2,7 @@ import {
   type ReplayExpense,
   type ReplayInput,
   isPersonalSettlement,
+  expenseEdges,
   otherParticipants,
   pairKey,
   pairSign,
@@ -118,18 +119,18 @@ export const getPairIssues = (
   const rawSums = new Map<string, number>();
   const editedUserPairs: [number, number][] = [];
   input.expenses.forEach((expense) =>
-    otherParticipants(expense).forEach((participant) => {
-      const key = pairKey(expense.currency, expense.paidBy, participant.userId);
-      track(key, expense.paidBy, participant.userId);
+    expenseEdges(expense).forEach(({ payer, other, amount }) => {
+      const key = pairKey(expense.currency, payer, other);
+      track(key, payer, other);
       if (null !== expense.deletedAt) {
         add(key, 'deleted-expense');
         return;
       }
       if (hasHiddenVersion(expense)) {
         add(key, 'edited-expense');
-        editedUserPairs.push([expense.paidBy, participant.userId]);
+        editedUserPairs.push([payer, other]);
       }
-      const delta = pairSign(expense.paidBy, participant.userId) * -participant.amount;
+      const delta = pairSign(payer, other) * -amount;
       rawSums.set(key, (rawSums.get(key) ?? 0) + delta);
     }),
   );

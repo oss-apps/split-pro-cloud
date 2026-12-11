@@ -1,3 +1,6 @@
+import { type FlowExpense, getPairAmount } from './expenseFlows';
+import { type PayerRow } from './payerText';
+
 export type ShareTone = 'lent' | 'owe' | 'none';
 
 /** Which label it is, for translating it. */
@@ -63,8 +66,19 @@ export const getParticipantShareLabel = (share: number, isYou: boolean, name: st
 
 type ExpenseWithParticipants = {
   paidBy: number;
-  expenseParticipants: { userId: number; amount: number }[];
+  expenseParticipants: { userId: number; amount: number; paid?: number | null }[];
 };
+
+/**
+ * Lists load only the rows of the people they show, plus every row as `payers` when several
+ * people paid (~/server/api/services/expensePayers.ts): that is all the flows need.
+ */
+type ListedExpense = ExpenseWithParticipants & { payers?: PayerRow[] | null };
+
+const toFlowExpense = (expense: ListedExpense): FlowExpense =>
+  expense.payers?.length
+    ? { paidBy: expense.paidBy, expenseParticipants: expense.payers }
+    : expense;
 
 const getParticipantAmount = (expense: ExpenseWithParticipants, userId: number) =>
   expense.expenseParticipants.find((participant) => participant.userId === userId)?.amount ?? 0;
@@ -77,35 +91,16 @@ export const getNetForUser = (expense: ExpenseWithParticipants, userId: number) 
     : undefined;
 
 /**
- * What an expense moves between the current user and one friend, as their stored balance has it:
- * positive when the friend owes the current user. Balances of an expense go through its payer
- * (`paidBy`, the one who paid the most when several people paid: see ~/utils/multiPayer.ts), so
- * between the two it is the net (participant amount) of whichever of them didn't pay, seen from
- * the current user. When neither of them is that payer, it moves nothing between them.
- *
- * Whether it is lent or owed follows this sign, never who paid: with several payers someone who
- * isn't `paidBy` can be owed (Alice paid 80, Bob 40, 120 split four ways: Alice owes Bob 10).
+ * What an expense moves between the current user and one friend, exactly as their balance has it:
+ * positive when the friend owes the current user (~/utils/expenseFlows). With several payers it
+ * can be nothing even when both are in it, and never makes someone who is owed owe anyone.
  */
-export const getNetWithFriend = (
-  expense: ExpenseWithParticipants,
-  userId: number,
-  friendId: number,
-) => {
-  if (expense.paidBy === userId) {
-    return 0 - getParticipantAmount(expense, friendId);
-  }
-  if (expense.paidBy === friendId) {
-    return getParticipantAmount(expense, userId);
-  }
-  return 0;
-};
+export const getNetWithFriend = (expense: ListedExpense, userId: number, friendId: number) =>
+  getPairAmount(toFlowExpense(expense), userId, friendId);
 
 /**
  * Whether the expense moves money between the current user and a friend. The friend page lists
  * only these; its export keeps all.
  */
-export const hasShareWithFriend = (
-  expense: ExpenseWithParticipants,
-  userId: number,
-  friendId: number,
-) => 0 !== getNetWithFriend(expense, userId, friendId);
+export const hasShareWithFriend = (expense: ListedExpense, userId: number, friendId: number) =>
+  0 !== getNetWithFriend(expense, userId, friendId);

@@ -311,6 +311,8 @@
     "user_gets_back": "{name} gets back {amount}",
     "you_owe": "You owe {amount}",
     "user_owes": "{name} owes {amount}",
+    "friend_owes_you": "{friend} owes you {amount}",
+    "you_owe_friend": "You owe {friend} {amount}",
     "details_title": "Expense details",
     "list_title": "Expenses",
     "nothing": "Nothing",

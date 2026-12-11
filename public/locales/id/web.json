@@ -237,6 +237,7 @@
     "deleted_by": "Dihapus oleh {name} pada {date}",
     "details_title": "Detail pengeluaran",
     "edited_by": "Diedit oleh {name} pada {date}",
+    "friend_owes_you": "{friend} berutang {amount} kepada Anda",
     "list_title": "Pengeluaran",
     "nothing": "Tidak ada",
     "payers_many": "{actor, select, you {Anda dan {count, plural, other {# orang lainnya}} membayar {amount}} other {{name} dan {count, plural, other {# orang lainnya}} membayar {amount}}}",
@@ -249,6 +250,7 @@
     "user_received": "{name} menerima {amount}",
     "you_get_back": "Anda mendapat kembali {amount}",
     "you_owe": "Anda berutang {amount}",
+    "you_owe_friend": "Anda berutang {amount} kepada {friend}",
     "you_paid": "Anda membayar {amount}",
     "you_received": "Anda menerima {amount}"
   },

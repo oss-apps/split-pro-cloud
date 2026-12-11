@@ -12,7 +12,7 @@ import {
   importGroupFromSplitwise,
   importUserBalanceFromSplitWise,
 } from '../services/splitService';
-import { withPayers } from '../services/expensePayers';
+import { betweenTwoWhere, movesMoneyBetween, withPayers } from '../services/expensePayers';
 import { isMultiPayerUiEnabled } from '~/server/featureFlags';
 import {
   addFriendship,
@@ -262,24 +262,7 @@ export const userRouter = createTRPCRouter({
     .query(async ({ input, ctx }) => {
       const expenses = await db.expense.findMany({
         where: {
-          OR: [
-            {
-              paidBy: ctx.session.user.id,
-              expenseParticipants: {
-                some: {
-                  userId: input.friendId,
-                },
-              },
-            },
-            {
-              paidBy: input.friendId,
-              expenseParticipants: {
-                some: {
-                  userId: ctx.session.user.id,
-                },
-              },
-            },
-          ],
+          ...betweenTwoWhere(ctx.session.user.id, input.friendId),
           AND: [
             {
               deletedBy: null,
@@ -306,8 +289,11 @@ export const userRouter = createTRPCRouter({
         },
       });
 
-      // Only the two people's rows are loaded above; name everyone who paid.
-      return withPayers(db, expenses);
+      // Only the two people's rows are loaded above; every row comes with `payers` when several
+      // people paid, to name them and work out who owes whom.
+      return (await withPayers(db, expenses)).filter(
+        movesMoneyBetween(ctx.session.user.id, input.friendId),
+      );
     }),
 
   getBalancesWithFriend: protectedProcedure

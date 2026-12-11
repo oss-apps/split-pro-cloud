@@ -8,7 +8,9 @@
  * with a frozen copy of main's code) and the group balances that personal payments set aside.
  * After every step the balances are recomputed from scratch from that ledger and must equal the
  * `Balance` and `GroupBalance` tables exactly, with every row mirrored; participant rows and
- * settlement allocations must match too.
+ * settlement allocations must match too. Single-payer expenses move balances like main always
+ * has; multi-payer ones by the flows of the proved algorithm (proofs/multiPayerFlows/reference.ts).
+ * At the end of each sequence the reconciler must find nothing wrong with these people.
  *
  * Seeded (FC_SEED) and shrunk on failure. MODEL_RUNS sets the number of sequences.
  */
@@ -17,6 +19,7 @@ import { test } from 'node:test';
 import { type SplitType } from '@prisma/client';
 import fc from 'fast-check';
 
+import { allocate } from '../../proofs/multiPayerFlows/reference';
 import { legacyBalanceRows, legacyToBalancedParticipants } from './fixtures/legacySplit';
 import { FC_SEED } from './helpers/multiPayerArbitraries';
 
@@ -118,6 +121,33 @@ type Allocation = {
   amount: number;
 };
 
+/**
+ * The balance rows an expense moves. One payer: main's rows. Several: debtors pay creditors
+ * directly, as the proved reference allocates it.
+ */
+const referenceRows = (expense: ModelExpense) => {
+  if (expense.rows.every((row) => null === row.paid)) {
+    return legacyBalanceRows(expense.paidBy, expense.rows, 1);
+  }
+  const debtors = expense.rows.filter((row) => 0 > row.amount);
+  const creditors = expense.rows.filter((row) => 0 < row.amount);
+  const matrix = allocate(
+    debtors.map((row) => BigInt(-row.amount)),
+    creditors.map((row) => BigInt(row.amount)),
+  );
+  return debtors.flatMap((debtor, i) =>
+    creditors.flatMap((creditor, j) => {
+      const amount = Number(matrix[i]![j]!);
+      return 0 === amount
+        ? []
+        : [
+            { userId: creditor.userId, friendId: debtor.userId, amount },
+            { userId: debtor.userId, friendId: creditor.userId, amount: -amount },
+          ];
+    }),
+  );
+};
+
 /** Cents, with -0 as 0 like Postgres stores it. */
 const toCents = (value: number) => Math.round(value * 100) || 0;
 const fromCents = (cents: number) => cents / 100;
@@ -153,14 +183,21 @@ void test('model-based: random sequences keep Balance and GroupBalance exactly r
   process.env.DATABASE_URL = databaseUrl;
   process.env.SKIP_ENV_VALIDATION = '1';
 
-  const [{ db }, { appRouter }, { computePositions, toExpenseInput }, addStore, multiPayer] =
-    await Promise.all([
-      import('~/server/db'),
-      import('~/server/api/root'),
-      import('~/utils/multiPayerSplit'),
-      import('~/store/addStore'),
-      import('~/utils/multiPayer'),
-    ]);
+  const [
+    { db },
+    { appRouter },
+    { computePositions, toExpenseInput },
+    addStore,
+    multiPayer,
+    { reconcileBalances },
+  ] = await Promise.all([
+    import('~/server/db'),
+    import('~/server/api/root'),
+    import('~/utils/multiPayerSplit'),
+    import('~/store/addStore'),
+    import('~/utils/multiPayer'),
+    import('~/scripts/balanceReconcile'),
+  ]);
   const { MULTI_PAYER_FEATURE, MULTI_PAYER_UPDATE_MESSAGE } = multiPayer;
 
   // The delete endpoint logs every call; keep the test output readable.
@@ -224,7 +261,7 @@ void test('model-based: random sequences keep Balance and GroupBalance exactly r
           key: (row: { userId: number; friendId: number }) => string,
           expense: ModelExpense,
         ) =>
-          legacyBalanceRows(expense.paidBy, expense.rows, 1).forEach((row) =>
+          referenceRows(expense).forEach((row) =>
             totals.set(key(row), (totals.get(key(row)) ?? 0) + row.amount),
           );
 
@@ -775,6 +812,20 @@ void test('model-based: random sequences keep Balance and GroupBalance exactly r
           }
           await check(step);
         }
+
+        const report = await reconcileBalances(db, { limit: null });
+        assert.deepStrictEqual(
+          report.mismatches.filter(
+            (m) => userIds.includes(m.userId) || userIds.includes(m.friendId),
+          ),
+          [],
+        );
+        assert.deepStrictEqual(
+          report.invalidMultiPayerExpenses.filter(({ expenseId }) =>
+            expenses.some((e) => e.id === expenseId),
+          ),
+          [],
+        );
       },
     ),
     {

@@ -15,6 +15,7 @@ import { env } from '~/env';
 import { ExpenseRecurringRule } from './RecurringRule';
 import { orderPayers } from '~/utils/multiPayer';
 import { translatePayersPaid } from '~/utils/payerText';
+import { expenseFlows } from '~/utils/expenseFlows';
 
 type ExpenseDetailsProps = {
   user: NextUser;
@@ -37,6 +38,14 @@ const ExpenseDetails: React.FC<ExpenseDetailsProps> = ({ user, expense, storageP
   // Several people paid: name them, then list what each paid.
   const payersPaid = translatePayersPaid(t, expense.expenseParticipants, user.id, amountText);
   const payers = payersPaid ? orderPayers(expense.expenseParticipants) : [];
+  // Who owes the current user and whom they owe, because of this expense: what their balances
+  // with each person moved by.
+  const people = new Map(expense.expenseParticipants.map((p) => [p.userId, p.user]));
+  const yourDebts = isSettlement
+    ? []
+    : expenseFlows(expense).filter(
+        (flow) => 0 < flow.amount && (flow.from === user.id || flow.to === user.id),
+      );
 
   const CategoryIcon = CategoryIcons[expense.category] ?? Banknote;
 
@@ -188,6 +197,31 @@ const ExpenseDetails: React.FC<ExpenseDetailsProps> = ({ user, expense, storageP
           ),
         )}
       </div>
+      {yourDebts.length ? (
+        <div className="ml-14 mt-6 flex flex-col gap-4 px-6" data-testid="your-debts">
+          {yourDebts.map((flow) => {
+            const owesYou = flow.to === user.id;
+            const other = people.get(owesYou ? flow.from : flow.to);
+            const values = {
+              friend: other?.name ?? other?.email ?? '',
+              amount: `${expense.currency} ${toUIString(flow.amount)}`,
+            };
+            return (
+              <div
+                key={`${flow.from}-${flow.to}`}
+                className={`flex items-center gap-2 text-sm ${owesYou ? 'text-emerald-500' : 'text-orange-600'}`}
+              >
+                {other ? <UserAvatar user={other} size={25} /> : null}
+                <p>
+                  {owesYou
+                    ? t('expense.friend_owes_you', values)
+                    : t('expense.you_owe_friend', values)}
+                </p>
+              </div>
+            );
+          })}
+        </div>
+      ) : null}
     </div>
   );
 };

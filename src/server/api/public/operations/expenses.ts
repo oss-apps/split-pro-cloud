@@ -14,9 +14,11 @@ import {
   editExpense,
   updateExpenseDetails,
 } from '~/server/api/services/splitService';
+import { betweenTwoWhere } from '~/server/api/services/expensePayers';
 import { db } from '~/server/db';
 import { isMultiPayerUiEnabled } from '~/server/featureFlags';
-import { getStoredPayers } from '~/utils/multiPayer';
+import { getPairAmount } from '~/utils/expenseFlows';
+import { getStoredPayers, isMultiPayer } from '~/utils/multiPayer';
 import { toFixedNumber } from '~/utils/numbers';
 
 import { ApiError } from '../errors';
@@ -316,12 +318,7 @@ export const listExpenses = defineOperation({
     } else if (input.friend_id) {
       await requireKnownPerson(userId, input.friend_id);
       // As the friend page shows them
-      where.push({
-        OR: [
-          { paidBy: userId, expenseParticipants: { some: { userId: input.friend_id } } },
-          { paidBy: input.friend_id, expenseParticipants: { some: { userId } } },
-        ],
-      });
+      where.push(betweenTwoWhere(userId, input.friend_id));
     } else {
       where.push({ expenseParticipants: { some: { userId } } });
     }
@@ -361,8 +358,17 @@ export const listExpenses = defineOperation({
     });
     const page = rows.slice(0, limit);
     const last = page[page.length - 1];
+    const friendId = input.friend_id;
     return {
-      expenses: page.map((row) => serializeExpense(row, userId)),
+      // Several payers: only those that move money between the two (a page can come out shorter).
+      expenses: page
+        .filter(
+          (row) =>
+            undefined === friendId ||
+            !isMultiPayer(row.expenseParticipants) ||
+            0 !== getPairAmount(row, userId, friendId),
+        )
+        .map((row) => serializeExpense(row, userId)),
       next_cursor:
         rows.length > limit && last
           ? Buffer.from(JSON.stringify({ id: last.id })).toString('base64url')

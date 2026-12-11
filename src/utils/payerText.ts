@@ -5,6 +5,8 @@ import { orderPayers } from './multiPayer';
 /** A participant row with what they paid (null unless several people paid) and their name. */
 export type PayerRow = {
   userId: number;
+  /** What they are owed (positive) or owe (negative) on the expense. */
+  amount: number;
   paid: number | null;
   user: { name: string | null; email: string | null };
 };

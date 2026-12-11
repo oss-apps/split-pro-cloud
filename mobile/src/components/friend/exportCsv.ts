@@ -4,16 +4,7 @@ import { Platform } from 'react-native';
 
 import { FRIEND_CSV_HEADERS, toFriendCsvRow } from '~/utils/friendExport';
 
-type ExportExpense = {
-  paidBy: number;
-  name: string;
-  category: string;
-  amount: number;
-  splitType: string;
-  expenseDate: Date;
-  currency: string;
-  expenseParticipants: { userId: number; amount: number }[];
-};
+type ExportExpense = Parameters<typeof toFriendCsvRow>[0];
 
 const HEADERS = FRIEND_CSV_HEADERS;
 

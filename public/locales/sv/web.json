@@ -237,6 +237,7 @@
     "deleted_by": "Raderad av {name} den {date}",
     "details_title": "Utgiftsdetaljer",
     "edited_by": "Redigerad av {name} den {date}",
+    "friend_owes_you": "{friend} är skyldig dig {amount}",
     "list_title": "Utgifter",
     "nothing": "Inget",
     "payers_many": "{actor, select, you {Du och {count, plural, one {# annan} other {# andra}} betalade {amount}} other {{name} och {count, plural, one {# annan} other {# andra}} betalade {amount}}}",
@@ -249,6 +250,7 @@
     "user_received": "{name} fick {amount}",
     "you_get_back": "Du får tillbaka {amount}",
     "you_owe": "Du är skyldig {amount}",
+    "you_owe_friend": "Du är skyldig {friend} {amount}",
     "you_paid": "Du betalade {amount}",
     "you_received": "Du fick {amount}"
   },

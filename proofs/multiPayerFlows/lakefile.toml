@@ -1,0 +1,14 @@
+name = "MultiPayerFlows"
+defaultTargets = ["MultiPayerFlows"]
+
+[[require]]
+name = "mathlib"
+git = "https://github.com/leanprover-community/mathlib4"
+rev = "v4.36.0"
+
+[[lean_lib]]
+name = "MultiPayerFlows"
+
+[[lean_exe]]
+name = "reference"
+root = "Main"

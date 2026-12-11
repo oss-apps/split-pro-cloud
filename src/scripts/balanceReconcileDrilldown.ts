@@ -1,7 +1,10 @@
 import { Prisma, type PrismaClient } from '@prisma/client';
 
 import {
+  type FlowEdges,
+  expenseEdges,
   invalidPayerCtes,
+  loadExpenseEdges,
   mirrorCtes,
   mismatchCtes,
   readOnlySnapshot,
@@ -87,20 +90,20 @@ const cutoff = Prisma.sql`${LEGACY_CUTOFF}::timestamptz`;
  * OFFSET 0 keeps it one unit, so it is only ever joined on that whole key (a hash join after one
  * pass over the expenses), never on currency or payer alone.
  */
-const expenseEdges = (where = '') =>
-  Prisma.raw(`(
-    SELECT e.id, e.currency, e."paidBy" AS payer, p."userId" AS other, p.amount::bigint AS amount,
+const edgesOf = (edges: FlowEdges, where = '') =>
+  Prisma.sql`(
+    SELECT e.id, e.currency, x.payer, x.other, x.amount,
            e."groupId", e."splitType"::text AS "splitType", e."createdAt", e."updatedAt",
-           e."updatedBy" IS NOT NULL AS edited, ${live('e')} AS live
-    FROM "Expense" e
-    JOIN "ExpenseParticipant" p ON p."expenseId" = e.id AND p."userId" <> e."paidBy"
-    ${where}
+           e."updatedBy" IS NOT NULL AS edited, ${Prisma.raw(live('e'))} AS live
+    FROM ${expenseEdges(edges)} x
+    JOIN "Expense" e ON e.id = x.id
+    ${Prisma.raw(where)}
     OFFSET 0
-  )`);
+  )`;
 
-const balanceQuery = (): KindQuery => ({
+const balanceQuery = (edges: FlowEdges): KindQuery => ({
   ctes: Prisma.sql`
-    ${mismatchCtes},
+    ${mismatchCtes(edges)},
     sel AS MATERIALIZED (
       SELECT m.currency, m."userId", m."friendId", m.stored, m.expected,
              m.stored - m.expected AS diff, m.imported,
@@ -120,7 +123,7 @@ const balanceQuery = (): KindQuery => ({
     "pairExpense" AS MATERIALIZED (
       SELECT x.id, d.currency, d.lo, d.hi, d.sign * x.amount AS c, x."groupId", x."splitType",
              x."createdAt", x."updatedAt", x.edited, x.live
-      FROM ${expenseEdges()} x
+      FROM ${edgesOf(edges)} x
       JOIN "pairDir" d ON d.currency = x.currency AND d.payer = x.payer AND d.other = x.other
     ),
     -- Per pair, once: what does not depend on the direction
@@ -250,9 +253,9 @@ const balanceQuery = (): KindQuery => ({
   cents: 'abs(diff)',
 });
 
-const groupBalanceQuery = (): KindQuery => ({
+const groupBalanceQuery = (edges: FlowEdges): KindQuery => ({
   ctes: Prisma.sql`
-    ${mismatchCtes},
+    ${mismatchCtes(edges)},
     sel AS MATERIALIZED (
       SELECT m."groupId", m.currency, m."userId", m."friendId", m.stored, m.expected,
              m.stored - m.expected AS diff,
@@ -270,7 +273,7 @@ const groupBalanceQuery = (): KindQuery => ({
     "pairExpense" AS MATERIALIZED (
       SELECT x.id, d."groupId", d.currency, d.lo, d.hi, d.sign * x.amount AS c,
              x."createdAt", x.edited, x.live
-      FROM ${expenseEdges('WHERE e."groupId" IS NOT NULL')} x
+      FROM ${edgesOf(edges, 'WHERE e."groupId" IS NOT NULL')} x
       JOIN "pairDir" d ON d."groupId" = x."groupId" AND d.currency = x.currency
                       AND d.payer = x.payer AND d.other = x.other
     ),
@@ -312,7 +315,7 @@ const groupBalanceQuery = (): KindQuery => ({
                WHERE 'SETTLEMENT' = x."splitType" AND x."createdAt" < ${cutoff}
              ) AS "legacySettlements",
              max(x."createdAt") AS "lastPersonalAt"
-      FROM ${expenseEdges(`WHERE e."groupId" IS NULL AND ${live('e')}`)} x
+      FROM ${edgesOf(edges, `WHERE e."groupId" IS NULL AND ${live('e')}`)} x
       JOIN "personalDir" d ON d.currency = x.currency AND d.payer = x.payer AND d.other = x.other
       GROUP BY d.currency, d.lo, d.hi
     ),
@@ -481,9 +484,9 @@ const unmirroredQuery = (group: boolean): KindQuery =>
         cents: 'abs(stored + coalesce(mirror, 0))',
       };
 
-const allocationOfDeletedGroupQuery = (): KindQuery => ({
+const allocationOfDeletedGroupQuery = (edges: FlowEdges): KindQuery => ({
   ctes: Prisma.sql`
-    ${mismatchCtes},
+    ${mismatchCtes(edges)},
     r AS MATERIALIZED (
       SELECT a."settlementExpenseId" AS "expenseId", a."groupId", a.currency, a."userId",
              a."friendId", a.amount,
@@ -539,7 +542,7 @@ const invalidMultiPayerQuery = (): KindQuery => ({
   cents: null,
 });
 
-const QUERIES: Record<DrilldownKind, () => KindQuery> = {
+const QUERIES: Record<DrilldownKind, (edges: FlowEdges) => KindQuery> = {
   balance: balanceQuery,
   groupBalance: groupBalanceQuery,
   unmirroredBalance: () => unmirroredQuery(false),
@@ -635,11 +638,10 @@ export const drilldownReconcile = async (
   if (!make) {
     throw new Error(`Unknown kind ${kind}`);
   }
-  const query = make();
-
   return db.$transaction(
     async (tx) => {
       const snapshotAt = await readOnlySnapshot(tx, statementTimeoutMs, workMem);
+      const query = make(await loadExpenseEdges(tx));
 
       const [column] = await tx.$queryRaw<{ present: boolean }[]>`
         SELECT EXISTS (

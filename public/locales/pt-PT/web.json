@@ -237,6 +237,7 @@
     "deleted_by": "Eliminado por {name} em {date}",
     "details_title": "Detalhes da despesa",
     "edited_by": "Editado por {name} em {date}",
+    "friend_owes_you": "{friend} deve-te {amount}",
     "list_title": "Despesas",
     "nothing": "Nada",
     "payers_many": "{actor, select, you {Tu e {count, plural, one {mais # pessoa} other {mais # pessoas}} pagaram {amount}} other {{name} e {count, plural, one {mais # pessoa} other {mais # pessoas}} pagaram {amount}}}",
@@ -249,6 +250,7 @@
     "user_received": "{name} recebeu {amount}",
     "you_get_back": "Recebes de volta {amount}",
     "you_owe": "Tu deves {amount}",
+    "you_owe_friend": "Deves {amount} a {friend}",
     "you_paid": "Pagaste {amount}",
     "you_received": "Recebeste {amount}"
   },

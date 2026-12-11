@@ -237,6 +237,7 @@
     "deleted_by": "Smazáno: {name}, {date}",
     "details_title": "Detaily výdaje",
     "edited_by": "Upraveno: {name}, {date}",
+    "friend_owes_you": "{friend} vám dluží {amount}",
     "list_title": "Výdaje",
     "nothing": "Nic",
     "payers_many": "{actor, select, you {Vy a {count, plural, one {# další} few {# další} many {# dalšího} other {# dalších}}: zaplaceno {amount}} other {{name} a {count, plural, one {# další} few {# další} many {# dalšího} other {# dalších}}: zaplaceno {amount}}}",
@@ -249,6 +250,7 @@
     "user_received": "{name}: přijato {amount}",
     "you_get_back": "Dostanete zpět {amount}",
     "you_owe": "Dlužíte {amount}",
+    "you_owe_friend": "Dlužíte {friend} {amount}",
     "you_paid": "Vy: zaplaceno {amount}",
     "you_received": "Vy: přijato {amount}"
   },

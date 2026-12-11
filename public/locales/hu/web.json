@@ -237,6 +237,7 @@
     "deleted_by": "{name} törölte ekkor: {date}",
     "details_title": "Költségadatok",
     "edited_by": "{name} szerkesztette ekkor: {date}",
+    "friend_owes_you": "{friend} tartozik neked {amount}",
     "list_title": "Költségek",
     "nothing": "Semmi",
     "payers_many": "{actor, select, you {Te és {count, plural, one {# másik ember} other {# másik ember}} fizettetek {amount}} other {{name} és {count, plural, one {# másik ember} other {# másik ember}} fizetett {amount}}}",
@@ -249,6 +250,7 @@
     "user_received": "{name} kapott {amount}",
     "you_get_back": "Visszakapsz: {amount}",
     "you_owe": "Tartozol {amount}",
+    "you_owe_friend": "Tartozol {friend} részére {amount}",
     "you_paid": "Fizettél {amount}",
     "you_received": "Kaptál {amount}"
   },
