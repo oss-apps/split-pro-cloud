@@ -91,7 +91,8 @@ export const allocateDebts = (debts: bigint[], credits: bigint[]): bigint[][] =>
       .map(({ cell: [i, j], add }) => (add ? total - rest[i]![j]! : rest[i]![j]!))
       .reduce((smallest, room) => (room < smallest ? room : smallest));
     cycle.forEach(({ cell: [i, j], add }) => {
-      rest[i]![j]! += add ? step : -step;
+      const row = rest[i]!;
+      row[j] = row[j]! + (add ? step : -step);
     });
     return false;
   });
