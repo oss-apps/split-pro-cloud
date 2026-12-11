@@ -244,6 +244,13 @@
     "payers_two": "{actor, select, you {Anda dan {name} membayar {amount}} other {{name} dan {other} membayar {amount}}}",
     "receipt_alt": "Struk pengeluaran",
     "receipt_title": "Struk pengeluaran",
+    "split_types": {
+      "ADJUSTMENT": "Bagi dengan penyesuaian",
+      "EQUAL": "bagi rata",
+      "EXACT": "Bagi berdasarkan jumlah pasti",
+      "PERCENTAGE": "Bagi berdasarkan persentase",
+      "SHARE": "Bagi berdasarkan bagian"
+    },
     "user_gets_back": "{name} mendapat kembali {amount}",
     "user_owes": "{name} berutang {amount}",
     "user_paid": "{name} membayar {amount}",

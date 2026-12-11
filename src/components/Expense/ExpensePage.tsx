@@ -167,6 +167,11 @@ const ExpenseDetails: React.FC<ExpenseDetailsProps> = ({ user, expense, storageP
           })}
         </div>
       ) : null}
+      {isSettlement ? null : (
+        <p className="ml-14 mt-6 px-6 text-xs uppercase text-gray-500">
+          {t(`expense.split_types.${expense.splitType as Exclude<SplitType, 'SETTLEMENT'>}`)}
+        </p>
+      )}
       <div className="ml-14 mt-4 flex flex-col gap-4 px-6">
         {expense.expenseParticipants.map((p) =>
           isSettlement ? (
@@ -226,6 +231,7 @@ const ExpenseDetails: React.FC<ExpenseDetailsProps> = ({ user, expense, storageP
   );
 };
 
+/** One person's share of the expense: a plain amount, not good or bad for anyone. */
 const ParticipantShare: React.FC<{
   participant: ExpenseParticipant & { user: User };
   share: number;
@@ -233,22 +239,16 @@ const ParticipantShare: React.FC<{
   currency: string;
 }> = ({ participant, share, isYou, currency }) => {
   const { t } = useTranslation();
-  const name = participant.user.name ?? participant.user.email ?? '';
-  const values = { name, amount: `${currency} ${toUIString(Math.abs(share))}` };
-  // A negative share is a refund they get back
-  const label =
-    0 > share
-      ? isYou
-        ? t('expense.you_get_back', values)
-        : t('expense.user_gets_back', values)
-      : isYou
-        ? t('expense.you_owe', values)
-        : t('expense.user_owes', values);
 
   return (
     <div className="flex items-center gap-2 text-sm text-gray-500">
       <UserAvatar user={participant.user} size={25} />
-      <p>{label}</p>
+      <p className="flex-1">
+        {isYou ? t('expense_search.you') : participant.user.name ?? participant.user.email}
+      </p>
+      <p className="tabular-nums">
+        {currency} {toSignedUIString(share)}
+      </p>
     </div>
   );
 };

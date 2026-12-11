@@ -161,6 +161,7 @@
   "expense.list_title": "group_details.tabs.expenses",
   "expense.receipt_alt": "expense_details.receipt.title",
   "expense.receipt_title": "expense_details.receipt.title",
+  "expense.split_types.EQUAL": "expense_details.add_expense_details.split_type_section.split_equally",
   "expense.user_owes": {
     "key": "expense_details.balance_list.owes_amount",
     "select": {

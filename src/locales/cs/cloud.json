@@ -81,7 +81,13 @@
     "payers_two": "{actor, select, you {Vy a {name}: zaplaceno {amount}} other {{name} a {other}: zaplaceno {amount}}}",
     "payers_many": "{actor, select, you {Vy a {count, plural, one {# další} few {# další} many {# dalšího} other {# dalších}}: zaplaceno {amount}} other {{name} a {count, plural, one {# další} few {# další} many {# dalšího} other {# dalších}}: zaplaceno {amount}}}",
     "added_via_api": "Přidáno přes API",
-    "added_via_app": "Přidáno přes {name}"
+    "added_via_app": "Přidáno přes {name}",
+    "split_types": {
+      "ADJUSTMENT": "Rozdělit s úpravou",
+      "EXACT": "Rozdělit přesnými částkami",
+      "PERCENTAGE": "Rozdělit procentuálně",
+      "SHARE": "Rozdělit podle podílů"
+    }
   },
   "feedback": {
     "too_long": "Zpětná vazba může mít nejvýše 5000 znaků"

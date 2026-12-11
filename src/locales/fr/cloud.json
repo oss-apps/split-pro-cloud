@@ -81,7 +81,13 @@
     "payers_two": "{actor, select, you {Toi et {name} avez payé {amount}} other {{name} et {other} ont payé {amount}}}",
     "payers_many": "{actor, select, you {Toi et {count, plural, one {# autre personne} other {# autres personnes}} avez payé {amount}} other {{name} et {count, plural, one {# autre personne} other {# autres personnes}} ont payé {amount}}}",
     "added_via_api": "Ajouté via l'API",
-    "added_via_app": "Ajouté via {name}"
+    "added_via_app": "Ajouté via {name}",
+    "split_types": {
+      "ADJUSTMENT": "Répartir par ajustement",
+      "EXACT": "Répartir par montants exacts",
+      "PERCENTAGE": "Répartir par pourcentage",
+      "SHARE": "Répartir par parts"
+    }
   },
   "feedback": {
     "too_long": "Le feedback doit faire au maximum 5000 caractères"

@@ -76,12 +76,13 @@ const PersonRow: React.FC<{
 const ShareRow: React.FC<{ line: ParticipantLine; expense: Expense }> = ({ line, expense }) => {
   const { t } = useTranslation();
   const amount = 'share' === line.kind ? line.share : line.amount;
+  // A share is just an amount under "Split equally" & co; only a refund's is marked
   const subtitle =
     'received' === line.kind
       ? t('expense.detail.share_received')
       : 0 > line.share
         ? t('expense.detail.share_gets_back')
-        : t('expense.detail.share_owes');
+        : undefined;
 
   return (
     <PersonRow

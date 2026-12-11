@@ -81,7 +81,13 @@
     "payers_two": "{actor, select, you {Du och {name} betalade {amount}} other {{name} och {other} betalade {amount}}}",
     "payers_many": "{actor, select, you {Du och {count, plural, one {# annan} other {# andra}} betalade {amount}} other {{name} och {count, plural, one {# annan} other {# andra}} betalade {amount}}}",
     "added_via_api": "Tillagd via API:t",
-    "added_via_app": "Tillagd via {name}"
+    "added_via_app": "Tillagd via {name}",
+    "split_types": {
+      "ADJUSTMENT": "Dela med justering",
+      "EXACT": "Dela med exakta belopp",
+      "PERCENTAGE": "Dela i procent",
+      "SHARE": "Dela efter delar"
+    }
   },
   "feedback": {
     "too_long": "Feedback får vara högst 5000 tecken"

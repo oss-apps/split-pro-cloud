@@ -81,7 +81,13 @@
     "payers_two": "{actor, select, you {Anda dan {name} membayar {amount}} other {{name} dan {other} membayar {amount}}}",
     "payers_many": "{actor, select, you {Anda dan {count, plural, other {# orang lainnya}} membayar {amount}} other {{name} dan {count, plural, other {# orang lainnya}} membayar {amount}}}",
     "added_via_api": "Ditambahkan melalui API",
-    "added_via_app": "Ditambahkan melalui {name}"
+    "added_via_app": "Ditambahkan melalui {name}",
+    "split_types": {
+      "ADJUSTMENT": "Bagi dengan penyesuaian",
+      "EXACT": "Bagi berdasarkan jumlah pasti",
+      "PERCENTAGE": "Bagi berdasarkan persentase",
+      "SHARE": "Bagi berdasarkan bagian"
+    }
   },
   "feedback": {
     "too_long": "Masukan maksimal 5000 karakter"

@@ -244,6 +244,13 @@
     "payers_two": "{actor, select, you {Du und {name} habt {amount} bezahlt} other {{name} und {other} haben {amount} bezahlt}}",
     "receipt_alt": "Beleg",
     "receipt_title": "Beleg",
+    "split_types": {
+      "ADJUSTMENT": "Nach Anpassung aufteilen",
+      "EQUAL": "gleichmäßig verteilt",
+      "EXACT": "Nach genauen Beträgen aufteilen",
+      "PERCENTAGE": "Nach Prozent aufteilen",
+      "SHARE": "Nach Anteilen aufteilen"
+    },
     "user_gets_back": "{name} bekommt {amount} zurück",
     "user_owes": "{name} schuldet {amount}",
     "user_paid": "{name} hat {amount} bezahlt",

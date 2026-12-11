@@ -244,6 +244,13 @@
     "payers_two": "{actor, select, you {Tú y {name} pagaron {amount}} other {{name} y {other} pagaron {amount}}}",
     "receipt_alt": "Recibo del gasto",
     "receipt_title": "Recibo del gasto",
+    "split_types": {
+      "ADJUSTMENT": "Dividir por ajuste",
+      "EQUAL": "dividir por igual",
+      "EXACT": "Dividir por montos exactos",
+      "PERCENTAGE": "Dividir por porcentaje",
+      "SHARE": "Dividir por cuotas"
+    },
     "user_gets_back": "{name} recupera {amount}",
     "user_owes": "{name} debe {amount}",
     "user_paid": "{name} pagó {amount}",

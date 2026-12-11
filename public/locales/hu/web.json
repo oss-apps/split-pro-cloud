@@ -244,6 +244,13 @@
     "payers_two": "{actor, select, you {Te és {name} fizettetek {amount}} other {{name} és {other} fizetett {amount}}}",
     "receipt_alt": "Kiadási bizonylat",
     "receipt_title": "Kiadási bizonylat",
+    "split_types": {
+      "ADJUSTMENT": "Felosztás kiigazítással",
+      "EQUAL": "egyenlően elosztva",
+      "EXACT": "Felosztás pontos összegekkel",
+      "PERCENTAGE": "Felosztás százalék szerint",
+      "SHARE": "Felosztás részek szerint"
+    },
     "user_gets_back": "{name} visszakap: {amount}",
     "user_owes": "{name} tartozása {amount}",
     "user_paid": "{name} fizetett {amount}",

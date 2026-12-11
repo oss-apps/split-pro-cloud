@@ -244,6 +244,13 @@
     "payers_two": "{actor, select, you {Jij en {name} betaalden {amount}} other {{name} en {other} betaalden {amount}}}",
     "receipt_alt": "Kasticket van de uitgave",
     "receipt_title": "Kasticket van de uitgave",
+    "split_types": {
+      "ADJUSTMENT": "Splitsen met aanpassing",
+      "EQUAL": "gelijk verdelen",
+      "EXACT": "Splitsen op exacte bedragen",
+      "PERCENTAGE": "Splitsen op percentage",
+      "SHARE": "Splitsen op aandelen"
+    },
     "user_gets_back": "{name} krijgt {amount} terug",
     "user_owes": "{name} is {amount} verschuldigd",
     "user_paid": "{name} betaalde {amount}",

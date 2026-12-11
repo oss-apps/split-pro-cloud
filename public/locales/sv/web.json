@@ -244,6 +244,13 @@
     "payers_two": "{actor, select, you {Du och {name} betalade {amount}} other {{name} och {other} betalade {amount}}}",
     "receipt_alt": "Utgiftskvitto",
     "receipt_title": "Utgiftskvitto",
+    "split_types": {
+      "ADJUSTMENT": "Dela med justering",
+      "EQUAL": "dela lika",
+      "EXACT": "Dela med exakta belopp",
+      "PERCENTAGE": "Dela i procent",
+      "SHARE": "Dela efter delar"
+    },
     "user_gets_back": "{name} får tillbaka {amount}",
     "user_owes": "{name} är skyldig {amount}",
     "user_paid": "{name} betalade {amount}",

@@ -87,10 +87,9 @@ export const allocateDebts = (debts: bigint[], credits: bigint[]): bigint[][] =>
       cell: cellOf(vertex, walk[repeatAt! + offset + 1]!),
       add: 0 === (repeatAt! + offset) % 2,
     }));
-    const step = cycle.reduce<bigint | null>((smallest, { cell: [i, j], add }) => {
-      const room = add ? total - rest[i]![j]! : rest[i]![j]!;
-      return null === smallest || room < smallest ? room : smallest;
-    }, null)!;
+    const step = cycle
+      .map(({ cell: [i, j], add }) => (add ? total - rest[i]![j]! : rest[i]![j]!))
+      .reduce((smallest, room) => (room < smallest ? room : smallest));
     cycle.forEach(({ cell: [i, j], add }) => {
       rest[i]![j]! += add ? step : -step;
     });

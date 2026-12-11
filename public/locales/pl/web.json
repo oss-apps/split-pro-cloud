@@ -244,6 +244,13 @@
     "payers_two": "{actor, select, you {Ty i {name} płacicie {amount}} other {{name} i {other} płacą {amount}}}",
     "receipt_alt": "Paragon do wydatku",
     "receipt_title": "Paragon do wydatku",
+    "split_types": {
+      "ADJUSTMENT": "Podziel z korektą",
+      "EQUAL": "podzielone równo",
+      "EXACT": "Podziel dokładnymi kwotami",
+      "PERCENTAGE": "Podziel procentowo",
+      "SHARE": "Podziel według udziałów"
+    },
     "user_gets_back": "{name} odzyskuje {amount}",
     "user_owes": "{name} ma do oddania {amount}",
     "user_paid": "{name} płaci {amount}",

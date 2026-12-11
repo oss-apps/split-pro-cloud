@@ -244,6 +244,13 @@
     "payers_two": "{actor, select, you {Vy a {name}: zaplaceno {amount}} other {{name} a {other}: zaplaceno {amount}}}",
     "receipt_alt": "Účtenka k výdaji",
     "receipt_title": "Účtenka k výdaji",
+    "split_types": {
+      "ADJUSTMENT": "Rozdělit s úpravou",
+      "EQUAL": "rozdělit rovnoměrně",
+      "EXACT": "Rozdělit přesnými částkami",
+      "PERCENTAGE": "Rozdělit procentuálně",
+      "SHARE": "Rozdělit podle podílů"
+    },
     "user_gets_back": "{name} dostane zpět {amount}",
     "user_owes": "{name} dluží {amount}",
     "user_paid": "{name}: zaplaceno {amount}",
