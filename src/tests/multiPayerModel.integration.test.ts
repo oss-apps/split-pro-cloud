@@ -12,6 +12,9 @@
  * has; multi-payer ones by the flows of the proved algorithm (proofs/multiPayerFlows/reference.ts).
  * At the end of each sequence the reconciler must find nothing wrong with these people.
  *
+ * A second test runs data migration 1.1.0 on balances written the old way next to expenses the
+ * new code saved before it ran.
+ *
  * Seeded (FC_SEED) and shrunk on failure. MODEL_RUNS sets the number of sequences.
  */
 import assert from 'node:assert/strict';
@@ -839,4 +842,218 @@ void test('model-based: random sequences keep Balance and GroupBalance exactly r
   console.log = log;
   console.info('model-based test:', RUNS, 'sequences, seed', FC_SEED, JSON.stringify(stats));
   await db.$disconnect();
+});
+
+void test('migration 1.1.0 moves only expenses written the old way, once, and lifts the barrier', async () => {
+  assert.match(new URL(databaseUrl!).pathname, /test/i, 'Refusing to use a non-test database');
+  process.env.DATABASE_URL = databaseUrl;
+  process.env.SKIP_ENV_VALIDATION = '1';
+  const [{ db }, { appRouter }, migrations, { moveMultiPayerBalances }, { reconcileBalances }] =
+    await Promise.all([
+      import('~/server/db'),
+      import('~/server/api/root'),
+      import('~/migrations'),
+      import('~/migrations/directDebts'),
+      import('~/scripts/balanceReconcile'),
+    ]);
+  const log = console.log;
+  console.log = () => undefined;
+  const versionKey = { key: migrations.DATA_VERSION_KEY };
+  const before = await db.appMetadata.findUnique({ where: versionKey });
+  try {
+    const suffix = `${Date.now()}-${Math.random()}`;
+    const [a, b, c, d, e, f] = await Promise.all(
+      ['a', 'b', 'c', 'd', 'e', 'f'].map((name) =>
+        db.user.create({ data: { email: `${name}-${suffix}@example.com`, name } }),
+      ),
+    );
+    const group = await db.group.create({
+      data: { name: 'trip', publicId: `trip-${suffix}`, userId: a!.id },
+    });
+    await db.groupUser.createMany({
+      data: [a!, b!, c!].map((u) => ({ groupId: group.id, userId: u.id })),
+    });
+
+    // What main wrote: the expense, and every participant's net against `paidBy`
+    const oldExpense = async (
+      groupId: number | null,
+      paidBy: number,
+      amount: number,
+      rows: { userId: number; amount: number; paid: number | null }[],
+    ) => {
+      const expense = await db.expense.create({
+        data: {
+          groupId,
+          paidBy,
+          addedBy: paidBy,
+          name: 'old',
+          category: 'general',
+          amount,
+          currency: 'AUD',
+          expenseParticipants: { create: rows },
+        },
+      });
+      for (const row of legacyBalanceRows(paidBy, rows, 1)) {
+        const where = { userId: row.userId, currency: 'AUD', friendId: row.friendId };
+        await db.balance.upsert({
+          where: { userId_currency_friendId: where },
+          create: { ...where, amount: row.amount },
+          update: { amount: { increment: row.amount } },
+        });
+        if (null !== groupId) {
+          const key = { groupId, currency: 'AUD', userId: row.userId, firendId: row.friendId };
+          await db.groupBalance.upsert({
+            where: { groupId_currency_firendId_userId: key },
+            create: { ...key, amount: row.amount },
+            update: { amount: { increment: row.amount } },
+          });
+        }
+      }
+      return expense;
+    };
+    // Multi-payer in a group (paid 50/40/10, split 3 ways), and between friends
+    await oldExpense(group.id, a!.id, 10_000, [
+      { userId: a!.id, amount: 1667, paid: 5000 },
+      { userId: b!.id, amount: 667, paid: 4000 },
+      { userId: c!.id, amount: -2334, paid: 1000 },
+    ]);
+    await oldExpense(null, a!.id, 9000, [
+      { userId: a!.id, amount: 3000, paid: 6000 },
+      { userId: d!.id, amount: 0, paid: 3000 },
+      { userId: b!.id, amount: -3000, paid: 0 },
+    ]);
+    // One payer in the group, then made multi-payer by an edit before the migration
+    const single = await oldExpense(group.id, a!.id, 3000, [
+      { userId: a!.id, amount: 2000, paid: null },
+      { userId: b!.id, amount: -1000, paid: null },
+      { userId: c!.id, amount: -1000, paid: null },
+    ]);
+    // Multi-payer, then partly settled up in the group
+    await oldExpense(group.id, b!.id, 3000, [
+      { userId: a!.id, amount: -1000, paid: 0 },
+      { userId: b!.id, amount: 500, paid: 1500 },
+      { userId: c!.id, amount: 500, paid: 1500 },
+    ]);
+    // Rows that don't add up: skipped, never stops the migration
+    await db.expense.create({
+      data: {
+        paidBy: e!.id,
+        addedBy: e!.id,
+        name: 'broken',
+        category: 'general',
+        amount: 300,
+        currency: 'AUD',
+        expenseParticipants: {
+          create: [
+            { userId: e!.id, amount: -100, paid: 200 },
+            { userId: f!.id, amount: -100, paid: 100 },
+          ],
+        },
+      },
+    });
+
+    // The new server is serving before the migration has run
+    await db.appMetadata.upsert({
+      where: versionKey,
+      update: { value: '1.0.0' },
+      create: { ...versionKey, value: '1.0.0' },
+    });
+    const caller = (user: typeof a) =>
+      appRouter.createCaller({
+        db,
+        ip: 'test',
+        clientFeatures: ['multi-payer'],
+        session: {
+          expires: new Date(Date.now() + 60_000).toISOString(),
+          user: { id: user!.id, name: user!.name, email: user!.email, currency: 'AUD' },
+        },
+      } as never);
+    await caller(a).group.addOrEditExpense({
+      groupId: group.id,
+      paidBy: a!.id,
+      name: 'settle',
+      category: 'general',
+      amount: 5,
+      splitType: 'SETTLEMENT',
+      currency: 'AUD',
+      participants: [
+        { userId: a!.id, amount: 5 },
+        { userId: b!.id, amount: -5 },
+      ],
+    });
+    const created = await caller(a).group.addOrEditExpense({
+      groupId: group.id,
+      paidBy: a!.id,
+      name: 'new',
+      category: 'general',
+      amount: 30,
+      splitType: 'EQUAL',
+      currency: 'AUD',
+      participants: [
+        { userId: a!.id, amount: 6 },
+        { userId: b!.id, amount: 4 },
+        { userId: c!.id, amount: -10 },
+      ],
+      payers: [
+        { userId: a!.id, amount: 16 },
+        { userId: b!.id, amount: 14 },
+      ],
+    });
+    await caller(a).group.addOrEditExpense({
+      expenseId: single.id,
+      groupId: group.id,
+      paidBy: a!.id,
+      name: 'old',
+      category: 'general',
+      amount: 30,
+      splitType: 'EQUAL',
+      currency: 'AUD',
+      participants: [
+        { userId: a!.id, amount: 10 },
+        { userId: b!.id, amount: 0 },
+        { userId: c!.id, amount: -10 },
+      ],
+      payers: [
+        { userId: a!.id, amount: 20 },
+        { userId: b!.id, amount: 10 },
+      ],
+    });
+    const newRows = () =>
+      db.balance.findMany({
+        where: { userId: { in: [a!.id, b!.id, c!.id, d!.id] } },
+        orderBy: [{ userId: 'asc' }, { friendId: 'asc' }],
+      });
+
+    const first = await moveMultiPayerBalances(db);
+    assert.ok(1 <= first.unbalanced);
+    const afterFirst = await newRows();
+    const second = await moveMultiPayerBalances(db);
+    assert.equal(second.moved + second.unchanged, 0);
+    assert.deepStrictEqual(await newRows(), afterFirst);
+    // Runs the rest and records 1.1.0: the barrier is lifted
+    assert.equal(await migrations.runDataMigrations(db), true);
+    const version = await db.appMetadata.findUnique({ where: versionKey });
+    assert.ok(migrations.DIRECT_DEBTS_VERSION <= version!.value);
+
+    const people = [a!, b!, c!, d!].map((u) => u.id);
+    const report = await reconcileBalances(db, { limit: null });
+    assert.deepStrictEqual(
+      report.mismatches.filter((m) => people.includes(m.userId) || people.includes(m.friendId)),
+      [],
+    );
+    // B and C: C owes B 6.67 (moved) + 4 (saved before the migration, kept as written)
+    assert.ok(created.id);
+    assert.equal(
+      afterFirst.find((row) => row.userId === b!.id && row.friendId === c!.id)?.amount,
+      1067,
+    );
+  } finally {
+    if (before) {
+      await db.appMetadata.update({ where: versionKey, data: { value: before.value } });
+    } else {
+      await db.appMetadata.deleteMany({ where: versionKey });
+    }
+    console.log = log;
+    await db.$disconnect();
+  }
 });

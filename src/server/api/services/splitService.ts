@@ -2,6 +2,7 @@ import { SplitType, type Prisma, type User } from '@prisma/client';
 import { TRPCError } from '@trpc/server';
 import { nanoid } from 'nanoid';
 import { DATA_VERSION_KEY, DIRECT_DEBTS_VERSION } from '~/migrations';
+import { addToDoneList, lockDoneList } from '~/migrations/directDebts';
 import { db } from '~/server/db';
 import { type SplitwiseGroup, type SplitwiseUser } from '~/types';
 import {
@@ -152,6 +153,27 @@ const assertDirectDebtsReady = async (
   if (version && version.value < DIRECT_DEBTS_VERSION) {
     throw new TRPCError({ code: 'CONFLICT', message: DIRECT_DEBTS_PENDING_MESSAGE });
   }
+};
+
+/**
+ * A multi-payer expense written by this code follows the new rule. Until migration 1.1.0 has run,
+ * record that (in the same transaction), so the migration never moves it as if it were old. Locks
+ * the expense, then the done list, like the migration, before any balance is written.
+ */
+const recordNewRuleExpense = async (
+  tx: Prisma.TransactionClient,
+  expenseId: string,
+  participants: { paid: number | null }[],
+) => {
+  if (!isMultiPayer(participants)) {
+    return;
+  }
+  const version = await tx.appMetadata.findUnique({ where: { key: DATA_VERSION_KEY } });
+  if (version && DIRECT_DEBTS_VERSION <= version.value) {
+    return;
+  }
+  await tx.$queryRaw`SELECT id FROM "Expense" WHERE id = ${expenseId} FOR UPDATE`;
+  await addToDoneList(tx, await lockDoneList(tx), expenseId);
 };
 
 const isStoredMultiPayer = async (tx: Prisma.TransactionClient, expenseId: string) =>
@@ -330,6 +352,7 @@ export const insertExpense = async (
     },
   });
 
+  await recordNewRuleExpense(tx, expense.id, participants);
   await updateBalances(
     tx,
     { groupId, paidBy: input.paidBy, currency: input.currency, participants },
@@ -574,6 +597,7 @@ const updateExpense = async (
         ? expense.settlementAllocationVersion
         : SETTLEMENT_ALLOCATION_VERSION;
 
+  await recordNewRuleExpense(tx, expenseId, newParticipants);
   await restoreSettlementAllocations(tx, expenseId);
   await updateBalances(
     tx,
