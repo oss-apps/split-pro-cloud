@@ -34,7 +34,7 @@ import { isSameSession } from '@/store/userState';
 import { colors, spacing } from '@/theme/tokens';
 
 const GITHUB_URL = 'https://github.com/oss-apps/split-pro';
-const X_URL = 'https://twitter.com/KM_Koushik_';
+const X_URL = 'https://x.com/koushik';
 const PROFILE_AVATAR_SIZE = 60;
 
 const openInApp = (url: string) => {

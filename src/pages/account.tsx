@@ -77,7 +77,7 @@ const AccountPage: NextPageWithUser = ({ user }) => {
           </div>
           <div className="mt-8 flex flex-col gap-4">
             <WhatsNewAccountRow />
-            <Link href="https://twitter.com/KM_Koushik_" target="_blank">
+            <Link href="https://x.com/koushik" target="_blank">
               <Button
                 variant="ghost"
                 className="text-md w-full justify-between px-0 hover:text-foreground/80"
