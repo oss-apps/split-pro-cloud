@@ -860,6 +860,7 @@ void test('migration 1.1.0 moves only expenses written the old way, once, and li
   console.log = () => undefined;
   const versionKey = { key: migrations.DATA_VERSION_KEY };
   const before = await db.appMetadata.findUnique({ where: versionKey });
+  const brokenBy: number[] = [];
   try {
     const suffix = `${Date.now()}-${Math.random()}`;
     const [a, b, c, d, e, f] = await Promise.all(
@@ -935,6 +936,7 @@ void test('migration 1.1.0 moves only expenses written the old way, once, and li
       { userId: c!.id, amount: 500, paid: 1500 },
     ]);
     // Rows that don't add up: skipped, never stops the migration
+    brokenBy.push(e!.id);
     await db.expense.create({
       data: {
         paidBy: e!.id,
@@ -1048,6 +1050,8 @@ void test('migration 1.1.0 moves only expenses written the old way, once, and li
       1067,
     );
   } finally {
+    // Other tests replay every expense: don't leave rows that don't add up behind
+    await db.expense.deleteMany({ where: { name: 'broken', addedBy: { in: brokenBy } } });
     if (before) {
       await db.appMetadata.update({ where: versionKey, data: { value: before.value } });
     } else {
