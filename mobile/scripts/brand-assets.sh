@@ -22,9 +22,9 @@ svg() {
 # The iOS icon (public/brand/app-icon.svg): full bleed, iOS rounds the corners. No transparency.
 svg assets/icon.png 1024 "$SIGNAL" "$INK" 'translate(16 16)'
 magick assets/icon.png -background "$SIGNAL" -alpha remove -alpha off assets/icon.png
-# iOS 18 dark and tinted home screens: the mark alone, the system draws the background.
+# iOS dark icons keep transparency. Expo flattens tinted icons on white, so supply opaque black.
 svg assets/icon-dark.png 1024 none "$SIGNAL" 'translate(16 16)'
-svg assets/icon-tinted.png 1024 none '#ffffff' 'translate(16 16)'
+svg assets/icon-tinted.png 1024 '#000000' '#ffffff' 'translate(16 16)'
 
 # Android adaptive icon: the 65.4dp diagonal fits inside the 66dp circular safe zone of the
 # 108dp canvas, on the signal orange set as backgroundColor in app.config.ts.
