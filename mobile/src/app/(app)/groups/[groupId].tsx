@@ -6,12 +6,7 @@ import { RefreshControl, SectionList, StyleSheet, View } from 'react-native';
 import { isNewMonth } from '~/utils/dates';
 import { getNetForUser } from '~/utils/expenseLabels';
 
-import {
-  EXPENSE_ICON_SIZE,
-  ExpenseListItem,
-  MonthHeader,
-  useCurrentUser,
-} from '@/components/expense';
+import { ExpenseListItem, MonthHeader, useCurrentUser } from '@/components/expense';
 import { ArchivedNotice } from '@/components/group/ArchivedNotice';
 import { GroupStatsSheet } from '@/components/group/GroupStatsSheet';
 import { GroupBalances, GroupSummary } from '@/components/group/GroupSummary';
@@ -32,7 +27,6 @@ import {
   SectionCell,
   Spinner,
   icons,
-  rowInset,
 } from '@/components/ui';
 import { type RouterOutputs, api } from '@/lib/api';
 import { colors, spacing } from '@/theme/tokens';
@@ -121,14 +115,12 @@ const GroupDetail = () => {
                         onPress: () => void shareInviteLink(group, t),
                       },
                     ]),
-                {
-                  items: exit.actions.map((action) => ({
-                    label: action.label,
-                    icon: action.icon,
-                    destructive: action.destructive,
-                    onPress: action.onPress,
-                  })),
-                },
+                ...exit.actions.map((action) => ({
+                  label: action.label,
+                  icon: action.icon,
+                  destructive: action.destructive,
+                  onPress: action.onPress,
+                })),
               ],
             },
           ]}
@@ -252,11 +244,7 @@ const GroupDetail = () => {
         stickySectionHeadersEnabled={false}
         renderSectionHeader={({ section }) => <MonthHeader date={section.date} />}
         renderItem={({ item, index, section }) => (
-          <SectionCell
-            first={0 === index}
-            last={index === section.data.length - 1}
-            separatorInset={rowInset(EXPENSE_ICON_SIZE)}
-          >
+          <SectionCell first={0 === index} last={index === section.data.length - 1}>
             <ExpenseListItem
               expense={item}
               currentUserId={user.id}

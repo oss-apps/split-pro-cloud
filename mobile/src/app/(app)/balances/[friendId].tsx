@@ -7,12 +7,7 @@ import { isNewMonth } from '~/utils/dates';
 import { getNetWithFriend, hasShareWithFriend } from '~/utils/expenseLabels';
 import { getSettleableCurrencies } from '~/utils/settleUp';
 
-import {
-  EXPENSE_ICON_SIZE,
-  ExpenseListItem,
-  MonthHeader,
-  useCurrentUser,
-} from '@/components/expense';
+import { ExpenseListItem, MonthHeader, useCurrentUser } from '@/components/expense';
 import { buildFriendExpensesCsv, shareCsv } from '@/components/friend/exportCsv';
 import { BalanceBreakdown, FriendSummary } from '@/components/friend/FriendSummary';
 import {
@@ -23,7 +18,6 @@ import {
   Screen,
   SectionCell,
   icons,
-  rowInset,
   toast,
 } from '@/components/ui';
 import { api } from '@/lib/api';
@@ -233,11 +227,7 @@ const FriendBalance = () => {
         stickySectionHeadersEnabled={false}
         renderSectionHeader={({ section }) => <MonthHeader date={section.date} />}
         renderItem={({ item, index, section }) => (
-          <SectionCell
-            first={0 === index}
-            last={index === section.data.length - 1}
-            separatorInset={rowInset(EXPENSE_ICON_SIZE)}
-          >
+          <SectionCell first={0 === index} last={index === section.data.length - 1}>
             <ExpenseListItem
               expense={item}
               currentUserId={currentUser.id}

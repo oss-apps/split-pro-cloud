@@ -27,12 +27,13 @@ import {
   listStyle,
   padding,
   refreshable,
+  scrollContentBackground,
   shapes,
 } from '@expo/ui/swift-ui/modifiers';
 import { router } from 'expo-router';
 import React, { useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Platform, useWindowDimensions } from 'react-native';
+import { Platform, StyleSheet, useWindowDimensions } from 'react-native';
 
 import { Avatar } from '@/components/ui';
 import { type RouterOutputs } from '@/lib/api';
@@ -55,11 +56,22 @@ const Unavailable = (props: React.ComponentProps<typeof ContentUnavailableView>)
     <VStack spacing={12}>
       <Image systemName={props.systemImage} modifiers={[font({ textStyle: 'largeTitle' })]} />
       <Text modifiers={[font({ textStyle: 'headline' })]}>{props.title}</Text>
-      <Text modifiers={[foregroundStyle({ type: 'hierarchical', style: 'secondary' })]}>
-        {props.description}
-      </Text>
+      <Text modifiers={[foregroundStyle(colors.secondaryLabel)]}>{props.description}</Text>
     </VStack>
   );
+
+/** Rows on the brand's cell color, spaced without hairlines. */
+const sectionModifiers = [
+  listRowBackground(colors.secondaryGroupedBackground),
+  listRowSeparator('hidden'),
+];
+
+const styles = StyleSheet.create({
+  host: {
+    flex: 1,
+    backgroundColor: colors.groupedBackground,
+  },
+});
 
 const BalanceRow = React.memo(({ row, fontScale }: { row: Balance; fontScale: number }) => {
   const { t } = useTranslation();
@@ -101,7 +113,8 @@ const BalanceRow = React.memo(({ row, fontScale }: { row: Balance; fontScale: nu
           <HStack
             spacing={12}
             modifiers={[
-              padding({ vertical: 4 }),
+              listRowSeparator('hidden'),
+              padding({ vertical: 6 }),
               frame({ minHeight: 44 }),
               contentShape(shapes.rectangle()),
             ]}
@@ -118,7 +131,9 @@ const BalanceRow = React.memo(({ row, fontScale }: { row: Balance; fontScale: nu
               />
             </RNHostView>
             <VStack alignment="leading" spacing={4}>
-              <Text modifiers={[font({ textStyle: 'body' })]}>{name}</Text>
+              <Text modifiers={[font({ textStyle: 'body' }), foregroundStyle(colors.label)]}>
+                {name}
+              </Text>
               {1.4 <= fontScale ? (
                 <Text
                   modifiers={[font({ textStyle: 'body' }), foregroundStyle(tone)]}
@@ -131,7 +146,7 @@ const BalanceRow = React.memo(({ row, fontScale }: { row: Balance; fontScale: nu
                 <Text
                   modifiers={[
                     font({ textStyle: 'caption' }),
-                    foregroundStyle({ type: 'hierarchical', style: 'secondary' }),
+                    foregroundStyle(colors.secondaryLabel),
                   ]}
                 >
                   {direction}
@@ -151,7 +166,7 @@ const BalanceRow = React.memo(({ row, fontScale }: { row: Balance; fontScale: nu
               systemName="chevron.right"
               modifiers={[
                 font({ textStyle: 'caption', weight: 'semibold' }),
-                foregroundStyle({ type: 'hierarchical', style: 'tertiary' }),
+                foregroundStyle(colors.tertiaryLabel),
               ]}
             />
           </HStack>
@@ -173,9 +188,7 @@ const BalanceRow = React.memo(({ row, fontScale }: { row: Balance; fontScale: nu
       <ContextMenu.Preview>
         <VStack spacing={8} modifiers={[padding({ all: 24 })]}>
           <Text modifiers={[font({ textStyle: 'headline' })]}>{name}</Text>
-          <Text modifiers={[foregroundStyle({ type: 'hierarchical', style: 'secondary' })]}>
-            {direction}
-          </Text>
+          <Text modifiers={[foregroundStyle(colors.secondaryLabel)]}>{direction}</Text>
           <Text
             modifiers={[font({ textStyle: 'title', weight: 'semibold' }), foregroundStyle(tone)]}
           >
@@ -190,7 +203,7 @@ const BalanceRow = React.memo(({ row, fontScale }: { row: Balance; fontScale: nu
 
 BalanceRow.displayName = 'BalanceRow';
 
-/** Genuine SwiftUI rows: system insets, separators, highlighting and long-press menus. */
+/** Genuine SwiftUI rows: system insets, highlighting and long-press menus. */
 export const NativeBalances = ({
   data,
   search,
@@ -214,10 +227,17 @@ export const NativeBalances = ({
   );
 
   return (
-    <Host style={{ flex: 1 }} seedColor={colors.tint}>
-      <List modifiers={[listStyle('insetGrouped'), refreshable(onRefresh)]}>
+    <Host style={styles.host} seedColor={colors.tint}>
+      <List
+        modifiers={[
+          listStyle('insetGrouped'),
+          // The brand page and cells instead of the system grays
+          scrollContentBackground('hidden'),
+          refreshable(onRefresh),
+        ]}
+      >
         {data && !query && (data.youOwe.length || data.youGet.length) ? (
-          <Section>
+          <Section modifiers={sectionModifiers}>
             <HStack alignment="top" spacing={24} modifiers={[padding({ vertical: 8 })]}>
               {[
                 { title: t('balances.you_owe'), totals: data.youOwe, color: colors.negative },
@@ -234,7 +254,7 @@ export const NativeBalances = ({
                     <Text
                       modifiers={[
                         font({ textStyle: 'subheadline' }),
-                        foregroundStyle({ type: 'hierarchical', style: 'secondary' }),
+                        foregroundStyle(colors.secondaryLabel),
                       ]}
                     >
                       {title}
@@ -257,7 +277,7 @@ export const NativeBalances = ({
             </HStack>
           </Section>
         ) : null}
-        <Section>
+        <Section modifiers={sectionModifiers}>
           <List.ForEach
             data={rows}
             keyExtractor={balanceKey}

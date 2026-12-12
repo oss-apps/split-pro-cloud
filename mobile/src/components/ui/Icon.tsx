@@ -105,7 +105,7 @@ export const icons = {
   photo: { ios: 'photo', android: 'image' },
   photoAdd: { ios: 'photo.badge.plus', android: 'add_photo_alternate' },
 
-  // Settings rows (white on a colored tile on iOS, see SettingsIcon): filled symbols, like Settings.
+  // Settings rows (ink on a muted tile on iOS, see SettingsIcon): filled symbols, like Settings.
   notifications: { ios: 'bell.fill', android: 'notifications' },
   language: { ios: 'globe', android: 'language' },
   currency: { ios: 'dollarsign', android: 'payments' },

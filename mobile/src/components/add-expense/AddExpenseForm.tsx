@@ -6,7 +6,7 @@ import { type TextInputInstance } from 'react-native';
 import { toInteger, toUIString } from '~/utils/numbers';
 import { getPayersDifference } from '~/utils/payerDraft';
 
-import { CurrencySheet, Input, Section, rowInset } from '@/components/ui';
+import { CurrencySheet, Input, Section } from '@/components/ui';
 import { api } from '@/lib/api';
 import { hasNoPayer, isSplitWaitingForInvite, useAddExpenseStore } from '@/store/addExpenseStore';
 import { useRecentCurrencies } from '@/store/recentCurrencies';
@@ -14,7 +14,6 @@ import { useRecentCurrencies } from '@/store/recentCurrencies';
 import { AmountField } from './AmountField';
 import {
   CategoryRow,
-  DETAIL_ICON_SIZE,
   DateRow,
   PaidByRow,
   RepeatRow,
@@ -27,8 +26,6 @@ import { SelectUserOrGroup } from './SelectUserOrGroup';
 import { PayersSheet } from './PayersSheet';
 import { SplitEditorSheet } from './SplitEditorSheet';
 import { translateDefaultSplitNote } from '@/i18n/shared';
-
-const DETAIL_INSET = rowInset(DETAIL_ICON_SIZE);
 
 /**
  * The add/edit expense form, like the web's AddOrEditExpensePage, as an inset-grouped form: who
@@ -126,16 +123,11 @@ export const AddExpenseForm: React.FC<{
             footer={
               payersNote ?? (isWaitingForInvite ? t('expense.split_waiting') : defaultSplitNote)
             }
-            separatorInset={DETAIL_INSET}
           >
             <PaidByRow />
             <SplitRow />
           </Section>
-          <Section
-            header={t('expense.details')}
-            footer={repeatFooter}
-            separatorInset={DETAIL_INSET}
-          >
+          <Section header={t('expense.details')} footer={repeatFooter}>
             <CategoryRow />
             <DateRow />
             {/* Payments don't repeat, and expenses several people paid don't yet. */}

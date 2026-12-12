@@ -1,49 +1,144 @@
 /**
- * Raw brand colors behind the `tint`, `tintFill` and `onTint` roles in `tokens.ts`. Kept free of
- * React Native imports so `palette.test.ts` can check their contrast.
+ * Raw brand colors behind the semantic roles in `tokens.ts`: cool grey, near-black ink and signal
+ * orange, in light and dark. Kept free of React Native imports so `palette.test.ts` can check their
+ * contrast.
  *
- * The tint is two colors because iOS draws white on prominent bar buttons (the header "+", a modal's
- * ✓) whatever we ask: white needs a fill no lighter than cyan-700 for 4.5:1, which is too dark to
- * read as link text on black. So in dark mode text and icons use the bright cyan, and anything
- * filled behind `onTint` uses the deeper one.
+ * Each entry has a light and a dark value, plus Increased Contrast variants for iOS where the
+ * plain one is close to the line.
  */
-export const BRAND = {
-  /** cyan-700: 5.4:1 on white, 4.8:1 on the grouped gray, and as a fill behind white. */
-  light: '#0e7490',
-  /** The web's cyan-500: 8.6:1 on black, 5.7:1 on the darkest cell gray. */
-  dark: '#06b6d4',
-  highContrastLight: '#155e75',
-  highContrastDark: '#67e8f9',
+export interface SchemeColor {
+  light: string;
+  dark: string;
+  highContrastLight?: string;
+  highContrastDark?: string;
+}
+
+/** The signal orange. Fills only: as text it is too light on the grey. */
+export const SIGNAL = '#ff602a';
+
+/** Near-black ink: text in light mode, and on the signal orange in both. */
+export const INK = '#202221';
+
+/** Off-white: text in dark mode. */
+export const PAPER = '#f6f7f5';
+
+/** Surfaces, from the brand mocks (round2/final). */
+export const SURFACES = {
+  /** The page: plain and inset-grouped screens alike. */
+  background: { light: '#e9ebea', dark: '#242626' },
+  /** Cards, cells and sheets on the page. */
+  cell: { light: '#f8f9f8', dark: '#323534' },
+  /** Something inside a cell (a field on a card): the brand's "key" grey. */
+  inset: { light: '#e1e3e1', dark: '#414543' },
+  /** Row highlight while pressed. */
+  highlight: { light: '#dcdedc', dark: '#414543' },
+  /** Hairlines between rows. */
+  separator: { light: '#d2d4d3', dark: '#535755' },
+} satisfies Record<string, SchemeColor>;
+
+/** Text, from the mocks. */
+export const TEXT = {
+  label: { light: INK, dark: PAPER },
+  secondaryLabel: {
+    light: '#5c615e',
+    dark: '#b7bbb8',
+    highContrastLight: '#4a4e4c',
+    highContrastDark: '#d0d3d1',
+  },
+  /** Chevrons, disabled text: like iOS tertiary label, not meant to pass 4.5:1. */
+  tertiaryLabel: {
+    light: '#abaeac',
+    dark: '#767977',
+    highContrastLight: '#7e8280',
+    highContrastDark: '#a3a7a4',
+  },
+  placeholder: { light: '#585d5a', dark: '#b7bbb8' },
+} satisfies Record<string, SchemeColor>;
+
+/** Fills behind controls (gray buttons, segmented controls, skeletons): ink at low opacity. */
+export const FILLS = {
+  fill: { light: 'rgba(32, 34, 33, 0.12)', dark: 'rgba(246, 247, 245, 0.16)' },
+  secondaryFill: { light: 'rgba(32, 34, 33, 0.09)', dark: 'rgba(246, 247, 245, 0.12)' },
+  tertiaryFill: { light: 'rgba(32, 34, 33, 0.06)', dark: 'rgba(246, 247, 245, 0.09)' },
+} satisfies Record<string, SchemeColor>;
+
+/**
+ * The tint for text and icons: links, plain buttons, selection, the active tab. The signal orange
+ * is too light to read as text on the grey, so light mode uses the web app’s darker brand tone;
+ * dark mode uses its brighter counterpart.
+ */
+export const BRAND: SchemeColor = {
+  light: '#ad3b0d',
+  dark: '#ff8762',
+  highContrastLight: '#a83210',
+  highContrastDark: '#ff916c',
 };
 
-/** Fills behind `onTint` (white): filled buttons, prominent header buttons, the selected day. */
-export const BRAND_FILL = {
-  light: '#0e7490',
-  dark: '#0e7490',
-  highContrastLight: '#155e75',
-  highContrastDark: '#155e75',
+/** Fills behind `onTint` (ink): filled buttons, the FAB. The signal orange itself. */
+export const BRAND_FILL: SchemeColor = { light: SIGNAL, dark: SIGNAL };
+
+/** Text and icons on `BRAND_FILL`: ink, 5.3:1. */
+export const ON_TINT = INK;
+
+/**
+ * iOS prominent bar buttons (the header "+", a modal's ✓): UIKit draws their content white
+ * whatever we ask, and white on the signal orange is only 3:1. Use the darker brand tone.
+ */
+export const BRAND_PROMINENT: SchemeColor = {
+  light: '#ad3b0d',
+  dark: '#ad3b0d',
+  highContrastLight: '#a83210',
+  highContrastDark: '#a83210',
 };
 
-/** Tint text on a tint wash (tinted buttons): the wash lowers contrast, so light mode goes deeper. */
-export const BRAND_STRONG = {
-  light: '#155e75',
-  dark: '#06b6d4',
-  highContrastLight: '#164e63',
-  highContrastDark: '#67e8f9',
+/** Tint text on a tint wash (tinted buttons): the wash lowers contrast, so it goes deeper. */
+export const BRAND_STRONG: SchemeColor = {
+  light: '#a83210',
+  dark: '#ff916c',
+  highContrastLight: '#8c2a0d',
+  highContrastDark: '#ffb294',
 };
 
 /** Opacity of the tint wash behind a tinted button's label. */
 export const TINT_WASH_OPACITY = 0.12;
 
-export const ON_TINT = '#ffffff';
+/** Money you get back: the mocks' green. */
+export const POSITIVE: SchemeColor = {
+  light: '#226746',
+  dark: '#98d2b4',
+  highContrastLight: '#1a5238',
+  highContrastDark: '#b5e2ca',
+};
+
+/** Money you owe: the web app’s contrast-adjusted orange-red. */
+export const NEGATIVE: SchemeColor = {
+  light: '#b03411',
+  dark: '#ff8762',
+  highContrastLight: '#952b0e',
+  highContrastDark: '#ffa587',
+};
+
+/** Delete and errors: a red that stays apart from the orange. */
+export const DESTRUCTIVE: SchemeColor = {
+  light: '#b42218',
+  dark: '#ff897a',
+  highContrastLight: '#a32121',
+  highContrastDark: '#ff8f88',
+};
 
 /**
- * Material 3 tonal palette for the brand (primary / on-primary), from the cyan seed. `container` is
- * the seed's secondary container, which Material puts behind the selected navigation bar item.
+ * A wash of the signal orange behind selected items whose label stays `label` colored: the
+ * Android tab bar's indicator, the selected segment of a segmented control (Android).
  */
-export const ANDROID_BRAND = {
-  light: { tint: '#00687a', onTint: '#ffffff', container: '#cee7ef' },
-  dark: { tint: '#4dd0e1', onTint: '#00363f', container: '#334a51' },
+export const BRAND_CONTAINER: SchemeColor = { light: '#fdd8ca', dark: '#6a3f30' };
+
+/** Signal orange, deepened on pale selection backgrounds for 3:1 icon contrast. */
+export const TAB_ICON = { light: '#f3531d', dark: SIGNAL };
+
+/** Android's Material navigation bar (the tab bar): a cell surface with the orange indicator. */
+export const ANDROID_NAVIGATION_BAR = {
+  light: { background: SURFACES.cell.light, indicator: '#fff2ed' },
+  dark: { background: SURFACES.cell.dark, indicator: '#4b362e' },
 };
 
 /** Material 3 pressed state layer opacity (ripples). */
@@ -54,16 +149,6 @@ export const withOpacity = (hex: string, opacity: number) =>
   `${hex}${Math.round(opacity * 255)
     .toString(16)
     .padStart(2, '0')}`;
-
-/** Apple's accessible variants of systemGreen / systemOrange, readable as text on white. */
-export const POSITIVE = { light: '#248a3d', dark: '#30d158' };
-export const NEGATIVE = { light: '#c93400', dark: '#ff9f0a' };
-
-/** The iOS system backgrounds text sits on, for contrast checks (plain, grouped, cells). */
-export const IOS_BACKGROUNDS = {
-  light: ['#ffffff', '#f2f2f7', '#ffffff'],
-  dark: ['#000000', '#1c1c1e', '#2c2c2e'],
-};
 
 const channel = (value: number) => {
   const c = value / 255;
@@ -80,7 +165,7 @@ const luminance = (hex: string) => {
   return 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b);
 };
 
-/** `color` at `alpha` over `background`, like a tinted button's 15% fill. */
+/** `color` at `alpha` over `background`, like a tinted button's 12% fill. */
 export const blend = (color: string, background: string, alpha: number) => {
   const top = toRgb(color);
   const bottom = toRgb(background);

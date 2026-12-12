@@ -13,14 +13,12 @@ import {
   Avatar,
   CurrencySheet,
   ListRow,
-  SETTINGS_ICON_SIZE,
   Section,
   SettingsIcon,
   Skeleton,
   Spinner,
   Text,
   icons,
-  rowInset,
   toast,
 } from '@/components/ui';
 import { LANGUAGES, useLanguageSetting } from '@/i18n';
@@ -45,8 +43,6 @@ const openInApp = (url: string) => {
 const openExternal = (url: string) => {
   Linking.openURL(url).catch(console.warn);
 };
-
-const iconInset = rowInset(SETTINGS_ICON_SIZE);
 
 /** Port of the web's src/pages/account.tsx, laid out like the Settings app. */
 const Account = () => {
@@ -171,10 +167,9 @@ const Account = () => {
       <Section
         header={t('account.preferences')}
         footer={user ? t('account.currency_hint') : undefined}
-        separatorInset={iconInset}
       >
         <ListRow
-          left={<SettingsIcon name={icons.language} color="blue" />}
+          left={<SettingsIcon name={icons.language} />}
           title={t('account.language')}
           detail={
             'system' === languageSetting
@@ -186,7 +181,7 @@ const Account = () => {
         />
         {user ? (
           <ListRow
-            left={<SettingsIcon name={icons.currency} color="green" />}
+            left={<SettingsIcon name={icons.currency} />}
             title={t('account.currency')}
             detail={user.currency}
             right={updateProfile.isLoading ? <Spinner /> : undefined}
@@ -201,36 +196,36 @@ const Account = () => {
         ) : null}
       </Section>
 
-      <Section header={t('account.support')} separatorInset={iconInset}>
+      <Section header={t('account.support')}>
         <ListRow
-          left={<SettingsIcon name={icons.feedback} color="blue" />}
+          left={<SettingsIcon name={icons.feedback} />}
           title={t('account.feedback')}
           accessory="chevron"
           onPress={() => router.push('/feedback')}
         />
         <ListRow
-          left={<SettingsIcon name={icons.help} color="purple" />}
+          left={<SettingsIcon name={icons.help} />}
           title={t('account.faq')}
           accessory="chevron"
           onPress={() => openInApp(`${API_URL}/faq`)}
         />
         <ListRow
-          left={<SettingsIcon name={icons.privacy} color="indigo" />}
+          left={<SettingsIcon name={icons.privacy} />}
           title={t('account.privacy')}
           accessory="chevron"
           onPress={() => openInApp(`${API_URL}/privacy`)}
         />
         <ListRow
-          left={<SettingsIcon name={icons.terms} color="gray" />}
+          left={<SettingsIcon name={icons.terms} />}
           title={t('account.terms')}
           accessory="chevron"
           onPress={() => openInApp(`${API_URL}/terms`)}
         />
       </Section>
 
-      <Section header={t('account.data')} separatorInset={iconInset}>
+      <Section header={t('account.data')}>
         <ListRow
-          left={<SettingsIcon name={icons.download} color="teal" />}
+          left={<SettingsIcon name={icons.download} />}
           title={t('account.download_data')}
           right={downloadData.isLoading ? <Spinner /> : undefined}
           accessory={downloadData.isLoading ? undefined : 'chevron'}
@@ -238,7 +233,7 @@ const Account = () => {
           onPress={() => void exportData()}
         />
         <ListRow
-          left={<SettingsIcon name={icons.import} color="orange" />}
+          left={<SettingsIcon name={icons.import} />}
           title={t('account.import_splitwise')}
           subtitle={t('account.on_website')}
           accessory="chevron"
@@ -246,17 +241,15 @@ const Account = () => {
         />
       </Section>
 
-      <Section header={t('account.community')} separatorInset={iconInset}>
+      <Section header={t('account.community')}>
         <ListRow
-          left={<SettingsIcon name={icons.star} color="yellow" />}
+          left={<SettingsIcon name={icons.star} />}
           title={t('account.star_github')}
           accessory="chevron"
           onPress={() => openExternal(GITHUB_URL)}
         />
         <ListRow
-          left={
-            <SettingsIcon color="black">{(tint) => <XLogo color={tint} size={15} />}</SettingsIcon>
-          }
+          left={<SettingsIcon>{(tint) => <XLogo color={tint} size={15} />}</SettingsIcon>}
           title={t('account.follow_x')}
           accessory="chevron"
           onPress={() => openExternal(X_URL)}

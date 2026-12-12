@@ -146,7 +146,7 @@ const styles = StyleSheet.create({
   },
   solid: {
     backgroundColor: colors.secondaryGroupedBackground,
-    shadowColor: '#000',
+    shadowColor: colors.black,
     shadowOpacity: 0.18,
     shadowRadius: 16,
     shadowOffset: { width: 0, height: 6 },

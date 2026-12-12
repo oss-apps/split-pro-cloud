@@ -3,17 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 import { z } from 'zod';
 
-import {
-  Avatar,
-  EmptyState,
-  Icon,
-  ListRow,
-  Section,
-  Skeleton,
-  Text,
-  icons,
-  rowInset,
-} from '@/components/ui';
+import { Avatar, EmptyState, Icon, ListRow, Section, Skeleton, Text, icons } from '@/components/ui';
 import { type RouterOutputs, api } from '@/lib/api';
 import { useAppConfig } from '@/lib/appConfig';
 import { haptics } from '@/lib/haptics';
@@ -27,7 +17,7 @@ type GroupWithMembers = RouterOutputs['group']['getAllGroups'][number]['group'];
 const AVATAR_SIZE = 36;
 
 const LoadingRows = () => (
-  <Section separatorInset={rowInset(AVATAR_SIZE)}>
+  <Section>
     {[0, 1, 2].map((key) => (
       <View key={key} style={styles.loadingRow}>
         <Skeleton width={AVATAR_SIZE} height={AVATAR_SIZE} radius={AVATAR_SIZE / 2} />
@@ -104,7 +94,7 @@ export const SelectUserOrGroup: React.FC = () => {
   return (
     <View>
       {'' === email ? null : (
-        <Section footer={inviteFooter} separatorInset={rowInset(22)}>
+        <Section footer={inviteFooter}>
           <ListRow
             left={<Icon name={icons.personAdd} color={isEmail ? colors.tint : undefined} />}
             title={t('expense.add_to_splitpro')}
@@ -132,7 +122,6 @@ export const SelectUserOrGroup: React.FC = () => {
         <Section
           header={t('expense.friends')}
           footer={'' === email ? t('expense.add_to_splitpro_hint') : undefined}
-          separatorInset={rowInset(AVATAR_SIZE)}
         >
           {friends.map((friend) => {
             const isSelected = participants.some((participant) => participant.id === friend.id);
@@ -165,7 +154,7 @@ export const SelectUserOrGroup: React.FC = () => {
       ) : null}
 
       {showGroups ? (
-        <Section header={t('expense.groups')} separatorInset={rowInset(AVATAR_SIZE)}>
+        <Section header={t('expense.groups')}>
           {groups.map((entry) => (
             <ListRow
               key={entry.groupId}

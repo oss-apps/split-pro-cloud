@@ -7,11 +7,11 @@ import { AddExpenseAction } from '@/components/expense';
 import { BalanceTotals } from '@/components/friend/BalanceTotals';
 import { FriendBalanceRow } from '@/components/friend/FriendBalanceRow';
 import { NativeBalances } from '@/components/friend/NativeBalances';
-import { EmptyState, FullScreenSpinner, Separator, icons, rowInset } from '@/components/ui';
+import { EmptyState, FullScreenSpinner, icons } from '@/components/ui';
 import { WhatsNewSheet } from '@/components/whats-new/WhatsNewSheet';
 import { api } from '@/lib/api';
 import { API_URL } from '@/lib/config';
-import { colors, layout, spacing } from '@/theme/tokens';
+import { colors, spacing } from '@/theme/tokens';
 
 /** Port of the web's src/pages/balances.tsx: totals, then one row per friend with a balance. */
 const Balances = () => {
@@ -88,7 +88,6 @@ const Balances = () => {
           }
         />
       )}
-      ItemSeparatorComponent={() => <Separator inset={rowInset(layout.rowAvatar)} />}
       ListHeaderComponent={
         data ? <BalanceTotals youOwe={data.youOwe} youGet={data.youGet} /> : undefined
       }
@@ -117,6 +116,9 @@ const Balances = () => {
       {'ios' === Platform.OS ? (
         <>
           <Stack.SearchBar
+            barTintColor={colors.secondaryBackground}
+            tintColor={colors.tint}
+            textColor={colors.label}
             placeholder={t('balances.search_friends')}
             onChangeText={(event) => setSearch(event.nativeEvent.text)}
             onCancelButtonPress={() => setSearch('')}

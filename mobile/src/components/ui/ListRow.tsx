@@ -28,8 +28,6 @@ export interface ListRowProps {
   destructive?: boolean;
   /** Tinted title, for action rows like "Add members". */
   action?: boolean;
-  /** @deprecated Rows in a `Section` get separators; in a FlatList use `ItemSeparatorComponent`. */
-  divider?: boolean;
   disabled?: boolean;
   accessibilityLabel?: string;
 }
@@ -51,7 +49,6 @@ export const ListRow: React.FC<ListRowProps> = ({
   showChevron,
   destructive,
   action,
-  divider,
   disabled,
   accessibilityLabel,
 }) => {
@@ -73,7 +70,6 @@ export const ListRow: React.FC<ListRowProps> = ({
       style={({ pressed }) => [
         styles.row,
         pressed && 'ios' === Platform.OS ? { backgroundColor: colors.highlight } : null,
-        divider ? styles.divider : null,
         disabled ? styles.disabled : null,
       ]}
     >
@@ -110,17 +106,6 @@ export const ListRow: React.FC<ListRowProps> = ({
   );
 };
 
-/**
- * Hairline between rows, starting at the row's text like iOS. `inset` is the left offset: 16 for
- * text-only rows (default), `rowInset(avatarSize)` for rows with an avatar or icon.
- */
-export const Separator: React.FC<{ inset?: number }> = ({ inset = layout.rowPadding }) => (
-  <View style={[styles.separator, { marginLeft: inset }]} />
-);
-
-/** Separator inset for rows whose `left` is `size` wide. */
-export const rowInset = (size: number) => layout.rowPadding + size + spacing[3];
-
 const styles = StyleSheet.create({
   row: {
     flexDirection: 'row',
@@ -142,15 +127,7 @@ const styles = StyleSheet.create({
     flexShrink: 1,
     maxWidth: '60%',
   },
-  divider: {
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.separator,
-  },
   disabled: {
     opacity: 0.4,
-  },
-  separator: {
-    height: StyleSheet.hairlineWidth,
-    backgroundColor: colors.separator,
   },
 });
