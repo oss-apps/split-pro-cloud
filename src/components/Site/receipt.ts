@@ -16,11 +16,15 @@ export const parseReceiptTotal = (value: string) => {
   return Number(units) * 100 + Number(fraction.padEnd(2, '0'));
 };
 
-/** Everyone's share in cents, in the order of `RECEIPT_NAMES`, adding up to `cents`. */
+/**
+ * Everyone's share in cents, in the order of `RECEIPT_NAMES`, adding up to `cents`. The split
+ * gives leftover cents to the lowest ids, so ids count down: the extra cent goes to the last
+ * people, as in the dinner example above it (Mia pays 33.34).
+ */
 export const splitReceipt = (cents: number, people: number) =>
   computeOwedCents(
     cents,
-    Array.from({ length: people }, (_, index) => ({ id: index + 1, splitShare: 1 })),
+    Array.from({ length: people }, (_, index) => ({ id: people - index, splitShare: 1 })),
     SplitType.EQUAL,
   ).owed;
 

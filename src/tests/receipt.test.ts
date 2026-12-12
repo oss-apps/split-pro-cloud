@@ -16,7 +16,9 @@ void describe('homepage receipt splitter', () => {
   });
 
   void it('splits $100 three ways with one extra cent', () => {
-    assert.deepEqual(splitReceipt(10000, 3).map(formatCents).sort(), ['33.33', '33.33', '33.34']);
+    // Mia, the last of the three, pays the extra cent, as in the dinner example
+    assert.deepEqual(splitReceipt(10000, 3).map(formatCents), ['33.33', '33.33', '33.34']);
+    assert.deepEqual(splitReceipt(7, 5), [1, 1, 1, 2, 2]);
   });
 
   void it('always adds up to the total, within a cent of each other', () => {
