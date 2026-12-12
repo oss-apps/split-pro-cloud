@@ -8,7 +8,7 @@ type RowListProps = {
   children: ReactNode;
 };
 
-/** Space rows apart; related rows share one surface instead of individual borders. */
+/** Only lists that already have an outer edge opt into the card variant. */
 export const RowList = ({
   as: List = 'div',
   variant = 'plain',
@@ -19,7 +19,7 @@ export const RowList = ({
     className={cn(
       'flex flex-col',
       'plain' === variant && 'gap-4',
-      'card' === variant && 'rounded-lg border border-border bg-popover dark:bg-secondary',
+      'card' === variant && 'rounded-lg border border-border',
       className,
     )}
     {...props}

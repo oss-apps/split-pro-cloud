@@ -98,7 +98,7 @@ export const WhatsNewNavItem: React.FC = () => {
             </p>
           ) : null}
           {others.length ? (
-            <div className="mt-4 border-t pt-3">
+            <div className="mt-4 pt-3">
               <p className="text-xs text-muted-foreground">{t('whats_new.also_new')}</p>
               <ul className="mt-1">
                 {others.map((entry) => (

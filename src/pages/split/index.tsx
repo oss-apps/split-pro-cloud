@@ -153,7 +153,7 @@ const Setup = () => {
 
         {recent.length ? (
           <Panel title="Your recent splits">
-            <ul className="-mx-2 divide-y divide-ink/5">
+            <ul className="-mx-2">
               {recent.map((split) => (
                 <li key={split.id} className="group flex items-center gap-2">
                   <Link

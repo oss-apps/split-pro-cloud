@@ -177,7 +177,7 @@ export const GroupView: React.FC<{ split: QuickSplitData }> = ({ split }) => {
           />
         </div>
         {showPeople ? (
-          <div className="mt-5 border-t border-ink/10 pt-5">
+          <div className="mt-5 pt-5">
             <PeopleEditor
               people={people}
               locked={involved}
@@ -240,7 +240,7 @@ export const GroupView: React.FC<{ split: QuickSplitData }> = ({ split }) => {
               </p>
             </div>
 
-            <div className="mt-6 border-t border-ink/10 pt-5">
+            <div className="mt-6 pt-5">
               <h2 className="font-medium text-ink">Who pays whom</h2>
               <p className="mt-0.5 text-sm text-ink-soft">
                 {transfers.length
@@ -282,7 +282,7 @@ export const GroupView: React.FC<{ split: QuickSplitData }> = ({ split }) => {
 
           <Panel title="Balances">
             <div className="text-sm">
-              <div className="grid grid-cols-[1fr_auto_auto] gap-x-4 border-b border-ink/10 pb-2 text-xs text-ink-soft">
+              <div className="grid grid-cols-[1fr_auto_auto] gap-x-4 pb-2 text-xs text-ink-soft">
                 <span>Person</span>
                 <span className="w-20 text-right">Spent</span>
                 <span className="w-24 text-right">Balance</span>
@@ -290,7 +290,7 @@ export const GroupView: React.FC<{ split: QuickSplitData }> = ({ split }) => {
               {balances.map((b, index) => (
                 <div
                   key={b.id}
-                  className="grid grid-cols-[1fr_auto_auto] items-center gap-x-4 border-b border-ink/5 py-2.5 last:border-0"
+                  className="grid grid-cols-[1fr_auto_auto] items-center gap-x-4 py-2.5"
                 >
                   <span className="flex min-w-0 items-center gap-2">
                     <PersonAvatar name={nameOf(b.id)} index={index} size="sm" />
@@ -327,7 +327,7 @@ export const GroupView: React.FC<{ split: QuickSplitData }> = ({ split }) => {
           }
         >
           {expenses.length ? (
-            <ul className="-mx-2 divide-y divide-ink/5">
+            <ul className="-mx-2">
               {[...expenses].reverse().map((expense) => (
                 <ExpenseRow
                   key={expense.id}
@@ -369,7 +369,7 @@ export const TransferRow: React.FC<{
   busy?: boolean;
   onPaid?: () => void;
 }> = ({ from, to, fromIndex, amount, busy, onPaid }) => (
-  <div className="flex items-center gap-3 rounded-lg border border-ink/10 px-3 py-2.5">
+  <div className="flex items-center gap-3 px-3 py-2.5">
     <PersonAvatar name={from} index={fromIndex} />
     <div className="min-w-0 flex-1 text-sm">
       <p className="truncate text-ink">

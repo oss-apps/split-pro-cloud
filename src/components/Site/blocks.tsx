@@ -128,12 +128,18 @@ export interface FaqItem {
   content?: React.ReactNode;
 }
 
-export const Faq: React.FC<{ items: readonly FaqItem[] }> = ({ items }) => (
-  <div className="border-t border-ink/15">
+export const Faq: React.FC<{ items: readonly FaqItem[]; divided?: boolean }> = ({
+  items,
+  divided = true,
+}) => (
+  <div className={cn(divided && 'border-t border-ink/15')}>
     {items.map((item) => (
       <details
         key={item.question}
-        className="group border-b border-ink/15 [&_summary::-webkit-details-marker]:hidden"
+        className={cn(
+          'group [&_summary::-webkit-details-marker]:hidden',
+          divided && 'border-b border-ink/15',
+        )}
       >
         <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-5 py-4 text-lg tracking-[-0.02em] md:py-5 md:text-[21px]">
           {item.question}

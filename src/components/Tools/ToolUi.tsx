@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { CURRENCIES } from '~/lib/currency';
 import { cn } from '~/lib/utils';
 import { CtaBand, Faq, type FaqItem } from '../Site/blocks';
+import { QUICK_SPLIT_PATH } from '../Site/constants';
 import { Seo, faqJsonLd, toolJsonLd } from '../Site/Seo';
 import { SiteLayout } from '../Site/SiteLayout';
 
@@ -41,7 +42,7 @@ export const ToolPage: React.FC<{
       <div>
         <h2 className="text-2xl font-medium tracking-[-0.04em] text-ink">Common questions</h2>
         <div className="mt-6">
-          <Faq items={faqs} />
+          <Faq items={faqs} divided={path !== QUICK_SPLIT_PATH} />
         </div>
       </div>
     </section>
