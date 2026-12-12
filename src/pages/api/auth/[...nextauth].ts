@@ -9,8 +9,7 @@ import {
   deleteVerificationTokens,
   normalizeEmailIdentifier,
 } from '~/server/auth';
-import { getEmailClientIp } from '~/server/clientIp';
-import { verifyTurnstile } from '~/server/turnstile';
+import { getClientIp } from '~/server/clientIp';
 import { consumeRateLimits } from '~/server/rateLimit';
 
 function tryNormalizeEmail(email: unknown) {
@@ -53,7 +52,7 @@ async function checkEmailSignIn(req: NextApiRequest, res: NextApiResponse) {
     return true;
   }
 
-  const ip = getEmailClientIp(req);
+  const ip = getClientIp(req);
 
   if ('callback' === action) {
     const email = tryNormalizeEmail(req.query.email);
@@ -99,14 +98,10 @@ export default async function auth(req: NextApiRequest, res: NextApiResponse) {
       signIn: async ({ email, user }) => {
         if (!email?.verificationRequest) return true;
         if (!user.email) return false;
-        const ip = getEmailClientIp(req);
+        const ip = getClientIp(req);
         const token = (req.body as Record<string, unknown> | undefined)?.turnstileToken;
         const url = new URL('/auth/signin', env.NEXTAUTH_URL);
-        if (!(await verifyTurnstile(token, ip))) {
-          url.searchParams.set('error', 'Turnstile');
-          return url.toString();
-        }
-        const blocked = await checkEmailSend(user.email, ip);
+        const blocked = await checkEmailSend(user.email, ip, { channel: 'web', token });
         if (!blocked) return true;
         url.searchParams.set(
           'error',

@@ -72,6 +72,7 @@ export const env = createEnv({
     EXPO_ACCESS_TOKEN: z.string().optional(),
     FEEDBACK_EMAIL: z.string().optional(),
     /** Bearer token for the internal admin API under /api/admin. The API is off when unset. */
+    RAILWAY_ENVIRONMENT_ID: z.string().optional(),
     ADMIN_API_TOKEN: z.string().min(32).optional(),
     /** Comma-separated emails of our own accounts, left out of the admin stats' API numbers. */
     ADMIN_STATS_EXCLUDE_EMAILS: z.string().optional(),
@@ -171,6 +172,7 @@ export const env = createEnv({
     WEB_PUSH_PUBLIC_KEY: process.env.WEB_PUSH_PUBLIC_KEY,
     EXPO_ACCESS_TOKEN: process.env.EXPO_ACCESS_TOKEN,
     FEEDBACK_EMAIL: process.env.FEEDBACK_EMAIL,
+    RAILWAY_ENVIRONMENT_ID: process.env.RAILWAY_ENVIRONMENT_ID,
     ADMIN_API_TOKEN: process.env.ADMIN_API_TOKEN,
     ADMIN_STATS_EXCLUDE_EMAILS: process.env.ADMIN_STATS_EXCLUDE_EMAILS,
     DISCORD_WEBHOOK_URL: process.env.DISCORD_WEBHOOK_URL,

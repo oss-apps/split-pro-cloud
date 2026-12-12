@@ -265,14 +265,14 @@ export const sendEmailCode = async (rawEmail: string, ip: string) => {
   }
 
   const isReviewLogin = isReviewLoginEmail(email);
-  const blocked = await checkEmailSend(email, ip, isReviewLogin);
+  const blocked = await checkEmailSend(email, ip, {
+    channel: 'native',
+    reviewLogin: isReviewLogin,
+  });
   if ('RateLimited' === blocked?.error) throw rateLimitedError(blocked.retryAfterSeconds);
   if (blocked) {
-    throw new MobileAuthError(
-      blocked.retryAfterSeconds ? 429 : 403,
-      SIGNUP_UNAVAILABLE,
-      blocked.retryAfterSeconds,
-    );
+    const wait = 'retryAfterSeconds' in blocked ? blocked.retryAfterSeconds : undefined;
+    throw new MobileAuthError(wait ? 429 : 403, SIGNUP_UNAVAILABLE, wait);
   }
 
   const token = isReviewLogin ? reviewLoginCode() : generateEmailToken();

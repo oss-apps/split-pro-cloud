@@ -28,6 +28,7 @@ import {
 import { emailSubnet } from './clientIp';
 import disposableDomains from './disposableDomains.json';
 import { sendToDiscord } from './service-notification';
+import { verifyTurnstile } from './turnstile';
 
 export const EMAIL_TOKEN_MAX_AGE_SECONDS = 10 * 60;
 const EMAIL_TOKEN_LENGTH = 6;
@@ -44,6 +45,9 @@ export const EMAIL_AUTH_LIMITS = {
   sendPerIpHour: { name: 'email-send:ip:1h', limit: 5, windowSeconds: HOUR },
   sendPerIpDay: { name: 'email-send:ip:1d', limit: 15, windowSeconds: DAY },
   sendPerSubnetDay: { name: 'email-send:subnet:1d', limit: 20, windowSeconds: DAY },
+  existingPerIpHour: { name: 'email-send:existing:ip:1h', limit: 60, windowSeconds: HOUR },
+  nativePerHour: { name: 'email-send:native:1h', limit: 20, windowSeconds: HOUR },
+  nativePerDay: { name: 'email-send:native:1d', limit: 150, windowSeconds: DAY },
   newPerHour: { name: 'email-send:new:1h', limit: 60, windowSeconds: HOUR },
   newPerDay: { name: 'email-send:new:1d', limit: 400, windowSeconds: DAY },
   alertPerHour: { name: 'email-send:alert:1h', limit: 1, windowSeconds: HOUR },
@@ -94,37 +98,66 @@ const isDisposable = (email: string) => {
   return labels.some((_, i) => disposable.has(labels.slice(i).join('.')));
 };
 
-/** Reserve a send before creating a code, sharing all counters across web and native. */
-export const checkEmailSend = async (email: string, ip: string, reviewLogin = false) => {
+const signupCap = async (scope: 'native' | 'global') => {
   const limits = EMAIL_AUTH_LIMITS;
-  const result = await consumeRateLimits([
-    [limits.sendPerEmail15m, email],
-    [limits.sendPerEmailDay, email],
-    [limits.sendPerIpHour, ip],
-    [limits.sendPerIpDay, ip],
-    [limits.sendPerSubnetDay, emailSubnet(ip)],
-  ]);
-  if (!result.allowed) {
-    return { error: 'RateLimited', retryAfterSeconds: result.retryAfterSeconds } as const;
-  }
-  // The reviewer code never sends mail.
-  if (reviewLogin) return;
-
-  const existing = await db.user.findUnique({ where: { email }, select: { id: true } });
-  if (existing) return;
-  if (isDisposable(email)) return { error: 'SignupUnavailable' } as const;
-
-  // Do not drain the daily allowance with requests already rejected by the hourly cap.
-  for (const rule of [limits.newPerHour, limits.newPerDay]) {
-    const cap = await consumeRateLimit(rule, 'global');
+  const rules =
+    'native' === scope
+      ? [limits.nativePerHour, limits.nativePerDay]
+      : [limits.newPerHour, limits.newPerDay];
+  // An exhausted hourly cap must not drain the daily allowance.
+  for (const rule of rules) {
+    const cap = await consumeRateLimit(rule, scope);
     if (cap.allowed) continue;
-    if ((await consumeRateLimit(limits.alertPerHour, 'global')).allowed) {
-      const message = `SplitPro: new-address email sign-in paused (${rule.name} cap of ${rule.limit} reached).`;
+    if ((await consumeRateLimit(limits.alertPerHour, scope)).allowed) {
+      const message = `SplitPro: ${scope} new-address email sign-in paused (${rule.name} cap of ${rule.limit} reached).`;
       console.error(message);
       void sendToDiscord(message).catch(() => console.error('Email cap Discord alert failed'));
     }
     return { error: 'SignupUnavailable', retryAfterSeconds: cap.retryAfterSeconds } as const;
   }
+};
+
+type EmailSource =
+  | { channel: 'web'; token: unknown }
+  | { channel: 'native'; reviewLogin?: boolean };
+
+/** Reserve an attempt before issuing a code. Signup traffic never consumes sign-in IP capacity. */
+export const checkEmailSend = async (email: string, ip: string, source: EmailSource) => {
+  const limits = EMAIL_AUTH_LIMITS;
+  const existing = await db.user.findUnique({ where: { email }, select: { id: true } });
+  const signup = !existing && !('native' === source.channel && source.reviewLogin);
+  const checks: [RateLimitRule, string][] = [
+    [limits.sendPerEmail15m, email],
+    [limits.sendPerEmailDay, email],
+  ];
+  if (signup) {
+    checks.push(
+      [limits.sendPerIpHour, ip],
+      [limits.sendPerIpDay, ip],
+      [limits.sendPerSubnetDay, emailSubnet(ip)],
+    );
+  } else {
+    // A failed challenge must not lock an existing user out of their address.
+    if ('web' === source.channel && !(await verifyTurnstile(source.token, ip)))
+      return { error: 'Turnstile' } as const;
+    checks.push([limits.existingPerIpHour, ip]);
+  }
+  const result = await consumeRateLimits(checks);
+  if (!result.allowed)
+    return { error: 'RateLimited', retryAfterSeconds: result.retryAfterSeconds } as const;
+  if (!signup) return;
+
+  // Count disposable and failed challenges too, but don't let a single saturated IP or the
+  // smaller native allowance consume the remaining global allowance.
+  if ('native' === source.channel) {
+    const native = await signupCap('native');
+    if (native) return native;
+  }
+  const global = await signupCap('global');
+  if (global) return global;
+  if ('web' === source.channel && !(await verifyTurnstile(source.token, ip)))
+    return { error: 'Turnstile' } as const;
+  if (isDisposable(email)) return { error: 'SignupUnavailable' } as const;
 };
 
 /**

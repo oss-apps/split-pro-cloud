@@ -123,7 +123,6 @@ void test(
   { skip: !databaseUrl },
   async () => {
     const { db, env } = await setup();
-    const { verifyTurnstile } = await import('~/server/turnstile');
     const { checkEmailSend } = await import('~/server/auth');
     const { default: mobile } = await import('~/pages/api/mobile/auth/email');
     const original = { ...env };
@@ -135,55 +134,72 @@ void test(
       db.rateLimit.deleteMany({ where: { key: { startsWith: 'email-send:' } } });
     try {
       await cleanup();
+      env.RAILWAY_ENVIRONMENT_ID = 'test';
       env.NEXT_PUBLIC_TURNSTILE_SITE_KEY = '1x00000000000000000000AA';
       env.TURNSTILE_SECRET_KEY = '1x0000000000000000000000000000000AA';
       env.DISCORD_WEBHOOK_URL = 'https://example.test/alerts';
       let alerts = 0;
       globalThis.fetch = async (url, init) => {
-        if (url === env.DISCORD_WEBHOOK_URL) alerts++;
+        if (url === env.DISCORD_WEBHOOK_URL) {
+          alerts++;
+          return new Response(null, { status: 204 });
+        }
         const body = JSON.parse(String(init?.body)) as { remoteip: string; response: string };
-        return Response.json({ success: body.remoteip === ip && 'pass' === body.response });
+        return Response.json({
+          success: body.remoteip.startsWith('192.0.2.') && 'pass' === body.response,
+        });
       };
-      assert.equal(await verifyTurnstile(undefined, ip), false);
-      assert.equal(await verifyTurnstile('invalid', ip), false);
-      assert.equal(await verifyTurnstile('pass', ip), true);
-      const send = (ua: string) =>
+      const web = (address: string, peer = ip, token: unknown = 'pass') =>
+        checkEmailSend(address, peer, { channel: 'web', token });
+      const send = (ua: string, address = email, peer = ip) =>
         callRoute(mobile, {
           method: 'POST',
-          headers: { 'content-type': 'application/json', 'cf-connecting-ip': ip, 'user-agent': ua },
-          body: { email },
+          headers: { 'content-type': 'application/json', 'x-real-ip': peer, 'user-agent': ua },
+          body: { email: address },
         });
       assert.equal((await send('Mozilla/5.0 (Macintosh)')).status, 403);
-      assert.equal(await checkEmailSend(email, ip), undefined);
-      assert.equal(await checkEmailSend(email, ip), undefined);
-      assert.equal((await send('okhttp/4.12')).status, 429);
-      assert.equal((await checkEmailSend(disposable, ip))?.error, 'SignupUnavailable');
+      assert.equal((await web('missing@yahoo.com', ip, null))?.error, 'Turnstile');
+      assert.equal((await web('invalid@yahoo.com', ip, 'invalid'))?.error, 'Turnstile');
+      assert.equal((await web(disposable))?.error, 'SignupUnavailable');
+      assert.equal(await web(email), undefined);
+      assert.equal(await web(email), undefined);
+      assert.equal((await send('okhttp/4.12', email, '192.0.2.2')).status, 429);
+      assert.equal((await web('another@yahoo.com'))?.error, 'RateLimited');
+      const count = async (key: string) =>
+        (await db.rateLimit.findUniqueOrThrow({ where: { key } })).count;
+      const setCount = (key: string, value: number) =>
+        db.rateLimit.update({ where: { key }, data: { count: value } });
+      assert.equal(await count('email-send:new:1h:global'), 5);
 
-      await db.rateLimit.update({
-        where: { key: 'email-send:new:1h:global' },
-        data: { count: 60 },
-      });
-      assert.equal((await checkEmailSend('a@yahoo.com', ip))?.error, 'SignupUnavailable');
-      assert.equal((await checkEmailSend('b@yahoo.com', ip))?.error, 'RateLimited');
-      await db.rateLimit.update({ where: { key: 'email-send:new:1h:global' }, data: { count: 0 } });
-      await db.rateLimit.update({
-        where: { key: 'email-send:new:1d:global' },
-        data: { count: 400 },
-      });
-      assert.equal((await checkEmailSend('c@aol.com', '192.0.2.2'))?.error, 'SignupUnavailable');
+      // Native attempts have their own cap inside the global cap; a saturated app cannot drain web.
+      const native = (address: string) => send('okhttp/4.12', address, '192.0.2.3');
+      assert.equal((await native('app@mailinator.com')).status, 403);
+      await setCount('email-send:native:1h:native', 20);
+      assert.equal((await native('app@att.net')).status, 429);
+      await setCount('email-send:native:1h:native', 0);
+      await setCount('email-send:native:1d:native', 150);
+      assert.equal((await native('app@aol.com')).status, 429);
       assert.equal(alerts, 1);
-      await db.user.create({ data: { email: disposable } });
-      assert.equal(await checkEmailSend(disposable, '192.0.2.2'), undefined);
+      assert.equal(await count('email-send:new:1h:global'), 6);
+      assert.equal(await web('a@aol.com', '192.0.2.4'), undefined);
+      await setCount('email-send:new:1h:global', 60);
+      assert.equal((await web('a@yahoo.com', '192.0.2.4'))?.error, 'SignupUnavailable');
+      await setCount('email-send:new:1h:global', 0);
+      await setCount('email-send:new:1d:global', 400);
+      assert.equal((await web('c@aol.com', '192.0.2.4'))?.error, 'SignupUnavailable');
+      assert.equal(alerts, 2);
 
-      // Rotating addresses inside a subnet still consumes the same daily allowance.
-      await checkEmailSend('first@hotmail.com', '2001:db8::1');
+      await web('first@hotmail.com', '2001:db8::1');
       await db.rateLimit.updateMany({
         where: { key: { startsWith: 'email-send:subnet:' } },
         data: { count: 20 },
       });
       for (const address of ['192.0.2.99', '2001:db8:0:0:ffff::2']) {
-        assert.equal((await checkEmailSend('other@att.net', address))?.error, 'RateLimited');
+        assert.equal((await web('other@att.net', address))?.error, 'RateLimited');
       }
+      // Same exhausted IP, subnet and global quota, but now a returning user.
+      await db.user.create({ data: { email: disposable } });
+      assert.equal(await web(disposable), undefined);
     } finally {
       globalThis.fetch = originalFetch;
       Object.assign(env, original);
