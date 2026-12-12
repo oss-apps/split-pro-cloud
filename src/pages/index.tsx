@@ -1,5 +1,9 @@
 import { type GetStaticProps } from 'next';
 import { formatChangelogDate } from '~/components/Changelog/parts';
+import { CopyButton, ExpensePhone, PhoneFrame } from '~/components/Site/AssistantDemo';
+import { QuickSplitReceipt } from '~/components/Site/QuickSplitReceipt';
+import { Seo, faqJsonLd } from '~/components/Site/Seo';
+import { SiteLayout } from '~/components/Site/SiteLayout';
 import {
   ACTION_CLASS,
   BODY_CLASS,
@@ -22,10 +26,6 @@ import {
   SITE_URL,
 } from '~/components/Site/constants';
 import { HOME_FAQS } from '~/components/Site/faqs';
-import { CopyButton, ExpensePhone, PhoneFrame } from '~/components/Site/AssistantDemo';
-import { QuickSplitReceipt } from '~/components/Site/QuickSplitReceipt';
-import { Seo, faqJsonLd } from '~/components/Site/Seo';
-import { SiteLayout } from '~/components/Site/SiteLayout';
 import { getChangelog } from '~/lib/changelog';
 import { cn } from '~/lib/utils';
 
@@ -37,7 +37,7 @@ interface NewsItem {
 }
 
 const DESCRIPTION =
-  'Keep track of who paid and who owes what with friends and groups. Free and open source, on iPhone, Android and the web.';
+  'Track who paid and who owes with friends and groups. Free and open source, with unlimited expenses and no daily limit, on iPhone, Android and the web.';
 
 const JSON_LD = [
   {
@@ -90,14 +90,17 @@ export default function Home({ news }: { news: NewsItem[] }) {
       <News news={news} />
       <section className={cn(WRAP, 'grid gap-[30px] border-t border-ink/15', NEWS_GRID)}>
         <div>
-          <h2 className={cn(H2_CLASS, 'mb-3.5 md:mb-6')}>Questions</h2>
+          <h2 className={cn(H2_CLASS, 'mb-3.5 md:mb-6')}>Common questions</h2>
           <SiteLink href="/faq" className={ACTION_CLASS}>
             Read the full FAQ
           </SiteLink>
         </div>
         <Faq items={HOME_FAQS} />
       </section>
-      <CtaBand />
+      <CtaBand
+        title="Start tracking shared bills"
+        description="Free on iPhone, Android and the web, with no daily expense limit. Or try a quick split right away."
+      />
     </SiteLayout>
   );
 }
@@ -125,14 +128,13 @@ const Hero = () => (
   >
     <div className="md:pb-11">
       <h1 className="-translate-x-[0.03em] text-balance text-[clamp(42px,13.1vw,76px)] font-medium leading-[0.99] tracking-[-0.05em] md:text-[min(6.58vw,94px)]">
-        Split expenses
+        Know who paid
         <br />
-        with friends
+        and who owes
       </h1>
-      <p className="my-5 max-w-[36ch] text-pretty text-lg leading-[1.4] tracking-[-0.015em] md:mb-[30px] md:mt-[25px] md:text-[19px] lg:text-[22px]">
-        Keep track of who paid and who owes what.
-        <br />
-        Free and open source.
+      <p className="my-5 max-w-[38ch] text-pretty text-lg leading-[1.4] tracking-[-0.015em] md:mb-[30px] md:mt-[25px] md:text-[19px] lg:text-[22px]">
+        Split expenses with friends and groups on iPhone, Android and the web. Free and open source,
+        with unlimited expenses and no daily limit.
       </p>
       <div className="flex flex-wrap items-center gap-5 md:gap-4 lg:gap-6">
         <SiteLink href="/balances" className={KEY_CLASS}>
@@ -158,23 +160,36 @@ const Hero = () => (
 
 const FEATURES = [
   {
-    title: 'Groups and friends',
+    title: 'Several people paid',
     body: [
-      'Split directly with one friend or start a group for a trip or shared home. Add friends by email, even before they sign up.',
-      'Record a payment in one group, or settle everything with a friend in one currency.',
+      'When two or three people pitch in on dinner, groceries or a booking, enter what each person paid on the same expense.',
+      'SplitPro works out the balances from there, so everyone sees who paid and what they owe.',
+    ],
+    image: {
+      name: 'payers',
+      alt: 'Dinner for AUD 100.00 paid by Alex Lane, Finn Cole and Mia Park',
+      width: 860,
+      height: 763,
+    },
+  },
+  {
+    title: 'Groups, friends and settle up',
+    body: [
+      'Split one-to-one with a friend or start a group for a trip, dinner or shared home. Add friends by email, even before they sign up.',
+      'Check running balances anytime. Record a payment inside a group, or settle your full balance with a friend in one currency.',
     ],
     image: {
       name: 'group',
-      alt: 'Group controls and balances for Bob, Dan and Carla',
+      alt: 'Group controls to add an expense, settle up or invite, above balances for Bob, Dan and Carla',
       width: 860,
       height: 677,
     },
   },
   {
-    title: 'Five ways to split',
+    title: 'Five ways to split, with receipts',
     body: [
-      'Choose equal parts, percentages, shares, exact amounts or adjustments. Set a group default for the first three.',
-      'Attach a receipt photo up to 5 MB. For regular bills, repeat daily, weekly, monthly, at month-end or yearly.',
+      'Split equally, by percentage, by shares, by exact amounts or with adjustments. Save a group default for equal, percentage or share splits.',
+      'Attach a receipt photo to any expense so everyone can check the bill.',
     ],
     image: {
       name: 'form',
@@ -183,24 +198,34 @@ const FEATURES = [
       height: 881,
     },
   },
+] as const;
+
+const MORE_FEATURES = [
   {
-    title: 'Find an old expense',
-    body: [
-      'Search the web app by name, person, amount or category. Archive settled groups and reopen them later.',
-      'Moving from Splitwise? Import friends, balances and groups from your JSON backup. Past expenses stay behind.',
-    ],
-    link: { href: '/blog/move-from-splitwise-to-splitpro', label: 'Import guide' },
-    image: { name: 'archive', alt: 'Current and archived groups', width: 804, height: 712 },
+    title: 'Push notifications',
+    body: 'Get notified on iPhone and Android when a friend adds, edits or settles an expense.',
+  },
+  {
+    title: '119 currencies, kept separate',
+    body: 'Log bills in 119 currencies. Balances stay separate per currency, and each group can set a default.',
+  },
+  {
+    title: 'Repeating bills',
+    body: 'Set rent, utilities or shared subscriptions to repeat daily, weekly, monthly, at month-end or yearly.',
+  },
+  {
+    title: 'Exact cents',
+    body: 'Every split is worked out in whole cents with integer math, so shares always add up to the bill.',
   },
 ] as const;
 
 const Features = () => (
   <section className={cn(WRAP, SECTION_Y)}>
-    <h2 className={cn(H2_CLASS, 'mb-9 md:mb-[65px]')}>Shared expenses, day to day</h2>
+    <h2 className={cn(H2_CLASS, 'mb-9 md:mb-[65px]')}>Built for shared bills</h2>
     {FEATURES.map((feature, index) => (
       <article
         key={feature.title}
-        className={cn(TWO_COLUMNS, 'border-t border-ink/15 py-[42px] last:pb-0 md:py-[60px]')}
+        className={cn(TWO_COLUMNS, 'border-t border-ink/15 py-[42px] md:py-[60px]')}
       >
         <div>
           <h3 className={H3_CLASS}>{feature.title}</h3>
@@ -209,11 +234,6 @@ const Features = () => (
               {text}
             </p>
           ))}
-          {'link' in feature ? (
-            <SiteLink href={feature.link.href} className={ACTION_CLASS}>
-              {feature.link.label}
-            </SiteLink>
-          ) : null}
         </div>
         <div
           className={cn(
@@ -225,6 +245,14 @@ const Features = () => (
         </div>
       </article>
     ))}
+    <div className="grid gap-8 border-t border-ink/15 pt-[42px] md:grid-cols-2 md:gap-x-11 md:gap-y-10 md:pt-[60px] lg:gap-x-[76px]">
+      {MORE_FEATURES.map((item) => (
+        <div key={item.title}>
+          <h3 className={SMALL_H3_CLASS}>{item.title}</h3>
+          <p className={cn(BODY_CLASS, 'mt-2.5 md:mt-3')}>{item.body}</p>
+        </div>
+      ))}
+    </div>
   </section>
 );
 
@@ -253,11 +281,11 @@ const Assistant = () => (
         id="assistant-title"
         className="text-balance text-[clamp(44px,12.5vw,72px)] font-medium leading-[0.99] tracking-[-0.05em] md:text-[min(6.58vw,94px)]"
       >
-        Ask your assistant
+        Add bills by asking
       </h2>
       <p className="mt-5 max-w-[40ch] text-pretty text-lg leading-[1.4] tracking-[-0.015em] text-ink-soft md:text-[22px]">
-        Connect SplitPro to your AI assistant over MCP, then add expenses and check balances by
-        asking. You choose read-only or read and write access.
+        Connect SplitPro to your AI assistant over MCP. Add an expense or check who owes you by
+        asking, with read-only or read and write access.
       </p>
       <div className="mt-10 grid items-center gap-10 md:mt-14 md:grid-cols-[1fr_auto] md:gap-12 lg:gap-20">
         <figure className="rounded-[28px] bg-paper p-5 os-dark:bg-[#1d201f] md:p-8 lg:p-10">
@@ -290,7 +318,7 @@ const Assistant = () => (
       </div>
       <div className="mt-12 grid gap-10 border-t border-ink/15 pt-10 md:mt-16 md:grid-cols-2 md:gap-11 lg:gap-[76px]">
         <div>
-          <h3 className={SMALL_H3_CLASS}>Add the MCP server</h3>
+          <h3 className={SMALL_H3_CLASS}>Connect over MCP</h3>
           <div className="mt-4 flex max-w-[460px] items-center gap-2 rounded-xl border border-ink/20 py-1.5 pl-4 pr-1.5">
             <code className="min-w-0 flex-1 truncate font-receipt text-base">{MCP_URL}</code>
             <CopyButton text={MCP_URL} label="Copy the MCP server URL" />
@@ -306,15 +334,15 @@ const Assistant = () => (
             ))}
           </ul>
           <p className={cn(BODY_CLASS, 'mt-4 text-base md:text-[17px]')}>
-            Also VS Code, Codex, Gemini CLI and other MCP clients. ChatGPT works where custom
-            connectors are available.
+            Works with VS Code, Codex, Gemini CLI and other MCP clients too. ChatGPT needs custom
+            connectors.
           </p>
         </div>
         <div>
-          <h3 className={SMALL_H3_CLASS}>Or call the REST API</h3>
+          <h3 className={SMALL_H3_CLASS}>Use the REST API</h3>
           <p className={cn(BODY_CLASS, 'my-3 md:my-[18px]')}>
-            Create a key under Account › API &amp; AI. Your scripts follow the same rules as the
-            app, and SplitPro never moves money.
+            Create a key under Account › API &amp; AI to read balances, log expenses or record
+            settle-ups from your own scripts. SplitPro only tracks balances and never moves money.
           </p>
           <div className="flex flex-wrap items-center gap-x-6 gap-y-1">
             <SiteLink href={DOCS_CONNECT_PATH} className={ACTION_CLASS}>
@@ -339,8 +367,8 @@ const OpenSource = () => (
       <h2 className={cn(H2_CLASS, 'md:max-w-[10ch]')}>Free and open source</h2>
       <div>
         <p className={cn(BODY_CLASS, 'text-band-soft')}>
-          Add as many expenses as you like. Read the code, contribute on GitHub or run your own copy
-          under the MIT license.
+          Add as many expenses as you like, with no daily limit. Read the code on GitHub, report
+          issues, contribute changes or host your own copy under the MIT license.
         </p>
         <div className="mt-[22px] flex flex-wrap items-center gap-[18px] md:gap-6">
           <SiteLink
@@ -366,10 +394,10 @@ const SplitBill = () => (
     <QuickSplitReceipt
       intro={
         <>
-          <h2 className={H2_CLASS}>Split a bill now, no account needed</h2>
+          <h2 className={H2_CLASS}>Split a bill, no account needed</h2>
           <p className={cn(BODY_CLASS, 'mt-5 max-w-[38ch] md:mt-6')}>
-            Type the total and who was there. Share the split and everyone gets a link to the same
-            balances, where you can keep adding expenses.
+            Enter the bill and who was there. Share the link and anyone in the group can check
+            balances and add more expenses.
           </p>
         </>
       }
@@ -381,10 +409,10 @@ const Apps = () => (
   <section id="apps" className="scroll-mt-4 bg-tray pt-[68px] md:pt-[118px]">
     <div className={cn(WRAP, TWO_COLUMNS, 'items-end gap-3.5')}>
       <div className="min-w-0">
-        <h2 className={cn(H2_CLASS, 'max-w-[16ch]')}>The same account everywhere</h2>
+        <h2 className={cn(H2_CLASS, 'max-w-[16ch]')}>One account, every device</h2>
         <p className={cn(BODY_CLASS, 'mb-0 mt-[18px]')}>
-          Use iPhone, Android or the web in 15 languages. Track 119 currencies separately. Get push
-          notifications when expenses change or someone settles up.
+          Use iPhone, Android and the web with the same account. Balances stay in sync across
+          devices, in 15 languages, with push notifications when something changes.
         </p>
       </div>
       <div className="flex flex-wrap items-center gap-3 md:justify-start md:pb-5 lg:justify-end">
@@ -429,7 +457,7 @@ const NEWS_GRID = 'items-start py-[68px] md:grid-cols-[40fr_60fr] md:gap-11 md:p
 const News: React.FC<{ news: NewsItem[] }> = ({ news }) => (
   <section className={cn(WRAP, 'grid gap-[30px] border-t border-ink/15', NEWS_GRID)}>
     <div>
-      <h2 className={cn(H2_CLASS, 'mb-3.5 md:mb-6')}>What’s new</h2>
+      <h2 className={cn(H2_CLASS, 'mb-3.5 md:mb-6')}>Recently shipped</h2>
       <SiteLink href="/changelog" className={ACTION_CLASS}>
         Full changelog
       </SiteLink>

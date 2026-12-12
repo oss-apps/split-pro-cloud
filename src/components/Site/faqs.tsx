@@ -97,15 +97,25 @@ export const FAQS = {
 
 export const ALL_FAQS: FaqItem[] = Object.values(FAQS);
 
+const HOME_FREE_FAQ: FaqItem = {
+  question: FAQS.free.question,
+  answer:
+    'Yes. Accounts, groups, unlimited expenses, repeating bills and receipt photos are all free, with no daily expense limit. SplitPro is open source under the MIT license, so you can also host your own copy.',
+};
+
+const HOME_LIMITS_FAQ: FaqItem = {
+  question: FAQS.limits.question,
+  answer:
+    'There is no daily expense limit and no cap on groups or friends. Add as many expenses as you like.',
+};
+
 export const HOME_FAQS: FaqItem[] = [
-  FAQS.free,
-  FAQS.limits,
-  FAQS.offline,
+  HOME_FREE_FAQ,
+  HOME_LIMITS_FAQ,
+  FAQS.friends,
   FAQS.currencies,
+  FAQS.recurring,
   FAQS.simplify,
+  FAQS.offline,
   FAQS.export,
-  FAQS.api,
-  FAQS.assistants,
-  FAQS.deleteAccount,
-  FAQS.openSource,
 ];

@@ -192,7 +192,7 @@ export const QuickSplitReceipt: React.FC<{ intro: React.ReactNode }> = ({ intro 
               </span>
             </>
           ) : (
-            'Enter a total up to 999999.99 with up to two decimal places.'
+            'Enter a valid total with up to two decimal places.'
           )}
         </output>
         <p className="mx-auto mt-4 w-[91%] text-[15px] text-ink-soft">
