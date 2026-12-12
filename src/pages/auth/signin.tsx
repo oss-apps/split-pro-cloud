@@ -10,7 +10,6 @@ import { Button } from '~/components/ui/button';
 import Image from 'next/image';
 import { type GetServerSideProps } from 'next';
 import { getSafeCallbackPath } from '~/utils/callbackPath';
-import { isReviewerLoginEnabled } from '~/server/reviewerLogin';
 import { getServerAuthSession } from '~/server/auth';
 import { useEffect, useState } from 'react';
 import { startWhatsNewFresh } from '~/components/WhatsNew/useWhatsNew';
@@ -106,9 +105,8 @@ const Home: NextPage<{
   feedbackEmail: string;
   providers: ClientSafeProvider[];
   siteKey: string | null;
-  reviewerLogin?: boolean;
 }> &
-  TranslatedPage = ({ providers, feedbackEmail, reviewerLogin, siteKey }) => {
+  TranslatedPage = ({ providers, feedbackEmail, siteKey }) => {
   const { t } = useTranslation();
   const [emailStatus, setEmailStatus] = useState<'idle' | 'sending' | 'success' | 'error'>('idle');
   const [emailError, setEmailError] = useState<string>('');
@@ -320,15 +318,6 @@ const Home: NextPage<{
               {feedbackEmail ?? ''}
             </a>
           </p>
-          {reviewerLogin ? (
-            // English only: it is only for app directory reviewers
-            <a
-              className="mt-4 text-xs text-muted-foreground underline"
-              href={`/auth/reviewer${callbackPath ? `?callbackUrl=${encodeURIComponent(callbackPath)}` : ''}`}
-            >
-              App review sign-in
-            </a>
-          ) : null}
         </div>
       </main>
     </>
@@ -357,7 +346,6 @@ export const getServerSideProps: GetServerSideProps = async (context) => {
       feedbackEmail: env.FEEDBACK_EMAIL ?? '',
       siteKey: turnstileSiteKey() ?? null,
       providers: Object.values(providers ?? {}),
-      reviewerLogin: isReviewerLoginEnabled(),
     },
   };
 };
