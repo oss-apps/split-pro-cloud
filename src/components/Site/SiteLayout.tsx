@@ -20,7 +20,7 @@ import {
 const interTight = Inter_Tight({ subsets: ['latin', 'latin-ext'] });
 
 const NAV_LINKS = [
-  { href: '/#how-it-works', label: 'How it works' },
+  { href: '/#assistant', label: 'AI assistants' },
   { href: '/#apps', label: 'Apps' },
   { href: QUICK_SPLIT_PATH, label: 'Quick split' },
   { href: DOCS_PATH, label: 'Docs' },

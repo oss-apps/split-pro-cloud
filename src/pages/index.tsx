@@ -19,11 +19,11 @@ import {
   IOS_APP_STORE_URL,
   MCP_REGISTRY_URL,
   MCP_URL,
-  QUICK_SPLIT_PATH,
   SITE_URL,
 } from '~/components/Site/constants';
 import { HOME_FAQS } from '~/components/Site/faqs';
-import { ReceiptSplitter } from '~/components/Site/ReceiptSplitter';
+import { CopyButton, ExpensePhone, PhoneFrame } from '~/components/Site/AssistantDemo';
+import { QuickSplitReceipt } from '~/components/Site/QuickSplitReceipt';
 import { Seo, faqJsonLd } from '~/components/Site/Seo';
 import { SiteLayout } from '~/components/Site/SiteLayout';
 import { getChangelog } from '~/lib/changelog';
@@ -82,13 +82,11 @@ export default function Home({ news }: { news: NewsItem[] }) {
         jsonLd={JSON_LD}
       />
       <Hero />
-      <Dinner />
-      <Features />
       <Assistant />
+      <Features />
+      <SplitBill />
       <OpenSource />
-      <LastCent />
       <Apps />
-      <QuickSplit />
       <News news={news} />
       <section className={cn(WRAP, 'grid gap-[30px] border-t border-ink/15', NEWS_GRID)}>
         <div>
@@ -106,7 +104,7 @@ export default function Home({ news }: { news: NewsItem[] }) {
 
 /** The current iPhone app in a simple frame. */
 const Phone = () => (
-  <div className="relative w-[min(92%,302px)] justify-self-center rounded-[16%/7.8%] bg-[#121313] p-[9px] shadow-[inset_0_0_0_1px_#565857,inset_0_0_0_2px_#fbfcfa,inset_0_0_0_4px_#888b88,inset_0_0_0_5px_#383938,0_2px_5px_#20222130,0_16px_22px_-16px_#20222155] os-dark:shadow-[inset_0_0_0_3px_#6b706d] md:w-[min(100%,352px)] md:p-[11px]">
+  <PhoneFrame>
     <ThemedImage
       name="balances"
       alt="Balances for Leo, Jamie and four more friends"
@@ -115,11 +113,7 @@ const Phone = () => (
       priority
       className="rounded-[14%/6.5%]"
     />
-    <span
-      aria-hidden
-      className="absolute left-[36%] top-[2.7%] h-[4%] w-[28%] rounded-full bg-black"
-    />
-  </div>
+  </PhoneFrame>
 );
 
 const Hero = () => (
@@ -159,41 +153,6 @@ const Hero = () => (
       </div>
     </div>
     <Phone />
-  </section>
-);
-
-const Dinner = () => (
-  <section id="how-it-works" className="site-band scroll-mt-4 bg-band text-band-ink">
-    <div
-      className={cn(
-        WRAP,
-        'grid items-center gap-8 py-[72px] md:grid-cols-[54fr_46fr] md:gap-12 md:py-[85px]',
-      )}
-    >
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
-        src="/images/brand/bill.webp"
-        alt="Dinner paid by Alex, Finn and Mia. Three shares of AUD 33.33, 33.33 and 33.34."
-        width={840}
-        height={1541}
-        loading="lazy"
-        decoding="async"
-        className="row-start-2 block h-auto w-full max-w-[420px] justify-self-center md:row-start-auto"
-      />
-      <div>
-        <h2 className={H2_CLASS}>Three people paid</h2>
-        <p className="mb-1.5 mt-5 max-w-[34ch] text-pretty text-lg leading-[1.4] tracking-[-0.015em] text-band-soft md:mb-3 md:mt-6 md:text-[19px] lg:text-[22px]">
-          You paid $50 of a $100 dinner. Finn paid $40 and Mia paid $10. Your share is $33.33, so
-          Mia owes you $16.67.
-        </p>
-        <a
-          href="#the-last-cent"
-          className="inline-flex min-h-11 items-center text-band-tone underline-offset-4 hover:underline"
-        >
-          Try this split
-        </a>
-      </div>
-    </div>
   </section>
 );
 
@@ -269,54 +228,105 @@ const Features = () => (
   </section>
 );
 
+const CHAT = [
+  { from: 'you', text: 'Add dinner at Café Lua, 84.60, split equally with Maya and Tom' },
+  { from: 'tool', text: 'create_expense' },
+  {
+    from: 'assistant',
+    text: 'Added Dinner at Café Lua (USD 84.60), paid by you and split equally between you, Maya Chen and Tom Becker. Maya and Tom each owe you USD 28.20.',
+  },
+  { from: 'you', text: 'How much does Tom owe me now?' },
+  { from: 'tool', text: 'get_balances' },
+  { from: 'assistant', text: 'Tom Becker owes you USD 28.20, all from tonight’s dinner.' },
+] as const;
+
+const CLIENTS = ['Claude', 'Claude Code', 'ChatGPT', 'Cursor'] as const;
+
 const Assistant = () => (
   <section
-    className={cn('bg-sheet os-dark:border-y os-dark:border-ink/15 os-dark:bg-band', SECTION_Y)}
+    id="assistant"
+    aria-labelledby="assistant-title"
+    className="scroll-mt-4 bg-sheet py-[68px] os-dark:border-y os-dark:border-ink/15 os-dark:bg-band md:py-[118px]"
   >
     <div className={WRAP}>
-      <h2 className={cn(H2_CLASS, 'mb-9 md:mb-[65px]')}>Ask your assistant</h2>
-      <div className={TWO_COLUMNS}>
-        <figure className="md:rounded-[28px] md:bg-paper md:p-5 os-dark:md:bg-[#1d201f] lg:p-9">
-          <figcaption className={cn(MONO_CLASS, 'mb-3')}>Example · Claude</figcaption>
-          <p className="mb-6 ml-auto mt-[30px] max-w-[32ch] rounded-[22px_22px_4px_22px] bg-paper px-5 py-4 text-[17px] leading-[1.42] os-dark:bg-[#323534] md:bg-sheet md:text-[19px]">
-            How much did I lend for dinner at Taberna on 6 December?
-          </p>
-          <p className="max-w-[32ch] text-[17px] leading-[1.42] md:text-[19px]">
-            You lent €50. You and Bob Silva both paid for dinner.
-          </p>
-          <p className={cn(MONO_CLASS, 'mb-3 mt-[30px] md:mt-[50px]')}>In SplitPro</p>
-          <div className="max-w-[420px] overflow-hidden rounded-[15px] md:max-w-none">
-            <ThemedImage
-              name="entry"
-              alt="Dinner at Taberna, 6 Dec. You lent EUR 50.00."
-              width={860}
-              height={143}
-              className="-ml-[4.5%] !w-[109%] max-w-none"
-            />
-          </div>
+      <h2
+        id="assistant-title"
+        className="text-balance text-[clamp(44px,12.5vw,72px)] font-medium leading-[0.99] tracking-[-0.05em] md:text-[min(6.58vw,94px)]"
+      >
+        Ask your assistant
+      </h2>
+      <p className="mt-5 max-w-[40ch] text-pretty text-lg leading-[1.4] tracking-[-0.015em] text-ink-soft md:text-[22px]">
+        Connect SplitPro to your AI assistant over MCP, then add expenses and check balances by
+        asking. You choose read-only or read and write access.
+      </p>
+      <div className="mt-10 grid items-center gap-10 md:mt-14 md:grid-cols-[1fr_auto] md:gap-12 lg:gap-20">
+        <figure className="rounded-[28px] bg-paper p-5 os-dark:bg-[#1d201f] md:p-8 lg:p-10">
+          <figcaption className={cn(MONO_CLASS, 'mb-6')}>Example conversation</figcaption>
+          <ol className="grid gap-4 text-[17px] leading-[1.42] md:text-xl">
+            {CHAT.map((turn, index) =>
+              'tool' === turn.from ? (
+                <li key={index} className={cn(MONO_CLASS, 'flex items-center gap-2')}>
+                  <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-signal" />
+                  <span className="sr-only">The assistant calls </span>SplitPro · {turn.text}
+                </li>
+              ) : 'you' === turn.from ? (
+                <li
+                  key={index}
+                  className="ml-auto max-w-[34ch] rounded-[22px_22px_4px_22px] bg-sheet px-5 py-3.5 os-dark:bg-[#323534]"
+                >
+                  <span className="sr-only">You: </span>
+                  {turn.text}
+                </li>
+              ) : (
+                <li key={index} className="max-w-[40ch]">
+                  <span className="sr-only">Assistant: </span>
+                  {turn.text}
+                </li>
+              ),
+            )}
+          </ol>
         </figure>
-        <div className="pt-3 md:pt-0">
-          <h3 className={SMALL_H3_CLASS}>Claude, ChatGPT and Cursor</h3>
-          <p className={cn(BODY_CLASS, 'my-3 md:my-[18px]')}>
-            Connect over MCP to look up a balance or add an expense. Choose read-only or read and
-            write access. ChatGPT needs custom connectors.
+        <ExpensePhone />
+      </div>
+      <div className="mt-12 grid gap-10 border-t border-ink/15 pt-10 md:mt-16 md:grid-cols-2 md:gap-11 lg:gap-[76px]">
+        <div>
+          <h3 className={SMALL_H3_CLASS}>Add the MCP server</h3>
+          <div className="mt-4 flex max-w-[460px] items-center gap-2 rounded-xl border border-ink/20 py-1.5 pl-4 pr-1.5">
+            <code className="min-w-0 flex-1 truncate font-receipt text-base">{MCP_URL}</code>
+            <CopyButton text={MCP_URL} label="Copy the MCP server URL" />
+          </div>
+          <ul aria-label="Works with" className="mt-5 flex flex-wrap gap-2">
+            {CLIENTS.map((client) => (
+              <li
+                key={client}
+                className="rounded-full border border-ink/20 px-3.5 py-1.5 text-[15px]"
+              >
+                {client}
+              </li>
+            ))}
+          </ul>
+          <p className={cn(BODY_CLASS, 'mt-4 text-base md:text-[17px]')}>
+            Also VS Code, Codex, Gemini CLI and other MCP clients. ChatGPT works where custom
+            connectors are available.
           </p>
-          <code className={MONO_CLASS}>{MCP_URL}</code>
-          <div className="mt-[22px] flex flex-wrap items-center gap-[18px] md:gap-6">
+        </div>
+        <div>
+          <h3 className={SMALL_H3_CLASS}>Or call the REST API</h3>
+          <p className={cn(BODY_CLASS, 'my-3 md:my-[18px]')}>
+            Create a key under Account › API &amp; AI. Your scripts follow the same rules as the
+            app, and SplitPro never moves money.
+          </p>
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-1">
             <SiteLink href={DOCS_CONNECT_PATH} className={ACTION_CLASS}>
               Connect an assistant
+            </SiteLink>
+            <SiteLink href={API_REFERENCE_PATH} className={ACTION_CLASS}>
+              API docs
             </SiteLink>
             <SiteLink href={MCP_REGISTRY_URL} className={ACTION_CLASS}>
               MCP Registry
             </SiteLink>
           </div>
-          <h3 className={cn(SMALL_H3_CLASS, 'mt-[42px]')}>REST API</h3>
-          <p className={cn(BODY_CLASS, 'my-3 md:my-[18px]')}>
-            Create a key under Account › API &amp; AI. Your scripts use the same rules as the app.
-          </p>
-          <SiteLink href={API_REFERENCE_PATH} className={ACTION_CLASS}>
-            API reference
-          </SiteLink>
         </div>
       </div>
     </div>
@@ -351,51 +361,20 @@ const OpenSource = () => (
   </section>
 );
 
-const PROOF = [
-  {
-    title: 'Whole cents',
-    body: 'SplitPro works in whole cents, so the shares always add up to the bill.',
-  },
-  {
-    title: 'Multiple payers',
-    body: 'Each person’s balance is what they paid minus their share, so everyone’s balances add up to zero.',
-  },
-  {
-    title: 'Balance check',
-    body: 'A read-only check recalculates every balance from the expense history and reports any difference.',
-  },
-] as const;
-
-const LastCent = () => (
-  <>
-    <section id="the-last-cent" className={cn(WRAP, 'scroll-mt-4 py-[72px] md:py-[125px]')}>
-      <ReceiptSplitter
-        intro={
-          <>
-            <h2 className={H2_CLASS}>The last cent</h2>
-            <p className={cn(BODY_CLASS, 'mt-5 max-w-[34ch] md:mt-6')}>
-              Split $100 three ways and one person pays a cent more. Try a different total or group
-              size.
-            </p>
-          </>
-        }
-      />
-    </section>
-    <section
-      aria-label="How SplitPro keeps the numbers right"
-      className={cn(
-        WRAP,
-        'grid gap-[22px] border-t border-ink/15 pb-[72px] pt-[42px] md:grid-cols-3 md:gap-10 md:pb-[108px] md:pt-[50px]',
-      )}
-    >
-      {PROOF.map((item) => (
-        <div key={item.title}>
-          <h3 className={SMALL_H3_CLASS}>{item.title}</h3>
-          <p className={cn(BODY_CLASS, 'mt-[9px] md:mt-[18px] md:text-lg')}>{item.body}</p>
-        </div>
-      ))}
-    </section>
-  </>
+const SplitBill = () => (
+  <section id="split-a-bill" className={cn(WRAP, 'scroll-mt-4 py-[72px] md:py-[125px]')}>
+    <QuickSplitReceipt
+      intro={
+        <>
+          <h2 className={H2_CLASS}>Split a bill now, no account needed</h2>
+          <p className={cn(BODY_CLASS, 'mt-5 max-w-[38ch] md:mt-6')}>
+            Type the total and who was there. Share the split and everyone gets a link to the same
+            balances, where you can keep adding expenses.
+          </p>
+        </>
+      }
+    />
+  </section>
 );
 
 const Apps = () => (
@@ -441,21 +420,6 @@ const Apps = () => (
         width={2640}
         height={1560}
       />
-    </div>
-  </section>
-);
-
-const QuickSplit = () => (
-  <section className={cn(WRAP, TWO_COLUMNS, 'py-[68px] md:py-[86px]')}>
-    <h2 className={H2_CLASS}>Just one trip?</h2>
-    <div>
-      <p className={cn(BODY_CLASS, 'mt-0')}>
-        Add names and bills, see the fewest payments needed to settle up, then share a link. Nobody
-        needs an account.
-      </p>
-      <SiteLink href={QUICK_SPLIT_PATH} className={cn(ACTION_CLASS, 'mt-2')}>
-        Start a quick split
-      </SiteLink>
     </div>
   </section>
 );
