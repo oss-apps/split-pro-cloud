@@ -27,14 +27,14 @@ export const SplitTypeSection: React.FC<{ enableMultiPayer: boolean }> = ({ enab
   const { setSplitScreenOpen } = useAddExpenseStore((s) => s.actions);
 
   return (
-    <div className="mt-4 flex items-center justify-center text-[16px] text-gray-400">
+    <div className="mt-4 flex items-center justify-center text-[16px] text-muted-foreground">
       <p className="text-[16px]">{t('split.paid_by')} </p>
       <PaidBySection enableMultiPayer={enableMultiPayer} />
 
       <p>{t('split.and')} </p>
       <AppDrawer
         trigger={
-          <div className=" max-w-44 overflow-hidden text-ellipsis text-nowrap px-1.5 text-[16.5px] text-cyan-500 lg:max-w-60">
+          <div className=" max-w-44 overflow-hidden text-ellipsis text-nowrap px-1.5 text-[16.5px] text-brand lg:max-w-60">
             {splitType === SplitType.EQUAL ? t('split.split_equally') : t('split.split_unequally')}
           </div>
         }
@@ -62,7 +62,7 @@ const SplitExpenseForm: React.FC = () => {
   return (
     <fieldset disabled={isWaitingForInvite} className="disabled:opacity-60">
       {isWaitingForInvite ? (
-        <p className="mt-4 text-center text-sm text-gray-400">
+        <p className="mt-4 text-center text-sm text-muted-foreground">
           {translateMessage(t, SPLIT_WAITING_MESSAGE, i18n.language)}
         </p>
       ) : null}
@@ -131,7 +131,7 @@ const SplitEqualSection: React.FC = () => {
     <div className="relative mt-4 flex flex-col gap-6 px-2">
       <div className="flex items-center">
         <div className="mb-2 flex flex-grow justify-center">
-          <div className={`${canSplitScreenClosed ? 'text-gray-300' : 'text-red-500'}`}>
+          <div className={`${canSplitScreenClosed ? 'text-foreground' : 'text-destructive'}`}>
             {t('split.per_person', {
               amount: `${currency} ${(amount / totalParticipants).toFixed(2)}`,
             })}
@@ -156,7 +156,7 @@ const SplitEqualSection: React.FC = () => {
           <UserAndAmount user={p} currency={currency} />
           {p.splitShare !== 0 ? (
             <div>
-              <Check className="h-6 w-6 text-cyan-500" />
+              <Check className="h-6 w-6 text-brand" />
             </div>
           ) : null}
         </button>
@@ -196,7 +196,7 @@ const SplitByPercentageSection: React.FC = () => {
   return (
     <div className="mt-4 flex flex-col gap-6 px-2">
       <div
-        className={`mb-2 text-center ${canSplitScreenClosed ? 'text-gray-300' : 'text-red-500'} t`}
+        className={`mb-2 text-center ${canSplitScreenClosed ? 'text-foreground' : 'text-destructive'} t`}
       >
         {t('split.remaining_percentage', { percentage: remainingPercentage })}
       </div>
@@ -256,7 +256,7 @@ const SplitByAmountSection: React.FC = () => {
   return (
     <div className="mt-4 flex flex-col gap-6 px-2">
       <div
-        className={`mb-2 text-center ${canSplitScreenClosed ? 'text-gray-300' : 'text-red-500'} t`}
+        className={`mb-2 text-center ${canSplitScreenClosed ? 'text-foreground' : 'text-destructive'} t`}
       >
         {t('split.remaining_amount', { amount: `${currency} ${remainingAmount}` })}
       </div>
@@ -311,7 +311,7 @@ const SplitByShareSection: React.FC = () => {
 
   return (
     <div className="mt-4 flex flex-col gap-6 px-2">
-      <div className="mb-2 text-center text-gray-300">
+      <div className="mb-2 text-center text-foreground">
         {t('split.total_shares', { shares: formatSplitShare(totalShare) })}
       </div>
       {participants.map((p) => (
@@ -369,7 +369,7 @@ const SplitByAdjustmentSection: React.FC = () => {
   return (
     <div className="mt-4 flex flex-col gap-6 px-2">
       <div
-        className={`mb-2 text-center ${canSplitScreenClosed ? 'text-gray-300' : 'text-red-500'} t`}
+        className={`mb-2 text-center ${canSplitScreenClosed ? 'text-foreground' : 'text-destructive'} t`}
       >
         {' '}
         {t('split.remaining_to_split_equally', { amount: `${currency} ${remainingPercentage}` })}
@@ -409,7 +409,7 @@ export const UserAndAmount: React.FC<{ user: Participant; currency: string }> = 
       <UserAvatar user={user} size={30} />
       <div className="flex flex-col items-start">
         <p>{user.name ?? user.email}</p>
-        <p className="text-sm text-gray-400">
+        <p className="text-sm text-muted-foreground">
           {currency} {toSignedUIString(toInteger(share))}
         </p>
       </div>

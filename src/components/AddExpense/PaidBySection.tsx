@@ -50,11 +50,11 @@ export const PaidByOptions: React.FC<{
             <UserAvatar user={participant} size={30} />
             <p className="ml-4">{nameOf(participant)}</p>
             {isPendingInvite(participant) ? (
-              <p className="ml-2 text-xs text-gray-500">{t('split.invite_pending')}</p>
+              <p className="ml-2 text-xs text-muted-foreground">{t('split.invite_pending')}</p>
             ) : null}
           </div>
           {!isSeveral && participant.id === paidById ? (
-            <Check className="h-6 w-6 text-cyan-500" />
+            <Check className="h-6 w-6 text-brand" />
           ) : null}
         </button>
       ))}
@@ -67,11 +67,11 @@ export const PaidByOptions: React.FC<{
         >
           <div className="flex items-center gap-1">
             <div className="flex h-[30px] w-[30px] items-center justify-center rounded-full border">
-              <Users className="h-4 w-4 text-gray-400" />
+              <Users className="h-4 w-4 text-muted-foreground" />
             </div>
             <p className="ml-4">{t('split.multiple_people')}</p>
           </div>
-          {isSeveral ? <Check className="h-6 w-6 text-cyan-500" /> : null}
+          {isSeveral ? <Check className="h-6 w-6 text-brand" /> : null}
         </button>
       ) : null}
     </div>
@@ -97,12 +97,12 @@ export const PayersForm: React.FC<{
   return (
     <div className="mt-2 flex flex-col gap-6 px-2">
       <div className="text-center">
-        <p className="text-sm text-gray-400">
+        <p className="text-sm text-muted-foreground">
           {t('split.payers_total', { amount: `${currency} ${toUIString(amountCents)}` })}
         </p>
         <p
           data-testid="payers-status"
-          className={cn('mt-1', status.isExact ? 'text-gray-300' : 'text-red-500')}
+          className={cn('mt-1', status.isExact ? 'text-foreground' : 'text-destructive')}
         >
           {0 > status.remainingCents
             ? t('split.amount_over', { amount: remaining })
@@ -110,7 +110,7 @@ export const PayersForm: React.FC<{
         </p>
       </div>
       {0 === status.payers.length ? (
-        <p data-testid="no-payer" className="-mt-4 text-center text-sm text-red-500">
+        <p data-testid="no-payer" className="-mt-4 text-center text-sm text-destructive">
           {t('split.no_payer')}
         </p>
       ) : null}
@@ -133,7 +133,7 @@ export const PayersForm: React.FC<{
                 placeholder="0"
                 disabled={pending}
                 value={draft[p.id] ?? ''}
-                className={cn('ml-2 w-24 text-right text-lg', invalid ? 'border-red-500' : '')}
+                className={cn('ml-2 w-24 text-right text-lg', invalid ? 'border-destructive' : '')}
                 onChange={(e) => onChange(p.id, e.target.value)}
               />
             </div>
@@ -186,7 +186,7 @@ export const PaidBySection: React.FC<{ enableMultiPayer: boolean }> = ({ enableM
     <>
       <AppDrawer
         trigger={
-          <p className="overflow-hidden text-ellipsis text-nowrap px-1.5 text-[16.5px] text-cyan-500 lg:max-w-48">
+          <p className="overflow-hidden text-ellipsis text-nowrap px-1.5 text-[16.5px] text-brand lg:max-w-48">
             {label}
           </p>
         }
@@ -250,7 +250,7 @@ export const PayersMismatch: React.FC = () => {
 
   if (payers && 0 === payers.length) {
     return (
-      <p data-testid="no-payer" className="mt-1 w-full text-center text-xs text-red-500">
+      <p data-testid="no-payer" className="mt-1 w-full text-center text-xs text-destructive">
         {t('split.no_payer')}
       </p>
     );
@@ -262,7 +262,7 @@ export const PayersMismatch: React.FC = () => {
   return (
     <button
       type="button"
-      className="mt-1 w-full text-center text-xs text-red-500"
+      className="mt-1 w-full text-center text-xs text-destructive"
       onClick={() => setPayersScreenOpen(true)}
     >
       {t('split.payers_mismatch', {

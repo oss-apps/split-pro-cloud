@@ -47,7 +47,7 @@ const Media: React.FC<{ entry: ChangelogEntry }> = ({ entry }) => {
         <div
           key={src}
           className={cn(
-            'w-[8.75rem] shrink-0 overflow-hidden rounded-t-[1.25rem] shadow-[0_30px_60px_-30px_rgb(0_0_0/0.5)] outline outline-1 -outline-offset-1 outline-ink/[0.14] sm:w-[17rem] sm:rounded-t-[2.5rem]',
+            'w-[8.75rem] shrink-0 overflow-hidden rounded-t-[1.25rem] shadow-lift outline outline-1 -outline-offset-1 outline-ink/[0.14] sm:w-[17rem] sm:rounded-t-[2.5rem]',
             1 === index && 'mt-6 sm:mt-10',
           )}
         >
@@ -82,7 +82,9 @@ const Entry: React.FC<{ entry: ChangelogEntry }> = ({ entry }) => {
           <span
             className={cn(
               pillClass,
-              'New' === entry.tag ? 'bg-signal text-[#202221] ring-signal' : 'text-ink ring-ink/25',
+              'New' === entry.tag
+                ? 'bg-primary text-primary-foreground ring-primary'
+                : 'text-ink ring-ink/25',
             )}
           >
             {entry.tag}
@@ -100,7 +102,7 @@ const Entry: React.FC<{ entry: ChangelogEntry }> = ({ entry }) => {
           <ul className="grid gap-2.5 text-ink-soft">
             {entry.items.map((item) => (
               <li key={item} className="flex items-start gap-3">
-                <Check className="mt-1 h-4 w-4 shrink-0 text-[#226746] os-dark:text-[#98d2b4]" />
+                <Check className="mt-1 h-4 w-4 shrink-0 text-positive" />
                 <span>{item}</span>
               </li>
             ))}

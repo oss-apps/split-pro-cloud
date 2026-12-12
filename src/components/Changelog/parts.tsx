@@ -4,9 +4,9 @@ import { cn } from '~/lib/utils';
 import { type ChangelogPlatform, type ChangelogTag } from '~/lib/whatsNew';
 
 const TAG_STYLES: Record<ChangelogTag, string> = {
-  New: 'bg-cyan-500/10 text-cyan-300 ring-cyan-500/25',
-  Improved: 'bg-violet-500/10 text-violet-300 ring-violet-500/25',
-  Fixed: 'bg-emerald-500/10 text-emerald-300 ring-emerald-500/25',
+  New: 'bg-primary text-primary-foreground ring-primary',
+  Improved: 'text-foreground ring-border',
+  Fixed: 'text-positive ring-positive/40',
 };
 
 const PLATFORM_LABELS: Record<ChangelogPlatform, string> = {
@@ -32,8 +32,8 @@ export const TagPill: React.FC<{ tag: ChangelogTag; label?: string }> = ({ tag, 
 export const PlatformBadge: React.FC<{ platform: ChangelogPlatform }> = ({ platform }) => {
   const Icon = PLATFORM_ICONS[platform];
   return (
-    <span className={cn(pillClass, 'gap-1.5 pl-1.5 text-gray-400 ring-white/10')}>
-      <Icon className="h-3 w-3 text-gray-500" />
+    <span className={cn(pillClass, 'gap-1.5 pl-1.5 text-muted-foreground ring-border')}>
+      <Icon className="h-3 w-3 text-muted-foreground" />
       {PLATFORM_LABELS[platform]}
     </span>
   );

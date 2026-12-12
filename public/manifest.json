@@ -28,8 +28,8 @@
       "purpose": "maskable"
     }
   ],
-  "theme_color": "#030711",
-  "background_color": "#030711",
+  "theme_color": "#f8f9f8",
+  "background_color": "#f8f9f8",
   "start_url": "/balances",
   "display": "standalone",
   "orientation": "portrait",

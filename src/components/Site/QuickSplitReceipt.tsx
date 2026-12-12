@@ -20,7 +20,7 @@ const TORN_EDGE = `polygon(0 0,100% 0,${Array.from({ length: 41 }, (_, i) => {
 const orElse = (value: string | undefined, fallback: string) => (value ? value : fallback);
 
 const FIELD_CLASS =
-  'h-11 w-full rounded-lg border border-ink/20 bg-sheet px-3 text-base text-ink outline-none focus-visible:border-ink os-dark:bg-[#323534]';
+  'h-11 w-full rounded-lg border border-ink/20 bg-raised px-3 text-base text-ink outline-none focus-visible:border-ink';
 
 /**
  * A bill split on the spot: the app's own equal split, printed on a receipt, and saved as a real
@@ -137,8 +137,8 @@ export const QuickSplitReceipt: React.FC<{ intro: React.ReactNode }> = ({ intro 
               className={cn(
                 'h-[54px] w-[min(22%,70px)] rounded-lg text-[22px] font-medium text-ink transition-transform active:translate-y-0.5 motion-reduce:transition-none md:w-[66px]',
                 people === count
-                  ? 'bg-signal text-[#202221] shadow-[inset_0_1px_2px_#20222144] os-dark:shadow-none'
-                  : 'bg-key shadow-[inset_0_1px_1px_#fff9,0_2px_0_#858786,0_3px_4px_#20222122] hover:brightness-95 os-dark:shadow-none',
+                  ? 'bg-primary text-primary-foreground shadow-key-pressed'
+                  : 'bg-key shadow-cap hover:brightness-95',
               )}
             >
               {count}
@@ -170,7 +170,7 @@ export const QuickSplitReceipt: React.FC<{ intro: React.ReactNode }> = ({ intro 
             htmlFor={`${id}-total`}
             aria-live="polite"
             style={{ clipPath: TORN_EDGE }}
-            className="receipt-paper relative mx-auto -mt-[7px] block min-h-[300px] w-[91%] bg-sheet px-[6%] pb-12 pt-8 font-receipt text-base leading-[1.65] tracking-[-0.04em] shadow-[inset_0_18px_17px_-17px_#16181766] os-dark:bg-[#323534] md:min-h-[390px] md:px-[7%] md:pb-16 md:pt-11 md:text-[clamp(16px,1.55vw,22px)]"
+            className="receipt-paper relative mx-auto -mt-[7px] block min-h-[300px] w-[91%] bg-sheet px-[6%] pb-12 pt-8 font-receipt text-base leading-[1.65] tracking-[-0.04em] shadow-[inset_0_18px_17px_-17px_#16181766] dark:bg-[#323534] md:min-h-[390px] md:px-[7%] md:pb-16 md:pt-11 md:text-[clamp(16px,1.55vw,22px)]"
           >
             {shares ? (
               <>

@@ -9,7 +9,7 @@ export const RepeatIcon: React.FC<{ className?: string }> = ({ className }) => {
   const { t } = useTranslation();
   return (
     <Repeat
-      className={cn('h-3.5 w-3.5 shrink-0 text-cyan-500', className)}
+      className={cn('h-3.5 w-3.5 shrink-0 text-brand', className)}
       aria-label={t('recurrence.repeats')}
       role="img"
     />

@@ -422,7 +422,7 @@ export const AddOrEditExpensePage: React.FC<{
               />
             </div>
             {isAmountTooLarge ? (
-              <p className="-mt-2 text-sm text-red-500">
+              <p className="-mt-2 text-sm text-destructive">
                 {translateMessage(t, AMOUNT_TOO_LARGE_MESSAGE, i18n.language)}
               </p>
             ) : null}
@@ -433,11 +433,13 @@ export const AddOrEditExpensePage: React.FC<{
                 <SplitTypeSection enableMultiPayer={enableMultiPayer} />
                 <PayersMismatch />
                 {isWaitingForInvite ? (
-                  <p className="mt-1 text-center text-xs text-gray-500">
+                  <p className="mt-1 text-center text-xs text-muted-foreground">
                     {translateMessage(t, SPLIT_WAITING_MESSAGE, i18n.language)}
                   </p>
                 ) : defaultSplitNote ? (
-                  <p className="mt-1 text-center text-xs text-gray-500">{defaultSplitNote}</p>
+                  <p className="mt-1 text-center text-xs text-muted-foreground">
+                    {defaultSplitNote}
+                  </p>
                 ) : null}
 
                 <div className="mt-4 flex  items-center justify-between">
@@ -448,7 +450,7 @@ export const AddOrEditExpensePage: React.FC<{
                           variant="ghost"
                           className=" justify-start px-0 text-left font-normal"
                         >
-                          <CalendarIcon className="mr-2 h-6 w-6 text-cyan-500" />
+                          <CalendarIcon className="mr-2 h-6 w-6 text-brand" />
                           {/* Without a date the expense is saved for today. */}
                           {!expenseDate || isSameDay(expenseDate, new Date())
                             ? t('add.today')

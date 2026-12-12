@@ -237,7 +237,7 @@ const Features = () => (
         </div>
         <div
           className={cn(
-            'w-full max-w-[430px] justify-self-center overflow-hidden os-dark:rounded-[22px] os-dark:bg-band os-dark:py-[15px]',
+            'w-full max-w-[430px] justify-self-center overflow-hidden dark:rounded-[22px] dark:bg-band dark:py-[15px]',
             1 === index && 'md:col-start-1 md:row-start-1',
           )}
         >
@@ -274,7 +274,7 @@ const Assistant = () => (
   <section
     id="assistant"
     aria-labelledby="assistant-title"
-    className="scroll-mt-4 bg-sheet py-[68px] os-dark:border-y os-dark:border-ink/15 os-dark:bg-band md:py-[118px]"
+    className="scroll-mt-4 bg-sheet py-[68px] dark:border-y dark:border-ink/15 dark:bg-band md:py-[118px]"
   >
     <div className={WRAP}>
       <h2
@@ -288,19 +288,19 @@ const Assistant = () => (
         asking, with read-only or read and write access.
       </p>
       <div className="mt-10 grid items-center gap-10 md:mt-14 md:grid-cols-[1fr_auto] md:gap-12 lg:gap-20">
-        <figure className="rounded-[28px] bg-paper p-5 os-dark:bg-[#1d201f] md:p-8 lg:p-10">
+        <figure className="rounded-[28px] bg-well p-5 md:p-8 lg:p-10">
           <figcaption className={cn(MONO_CLASS, 'mb-6')}>Example conversation</figcaption>
           <ol className="grid gap-4 text-[17px] leading-[1.42] md:text-xl">
             {CHAT.map((turn, index) =>
               'tool' === turn.from ? (
                 <li key={index} className={cn(MONO_CLASS, 'flex items-center gap-2')}>
-                  <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-signal" />
+                  <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-primary" />
                   <span className="sr-only">The assistant calls </span>SplitPro · {turn.text}
                 </li>
               ) : 'you' === turn.from ? (
                 <li
                   key={index}
-                  className="ml-auto max-w-[34ch] rounded-[22px_22px_4px_22px] bg-sheet px-5 py-3.5 os-dark:bg-[#323534]"
+                  className="ml-auto max-w-[34ch] rounded-[22px_22px_4px_22px] bg-raised px-5 py-3.5"
                 >
                   <span className="sr-only">You: </span>
                   {turn.text}

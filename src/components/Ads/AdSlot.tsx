@@ -83,10 +83,13 @@ export const AdSlot: React.FC<{
       <div className="overflow-hidden">
         <div className="rounded-2xl border px-3 pb-3 pt-2.5">
           <div className="mb-2.5 flex items-center justify-between text-[11px] leading-none">
-            <span className="font-medium uppercase tracking-wider text-gray-500">
+            <span className="font-medium uppercase tracking-wider text-muted-foreground">
               {t('ads.sponsored')}
             </span>
-            <Link href="/privacy#advertising" className="text-gray-600 hover:text-gray-400">
+            <Link
+              href="/privacy#advertising"
+              className="text-muted-foreground hover:text-foreground"
+            >
               {t('ads.keeps_free')}
             </Link>
           </div>

@@ -63,17 +63,17 @@ const BalancePage: NextPageWithUser = () => {
           <div className="mx-4 flex items-stretch justify-between gap-4">
             {balanceQuery.data?.youOwe.length ? (
               <div className="w-1/2  rounded-2xl border px-2 py-2">
-                {/* <ArrowLeftCircleIcon className=" h-6 w-6 rotate-45 transform text-gray-600" /> */}
+                {/* <ArrowLeftCircleIcon className=" h-6 w-6 rotate-45 transform text-muted-foreground" /> */}
                 <div className="mt-2 px-1">
                   <div className="flex items-center justify-center gap-2 text-center">
-                    {/* <ArrowLeftCircleIcon className=" h-6 w-6 rotate-45 transform text-orange-700" /> */}
+                    {/* <ArrowLeftCircleIcon className=" h-6 w-6 rotate-45 transform text-negative" /> */}
                     <p className="text-sm">{t('balances.you_owe')}</p>
                   </div>
                 </div>
                 <div className="mb-2 mt-4 flex flex-wrap justify-center gap-1">
                   {balanceQuery.data?.youOwe.map((b, index) => (
                     <span key={b.currency} className="flex gap-1">
-                      <span className="text-orange-600">
+                      <span className="text-negative">
                         {b.currency.toUpperCase()} {toUIString(b.amount)}
                       </span>
                       {index !== balanceQuery.data.youOwe.length - 1 ? (
@@ -94,11 +94,11 @@ const BalancePage: NextPageWithUser = () => {
                 <div className="mb-2 mt-4 flex flex-wrap justify-center gap-1">
                   {balanceQuery.data?.youGet.map((b, index) => (
                     <span key={b.currency} className="flex gap-1">
-                      <p className=" text-emerald-500">
+                      <p className=" text-positive">
                         {b.currency.toUpperCase()} {toUIString(b.amount)}
                       </p>{' '}
                       {index !== balanceQuery.data.youGet.length - 1 ? (
-                        <span className="text-gray-400">+</span>
+                        <span className="text-muted-foreground">+</span>
                       ) : null}
                     </span>
                   ))}
@@ -138,7 +138,7 @@ const BalancePage: NextPageWithUser = () => {
 
                 <Link href="/add">
                   <Button className="w-[250px]">
-                    <PlusIcon className="mr-2 h-5 w-5 text-black" />
+                    <PlusIcon className="mr-2 h-5 w-5 text-primary-foreground" />
                     {t('nav.add_expense')}
                   </Button>
                 </Link>
@@ -173,14 +173,11 @@ const FriendBalance: React.FC<{
       ) : (
         <div>
           <div
-            className={clsx(
-              'text-right text-xs',
-              isPositive ? 'text-emerald-500' : 'text-orange-600',
-            )}
+            className={clsx('text-right text-xs', isPositive ? 'text-positive' : 'text-negative')}
           >
             {isPositive ? t('balances.you_get_short') : t('balances.you_owe_short')}
           </div>
-          <div className={`${isPositive ? 'text-emerald-500' : 'text-orange-600'} flex text-right`}>
+          <div className={`${isPositive ? 'text-positive' : 'text-negative'} flex text-right`}>
             {currency} {toUIString(amount)}
             <span className="mt-0.5 text-xs">{hasMore ? '*' : ''}</span>
           </div>

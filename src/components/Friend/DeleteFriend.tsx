@@ -49,7 +49,7 @@ export const DeleteFriend: React.FC<{
       >
         <AlertDialogTrigger asChild>
           <Button variant="ghost" className="px-0">
-            <Trash2 className="text-red-500" size={20} />
+            <Trash2 className="text-destructive" size={20} />
           </Button>
         </AlertDialogTrigger>
         <AlertDialogContent className="max-w-xs rounded-lg">

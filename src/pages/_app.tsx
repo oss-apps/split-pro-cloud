@@ -1,14 +1,14 @@
 import { type Session } from 'next-auth';
 import { SessionProvider, useSession } from 'next-auth/react';
 import { type AppType } from 'next/app';
-import { Inter } from 'next/font/google';
 import { ThemeProvider } from '~/components/theme-provider';
 import { api } from '~/utils/api';
 import clsx from 'clsx';
 import Head from 'next/head';
-import { Toaster } from 'sonner';
+import { Toaster } from '~/components/ui/sonner';
 
 import '~/styles/globals.css';
+import { brandFont } from '~/styles/font';
 import { type NextPageWithUser, type TranslatedPage } from '~/types';
 import { LoadingSpinner } from '~/components/ui/spinner';
 import { useEffect, useState } from 'react';
@@ -16,19 +16,15 @@ import { useAddExpenseStore } from '~/store/addStore';
 import { useAppStore } from '~/store/appStore';
 import { useAppLanguage, useEnglishOnly } from '~/utils/i18n';
 
-// latin-ext covers Czech, Hungarian and Polish. Set on <html> too, so dialogs and toasts that render
-// outside <main> use the same font.
-const inter = Inter({ subsets: ['latin', 'latin-ext'] });
-
 const MyApp: AppType<{ session: Session | null }> = ({
   Component,
   pageProps: { session, ...pageProps },
 }) => {
   return (
-    <main className={clsx(inter.className, 'h-full')}>
+    <main className={clsx(brandFont.className, 'h-full')}>
       <style jsx global>{`
         html {
-          font-family: ${inter.style.fontFamily};
+          font-family: ${brandFont.style.fontFamily};
         }
       `}</style>
       <Head>
@@ -46,7 +42,18 @@ const MyApp: AppType<{ session: Session | null }> = ({
         <meta name="mobile-web-app-capable" content="yes" />
         <meta name="msapplication-tap-highlight" content="no" />
 
-        <meta key="theme-color" name="theme-color" content="#030711" />
+        <meta
+          key="theme-color"
+          name="theme-color"
+          media="(prefers-color-scheme: light)"
+          content="#f8f9f8"
+        />
+        <meta
+          key="theme-color-dark"
+          name="theme-color"
+          media="(prefers-color-scheme: dark)"
+          content="#242626"
+        />
         <meta name="apple-mobile-web-app-status-bar-style" content="default" />
 
         <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
@@ -85,8 +92,8 @@ const MyApp: AppType<{ session: Session | null }> = ({
         <meta key="og:image" property="og:image" content="https://splitpro.app/og-image.png" />
       </Head>
       <SessionProvider session={session}>
-        <ThemeProvider attribute="class" defaultTheme="dark">
-          <Toaster toastOptions={{ duration: 1500 }} />
+        <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
+          <Toaster duration={1500} />
           {(Component as NextPageWithUser).auth ? (
             <Auth pageProps={pageProps} Page={Component as NextPageWithUser}></Auth>
           ) : (Component as TranslatedPage).translated ? (

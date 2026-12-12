@@ -13,7 +13,7 @@ import { useWhatsNew } from './useWhatsNew';
 
 const UnseenDot: React.FC<{ className?: string }> = ({ className }) => (
   <span
-    className={clsx('block h-2.5 w-2.5 rounded-full bg-cyan-400 ring-2 ring-background', className)}
+    className={clsx('block h-2.5 w-2.5 rounded-full bg-primary ring-2 ring-background', className)}
   />
 );
 
@@ -56,10 +56,10 @@ export const WhatsNewNavItem: React.FC = () => {
     >
       <PopoverTrigger className="flex w-[150px] items-center gap-2 py-4 text-left">
         <span className="relative">
-          <SparklesIcon className="h-7 w-7 text-gray-600" />
+          <SparklesIcon className="h-7 w-7 text-muted-foreground" />
           {unseen.length ? <UnseenDot className="absolute -right-0.5 -top-0.5" /> : null}
         </span>
-        <span className="text-gray-500">{t('whats_new.title')}</span>
+        <span className="text-foreground">{t('whats_new.title')}</span>
         {unseen.length ? <span className="sr-only">{t('whats_new.unseen')}</span> : null}
       </PopoverTrigger>
       <PopoverContent
@@ -67,46 +67,48 @@ export const WhatsNewNavItem: React.FC = () => {
         align="end"
         sideOffset={12}
         collisionPadding={16}
-        className="w-[22rem] rounded-2xl border-white/10 bg-[#0a0f1c] p-2 shadow-2xl"
+        className="w-[22rem] rounded-2xl p-2 shadow-2xl"
       >
         {image ? (
-          <div className="relative h-40 overflow-hidden rounded-xl bg-[radial-gradient(120%_80%_at_50%_0%,rgb(6_182_212/0.12),transparent_60%),linear-gradient(180deg,#0b1222,#060a15)] ring-1 ring-inset ring-white/[0.08]">
+          <div className="relative h-40 overflow-hidden rounded-xl bg-secondary">
             <img
               src={image}
               alt=""
-              className="mx-auto mt-4 w-40 rounded-t-[1.25rem] outline outline-1 -outline-offset-1 outline-white/[0.14]"
+              className="mx-auto mt-4 w-40 rounded-t-[1.25rem] outline outline-1 -outline-offset-1 outline-border"
             />
           </div>
         ) : null}
         <div className="px-3 pb-2 pt-4">
           <div className="flex items-center gap-2">
             <TagPill tag={featured.tag} label={tagLabel(featured)} />
-            <span className="text-sm text-gray-500">
+            <span className="text-sm text-muted-foreground">
               {formatChangelogDate(featured.date, true, i18n.language)}
             </span>
             <PopoverPrimitive.Close
               aria-label={t('common.close')}
-              className="-mr-1 ml-auto rounded-md p-1 text-gray-400 hover:text-white"
+              className="-mr-1 ml-auto rounded-md p-1 text-muted-foreground hover:text-foreground"
             >
               <X className="h-4 w-4" />
             </PopoverPrimitive.Close>
           </div>
-          <p className="mt-3 font-semibold leading-snug text-white">{featured.title}</p>
+          <p className="mt-3 font-semibold leading-snug text-foreground">{featured.title}</p>
           {featured.summary ? (
-            <p className="mt-1.5 text-sm leading-relaxed text-gray-400">{featured.summary}</p>
+            <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
+              {featured.summary}
+            </p>
           ) : null}
           {others.length ? (
-            <div className="mt-4 border-t border-white/10 pt-3">
-              <p className="text-xs text-gray-500">{t('whats_new.also_new')}</p>
+            <div className="mt-4 border-t pt-3">
+              <p className="text-xs text-muted-foreground">{t('whats_new.also_new')}</p>
               <ul className="mt-1">
                 {others.map((entry) => (
                   <li key={entry.slug}>
                     <Link
                       href={`/changelog#${entry.slug}`}
-                      className="flex items-baseline justify-between gap-4 py-1.5 text-sm text-gray-200 hover:text-white"
+                      className="flex items-baseline justify-between gap-4 py-1.5 text-sm text-foreground hover:text-foreground"
                     >
                       <span className="truncate">{entry.title}</span>
-                      <span className="shrink-0 text-xs text-gray-500">
+                      <span className="shrink-0 text-xs text-muted-foreground">
                         {formatChangelogDate(entry.date, false, i18n.language)}
                       </span>
                     </Link>
@@ -125,7 +127,7 @@ export const WhatsNewNavItem: React.FC = () => {
             )}
             <Link
               href="/changelog"
-              className="flex items-center gap-1 text-sm text-gray-200 hover:text-white"
+              className="flex items-center gap-1 text-sm text-foreground hover:text-foreground"
             >
               {t('whats_new.see_all')}
               <ArrowRight className="h-3.5 w-3.5" />
@@ -149,7 +151,7 @@ export const WhatsNewAccountRow: React.FC = () => {
         className="text-md w-full justify-between px-0 hover:text-foreground/80"
       >
         <div className="flex items-center gap-4">
-          <SparklesIcon className="h-5 w-5 text-cyan-500" />
+          <SparklesIcon className="h-5 w-5 text-brand" />
           {t('whats_new.title')}
         </div>
         <div className="flex items-center gap-3">
@@ -159,7 +161,7 @@ export const WhatsNewAccountRow: React.FC = () => {
               <span className="sr-only">{t('whats_new.unseen')}</span>
             </>
           ) : null}
-          <ChevronRight className="h-6 w-6 text-gray-500" />
+          <ChevronRight className="h-6 w-6 text-muted-foreground" />
         </div>
       </Button>
     </Link>

@@ -62,12 +62,12 @@ export const SubmitFeedback: React.FC = () => {
   return (
     <AppDrawer
       trigger={
-        <div className="flex w-full justify-between px-0 py-2 text-[16px] font-medium text-gray-300 hover:text-foreground/80">
+        <div className="flex w-full justify-between px-0 py-2 text-[16px] font-medium text-foreground hover:text-foreground/80">
           <div className="flex items-center gap-4 text-[16px]">
-            <MessageSquare className="h-5 w-5 text-green-500" />
+            <MessageSquare className="h-5 w-5 text-positive" />
             {t('feedback.title')}
           </div>
-          <ChevronRight className="h-6x w-6 text-gray-500" />
+          <ChevronRight className="h-6x w-6 text-muted-foreground" />
         </div>
       }
       open={feedbackOpen}

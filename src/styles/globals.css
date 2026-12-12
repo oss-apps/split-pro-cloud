@@ -2,85 +2,135 @@
 @tailwind components;
 @tailwind utilities;
 
+/*
+ * The app palette (the brand's "Counter" look): cool grey, near-black and signal orange, light or
+ * dark following the system (next-themes puts `.dark` on <html>). Every screen and the shadcn
+ * components read these; the public site (SiteLayout) adjusts a few below.
+ */
 @layer base {
   :root {
-    --background: 0 0% 100%;
-    --foreground: 224 71.4% 4.1%;
+    --background: 120 7.7% 97.5%;
+    --foreground: 150 3% 12.9%;
 
-    --card: 0 0% 100%;
-    --card-foreground: 224 71.4% 4.1%;
+    --card: 120 7.7% 97.5%;
+    --card-foreground: 150 3% 12.9%;
 
     --popover: 0 0% 100%;
-    --popover-foreground: 224 71.4% 4.1%;
+    --popover-foreground: 150 3% 12.9%;
 
-    --primary: 220.9 39.3% 11%;
-    --primary-foreground: 210 20% 98%;
+    --primary: 15 100% 58.2%;
+    --primary-foreground: 150 3% 12.9%;
 
-    --secondary: 220 14.3% 95.9%;
-    --secondary-foreground: 220.9 39.3% 11%;
+    --secondary: 150 4.8% 91.8%;
+    --secondary-foreground: 150 3% 12.9%;
 
-    --muted: 220 14.3% 95.9%;
-    --muted-foreground: 220 8.9% 46.1%;
+    --muted: 150 4.8% 91.8%;
+    --muted-foreground: 144 2.6% 37.1%;
 
-    --accent: 220 14.3% 95.9%;
-    --accent-foreground: 220.9 39.3% 11%;
+    --accent: 150 4.8% 91.8%;
+    --accent-foreground: 150 3% 12.9%;
 
-    --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 210 20% 98%;
+    --destructive: 4 76.5% 40%;
+    --destructive-foreground: 0 0% 100%;
 
-    --border: 220 13% 91%;
-    --input: 220 13% 91%;
-    --ring: 224 71.4% 4.1%;
+    --border: 140 4% 85.3%;
+    --input: 140 4% 85.3%;
+    --ring: 150 3% 12.9%;
 
-    --radius: 0.5rem;
+    /* Money: what you get back and what you owe, and the orange used for text and links */
+    --positive: 151 50.4% 26.9%;
+    --negative: 13 82% 39.2%;
+    --brand: 17 85.6% 41%;
+    --warning: 26 90.5% 37.1%;
+
+    --radius: 0.625rem;
   }
 
   .dark {
-    --background: 224 71.4% 4.1%;
-    --foreground: 222 2% 83%;
+    --background: 180 2.7% 14.5%;
+    --foreground: 90 11.1% 96.5%;
 
-    --card: 224 71.4% 4.1%;
-    --card-foreground: 210 20% 98%;
+    --card: 180 2.7% 14.5%;
+    --card-foreground: 90 11.1% 96.5%;
 
-    --popover: 224 71.4% 4.1%;
-    --popover-foreground: 210 20% 98%;
+    --popover: 160 3.3% 17.8%;
+    --popover-foreground: 90 11.1% 96.5%;
 
-    --primary: 189 94% 43%;
-    --primary-foreground: 220.9 39.3% 11%;
+    --primary: 15 100% 58.2%;
+    --primary-foreground: 150 3% 12.9%;
 
-    --secondary: 215 27.9% 16.9%;
-    --secondary-foreground: 210 20% 98%;
+    --secondary: 160 2.9% 20.2%;
+    --secondary-foreground: 90 11.1% 96.5%;
 
-    --muted: 215 27.9% 16.9%;
-    --muted-foreground: 217.9 10.6% 64.9%;
+    --muted: 160 2.9% 20.2%;
+    --muted-foreground: 135 2.9% 72.5%;
 
-    --accent: 215 27.9% 16.9%;
-    --accent-foreground: 210 20% 98%;
+    --accent: 160 2.9% 20.2%;
+    --accent-foreground: 90 11.1% 96.5%;
 
-    --destructive: 0 74% 42%;
-    --destructive-foreground: 210 20% 98%;
+    --destructive: 7 100% 73.9%;
+    --destructive-foreground: 150 3% 12.9%;
 
-    --border: 215 27.9% 16.9%;
-    --input: 215 27.9% 16.9%;
-    --ring: 221 39% 11%;
+    --border: 150 3.1% 25.1%;
+    --input: 150 3.1% 25.1%;
+    --ring: 90 11.1% 96.5%;
+
+    --positive: 149 39.2% 71%;
+    --negative: 14 100% 69.2%;
+    --brand: 14 100% 69.2%;
+    --warning: 43 96.4% 56.3%;
   }
 }
 
+/* Fields and composite widgets draw their own focus ring */
+:is(
+    a,
+    button,
+    summary,
+    [role='button'],
+    [role='tab'],
+    [role='checkbox'],
+    [role='radio'],
+    [role='switch'],
+    [role='menuitem']
+  ):focus-visible {
+  outline: 2px solid hsl(var(--ring));
+  outline-offset: 2px;
+}
+
 /*
- * The public site (pages wrapped in SiteLayout, which renders [data-site]): grey, near-black and
- * signal orange, light or dark from the system setting. The signed-in app keeps its own theme.
- * Set on <html> so dialogs and toasts rendered outside the page get it too, and it outranks
- * `.dark`, which next-themes puts on <html> for the app.
+ * The public site (pages wrapped in SiteLayout, which renders [data-site]): the same palette with
+ * a greyer page, plus the site's own surfaces. Light or dark comes from the same `.dark` class as
+ * the app. Set on <html> so dialogs and toasts rendered outside the page get it too.
+ * Channels (r g b) so Tailwind opacity modifiers work: bg-ink/5, border-ink/15.
  */
 html:has([data-site]) {
-  color-scheme: light !important;
   --site-paper: 233 235 234;
   --site-sheet: 248 249 248;
+  --site-raised: 248 249 248;
+  --site-well: 233 235 234;
   --site-tray: 221 224 223;
   --site-key: 214 217 214;
   --site-ink: 32 34 33;
   --site-ink-soft: 80 86 83;
   --site-tone: 168 50 16;
+  /* Always-dark bands (open source, footer) and the phone frame, in both themes */
+  --site-band: 36 38 38;
+  --site-band-ink: 246 247 245;
+  --site-band-soft: 213 216 214;
+  --site-band-tone: 255 134 98;
+  --site-device: 18 19 19;
+
+  --shadow-key: inset 0 1px 1px rgb(255 255 255 / 0.6), 0 2px 0 rgb(174 60 18),
+    0 3px 4px rgb(32 34 33 / 0.19);
+  --shadow-key-pressed: inset 0 1px 2px rgb(32 34 33 / 0.27);
+  --shadow-cap: inset 0 1px 1px rgb(255 255 255 / 0.6), 0 2px 0 rgb(133 135 134),
+    0 3px 4px rgb(32 34 33 / 0.13);
+  --shadow-device: inset 0 0 0 1px rgb(86 88 87), inset 0 0 0 2px rgb(251 252 250),
+    inset 0 0 0 4px rgb(136 139 136), inset 0 0 0 5px rgb(56 57 56), 0 2px 5px rgb(32 34 33 / 0.19),
+    0 16px 22px -16px rgb(32 34 33 / 0.33);
+  --shadow-menu: 0 12px 30px -12px rgb(32 34 33 / 0.4);
+  --shadow-lift: 0 30px 60px -30px rgb(0 0 0 / 0.5);
 
   --background: 150 4.8% 91.8%;
   --foreground: 150 3% 12.9%;
@@ -88,8 +138,6 @@ html:has([data-site]) {
   --card-foreground: 150 3% 12.9%;
   --popover: 120 7.7% 97.5%;
   --popover-foreground: 150 3% 12.9%;
-  --primary: 15 100% 58.2%;
-  --primary-foreground: 150 3% 12.9%;
   --secondary: 160 4.6% 87.3%;
   --secondary-foreground: 150 3% 12.9%;
   --muted: 160 4.6% 87.3%;
@@ -101,33 +149,37 @@ html:has([data-site]) {
   --ring: 150 3% 12.9%;
 }
 
-@media (prefers-color-scheme: dark) {
-  html:has([data-site]) {
-    color-scheme: dark !important;
-    --site-paper: 29 32 31;
-    --site-sheet: 36 38 38;
-    --site-tray: 36 38 38;
-    --site-key: 65 69 67;
-    --site-ink: 246 247 245;
-    --site-ink-soft: 198 203 200;
-    --site-tone: 255 145 108;
+html.dark:has([data-site]) {
+  --site-paper: 29 32 31;
+  --site-sheet: 36 38 38;
+  --site-raised: 50 53 52;
+  --site-well: 29 32 31;
+  --site-tray: 36 38 38;
+  --site-key: 65 69 67;
+  --site-ink: 246 247 245;
+  --site-ink-soft: 198 203 200;
+  --site-tone: 255 145 108;
 
-    --background: 160 4.9% 12%;
-    --foreground: 90 11.1% 96.5%;
-    --card: 180 2.7% 14.5%;
-    --card-foreground: 90 11.1% 96.5%;
-    --popover: 180 2.7% 14.5%;
-    --popover-foreground: 90 11.1% 96.5%;
-    --secondary: 160 2.9% 20.2%;
-    --secondary-foreground: 90 11.1% 96.5%;
-    --muted: 160 3.4% 17.1%;
-    --muted-foreground: 144 4.6% 78.6%;
-    --accent: 160 2.9% 20.2%;
-    --accent-foreground: 90 11.1% 96.5%;
-    --border: 150 3.3% 23.5%;
-    --input: 150 3.3% 23.5%;
-    --ring: 90 11.1% 96.5%;
-  }
+  --shadow-key: none;
+  --shadow-key-pressed: none;
+  --shadow-cap: none;
+  --shadow-device: inset 0 0 0 3px rgb(107 112 109);
+
+  --background: 160 4.9% 12%;
+  --foreground: 90 11.1% 96.5%;
+  --card: 180 2.7% 14.5%;
+  --card-foreground: 90 11.1% 96.5%;
+  --popover: 180 2.7% 14.5%;
+  --popover-foreground: 90 11.1% 96.5%;
+  --secondary: 160 2.9% 20.2%;
+  --secondary-foreground: 90 11.1% 96.5%;
+  --muted: 160 3.4% 17.1%;
+  --muted-foreground: 144 4.6% 78.6%;
+  --accent: 160 2.9% 20.2%;
+  --accent-foreground: 90 11.1% 96.5%;
+  --border: 150 3.3% 23.5%;
+  --input: 150 3.3% 23.5%;
+  --ring: 90 11.1% 96.5%;
 }
 
 /* Long-form text (blog, guides) in the site palette */
@@ -156,7 +208,7 @@ html:has([data-site]) .prose {
 }
 
 [data-site] .site-band :focus-visible {
-  outline-color: #f6f7f5;
+  outline-color: rgb(var(--site-band-ink));
 }
 
 @layer base {
@@ -213,8 +265,8 @@ input[type='number'] {
   width: 100px;
   height: 100%;
   box-shadow:
-    0 0 10px #29d,
-    0 0 5px #29d;
+    0 0 10px hsl(var(--primary)),
+    0 0 5px hsl(var(--primary));
   opacity: 1;
 
   -webkit-transform: rotate(3deg) translate(0px, -4px);
@@ -237,8 +289,8 @@ input[type='number'] {
   box-sizing: border-box;
 
   border: solid 2px transparent;
-  border-top-color: #29d;
-  border-left-color: #29d;
+  border-top-color: hsl(var(--primary));
+  border-left-color: hsl(var(--primary));
   border-radius: 50%;
 
   -webkit-animation: nprogress-spinner 400ms linear infinite;

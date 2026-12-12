@@ -57,7 +57,7 @@ const CopyField: React.FC<{ value: string; label: string; wrap?: boolean }> = ({
             .catch(console.error);
         }}
       >
-        {copied ? <Check className="h-4 w-4 text-green-500" /> : <Copy className="h-4 w-4" />}
+        {copied ? <Check className="h-4 w-4 text-positive" /> : <Copy className="h-4 w-4" />}
       </Button>
     </div>
   );
@@ -187,7 +187,7 @@ const RevokeKey: React.FC<{ id: string; name: string }> = ({ id, name }) => {
   return (
     <AlertDialog>
       <AlertDialogTrigger asChild>
-        <Button variant="ghost" size="sm" className="text-red-500 hover:text-red-500">
+        <Button variant="ghost" size="sm" className="text-destructive hover:text-destructive">
           {t('api_access.revoke')}
         </Button>
       </AlertDialogTrigger>
@@ -228,7 +228,7 @@ const Disconnect: React.FC<{ id: string; name: string }> = ({ id, name }) => {
   return (
     <AlertDialog>
       <AlertDialogTrigger asChild>
-        <Button variant="ghost" size="sm" className="text-red-500 hover:text-red-500">
+        <Button variant="ghost" size="sm" className="text-destructive hover:text-destructive">
           {t('api_access.disconnect')}
         </Button>
       </AlertDialogTrigger>

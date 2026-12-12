@@ -137,14 +137,14 @@ export const CurrencySelect: React.FC<{
 );
 
 const AVATAR_COLORS = [
-  'bg-cyan-500/20 text-cyan-900 os-dark:text-cyan-200',
-  'bg-emerald-500/20 text-emerald-900 os-dark:text-emerald-200',
-  'bg-violet-500/20 text-violet-900 os-dark:text-violet-200',
-  'bg-amber-500/20 text-amber-900 os-dark:text-amber-200',
-  'bg-rose-500/20 text-rose-900 os-dark:text-rose-200',
-  'bg-sky-500/20 text-sky-900 os-dark:text-sky-200',
-  'bg-lime-500/20 text-lime-900 os-dark:text-lime-200',
-  'bg-fuchsia-500/20 text-fuchsia-900 os-dark:text-fuchsia-200',
+  'bg-cyan-500/20 text-cyan-900 dark:text-cyan-200',
+  'bg-emerald-500/20 text-emerald-900 dark:text-emerald-200',
+  'bg-violet-500/20 text-violet-900 dark:text-violet-200',
+  'bg-amber-500/20 text-amber-900 dark:text-amber-200',
+  'bg-rose-500/20 text-rose-900 dark:text-rose-200',
+  'bg-sky-500/20 text-sky-900 dark:text-sky-200',
+  'bg-lime-500/20 text-lime-900 dark:text-lime-200',
+  'bg-fuchsia-500/20 text-fuchsia-900 dark:text-fuchsia-200',
 ] as const;
 
 export const PersonAvatar: React.FC<{ name: string; index: number; size?: 'sm' | 'md' }> = ({

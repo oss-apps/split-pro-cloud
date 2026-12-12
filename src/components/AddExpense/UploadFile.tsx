@@ -64,7 +64,7 @@ export const UploadFile: React.FC = () => {
         {hasReceipt ? (
           <ImageUploaded className="h-6 w-6 text-primary" />
         ) : (
-          <ImagePlus className="h-6 w-6 text-gray-300" />
+          <ImagePlus className="h-6 w-6 text-foreground" />
         )}
         <Input
           onChange={handleFileChange}

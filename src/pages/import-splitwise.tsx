@@ -132,7 +132,7 @@ const ImportSpliwisePage: NextPageWithUser = () => {
                   <PaperClipIcon className="mr-2 h-4 w-4" />{' '}
                   <span className="hidden text-sm md:block">{t('import.choose_file')}</span>
                 </div>
-                <div className=" pl-4 text-gray-400  ">
+                <div className=" pl-4 text-muted-foreground  ">
                   {uploadedFile ? uploadedFile.name : t('import.no_file')}
                 </div>
               </div>
@@ -153,7 +153,7 @@ const ImportSpliwisePage: NextPageWithUser = () => {
               {importMutation.isLoading ? <LoadingSpinner /> : t('import.import')}
             </Button>
           </div>
-          <div className="mt-4 text-sm text-gray-400">{t('import.note')}</div>
+          <div className="mt-4 text-sm text-muted-foreground">{t('import.note')}</div>
 
           {uploadedFile ? (
             <>
@@ -180,10 +180,10 @@ const ImportSpliwisePage: NextPageWithUser = () => {
                           {user.balance.map((b, index) => (
                             <span
                               key={b.currency_code}
-                              className={`text-sm ${Number(b.amount) > 0 ? 'text-green-500' : 'text-orange-600'}`}
+                              className={`text-sm ${Number(b.amount) > 0 ? 'text-positive' : 'text-negative'}`}
                             >
                               {b.currency_code} {Math.abs(Number(b.amount)).toFixed(2)}
-                              <span className="text-xs text-gray-300">
+                              <span className="text-xs text-foreground">
                                 {index !== user.balance.length - 1 ? ' + ' : ''}
                               </span>
                             </span>
@@ -231,7 +231,7 @@ const ImportSpliwisePage: NextPageWithUser = () => {
               {t('import.follow_link')}
               <Link href="https://export-splitwise.vercel.app/" target="_blank">
                 <Button>
-                  <DownloadCloud className="mr-2 text-gray-800" />
+                  <DownloadCloud className="mr-2" />
                   {t('import.export_data')}
                 </Button>
               </Link>

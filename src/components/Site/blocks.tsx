@@ -46,7 +46,7 @@ export const SiteLink: React.FC<{
 
 /** An orange key, the page's main action. */
 export const KEY_CLASS =
-  'inline-flex min-h-12 items-center justify-center whitespace-nowrap rounded-lg bg-signal px-5 font-medium text-[#1b1917] shadow-[inset_0_1px_1px_#fff9,0_2px_0_#ae3c12,0_3px_4px_#20222130] transition-[filter,transform] hover:brightness-95 active:translate-y-0.5 motion-reduce:transition-none os-dark:shadow-none';
+  'inline-flex min-h-12 items-center justify-center whitespace-nowrap rounded-lg bg-primary px-5 font-medium text-primary-foreground shadow-key transition-[filter,transform] hover:brightness-95 active:translate-y-0.5 motion-reduce:transition-none';
 
 /** A link in the accent text colour, for actions inside a section. */
 export const ACTION_CLASS =
@@ -155,7 +155,7 @@ export const CtaBand: React.FC<{ title?: string; description?: string }> = ({
   title = 'Split your first bill',
   description,
 }) => (
-  <section className="bg-signal py-[68px] text-[#202221] os-dark:border-y os-dark:border-white/15 os-dark:bg-band os-dark:text-band-ink md:py-[84px]">
+  <section className="bg-primary py-[68px] text-primary-foreground dark:border-y dark:border-band-ink/15 dark:bg-band dark:text-band-ink md:py-[84px]">
     <div className={cn(WRAP, 'grid items-center gap-8 md:grid-cols-2 md:gap-11 lg:gap-[76px]')}>
       <div>
         <h2 className={H2_CLASS}>{title}</h2>
@@ -168,7 +168,7 @@ export const CtaBand: React.FC<{ title?: string; description?: string }> = ({
       <div className="flex flex-wrap items-center gap-6 md:justify-end">
         <SiteLink
           href="/auth/signin"
-          className="inline-flex min-h-12 items-center rounded-lg bg-[#202221] px-5 font-medium text-white os-dark:bg-signal os-dark:text-[#202221] md:text-[19px]"
+          className="inline-flex min-h-12 items-center rounded-lg bg-primary-foreground px-5 font-medium text-sheet dark:bg-primary dark:text-primary-foreground md:text-[19px]"
         >
           Get started for free
         </SiteLink>

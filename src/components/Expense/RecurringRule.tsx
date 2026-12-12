@@ -91,17 +91,17 @@ export const RecurringRule: React.FC<{ rule: RuleView; showExpense?: boolean }> 
       {showExpense && rule.latest ? (
         <p className="truncate">
           {rule.latest.name}{' '}
-          <span className="text-sm text-gray-400">
+          <span className="text-sm text-muted-foreground">
             {rule.latest.currency} {toSignedUIString(rule.latest.amount)}
           </span>
         </p>
       ) : null}
-      <p className="flex items-center gap-1.5 text-sm text-gray-400">
-        <Repeat className="h-4 w-4 shrink-0 text-cyan-500" />
+      <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
+        <Repeat className="h-4 w-4 shrink-0 text-brand" />
         {translateSchedule(t, i18n.language, rule.frequency, fromDbDate(rule.startDate))}
       </p>
       <p
-        className={`text-sm ${RecurringStatus.ACTIVE === rule.status ? 'text-gray-500' : 'text-orange-500'}`}
+        className={`text-sm ${RecurringStatus.ACTIVE === rule.status ? 'text-muted-foreground' : 'text-negative'}`}
       >
         {getStatusLine(t, i18n.language, rule)}
       </p>
@@ -110,7 +110,7 @@ export const RecurringRule: React.FC<{ rule: RuleView; showExpense?: boolean }> 
           <Button
             variant="ghost"
             size="sm"
-            className="justify-start px-0 text-cyan-500"
+            className="justify-start px-0 text-brand"
             loading={setPausedMutation.isLoading}
             onClick={() => setPaused(RecurringStatus.ACTIVE === rule.status)}
           >
@@ -126,7 +126,7 @@ export const RecurringRule: React.FC<{ rule: RuleView; showExpense?: boolean }> 
           </Button>
           <AlertDialog open={confirmOpen} onOpenChange={setConfirmOpen}>
             <AlertDialogTrigger asChild>
-              <Button variant="ghost" size="sm" className="justify-start px-0 text-red-500">
+              <Button variant="ghost" size="sm" className="justify-start px-0 text-destructive">
                 <Trash2 className="mr-1 h-4 w-4" /> {t('recurrence.stop_repeating')}
               </Button>
             </AlertDialogTrigger>
@@ -176,7 +176,7 @@ export const GroupRecurringRules: React.FC<{ groupId: number }> = ({ groupId }) 
           ))}
         </div>
       ) : (
-        <p className="mt-1 text-sm text-gray-400">
+        <p className="mt-1 text-sm text-muted-foreground">
           {rulesQuery.isLoading ? '…' : t('recurrence.group_none')}
         </p>
       )}

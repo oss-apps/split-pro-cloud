@@ -104,7 +104,7 @@ export const CreateGroup: React.FC<{ children: React.ReactNode }> = ({ children 
               />
             </form>
           </Form>
-          <label className="mt-6 flex items-center justify-between gap-4 text-sm text-gray-400">
+          <label className="mt-6 flex items-center justify-between gap-4 text-sm text-muted-foreground">
             {t('groups.currency')}
             <select
               value={groupCurrency}
@@ -130,7 +130,7 @@ export const CreateGroup: React.FC<{ children: React.ReactNode }> = ({ children 
               </optgroup>
             </select>
           </label>
-          <p className="mt-2 text-xs text-gray-500">{t('groups.currency_hint')}</p>
+          <p className="mt-2 text-xs text-muted-foreground">{t('groups.currency_hint')}</p>
         </div>
       </AppDrawer>
     </>

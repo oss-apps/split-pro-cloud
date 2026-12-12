@@ -152,9 +152,9 @@ const AddPage: NextPageWithUser<{
             expenseId={_expenseId}
           />
         ) : hasSeedError ? (
-          <div className="mt-20 flex flex-col items-center gap-4 text-sm text-gray-400">
+          <div className="mt-20 flex flex-col items-center gap-4 text-sm text-muted-foreground">
             <p>{t('add.form_error')}</p>
-            <Link href="/add" className="text-cyan-500">
+            <Link href="/add" className="text-brand">
               {t('add.add_new')}
             </Link>
           </div>

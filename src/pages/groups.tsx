@@ -80,7 +80,7 @@ const BalancePage: NextPageWithUser = () => {
             )}
             {archivedGroups.length ? (
               <section className="flex flex-col gap-6" aria-labelledby="archived-groups">
-                <h2 id="archived-groups" className="text-sm font-semibold text-gray-500">
+                <h2 id="archived-groups" className="text-sm font-semibold text-muted-foreground">
                   {t('groups.archived_groups')}
                 </h2>
                 {archivedGroups.map((g) => (
@@ -118,18 +118,18 @@ const GroupBalance: React.FC<{
         </div>
         <div>
           {amount === 0 ? (
-            <div className="text-sm text-gray-400">{t('groups.settled_up')}</div>
+            <div className="text-sm text-muted-foreground">{t('groups.settled_up')}</div>
           ) : (
             <>
               <div
                 className={clsx(
                   'text-right text-xs',
-                  isPositive ? 'text-emerald-500' : 'text-orange-600',
+                  isPositive ? 'text-positive' : 'text-negative',
                 )}
               >
                 {isPositive ? t('groups.you_lent') : t('groups.you_owe')}
               </div>
-              <div className={`${isPositive ? 'text-emerald-500' : 'text-orange-600'} text-right`}>
+              <div className={`${isPositive ? 'text-positive' : 'text-negative'} text-right`}>
                 {currency} {toUIString(amount)}
                 {multiCurrency ? '*' : ''}
               </div>

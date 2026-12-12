@@ -145,7 +145,7 @@ export const GroupSettleUp: React.FC<{
       <div>
         <div className="flex items-center justify-between px-2">
           <div>
-            {balanceToSettle && friend ? backButton('text-cyan-500 lg:hidden', 'ghost') : null}
+            {balanceToSettle && friend ? backButton('text-brand lg:hidden', 'ghost') : null}
           </div>
           <div className="mb-2 mt-4 text-center">
             {balanceToSettle ? t('settle.settle_up') : t('settle.group_title')}
@@ -155,7 +155,7 @@ export const GroupSettleUp: React.FC<{
               <Button
                 size="sm"
                 variant="ghost"
-                className=" mx-auto text-cyan-500 lg:hidden"
+                className=" mx-auto text-brand lg:hidden"
                 onClick={() => saveExpense()}
               >
                 {t('common.save')}
@@ -169,7 +169,7 @@ export const GroupSettleUp: React.FC<{
           balances.length ? (
             <div>
               {selectionChanged ? (
-                <p className="px-4 py-2 text-sm text-orange-600">{t('settle.changed_member')}</p>
+                <p className="px-4 py-2 text-sm text-negative">{t('settle.changed_member')}</p>
               ) : null}
               {balances.map((b) => {
                 const member = membersById.get(b.firendId);
@@ -185,13 +185,13 @@ export const GroupSettleUp: React.FC<{
                 ) : (
                   <div key={`${b.firendId}-${b.currency}`} className="px-4 py-2 opacity-50">
                     <p className="text-sm">{t('settle.left_member')}</p>
-                    <p className="text-xs text-gray-500">{t('settle.left_member_hint')}</p>
+                    <p className="text-xs text-muted-foreground">{t('settle.left_member_hint')}</p>
                   </div>
                 );
               })}
             </div>
           ) : (
-            <p className="mt-10 text-center text-gray-400">{t('settle.group_settled')}</p>
+            <p className="mt-10 text-center text-muted-foreground">{t('settle.group_settled')}</p>
           )
         ) : (
           <div className="mt-10">

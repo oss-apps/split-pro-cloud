@@ -317,7 +317,7 @@ const BalancePage: NextPageWithUser<{
                         <AlertDialogTrigger asChild>
                           <Button
                             variant="ghost"
-                            className="justify-start p-0 text-left text-red-500 hover:text-red-500 hover:opacity-90"
+                            className="justify-start p-0 text-left text-destructive hover:text-destructive hover:opacity-90"
                             onClick={() => setShowLeaveTrigger(true)}
                           >
                             <DoorOpen className="mr-2 h-5 w-5" /> {t('group.leave_group')}
@@ -378,7 +378,7 @@ const BalancePage: NextPageWithUser<{
       >
         {groupDetailQuery.isLoading ? null : isArchived ? (
           <div className="mb-4 flex flex-col items-center gap-3 border-b px-4 pb-4 text-center">
-            <p className="text-sm text-gray-500">{t('group.archived_notice')}</p>
+            <p className="text-sm text-muted-foreground">{t('group.archived_notice')}</p>
             <Button
               size="sm"
               variant="secondary"
@@ -387,7 +387,7 @@ const BalancePage: NextPageWithUser<{
               disabled={unarchiveGroupMutation.isLoading}
               loading={unarchiveGroupMutation.isLoading}
             >
-              <ArchiveRestore className="h-4 w-4 text-gray-400" /> {t('group.unarchive')}
+              <ArchiveRestore className="h-4 w-4 text-muted-foreground" /> {t('group.unarchive')}
             </Button>
           </div>
         ) : groupDetailQuery.data?.groupUsers.length === 1 && !expensesQuery.data?.length ? (
@@ -422,7 +422,7 @@ const BalancePage: NextPageWithUser<{
                     group={groupDetailQuery.data}
                     enableSendingInvites={enableSendingInvites}
                   >
-                    <UserPlus className="h-4 w-4 text-gray-400" /> {t('group.add_members')}
+                    <UserPlus className="h-4 w-4 text-muted-foreground" /> {t('group.add_members')}
                   </AddMembers>
                 ) : null}
               </Button>
@@ -434,11 +434,11 @@ const BalancePage: NextPageWithUser<{
               >
                 {isInviteCopied ? (
                   <>
-                    <Check className="h-4 w-4 text-gray-400" /> {t('group.copied')}
+                    <Check className="h-4 w-4 text-muted-foreground" /> {t('group.copied')}
                   </>
                 ) : (
                   <>
-                    <Share className="h-4 w-4 text-gray-400" /> {t('group.invite')}
+                    <Share className="h-4 w-4 text-muted-foreground" /> {t('group.invite')}
                   </>
                 )}
               </Button>
@@ -477,7 +477,7 @@ const BalancePage: NextPageWithUser<{
                 <div className="flex min-w-0 items-center gap-4">
                   <DateColumn date={e.expenseDate} />
                   <div>
-                    <CategoryIcon category={e.category} className="h-5 w-5 text-gray-400" />
+                    <CategoryIcon category={e.category} className="h-5 w-5 text-muted-foreground" />
                   </div>
                   <div>
                     {!isSettlement ? (
@@ -487,7 +487,7 @@ const BalancePage: NextPageWithUser<{
                       </p>
                     ) : null}
                     <p
-                      className={`flex text-left ${isSettlement ? 'text-sm text-gray-400' : 'text-xs text-gray-500'}`}
+                      className={`flex text-left ${isSettlement ? 'text-sm text-muted-foreground' : 'text-xs text-muted-foreground'}`}
                     >
                       <span className="text-[10px]">{isSettlement ? '  🎉  ' : null}</span>
                       {(() => {

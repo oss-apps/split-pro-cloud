@@ -58,7 +58,7 @@ export const SelectUserOrGroup: React.FC<{
   }
 
   if (group) {
-    return <div className="mt-4 text-center text-red-500">{t('add.one_group_only')}</div>;
+    return <div className="mt-4 text-center text-destructive">{t('add.one_group_only')}</div>;
   }
 
   return (
@@ -66,7 +66,7 @@ export const SelectUserOrGroup: React.FC<{
       <div>
         <div>
           {enableSendingInvites ? (
-            <div className="mt-1 text-orange-600">
+            <div className="mt-1 text-negative">
               {isEmail.success ? t('add.invite_warning') : null}
             </div>
           ) : (
@@ -76,7 +76,7 @@ export const SelectUserOrGroup: React.FC<{
         <div className="flex justify-center gap-4">
           {enableSendingInvites && (
             <Button
-              className="mt-4 w-full text-cyan-500 hover:text-cyan-500"
+              className="mt-4 w-full text-brand hover:text-brand"
               variant="outline"
               disabled={!isEmail.success}
               onClick={() => onAddEmailClick(false)}
@@ -86,7 +86,7 @@ export const SelectUserOrGroup: React.FC<{
             </Button>
           )}
           <Button
-            className="mt-4 w-full text-cyan-500 hover:text-cyan-500"
+            className="mt-4 w-full text-brand hover:text-brand"
             variant="outline"
             disabled={!isEmail.success}
             onClick={() => onAddEmailClick(false)}
@@ -99,14 +99,14 @@ export const SelectUserOrGroup: React.FC<{
       <div className="mt-2">
         {filteredFriends?.length ? (
           <>
-            <div className=" font-normal text-gray-500">{t('add.friends')}</div>
+            <div className=" font-normal text-muted-foreground">{t('add.friends')}</div>
             {filteredFriends.map((f) => {
               const isExisting = participants.some((p) => p.id === f.id);
 
               return (
                 <button
                   key={f.id}
-                  className="flex w-full items-center justify-between border-b border-gray-900 py-4"
+                  className="flex w-full items-center justify-between border-b border-border py-4"
                   onClick={() => {
                     if (isExisting) {
                       removeParticipant(f.id);
@@ -134,12 +134,12 @@ export const SelectUserOrGroup: React.FC<{
         {/*Can't select multiple groups or groups with outside ppl */}
         {filteredGroups?.length && participants.length === 1 ? (
           <>
-            <div className="mt-8 text-gray-500">{t('add.groups')}</div>
+            <div className="mt-8 text-muted-foreground">{t('add.groups')}</div>
             <div className="mt-2 flex flex-col gap-1">
               {filteredGroups.map((g) => (
                 <button
                   key={g.groupId}
-                  className="border-b border-gray-900 py-4"
+                  className="border-b border-border py-4"
                   onClick={() => onGroupSelect(g.group)}
                 >
                   <div className="flex items-center gap-4">

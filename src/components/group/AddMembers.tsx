@@ -125,11 +125,11 @@ const AddMembers: React.FC<{
           onChange={(e) => setInputValue(e.target.value)}
         />
         {!isEmail.success ? (
-          <p className="mt-4 text-red-500">{t('group.enter_valid_email')}</p>
+          <p className="mt-4 text-destructive">{t('group.enter_valid_email')}</p>
         ) : (
           <div>
             {enableSendingInvites ? (
-              <div className="mt-1 text-orange-600">{t('add.invite_warning')}</div>
+              <div className="mt-1 text-negative">{t('add.invite_warning')}</div>
             ) : (
               <div>{t('add.invite_disabled')}</div>
             )}
@@ -137,7 +137,7 @@ const AddMembers: React.FC<{
             <div className="flex justify-center gap-4">
               {enableSendingInvites && (
                 <Button
-                  className="mt-4 w-full text-cyan-500"
+                  className="mt-4 w-full text-brand"
                   variant="outline"
                   disabled={!isEmail.success}
                   onClick={() => onAddEmailClick(true)}
@@ -147,7 +147,7 @@ const AddMembers: React.FC<{
                 </Button>
               )}
               <Button
-                className="mt-4 w-full text-cyan-500"
+                className="mt-4 w-full text-brand"
                 variant="outline"
                 disabled={!isEmail.success}
                 onClick={() => onAddEmailClick(false)}

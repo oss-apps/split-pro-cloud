@@ -66,11 +66,11 @@ const Section: React.FC<{ title: string; footer: string; children: React.ReactNo
   children,
 }) => (
   <div>
-    <p className="mb-2 text-sm text-gray-500">{title}</p>
-    <div className="flex flex-col divide-y divide-gray-800 rounded-md border border-gray-800 px-3">
+    <p className="mb-2 text-sm text-muted-foreground">{title}</p>
+    <div className="flex flex-col divide-y divide-border rounded-md border border-border px-3">
       {children}
     </div>
-    <p className="mt-2 text-xs text-gray-500">{footer}</p>
+    <p className="mt-2 text-xs text-muted-foreground">{footer}</p>
   </div>
 );
 
@@ -177,7 +177,7 @@ export const DeleteAccount: React.FC = () => {
   return (
     <AppDrawer
       trigger={
-        <Button variant="ghost" className="text-red-500 hover:text-red-500/90">
+        <Button variant="ghost" className="text-destructive hover:text-destructive/90">
           {t('delete_account.action')}
         </Button>
       }
@@ -192,9 +192,9 @@ export const DeleteAccount: React.FC = () => {
       {'code' === step ? (
         <div className="mx-auto flex w-full max-w-[340px] flex-col items-center gap-6 pt-2">
           <div className="flex flex-col items-center gap-2 text-center">
-            <Mail className="h-10 w-10 text-cyan-500" />
+            <Mail className="h-10 w-10 text-brand" />
             <p className="text-lg font-semibold">{t('delete_account.code_title')}</p>
-            <p className="text-sm text-gray-400">
+            <p className="text-sm text-muted-foreground">
               {t('delete_account.code_sent', { email: email ?? '' })}
             </p>
           </div>
@@ -218,13 +218,13 @@ export const DeleteAccount: React.FC = () => {
                   <InputOTPSlot
                     key={index}
                     index={index}
-                    className={cn('h-12 w-12 text-base uppercase', status && 'border-red-500')}
+                    className={cn('h-12 w-12 text-base uppercase', status && 'border-destructive')}
                   />
                 ))}
               </InputOTPGroup>
             </InputOTP>
             {status ? (
-              <p className="text-center text-sm text-red-500" aria-live="polite">
+              <p className="text-center text-sm text-destructive" aria-live="polite">
                 {status}
               </p>
             ) : null}
@@ -242,7 +242,7 @@ export const DeleteAccount: React.FC = () => {
             </Button>
             <Button
               variant="ghost"
-              className="w-full py-2 text-cyan-500 hover:text-cyan-500/80"
+              className="w-full py-2 text-brand hover:text-brand/80"
               disabled={0 < resendSecondsLeft || requestCode.isLoading || deleting}
               onClick={sendCode}
             >
@@ -252,7 +252,7 @@ export const DeleteAccount: React.FC = () => {
             </Button>
             <Button
               variant="ghost"
-              className="w-full py-2 text-gray-400"
+              className="w-full py-2 text-muted-foreground"
               disabled={deleting}
               onClick={() => {
                 setStep('explain');
@@ -266,21 +266,21 @@ export const DeleteAccount: React.FC = () => {
       ) : (
         <div className="flex flex-col gap-6 pt-2">
           <div className="flex flex-col items-center gap-2 text-center">
-            <UserX className="h-10 w-10 text-red-500" />
+            <UserX className="h-10 w-10 text-destructive" />
             <p className="text-lg font-semibold">{t('delete_account.title')}</p>
           </div>
 
           <div className="flex flex-col gap-3 text-sm">
             <div className="flex items-start gap-3">
-              <User className="h-5 w-5 shrink-0 text-gray-400" />
+              <User className="h-5 w-5 shrink-0 text-muted-foreground" />
               <p>{t('delete_account.removed')}</p>
             </div>
             <div className="flex items-start gap-3">
-              <Receipt className="h-5 w-5 shrink-0 text-blue-500" />
+              <Receipt className="h-5 w-5 shrink-0 text-brand" />
               <p>{t('delete_account.shared')}</p>
             </div>
             <div className="flex items-start gap-3">
-              <AlertTriangle className="h-5 w-5 shrink-0 text-red-500" />
+              <AlertTriangle className="h-5 w-5 shrink-0 text-destructive" />
               <p>{t('delete_account.permanent')}</p>
             </div>
           </div>
@@ -298,7 +298,7 @@ export const DeleteAccount: React.FC = () => {
                   className="flex items-center justify-between py-3 text-sm"
                 >
                   <p>{0 < balance.amount ? t('balances.you_get') : t('balances.you_owe')}</p>
-                  <p className={0 < balance.amount ? 'text-emerald-500' : 'text-orange-600'}>
+                  <p className={0 < balance.amount ? 'text-positive' : 'text-negative'}>
                     {balance.currency.toUpperCase()} {toUIString(balance.amount)}
                   </p>
                 </div>
@@ -311,7 +311,7 @@ export const DeleteAccount: React.FC = () => {
               {info.groups.map((group) => (
                 <div key={group.id} className="flex items-center justify-between gap-4 py-3">
                   <p className="truncate text-sm">{group.name}</p>
-                  <p className="shrink-0 text-xs text-gray-500">
+                  <p className="shrink-0 text-xs text-muted-foreground">
                     {group.nextOwnerName
                       ? t('delete_account.group_next_owner', { name: group.nextOwnerName })
                       : group.willBeArchived
@@ -333,7 +333,7 @@ export const DeleteAccount: React.FC = () => {
             >
               {t('delete_account.action')}
             </Button>
-            <p className="text-center text-xs text-gray-500">
+            <p className="text-center text-xs text-muted-foreground">
               {info?.email
                 ? t('delete_account.code_hint', { email: info.email })
                 : t('delete_account.code_hint_no_email')}

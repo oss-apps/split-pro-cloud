@@ -8,7 +8,6 @@ import { toSignedUIString, toUIString } from '~/utils/numbers';
 import { UserAvatar } from '../ui/avatar';
 import Image from 'next/image';
 import { AppDrawer, Drawer, DrawerContent, DrawerTrigger } from '../ui/drawer';
-import { Separator } from '../ui/separator';
 import { CategoryIcons } from '../ui/categoryIcons';
 import { Banknote } from 'lucide-react';
 import { env } from '~/env';
@@ -55,21 +54,21 @@ const ExpenseDetails: React.FC<ExpenseDetailsProps> = ({ user, expense, storageP
 
   return (
     <div className="">
-      <div className="mb-4 flex items-start justify-between gap-2 px-6">
-        <div className="flex items-start gap-4">
-          <div className="rounded-lg border p-2 text-xl">
-            <CategoryIcon className="text-gray-400" size={24} />
+      <div className="mb-6 flex flex-col items-center gap-3 px-6 text-center">
+        <div className="flex flex-col items-center gap-3">
+          <div className="rounded-2xl bg-secondary p-3 text-xl">
+            <CategoryIcon className="text-muted-foreground" size={24} />
           </div>
-          <div className="flex flex-col gap-2">
-            <p className="">{expense.name}</p>
-            <p className="text-2xl font-semibold">
+          <div className="flex flex-col items-center gap-1.5">
+            <p className="text-lg font-medium">{expense.name}</p>
+            <p className="text-4xl font-bold tracking-tight">
               {expense.currency} {toSignedUIString(expense.amount ?? 0)}
             </p>
             {!isSameDay(expense.expenseDate, expense.createdAt) ? (
-              <p className="text-sm text-gray-500">{formatDate(expense.expenseDate)}</p>
+              <p className="text-sm text-muted-foreground">{formatDate(expense.expenseDate)}</p>
             ) : null}
             {expense.updatedByUser ? (
-              <p className=" text-sm text-gray-500">
+              <p className=" text-sm text-muted-foreground">
                 {t('expense.edited_by', {
                   name: expense.updatedByUser?.name ?? expense.updatedByUser?.email,
                   date: formatDate(expense.updatedAt),
@@ -77,14 +76,14 @@ const ExpenseDetails: React.FC<ExpenseDetailsProps> = ({ user, expense, storageP
               </p>
             ) : null}
             {expense.deletedByUser ? (
-              <p className=" text-sm text-orange-600">
+              <p className=" text-sm text-negative">
                 {t('expense.deleted_by', {
                   name: expense.deletedByUser.name ?? expense.addedByUser.email,
                   date: formatDate(expense.deletedAt ?? expense.createdAt),
                 })}
               </p>
             ) : (
-              <p className=" text-sm text-gray-500">
+              <p className=" text-sm text-muted-foreground">
                 {t('expense.added_by', {
                   name: expense.addedByUser.name ?? expense.addedByUser.email,
                   date: formatDate(expense.createdAt),
@@ -92,7 +91,7 @@ const ExpenseDetails: React.FC<ExpenseDetailsProps> = ({ user, expense, storageP
               </p>
             )}
             {expense.source ? (
-              <p className="text-xs text-gray-500" data-testid="expense-source">
+              <p className="text-xs text-muted-foreground" data-testid="expense-source">
                 {'oauth' === expense.source && expense.sourceName
                   ? t('expense.added_via_app', { name: expense.sourceName })
                   : t('expense.added_via_api')}
@@ -114,7 +113,7 @@ const ExpenseDetails: React.FC<ExpenseDetailsProps> = ({ user, expense, storageP
                   onLoad={(event) => {
                     event.currentTarget.setAttribute('data-loaded', 'true');
                   }}
-                  className=" h-14 w-14 rounded-md object-cover object-center data-[loaded=false]:animate-pulse data-[loaded=false]:bg-gray-100/10"
+                  className=" h-14 w-14 rounded-md object-cover object-center data-[loaded=false]:animate-pulse data-[loaded=false]:bg-muted"
                 />
               }
               leftAction={t('common.close')}
@@ -131,15 +130,14 @@ const ExpenseDetails: React.FC<ExpenseDetailsProps> = ({ user, expense, storageP
                   onLoad={(event) => {
                     event.currentTarget.setAttribute('data-loaded', 'true');
                   }}
-                  className="h-full w-full rounded-2xl object-cover data-[loaded=false]:animate-pulse data-[loaded=false]:bg-gray-100/10"
+                  className="h-full w-full rounded-2xl object-cover data-[loaded=false]:animate-pulse data-[loaded=false]:bg-muted"
                 />
               </div>
             </AppDrawer>
           ) : null}
         </div>
       </div>
-      <Separator />
-      <div className="mt-10 flex items-center gap-5 px-6">
+      <div className="mx-4 mt-6 flex items-center gap-3 rounded-2xl border bg-card px-4 py-3 dark:border-transparent dark:bg-secondary lg:mx-6">
         <UserAvatar user={expense.paidByUser} size={35} />
         <p>
           {payersPaid ??
@@ -152,7 +150,10 @@ const ExpenseDetails: React.FC<ExpenseDetailsProps> = ({ user, expense, storageP
         </p>
       </div>
       {payers.length ? (
-        <div className="ml-14 mt-4 flex flex-col gap-4 px-6" data-testid="payers">
+        <div
+          className="mx-4 mt-2 flex flex-col divide-y divide-border rounded-2xl border bg-card px-4 dark:border-transparent dark:bg-secondary lg:mx-6 [&>*]:py-3"
+          data-testid="payers"
+        >
           {payers.map((p) => {
             const paid = `${expense.currency} ${toSignedUIString(p.paid ?? 0)}`;
             return (
@@ -172,15 +173,15 @@ const ExpenseDetails: React.FC<ExpenseDetailsProps> = ({ user, expense, storageP
         </div>
       ) : null}
       {isSettlement ? null : (
-        <p className="ml-14 mt-6 px-6 text-xs uppercase text-gray-500">
+        <p className="mx-4 mb-1 mt-6 px-2 text-sm text-muted-foreground lg:mx-6">
           {t(`expense.split_types.${expense.splitType as Exclude<SplitType, 'SETTLEMENT'>}`)}
         </p>
       )}
-      <div className="ml-14 mt-4 flex flex-col gap-4 px-6">
+      <div className="mx-4 mt-2 flex flex-col divide-y divide-border rounded-2xl border bg-card px-4 dark:border-transparent dark:bg-secondary lg:mx-6 [&>*]:py-3">
         {expense.expenseParticipants.map((p) =>
           isSettlement ? (
             p.userId === expense.paidBy ? null : (
-              <div key={p.userId} className="flex items-center gap-2 text-sm text-gray-500">
+              <div key={p.userId} className="flex items-center gap-2 text-sm text-muted-foreground">
                 <UserAvatar user={p.user} size={25} />
                 <p>
                   {user.id === p.userId
@@ -207,7 +208,10 @@ const ExpenseDetails: React.FC<ExpenseDetailsProps> = ({ user, expense, storageP
         )}
       </div>
       {yourDebts.length ? (
-        <div className="ml-14 mt-6 flex flex-col gap-4 px-6" data-testid="your-debts">
+        <div
+          className="mx-4 mt-6 flex flex-col divide-y divide-border rounded-2xl border bg-card px-4 dark:border-transparent dark:bg-secondary lg:mx-6 [&>*]:py-3"
+          data-testid="your-debts"
+        >
           {yourDebts.map((flow) => {
             const owesYou = flow.to === user.id;
             const other = people.get(owesYou ? flow.from : flow.to);
@@ -218,7 +222,7 @@ const ExpenseDetails: React.FC<ExpenseDetailsProps> = ({ user, expense, storageP
             return (
               <div
                 key={`${flow.from}-${flow.to}`}
-                className={`flex items-center gap-2 text-sm ${owesYou ? 'text-emerald-500' : 'text-orange-600'}`}
+                className={`flex items-center gap-2 text-sm ${owesYou ? 'text-positive' : 'text-negative'}`}
               >
                 {other ? <UserAvatar user={other} size={25} /> : null}
                 <p>
@@ -245,8 +249,8 @@ const ParticipantShare: React.FC<{
   const { t } = useTranslation();
 
   return (
-    <div className="flex items-center gap-2 text-sm text-gray-500">
-      <UserAvatar user={participant.user} size={25} />
+    <div className="flex items-center gap-3 text-[15px]">
+      <UserAvatar user={participant.user} size={28} />
       <p className="flex-1">
         {isYou ? t('expense_search.you') : participant.user.name ?? participant.user.email}
       </p>

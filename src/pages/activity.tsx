@@ -34,7 +34,7 @@ function getPaymentString(
     return null;
   } else if (isSettlement) {
     return (
-      <div className={`${user.id === paidBy ? ' text-emerald-500' : 'text-orange-500'} text-sm`}>
+      <div className={`${user.id === paidBy ? ' text-positive' : 'text-negative'} text-sm`}>
         {t(user.id === paidBy ? 'activity.you_paid' : 'activity.you_received', {
           amount: `${currency} ${toUIString(amount)}`,
         })}
@@ -73,7 +73,9 @@ const ActivityPage: NextPageWithUser = ({ user }) => {
             ) : (
               <>
                 {!expensesQuery.data?.length ? (
-                  <div className="mt-[30vh] text-center text-gray-400">{t('activity.empty')}</div>
+                  <div className="mt-[30vh] text-center text-muted-foreground">
+                    {t('activity.empty')}
+                  </div>
                 ) : null}
                 {expensesQuery.data?.map((e, index, expenses) => (
                   <Fragment key={e.expenseId}>
@@ -86,11 +88,11 @@ const ActivityPage: NextPageWithUser = ({ user }) => {
                       </div>
                       <div>
                         {e.expense.deletedByUser ? (
-                          <p className="text-red-500 opacity-70">
+                          <p className="text-destructive opacity-70">
                             <ActivitySentence expense={e.expense} userId={user.id} />
                           </p>
                         ) : (
-                          <p className="text-gray-300">
+                          <p className="text-foreground">
                             <ActivitySentence expense={e.expense} userId={user.id} />
                             {e.expense.splitType !== SplitType.SETTLEMENT &&
                             e.expense.recurringId ? (
@@ -111,7 +113,7 @@ const ActivityPage: NextPageWithUser = ({ user }) => {
                             !!e.expense.deletedBy,
                           )}
                         </div>
-                        <p className="text-xs text-gray-500">
+                        <p className="text-xs text-muted-foreground">
                           {formatShortDate(
                             e.expense.expenseDate,
                             undefined,

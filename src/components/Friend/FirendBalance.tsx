@@ -18,12 +18,10 @@ export const FriendBalance: React.FC<{
         <div className=" text-foreground">{user.name}</div>
       </div>
       <div>
-        <div
-          className={clsx('text-right text-xs', isPositive ? 'text-green-500' : 'text-orange-600')}
-        >
+        <div className={clsx('text-right text-xs', isPositive ? 'text-positive' : 'text-negative')}>
           {isPositive ? t('balances.you_get_short') : t('balances.you_owe_short')}
         </div>
-        <div className={`${isPositive ? 'text-green-500' : 'text-orange-600'} flex text-right`}>
+        <div className={`${isPositive ? 'text-positive' : 'text-negative'} flex text-right`}>
           {balance.currency} {toUIString(balance.amount)}
         </div>
       </div>

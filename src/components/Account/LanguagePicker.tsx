@@ -37,16 +37,16 @@ export const LanguagePicker: React.FC = () => {
   return (
     <AppDrawer
       trigger={
-        <div className="flex w-full justify-between px-0 py-2 text-[16px] font-medium text-gray-300 hover:text-foreground/80">
+        <div className="flex w-full justify-between px-0 py-2 text-[16px] font-medium text-foreground hover:text-foreground/80">
           <div className="flex items-center gap-4">
-            <Languages className="h-5 w-5 text-sky-500" />
+            <Languages className="h-5 w-5 text-brand" />
             {t('language.title')}
           </div>
           <div className="flex items-center gap-2">
-            <span className="text-sm text-gray-500">
+            <span className="text-sm text-muted-foreground">
               {BROWSER === setting ? t('language.browser') : languageName(setting)}
             </span>
-            <ChevronRight className="h-6 w-6 text-gray-500" />
+            <ChevronRight className="h-6 w-6 text-muted-foreground" />
           </div>
         </div>
       }
@@ -73,7 +73,9 @@ export const LanguagePicker: React.FC = () => {
             />
             <div className="flex flex-col">
               <span>{t('language.browser')}</span>
-              <span className="text-xs text-gray-500">{languageName(getBrowserLanguage())}</span>
+              <span className="text-xs text-muted-foreground">
+                {languageName(getBrowserLanguage())}
+              </span>
             </div>
           </CommandItem>
           {SUPPORTED_LANGUAGES.map((language) => (

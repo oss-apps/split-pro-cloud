@@ -6,7 +6,7 @@ import { dateLocale } from '~/utils/i18nMessages';
 export const MonthHeader: React.FC<{ date: Date }> = ({ date }) => {
   const { i18n } = useTranslation();
   return (
-    <p className="px-2 pt-2 text-xs font-medium uppercase tracking-wide text-gray-500">
+    <p className="px-2 pt-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">
       {formatMonthHeader(date, undefined, dateLocale(i18n.language))}
     </p>
   );
@@ -15,7 +15,7 @@ export const MonthHeader: React.FC<{ date: Date }> = ({ date }) => {
 export const DateColumn: React.FC<{ date: Date }> = ({ date }) => {
   const { i18n } = useTranslation();
   return (
-    <div className="text-xs text-gray-500">
+    <div className="text-xs text-muted-foreground">
       {getDateColumn(date, dateLocale(i18n.language)).map((part) => (
         <div className="text-center" key={part}>
           {part}

@@ -38,10 +38,10 @@ export const SettleUpPayment: React.FC<{
       <div className="flex flex-col items-center">
         <div className="flex items-center gap-5">
           <UserAvatar user={isCurrentUserPaying ? currentUser : friend} />
-          <ArrowRightIcon className="h-6 w-6 text-gray-600" />
+          <ArrowRightIcon className="h-6 w-6 text-muted-foreground" />
           <UserAvatar user={isCurrentUserPaying ? friend : currentUser} />
         </div>
-        <p className="mt-2 text-center text-sm text-gray-400">
+        <p className="mt-2 text-center text-sm text-muted-foreground">
           {isCurrentUserPaying
             ? t('settle.you_are_paying', { name: friend.name ?? friend.email })
             : t('settle.is_paying_you', { name: friend.name ?? friend.email })}
@@ -57,8 +57,8 @@ export const SettleUpPayment: React.FC<{
           onChange={(e) => onAmountChange(e.target.value)}
         />
       </div>
-      <label className="flex items-center gap-2 text-sm text-gray-400">
-        <CalendarIcon className="h-5 w-5 text-cyan-500" />
+      <label className="flex items-center gap-2 text-sm text-muted-foreground">
+        <CalendarIcon className="h-5 w-5 text-brand" />
         <span className="sr-only">{t('settle.payment_date')}</span>
         <input
           type="date"

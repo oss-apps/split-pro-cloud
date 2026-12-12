@@ -123,7 +123,10 @@ export const AppDownloadCard: React.FC<{ className?: string }> = ({ className })
   if ('desktop' === platform) {
     return (
       <div
-        className={cn('flex items-center justify-between gap-3 text-sm text-gray-400', className)}
+        className={cn(
+          'flex items-center justify-between gap-3 text-sm text-muted-foreground',
+          className,
+        )}
       >
         <p>
           {t('app_download.get_phone_app')}{' '}

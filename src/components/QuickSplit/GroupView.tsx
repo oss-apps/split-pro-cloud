@@ -266,7 +266,7 @@ export const GroupView: React.FC<{ split: QuickSplitData }> = ({ split }) => {
               ) : (
                 <EmptyHint>
                   {spent ? (
-                    <span className="inline-flex items-center gap-2 text-[#226746] os-dark:text-[#98d2b4]">
+                    <span className="inline-flex items-center gap-2 text-positive">
                       <Check className="h-4 w-4" /> Everyone is settled up
                     </span>
                   ) : (
@@ -302,7 +302,7 @@ export const GroupView: React.FC<{ split: QuickSplitData }> = ({ split }) => {
                   <span
                     className={cn(
                       'w-24 text-right font-medium tabular-nums',
-                      0 < b.net && 'text-[#226746] os-dark:text-[#98d2b4]',
+                      0 < b.net && 'text-positive',
                       0 > b.net && 'text-tone',
                       0 === b.net && 'text-ink-soft',
                     )}
@@ -423,7 +423,7 @@ const ExpenseRow: React.FC<{
       )}
     >
       {expense.payment ? (
-        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-emerald-500/20 text-[#226746] os-dark:text-[#98d2b4]">
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-positive/15 text-positive">
           <Check className="h-4 w-4" />
         </span>
       ) : (
@@ -442,7 +442,7 @@ const ExpenseRow: React.FC<{
       <span
         className={cn(
           'shrink-0 text-sm font-medium tabular-nums',
-          expense.payment ? 'text-[#226746] os-dark:text-[#98d2b4]' : 'text-ink',
+          expense.payment ? 'text-positive' : 'text-ink',
         )}
       >
         {money(expense.amount)}
