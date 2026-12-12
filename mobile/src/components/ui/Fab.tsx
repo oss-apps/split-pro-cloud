@@ -46,7 +46,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     backgroundColor: colors.tintFill,
     elevation: 3,
-    shadowColor: '#000',
+    shadowColor: colors.black,
     shadowOpacity: 0.2,
     shadowRadius: 6,
     shadowOffset: { width: 0, height: 3 },

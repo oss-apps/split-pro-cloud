@@ -219,6 +219,7 @@ export const DateRow: React.FC = () => {
           value={expenseDate ?? today}
           mode="date"
           presentation="dialog"
+          accentColor={colors.tint as string}
           onValueChange={(_event, date) => {
             setDialogOpen(false);
             onPick(date);

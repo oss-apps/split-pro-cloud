@@ -13,7 +13,7 @@ import {
   EmptyState,
   FullScreenSpinner,
   InsetStickyHeader,
-  Separator,
+  SectionCell,
   Text,
   icons,
   rowInset,
@@ -158,21 +158,29 @@ const Activity = () => {
             </Text>
           </View>
         )}
-        renderItem={({ item }) =>
+        renderItem={({ item, index, section }) =>
           user ? (
-            <ActivityItem
-              entry={item}
-              currentUserId={user.id}
-              showDate={!isSameDay(item.expense.expenseDate, item.expense.createdAt)}
-            />
+            <SectionCell
+              first={0 === index}
+              last={index + 1 === section.data.length}
+              separatorInset={rowInset(EXPENSE_ICON_SIZE)}
+            >
+              <ActivityItem
+                entry={item}
+                currentUserId={user.id}
+                showDate={!isSameDay(item.expense.expenseDate, item.expense.createdAt)}
+              />
+            </SectionCell>
           ) : null
         }
-        ItemSeparatorComponent={() => <Separator inset={rowInset(EXPENSE_ICON_SIZE)} />}
         ListEmptyComponent={empty}
         contentContainerStyle={sections.length ? styles.list : styles.emptyList}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
       />
       <Stack.SearchBar
+        barTintColor={colors.secondaryBackground}
+        tintColor={colors.tint}
+        textColor={colors.label}
         ref={searchBar}
         placeholder={t('activity.search_placeholder')}
         onChangeText={(event) => setSearch(event.nativeEvent.text)}
@@ -192,7 +200,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.background,
   },
   list: {
-    paddingBottom: spacing[12],
+    paddingBottom: spacing[12] * 2,
   },
   emptyList: {
     flexGrow: 1,

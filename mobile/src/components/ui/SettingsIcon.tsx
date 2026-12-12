@@ -1,7 +1,7 @@
 import React from 'react';
 import { type ColorValue, Platform, StyleSheet, View } from 'react-native';
 
-import { type TileColor, colors, tileColors } from '@/theme/tokens';
+import { colors } from '@/theme/tokens';
 
 import { Icon, type IconName } from './Icon';
 
@@ -10,16 +10,15 @@ export const SETTINGS_ICON_SIZE = Platform.select({ ios: 30, default: 24 });
 
 export interface SettingsIconProps {
   name?: IconName;
-  color: TileColor;
-  /** Custom content instead of a symbol, e.g. a brand logo. Gets white on iOS. */
+  /** Custom content instead of a symbol, e.g. a brand logo. */
   children?: (tint: ColorValue) => React.ReactNode;
 }
 
 /**
- * A row icon like Settings': a white symbol on a colored rounded square on iOS, a plain Material
+ * A row icon like Settings': an ink symbol on a muted tile on iOS, a plain Material
  * symbol on Android (Material settings lists don't color their icons).
  */
-export const SettingsIcon: React.FC<SettingsIconProps> = ({ name, color, children }) => {
+export const SettingsIcon: React.FC<SettingsIconProps> = ({ name, children }) => {
   if ('ios' !== Platform.OS) {
     return (
       <View style={styles.plain}>
@@ -31,10 +30,10 @@ export const SettingsIcon: React.FC<SettingsIconProps> = ({ name, color, childre
   }
 
   return (
-    <View style={[styles.tile, { backgroundColor: tileColors[color] }]}>
+    <View style={styles.tile}>
       {children
-        ? children(colors.white)
-        : name && <Icon name={name} size={17} weight="semibold" color={colors.white} />}
+        ? children(colors.label)
+        : name && <Icon name={name} size={17} weight="semibold" color={colors.label} />}
     </View>
   );
 };
@@ -45,6 +44,7 @@ const styles = StyleSheet.create({
     height: SETTINGS_ICON_SIZE,
     alignItems: 'center',
     justifyContent: 'center',
+    backgroundColor: colors.tertiaryFill,
     borderRadius: 7,
     borderCurve: 'continuous',
   },

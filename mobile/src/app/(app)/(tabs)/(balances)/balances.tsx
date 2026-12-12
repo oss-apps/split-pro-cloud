@@ -7,7 +7,7 @@ import { AddExpenseAction } from '@/components/expense';
 import { BalanceTotals } from '@/components/friend/BalanceTotals';
 import { FriendBalanceRow } from '@/components/friend/FriendBalanceRow';
 import { NativeBalances } from '@/components/friend/NativeBalances';
-import { EmptyState, FullScreenSpinner, Separator, icons, rowInset } from '@/components/ui';
+import { EmptyState, FullScreenSpinner, SectionCell, icons, rowInset } from '@/components/ui';
 import { WhatsNewSheet } from '@/components/whats-new/WhatsNewSheet';
 import { api } from '@/lib/api';
 import { API_URL } from '@/lib/config';
@@ -72,23 +72,28 @@ const Balances = () => {
       // Scrolls under the transparent header and collapses the large title.
       contentInsetAdjustmentBehavior="automatic"
       style={styles.screen}
-      renderItem={({ item }) => (
-        <FriendBalanceRow
-          friend={item.friend}
-          amount={item.amount}
-          currency={item.currency}
-          hasMore={item.hasMore}
-          friendId={item.friendId}
-          accessory="chevron"
-          onPress={() =>
-            router.push({
-              pathname: '/balances/[friendId]',
-              params: { friendId: String(item.friendId) },
-            })
-          }
-        />
+      renderItem={({ item, index }) => (
+        <SectionCell
+          first={0 === index}
+          last={index + 1 === data?.balances.length}
+          separatorInset={rowInset(layout.rowAvatar)}
+        >
+          <FriendBalanceRow
+            friend={item.friend}
+            amount={item.amount}
+            currency={item.currency}
+            hasMore={item.hasMore}
+            friendId={item.friendId}
+            accessory="chevron"
+            onPress={() =>
+              router.push({
+                pathname: '/balances/[friendId]',
+                params: { friendId: String(item.friendId) },
+              })
+            }
+          />
+        </SectionCell>
       )}
-      ItemSeparatorComponent={() => <Separator inset={rowInset(layout.rowAvatar)} />}
       ListHeaderComponent={
         data ? <BalanceTotals youOwe={data.youOwe} youGet={data.youGet} /> : undefined
       }
@@ -117,6 +122,9 @@ const Balances = () => {
       {'ios' === Platform.OS ? (
         <>
           <Stack.SearchBar
+            barTintColor={colors.secondaryBackground}
+            tintColor={colors.tint}
+            textColor={colors.label}
             placeholder={t('balances.search_friends')}
             onChangeText={(event) => setSearch(event.nativeEvent.text)}
             onCancelButtonPress={() => setSearch('')}
@@ -147,7 +155,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.background,
   },
   list: {
-    paddingBottom: spacing[12],
+    paddingBottom: spacing[12] * 2,
   },
   emptyList: {
     flexGrow: 1,

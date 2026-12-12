@@ -220,6 +220,8 @@ export const SplitEditorSheet: React.FC = () => {
         <SegmentedControl
           values={SPLIT_TYPES.map((type) => t(`expense.split_short.${type}`))}
           selectedIndex={SPLIT_TYPES.indexOf(editableType)}
+          // The selected segment on Android, behind the label; iOS draws the system control.
+          tintColor={colors.tintContainer as string}
           enabled={!isWaitingForInvite}
           onChange={({ nativeEvent }) => {
             const type = SPLIT_TYPES[nativeEvent.selectedSegmentIndex];

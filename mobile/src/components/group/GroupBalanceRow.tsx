@@ -48,7 +48,7 @@ export const GroupBalanceRow: React.FC<GroupBalanceRowProps> = ({ group }) => {
           </Text>
         ) : (
           <View style={styles.amount}>
-            <Text variant="footnote" color={color} align="right">
+            <Text variant="footnote" color="secondaryLabel" align="right">
               {0 < amount ? t('groups.you_lent') : t('groups.you_owe')}
             </Text>
             <Text

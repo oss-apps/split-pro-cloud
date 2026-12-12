@@ -162,7 +162,7 @@ const RecurringRuleRow: React.FC<{ rule: Rule }> = ({ rule }) => {
     {
       label: pauseLabel,
       icon: pauseIcon,
-      color: isActive ? 'orange' : 'green',
+      color: isActive ? 'tintFill' : 'positive',
       onPress: () => setPaused(isActive),
     },
     { label: t('groups.stop'), icon: icons.trash, color: 'destructive', onPress: onStop },

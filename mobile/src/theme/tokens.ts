@@ -1,29 +1,35 @@
-import { Color } from 'expo-router';
 import {
   Appearance,
   type ColorValue,
   DynamicColorIOS,
   Platform,
   type TextStyle,
+  useColorScheme,
 } from 'react-native';
 
 import {
-  ANDROID_BRAND,
+  ANDROID_NAVIGATION_BAR,
   BRAND,
+  BRAND_CONTAINER,
   BRAND_FILL,
+  BRAND_PROMINENT,
   BRAND_STRONG,
+  DESTRUCTIVE,
+  FILLS,
   NEGATIVE,
   ON_TINT,
   POSITIVE,
   PRESSED_STATE_LAYER_OPACITY,
+  type SchemeColor,
+  SURFACES,
+  TEXT,
   withOpacity,
 } from './palette';
 
 /**
- * Semantic colors. On iOS they are system colors (`PlatformColor`), so they follow light/dark mode
- * and Increased Contrast by themselves. On Android they are Material 3 dynamic colors (from the
- * wallpaper) for surfaces and text, resolved for the scheme the app launched in. Brand cyan is only
- * the tint (buttons, links, selection, tab bar).
+ * Semantic colors, in the brand palette (cool grey, near-black ink, signal orange; `palette.ts`).
+ * On iOS they are dynamic colors, so they follow light/dark mode and Increased Contrast by
+ * themselves. Android and web resolve them for the scheme the app launched in.
  *
  * Never use raw hex values in screens: pick the role (`label`, `secondaryLabel`, `separator`, …).
  */
@@ -55,10 +61,14 @@ type ColorRole =
   | 'highlight'
   /** Brand accent for text and icons: links, plain buttons, selection, active tab. */
   | 'tint'
-  /** Brand accent behind `onTint`: filled buttons, prominent header buttons, the FAB. */
+  /** Brand accent behind `onTint`: filled buttons, the FAB. */
   | 'tintFill'
+  /** iOS prominent bar buttons, whose content UIKit draws white ("+", a modal's ✓). */
+  | 'prominentFill'
   /** Tint text on a tint wash (tinted buttons). */
   | 'tintStrong'
+  /** A light wash of the brand behind a selected item whose label keeps `label` (Android). */
+  | 'tintContainer'
   /** Text and icons on `tintFill`. */
   | 'onTint'
   /** Money you get back. */
@@ -76,92 +86,43 @@ type ColorRole =
 export type ColorName = ColorRole;
 export type Colors = Record<ColorRole, ColorValue>;
 
-const iosColors = (): Colors => ({
-  background: Color.ios.systemBackground,
-  secondaryBackground: Color.ios.secondarySystemBackground,
-  groupedBackground: Color.ios.systemGroupedBackground,
-  secondaryGroupedBackground: Color.ios.secondarySystemGroupedBackground,
-  tertiaryGroupedBackground: Color.ios.tertiarySystemGroupedBackground,
-  label: Color.ios.label,
-  secondaryLabel: Color.ios.secondaryLabel,
-  tertiaryLabel: Color.ios.tertiaryLabel,
-  placeholder: Color.ios.placeholderText,
-  separator: Color.ios.separator,
-  fill: Color.ios.systemFill,
-  secondaryFill: Color.ios.secondarySystemFill,
-  tertiaryFill: Color.ios.tertiarySystemFill,
-  highlight: Color.ios.systemGray4,
-  tint: DynamicColorIOS(BRAND),
-  tintFill: DynamicColorIOS(BRAND_FILL),
-  tintStrong: DynamicColorIOS(BRAND_STRONG),
+/** Every role as a light/dark pair. */
+const BRAND_COLORS: Record<ColorRole, SchemeColor | string> = {
+  background: SURFACES.background,
+  secondaryBackground: SURFACES.cell,
+  groupedBackground: SURFACES.background,
+  secondaryGroupedBackground: SURFACES.cell,
+  tertiaryGroupedBackground: SURFACES.inset,
+  label: TEXT.label,
+  secondaryLabel: TEXT.secondaryLabel,
+  tertiaryLabel: TEXT.tertiaryLabel,
+  placeholder: TEXT.placeholder,
+  separator: SURFACES.separator,
+  fill: FILLS.fill,
+  secondaryFill: FILLS.secondaryFill,
+  tertiaryFill: FILLS.tertiaryFill,
+  highlight: SURFACES.highlight,
+  tint: BRAND,
+  tintFill: BRAND_FILL,
+  prominentFill: BRAND_PROMINENT,
+  tintStrong: BRAND_STRONG,
+  tintContainer: BRAND_CONTAINER,
   onTint: ON_TINT,
-  positive: DynamicColorIOS(POSITIVE),
-  negative: DynamicColorIOS(NEGATIVE),
-  destructive: Color.ios.systemRed,
+  positive: POSITIVE,
+  negative: NEGATIVE,
+  destructive: DESTRUCTIVE,
   overlay: 'rgba(0, 0, 0, 0.4)',
   white: '#ffffff',
   black: '#000000',
-});
-
-const androidColors = (dark: boolean): Colors => {
-  const m3 = Color.android.dynamic;
-
-  return {
-    background: m3.surface,
-    secondaryBackground: m3.surfaceContainer,
-    groupedBackground: m3.surface,
-    secondaryGroupedBackground: m3.surfaceContainer,
-    tertiaryGroupedBackground: m3.surfaceContainerHigh,
-    label: m3.onSurface,
-    secondaryLabel: m3.onSurfaceVariant,
-    tertiaryLabel: m3.outline,
-    placeholder: m3.onSurfaceVariant,
-    separator: m3.outlineVariant,
-    fill: m3.surfaceContainerHighest,
-    secondaryFill: m3.surfaceContainerHigh,
-    tertiaryFill: m3.surfaceContainerHigh,
-    highlight: m3.surfaceContainerHighest,
-    // Material's primary / on-primary: one color for text and fills, its pair on top.
-    tint: ANDROID_BRAND[dark ? 'dark' : 'light'].tint,
-    tintFill: ANDROID_BRAND[dark ? 'dark' : 'light'].tint,
-    tintStrong: ANDROID_BRAND[dark ? 'dark' : 'light'].tint,
-    onTint: ANDROID_BRAND[dark ? 'dark' : 'light'].onTint,
-    positive: dark ? '#6dd58c' : '#1b6d3a',
-    negative: dark ? '#ffb68b' : '#9a4600',
-    destructive: m3.error,
-    overlay: 'rgba(0, 0, 0, 0.4)',
-    white: '#ffffff',
-    black: '#000000',
-  };
 };
 
-/** Web (and tests): plain light/dark values close to the iOS system colors. */
-const webColors = (dark: boolean): Colors => ({
-  background: dark ? '#000000' : '#ffffff',
-  secondaryBackground: dark ? '#1c1c1e' : '#f2f2f7',
-  groupedBackground: dark ? '#000000' : '#f2f2f7',
-  secondaryGroupedBackground: dark ? '#1c1c1e' : '#ffffff',
-  tertiaryGroupedBackground: dark ? '#2c2c2e' : '#f2f2f7',
-  label: dark ? '#ffffff' : '#000000',
-  secondaryLabel: dark ? 'rgba(235, 235, 245, 0.6)' : 'rgba(60, 60, 67, 0.6)',
-  tertiaryLabel: dark ? 'rgba(235, 235, 245, 0.3)' : 'rgba(60, 60, 67, 0.3)',
-  placeholder: dark ? 'rgba(235, 235, 245, 0.3)' : 'rgba(60, 60, 67, 0.3)',
-  separator: dark ? 'rgba(84, 84, 88, 0.6)' : 'rgba(60, 60, 67, 0.29)',
-  fill: dark ? 'rgba(120, 120, 128, 0.36)' : 'rgba(120, 120, 128, 0.2)',
-  secondaryFill: dark ? 'rgba(120, 120, 128, 0.32)' : 'rgba(120, 120, 128, 0.16)',
-  tertiaryFill: dark ? 'rgba(118, 118, 128, 0.24)' : 'rgba(118, 118, 128, 0.12)',
-  highlight: dark ? '#3a3a3c' : '#d1d1d6',
-  tint: dark ? BRAND.dark : BRAND.light,
-  tintFill: dark ? BRAND_FILL.dark : BRAND_FILL.light,
-  tintStrong: dark ? BRAND_STRONG.dark : BRAND_STRONG.light,
-  onTint: ON_TINT,
-  positive: dark ? POSITIVE.dark : POSITIVE.light,
-  negative: dark ? NEGATIVE.dark : NEGATIVE.light,
-  destructive: dark ? '#ff453a' : '#ff3b30',
-  overlay: 'rgba(0, 0, 0, 0.4)',
-  white: '#ffffff',
-  black: '#000000',
-});
+const resolve = (resolveColor: (color: SchemeColor) => ColorValue) =>
+  Object.fromEntries(
+    Object.entries(BRAND_COLORS).map(([role, value]) => [
+      role,
+      'string' === typeof value ? value : resolveColor(value),
+    ]),
+  ) as Colors;
 
 const isDark = 'dark' === Appearance.getColorScheme();
 
@@ -177,55 +138,36 @@ if ('android' === Platform.OS) {
 
 export const colors: Colors = Platform.select({
   // Functions, so only this platform's colors are built: DynamicColorIOS throws off iOS.
-  ios: () => iosColors(),
-  android: () => androidColors(isDark),
-  default: () => webColors(isDark),
+  ios: () => resolve((color) => DynamicColorIOS(color)),
+  default: () => resolve((color) => (isDark ? color.dark : color.light)),
 })();
 
-const androidBrand = ANDROID_BRAND[isDark ? 'dark' : 'light'];
+/** Plain hex values for the launch scheme, for APIs that can't take a dynamic color. */
+export const staticColors = resolve((color) => (isDark ? color.dark : color.light));
 
 /**
- * The Material navigation bar (the Android tab bar), in the brand palette like the rest of the
- * tint: the selected tab is `tint` on the brand's secondary container, and a press is a 10% tint
- * state layer. The defaults would put the tint on the wallpaper's container (another hue) and
- * ripple with opaque `primary`, which covers the icon.
+ * A role as a plain hex string for the current scheme, for native views that take only a string
+ * color (no dynamic color), like the iOS bottom sheet's background. Re-renders when the scheme
+ * changes.
+ */
+export const useSchemeColor = (role: ColorRole): string => {
+  const value = BRAND_COLORS[role];
+  const dark = 'dark' === useColorScheme();
+
+  return 'string' === typeof value ? value : dark ? value.dark : value.light;
+};
+
+const androidBar = ANDROID_NAVIGATION_BAR[isDark ? 'dark' : 'light'];
+
+/**
+ * The Material navigation bar (the Android tab bar): a cell surface, the selected tab `tint` on a
+ * wash of the signal orange, and a press is a 10% tint state layer.
  */
 export const navigationBarColors = {
-  indicator: androidBrand.container,
-  ripple: withOpacity(androidBrand.tint, PRESSED_STATE_LAYER_OPACITY),
+  background: androidBar.background,
+  indicator: androidBar.indicator,
+  ripple: withOpacity(isDark ? BRAND.dark : BRAND.light, PRESSED_STATE_LAYER_OPACITY),
 } as const;
-
-/** The system colors Settings uses behind its row icons (`SettingsIcon`). */
-export type TileColor =
-  'red' | 'orange' | 'yellow' | 'green' | 'teal' | 'blue' | 'indigo' | 'purple' | 'gray' | 'black';
-
-/** iOS system colors (live on iOS, their light-mode values elsewhere). */
-export const tileColors: Record<TileColor, ColorValue> = Platform.select({
-  ios: () => ({
-    red: Color.ios.systemRed,
-    orange: Color.ios.systemOrange,
-    yellow: Color.ios.systemYellow,
-    green: Color.ios.systemGreen,
-    teal: Color.ios.systemTeal,
-    blue: Color.ios.systemBlue,
-    indigo: Color.ios.systemIndigo,
-    purple: Color.ios.systemPurple,
-    gray: Color.ios.systemGray,
-    black: '#000000',
-  }),
-  default: () => ({
-    red: '#ff3b30',
-    orange: '#ff9500',
-    yellow: '#ffcc00',
-    green: '#34c759',
-    teal: '#30b0c7',
-    blue: '#007aff',
-    indigo: '#5856d6',
-    purple: '#af52de',
-    gray: '#8e8e93',
-    black: '#000000',
-  }),
-})();
 
 /** 4pt spacing scale: `spacing[4]` is 16, the standard margin. */
 export const spacing = {
@@ -286,19 +228,19 @@ const style = (ios: TypeStyle, android: TypeStyle): TypeStyle =>
 export const typography = {
   largeTitle: style(
     { fontSize: 34, lineHeight: 41, fontWeight: '700' },
-    { fontSize: 32, lineHeight: 40 },
+    { fontSize: 32, lineHeight: 40, fontWeight: '700' },
   ),
   title1: style(
     { fontSize: 28, lineHeight: 34, fontWeight: '700' },
-    { fontSize: 28, lineHeight: 36 },
+    { fontSize: 28, lineHeight: 36, fontWeight: '700' },
   ),
   title2: style(
     { fontSize: 22, lineHeight: 28, fontWeight: '700' },
-    { fontSize: 24, lineHeight: 32 },
+    { fontSize: 24, lineHeight: 32, fontWeight: '700' },
   ),
   title3: style(
     { fontSize: 20, lineHeight: 25, fontWeight: '600' },
-    { fontSize: 22, lineHeight: 28 },
+    { fontSize: 20, lineHeight: 26, fontWeight: '600' },
   ),
   headline: style(
     { fontSize: 17, lineHeight: 22, fontWeight: '600' },
@@ -306,7 +248,7 @@ export const typography = {
   ),
   body: style(
     { fontSize: 17, lineHeight: 22 },
-    { fontSize: 16, lineHeight: 24, letterSpacing: 0.5 },
+    { fontSize: 16, lineHeight: 24, letterSpacing: 0.15 },
   ),
   callout: style({ fontSize: 16, lineHeight: 21 }, { fontSize: 16, lineHeight: 24 }),
   subheadline: style(

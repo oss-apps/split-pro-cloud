@@ -1,9 +1,9 @@
 import { savedLanguageLoaded, useFollowPhoneLanguage } from '@/i18n';
 
-import { DarkTheme, DefaultTheme, SplashScreen, Stack, ThemeProvider } from 'expo-router';
+import { SplashScreen, Stack, ThemeProvider } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import React, { useEffect, useState } from 'react';
-import { LogBox, StyleSheet, useColorScheme } from 'react-native';
+import { LogBox, StyleSheet } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
@@ -11,6 +11,7 @@ import { Toaster } from '@/components/ui';
 import { ApiProvider } from '@/providers/ApiProvider';
 import { useSaveLinkWhileSignedOut } from '@/providers/usePendingLink';
 import { useAuthStore } from '@/store/authStore';
+import { useNavigationTheme } from '@/theme/navigation';
 import { colors } from '@/theme/tokens';
 
 void SplashScreen.preventAutoHideAsync();
@@ -19,24 +20,13 @@ void SplashScreen.preventAutoHideAsync();
 // ends with no JS listener. Nothing to fix in the app.
 LogBox.ignoreLogs(['Sending `onAnimatedValueUpdate` with no listeners registered']);
 
-/** Native headers, tab bars and back buttons take their colors from the semantic tokens. */
-const navigationColors = {
-  primary: colors.tint,
-  background: colors.background,
-  card: colors.background,
-  text: colors.label,
-  border: colors.separator,
-};
-
 const RootLayout = () => {
-  const scheme = useColorScheme();
+  const navigationTheme = useNavigationTheme();
   const status = useAuthStore((state) => state.status);
   const hydrate = useAuthStore((state) => state.hydrate);
   // The saved language is read from SecureStore, so English (or the phone's) doesn't flash first
   const [languageLoaded, setLanguageLoaded] = useState(false);
   const isReady = 'loading' !== status && languageLoaded;
-  const baseTheme = 'dark' === scheme ? DarkTheme : DefaultTheme;
-  const navigationTheme = { ...baseTheme, colors: { ...baseTheme.colors, ...navigationColors } };
 
   useSaveLinkWhileSignedOut();
   useFollowPhoneLanguage();

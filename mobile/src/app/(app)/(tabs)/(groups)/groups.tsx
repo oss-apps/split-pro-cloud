@@ -11,7 +11,7 @@ import {
   FullScreenSpinner,
   ListRow,
   SectionHeader,
-  Separator,
+  SectionCell,
   icons,
   rowInset,
 } from '@/components/ui';
@@ -42,8 +42,12 @@ const Groups = () => {
     <View style={styles.archived}>
       <SectionHeader title={t('groups.archived_groups')} />
       {archivedGroups.map((group, index) => (
-        <React.Fragment key={group.id}>
-          {0 < index ? <Separator inset={rowInset(layout.rowAvatar)} /> : null}
+        <SectionCell
+          key={group.id}
+          first={0 === index}
+          last={index + 1 === archivedGroups.length}
+          separatorInset={rowInset(layout.rowAvatar)}
+        >
           <View style={styles.archivedRow}>
             <ListRow
               left={<Avatar group name={group.name} size={layout.rowAvatar} />}
@@ -57,7 +61,7 @@ const Groups = () => {
               }
             />
           </View>
-        </React.Fragment>
+        </SectionCell>
       ))}
     </View>
   ) : null;
@@ -99,8 +103,15 @@ const Groups = () => {
         // Scrolls under the transparent header and collapses the large title.
         contentInsetAdjustmentBehavior="automatic"
         style={styles.screen}
-        renderItem={({ item }) => <GroupBalanceRow group={item} />}
-        ItemSeparatorComponent={() => <Separator inset={rowInset(layout.rowAvatar)} />}
+        renderItem={({ item, index }) => (
+          <SectionCell
+            first={0 === index}
+            last={index + 1 === groups.length}
+            separatorInset={rowInset(layout.rowAvatar)}
+          >
+            <GroupBalanceRow group={item} />
+          </SectionCell>
+        )}
         ListEmptyComponent={empty}
         ListFooterComponent={archived ?? undefined}
         contentContainerStyle={
@@ -127,7 +138,8 @@ const styles = StyleSheet.create({
     backgroundColor: colors.background,
   },
   list: {
-    paddingBottom: spacing[12],
+    paddingTop: spacing[2],
+    paddingBottom: spacing[12] * 2,
   },
   emptyList: {
     flexGrow: 1,

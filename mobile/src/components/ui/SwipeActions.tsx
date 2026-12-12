@@ -10,7 +10,7 @@ import Animated, {
   useAnimatedStyle,
 } from 'react-native-reanimated';
 
-import { type TileColor, colors, spacing, tileColors } from '@/theme/tokens';
+import { colors, spacing } from '@/theme/tokens';
 
 import { Icon, type IconName } from './Icon';
 import { Text } from './Text';
@@ -21,7 +21,7 @@ export interface SwipeAction {
   label: string;
   icon?: IconName;
   /** A system color, or `destructive` (red) for delete / stop. */
-  color: TileColor | 'destructive';
+  color: 'tintFill' | 'positive' | 'destructive';
   onPress: () => void;
 }
 
@@ -55,7 +55,9 @@ const ActionButton: React.FC<{
       },
     ],
   }));
-  const color = 'destructive' === action.color ? colors.destructive : tileColors[action.color];
+  const color = colors[action.color];
+  const foreground =
+    'tintFill' === action.color ? colors.onTint : colors.secondaryGroupedBackground;
 
   return (
     <Animated.View
@@ -67,13 +69,13 @@ const ActionButton: React.FC<{
         onPress={onPress}
         style={styles.actionButton}
       >
-        {action.icon ? <Icon name={action.icon} size={20} color={colors.white} /> : null}
+        {action.icon ? <Icon name={action.icon} size={20} color={foreground} /> : null}
         <Text
           variant="footnote"
           weight="medium"
           numberOfLines={1}
           adjustsFontSizeToFit
-          style={styles.actionLabel}
+          style={{ color: foreground }}
         >
           {action.label}
         </Text>
@@ -142,8 +144,5 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: spacing[1],
     paddingHorizontal: spacing[1],
-  },
-  actionLabel: {
-    color: colors.white,
   },
 });

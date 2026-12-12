@@ -1,0 +1,110 @@
+/**
+ * The brand palette keeps text readable: WCAG AA (4.5:1) for text on the page and on cells, in
+ * light and dark, including the Increased Contrast variants on iOS.
+ */
+import assert from 'node:assert/strict';
+import { describe, it } from 'node:test';
+
+import {
+  BRAND,
+  BRAND_CONTAINER,
+  BRAND_FILL,
+  BRAND_PROMINENT,
+  BRAND_STRONG,
+  DESTRUCTIVE,
+  NEGATIVE,
+  ON_TINT,
+  POSITIVE,
+  type SchemeColor,
+  SURFACES,
+  TEXT,
+  TINT_WASH_OPACITY,
+  blend,
+  contrast,
+} from './palette';
+
+type Scheme = 'light' | 'dark';
+
+const SCHEMES: Scheme[] = ['light', 'dark'];
+
+const surfacesOf = (scheme: Scheme) => [SURFACES.background[scheme], SURFACES.cell[scheme]];
+
+/** The plain value and its Increased Contrast variant, for one scheme. */
+const variantsOf = (color: SchemeColor, scheme: Scheme) =>
+  [color[scheme], 'light' === scheme ? color.highContrastLight : color.highContrastDark].filter(
+    (value): value is string => !!value,
+  );
+
+const assertReadable = (name: string, color: SchemeColor, minimum = 4.5) => {
+  SCHEMES.forEach((scheme) => {
+    variantsOf(color, scheme).forEach((value) => {
+      surfacesOf(scheme).forEach((surface) => {
+        const ratio = contrast(value, surface);
+        assert.ok(
+          ratio >= minimum,
+          `${name} ${value} on ${surface} (${scheme}) is ${ratio.toFixed(2)}:1`,
+        );
+      });
+    });
+  });
+};
+
+describe('brand palette', () => {
+  describe('text on the page and on cells', () => {
+    it('keeps labels readable', () => {
+      assertReadable('label', TEXT.label, 7);
+      assertReadable('secondaryLabel', TEXT.secondaryLabel);
+    });
+
+    it('keeps the tint readable as text', () => {
+      assertReadable('tint', BRAND);
+    });
+
+    it('keeps money and errors readable', () => {
+      assertReadable('positive', POSITIVE);
+      assertReadable('negative', NEGATIVE);
+      assertReadable('destructive', DESTRUCTIVE);
+    });
+
+    it('keeps you get and you owe apart', () => {
+      SCHEMES.forEach((scheme) => {
+        assert.notEqual(POSITIVE[scheme], NEGATIVE[scheme]);
+      });
+    });
+  });
+
+  describe('text on brand fills', () => {
+    it('puts ink on the signal orange', () => {
+      SCHEMES.forEach((scheme) => {
+        assert.ok(contrast(ON_TINT, BRAND_FILL[scheme]) >= 4.5);
+      });
+    });
+
+    it('keeps the white content of iOS prominent buttons readable', () => {
+      SCHEMES.forEach((scheme) => {
+        variantsOf(BRAND_PROMINENT, scheme).forEach((fill) => {
+          assert.ok(contrast('#ffffff', fill) >= 4.5, `white on ${fill}`);
+        });
+      });
+    });
+
+    it('keeps labels readable on the selected container', () => {
+      SCHEMES.forEach((scheme) => {
+        const ratio = contrast(TEXT.label[scheme], BRAND_CONTAINER[scheme]);
+        assert.ok(ratio >= 4.5, `label on ${BRAND_CONTAINER[scheme]} (${scheme}) is ${ratio}`);
+      });
+    });
+
+    it('keeps tinted button labels readable on their wash', () => {
+      SCHEMES.forEach((scheme) => {
+        surfacesOf(scheme).forEach((surface) => {
+          const wash = blend(BRAND[scheme], surface, TINT_WASH_OPACITY);
+
+          variantsOf(BRAND_STRONG, scheme).forEach((label) => {
+            assert.ok(contrast(label, wash) >= 4.5, `${label} on ${wash} (${scheme})`);
+          });
+        });
+      });
+    });
+  });
+});

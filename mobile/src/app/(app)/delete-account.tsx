@@ -243,15 +243,15 @@ const DeleteAccount = () => {
 
         <Section separatorInset={iconInset}>
           <ListRow
-            left={<SettingsIcon name={icons.person} color="gray" />}
+            left={<SettingsIcon name={icons.person} />}
             title={<Text>{t('account.delete_removed')}</Text>}
           />
           <ListRow
-            left={<SettingsIcon name={icons.receipt} color="blue" />}
+            left={<SettingsIcon name={icons.receipt} />}
             title={<Text>{t('account.delete_shared')}</Text>}
           />
           <ListRow
-            left={<SettingsIcon name={icons.error} color="red" />}
+            left={<SettingsIcon name={icons.error} />}
             title={<Text>{t('account.delete_permanent')}</Text>}
           />
         </Section>

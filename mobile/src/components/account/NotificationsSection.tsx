@@ -106,7 +106,7 @@ export const NotificationsSection: React.FC = () => {
       separatorInset={rowInset(SETTINGS_ICON_SIZE)}
     >
       <ListRow
-        left={<SettingsIcon name={icons.notifications} color="red" />}
+        left={<SettingsIcon name={icons.notifications} />}
         title={t('notifications.title')}
         right={
           null === state ? (

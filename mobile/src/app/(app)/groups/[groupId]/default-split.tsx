@@ -123,6 +123,8 @@ const DefaultSplitEditor: React.FC<{ group: GroupDetails }> = ({ group }) => {
         <SegmentedControl
           values={DEFAULT_SPLIT_TYPES.map((type) => t(TYPE_LABELS[type]))}
           selectedIndex={DEFAULT_SPLIT_TYPES.indexOf(splitType)}
+          // The selected segment on Android, behind the label; iOS draws the system control.
+          tintColor={colors.tintContainer as string}
           onChange={({ nativeEvent }) => {
             const type = DEFAULT_SPLIT_TYPES[nativeEvent.selectedSegmentIndex];
             if (type) {

@@ -3,7 +3,7 @@ import React, { useState } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { spacing } from '@/theme/tokens';
+import { spacing, useSchemeColor } from '@/theme/tokens';
 
 import { Text } from './Text';
 import { Toaster } from './Toast';
@@ -47,6 +47,9 @@ export const Sheet: React.FC<SheetProps> = ({
   children,
 }) => {
   const insets = useSafeAreaInsets();
+  // The brand page gray, instead of the system sheet color (iOS) or a wallpaper color (Material).
+  // The iOS sheet only takes a plain color string, not a dynamic one.
+  const backgroundColor = useSchemeColor('groupedBackground');
   // Keep the content mounted while the sheet animates out, and unmount it once it's gone.
   const [mounted, setMounted] = useState(visible);
 
@@ -61,6 +64,7 @@ export const Sheet: React.FC<SheetProps> = ({
       index={visible ? 0 : -1}
       snapPoints={snapPoints}
       enablePanDownToClose
+      backgroundStyle={{ backgroundColor }}
       onClose={() => {
         setMounted(false);
         if (visible) {

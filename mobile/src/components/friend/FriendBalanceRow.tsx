@@ -63,7 +63,7 @@ export const FriendBalanceRow: React.FC<FriendBalanceRowProps> = ({
           </Text>
         ) : (
           <View style={styles.amount}>
-            <Text variant="footnote" color={color} align="right">
+            <Text variant="footnote" color="secondaryLabel" align="right">
               {0 < amount ? t('balances.you_get_short') : t('balances.you_owe_short')}
             </Text>
             <Text

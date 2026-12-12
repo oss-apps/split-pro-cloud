@@ -40,7 +40,7 @@ export const SheetHeader: React.FC<SheetHeaderProps> = ({ title, confirm }) => {
           name={confirm.icon ?? icons.check}
           size={20}
           weight="semibold"
-          color={disabled ? colors.tertiaryLabel : colors.white}
+          color={disabled ? colors.tertiaryLabel : colors.onTint}
         />
       </GlassView>
     </Pressable>

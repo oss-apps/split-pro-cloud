@@ -87,6 +87,7 @@ export const PaymentDate: React.FC<PaymentDateProps> = ({ value, onChange }) => 
           onDismiss={() => setDialogOpen(false)}
           mode="date"
           maximumDate={new Date()}
+          accentColor={colors.tint as string}
         />
       ) : null}
     </>

@@ -1,18 +1,33 @@
-import { type NativeStackNavigationOptions } from 'expo-router';
+import { DarkTheme, DefaultTheme, type NativeStackNavigationOptions } from 'expo-router';
 import { type NativeTabsProps } from 'expo-router/native-tabs';
-import { Platform } from 'react-native';
+import { Platform, useColorScheme } from 'react-native';
 
 import { colors, navigationBarColors } from './tokens';
 
+/** Native headers, tab bars and back buttons take their colors from the semantic tokens. */
+const navigationColors = {
+  primary: colors.tint,
+  background: colors.background,
+  card: colors.background,
+  text: colors.label,
+  border: colors.separator,
+};
+
+export const useNavigationTheme = () => {
+  const base = 'dark' === useColorScheme() ? DarkTheme : DefaultTheme;
+  return { ...base, colors: { ...base.colors, ...navigationColors } };
+};
+
 /**
- * The tab bar. The tint marks the selected tab; on Android its indicator and ripple are in the
- * brand palette too (`navigationBarColors`), and Material labels every destination (iOS always
- * does). The bar itself keeps Material's surface container.
+ * The tab bar. The tint marks the selected tab; on Android the bar, its indicator and ripple are in
+ * the brand palette too (`navigationBarColors`), and Material labels every destination (iOS always
+ * does). On iOS the bar is Liquid Glass over the content.
  */
 export const tabBarOptions: Partial<NativeTabsProps> = {
   tintColor: colors.tint,
   ...Platform.select<Partial<NativeTabsProps>>({
     android: {
+      backgroundColor: navigationBarColors.background,
       indicatorColor: navigationBarColors.indicator,
       rippleColor: navigationBarColors.ripple,
       labelVisibilityMode: 'labeled',

@@ -20,7 +20,7 @@ export const WhatsNewRow = () => {
   return (
     <Section>
       <ListRow
-        left={<SettingsIcon name={icons.sparkles} color="teal" />}
+        left={<SettingsIcon name={icons.sparkles} />}
         title={t('whats_new.title')}
         subtitle={
           first

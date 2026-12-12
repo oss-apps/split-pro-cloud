@@ -39,7 +39,7 @@ export interface HeaderAction {
   disabled?: boolean;
   /** Shows a spinner instead of the button and disables it. */
   loading?: boolean;
-  /** iOS: `prominent` fills the button with `tintFill`, for the screen's main action ("Save"). */
+  /** iOS: `prominent` fills the button with `prominentFill`, for the screen's main action ("Save"). */
   variant?: 'plain' | 'prominent';
 }
 
@@ -109,7 +109,7 @@ const IOSActions: React.FC<HeaderActionsProps> = ({ actions, placement = 'right'
           disabled={action.disabled}
           variant={action.variant}
           // UIKit draws prominent buttons' content white; the deeper fill keeps it readable.
-          tintColor={'prominent' === action.variant ? colors.tintFill : undefined}
+          tintColor={'prominent' === action.variant ? colors.prominentFill : undefined}
           onPress={action.onPress}
           // Text buttons: the confirm action is semibold, like UIKit's `.done` style.
           style={!action.icon && 'prominent' === action.variant ? styles.iosDone : undefined}

@@ -1,4 +1,5 @@
 export { Avatar } from './Avatar';
+export { Wordmark } from './Brand';
 export { Button } from './Button';
 export { Card } from './Card';
 export { CodeInput } from './CodeInput';
