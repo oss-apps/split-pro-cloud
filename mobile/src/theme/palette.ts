@@ -52,7 +52,7 @@ export const TEXT = {
     highContrastLight: '#7e8280',
     highContrastDark: '#a3a7a4',
   },
-  placeholder: { light: '#909492', dark: '#8d918f' },
+  placeholder: { light: '#585d5a', dark: '#b7bbb8' },
 } satisfies Record<string, SchemeColor>;
 
 /** Fills behind controls (gray buttons, segmented controls, skeletons): ink at low opacity. */

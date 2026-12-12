@@ -13,6 +13,7 @@ import {
   BRAND_PROMINENT,
   BRAND_STRONG,
   DESTRUCTIVE,
+  FILLS,
   NEGATIVE,
   ON_TINT,
   POSITIVE,
@@ -56,6 +57,18 @@ describe('brand palette', () => {
     it('keeps labels readable', () => {
       assertReadable('label', TEXT.label, 7);
       assertReadable('secondaryLabel', TEXT.secondaryLabel);
+    });
+
+    it('keeps placeholders readable in plain and filled inputs', () => {
+      assertReadable('placeholder', TEXT.placeholder);
+      SCHEMES.forEach((scheme) => {
+        const opacity = Number(FILLS.tertiaryFill[scheme].split(',').pop()?.replace(')', ''));
+        surfacesOf(scheme).forEach((surface) => {
+          const field = blend(TEXT.label[scheme], surface, opacity);
+          const ratio = contrast(TEXT.placeholder[scheme], field);
+          assert.ok(ratio >= 4.5, `placeholder on ${field} (${scheme}) is ${ratio}`);
+        });
+      });
     });
 
     it('keeps the tint readable as text', () => {
