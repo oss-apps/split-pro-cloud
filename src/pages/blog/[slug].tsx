@@ -1,5 +1,6 @@
 import { ArrowLeft } from 'lucide-react';
 import { type GetStaticPaths, type GetStaticProps } from 'next';
+import Image from 'next/image';
 import Link from 'next/link';
 import { PrimaryLink, SecondaryLink } from '~/components/Site/blocks';
 import {
@@ -10,7 +11,7 @@ import {
 } from '~/components/Site/constants';
 import { PostCard, formatPostDate } from '~/components/Site/PostCard';
 import { Seo } from '~/components/Site/Seo';
-import { BrandMark, SiteLayout } from '~/components/Site/SiteLayout';
+import { SiteLayout } from '~/components/Site/SiteLayout';
 import { type Post, type PostMeta, getAllPosts, getPost, getPostSlugs } from '~/lib/blog';
 
 const BlogPost: React.FC<{ post: Post; related: PostMeta[] }> = ({ post, related }) => (
@@ -27,7 +28,12 @@ const BlogPost: React.FC<{ post: Post; related: PostMeta[] }> = ({ post, related
         description: post.description,
         datePublished: post.date,
         dateModified: post.updated ?? post.date,
-        author: { '@type': 'Person', name: post.author, url: AUTHOR_URL },
+        author: {
+          '@type': 'Person',
+          name: post.author,
+          url: AUTHOR_URL,
+          image: `${SITE_URL}/images/authors/koushik.webp`,
+        },
         publisher: { '@type': 'Organization', name: 'SplitPro', url: SITE_URL },
         mainEntityOfPage: `${SITE_URL}/blog/${post.slug}`,
         image: DEFAULT_OG_IMAGE,
@@ -55,9 +61,13 @@ const BlogPost: React.FC<{ post: Post; related: PostMeta[] }> = ({ post, related
               </p>
             ) : null}
             <div className="mt-8 flex items-center gap-3 border-b border-ink/10 pb-8 text-sm">
-              <span className="flex h-10 w-10 items-center justify-center rounded-full bg-signal text-[#202221]">
-                <BrandMark className="h-5 w-auto" />
-              </span>
+              <Image
+                src="/images/authors/koushik.webp"
+                alt=""
+                width={40}
+                height={40}
+                className="h-10 w-10 rounded-full"
+              />
               <div>
                 <p className="font-medium text-ink">{post.author}</p>
                 <p className="text-ink-soft">
