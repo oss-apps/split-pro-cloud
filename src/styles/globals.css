@@ -272,8 +272,19 @@ input[type='number'] {
   }
 }
 
+/* Lifts the receipt off the page so the torn edge shows in light mode too. */
+.receipt-shadow {
+  filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.14)) drop-shadow(0 8px 14px rgb(0 0 0 / 0.07));
+}
+@media (prefers-color-scheme: dark) {
+  .receipt-shadow {
+    filter: drop-shadow(0 8px 16px rgb(0 0 0 / 0.35));
+  }
+}
+
 /* Paper grain for the quick split receipt: a tileable grain-and-fibre texture over the sheet colour. */
 .receipt-paper {
+  background-color: #fdfdfb;
   background-image: url('/images/brand/paper-light.png'),
     linear-gradient(180deg, rgb(0 0 0 / 0.035), transparent 18%, transparent 82%, rgb(0 0 0 / 0.03));
   background-size:
@@ -282,6 +293,7 @@ input[type='number'] {
 }
 @media (prefers-color-scheme: dark) {
   .receipt-paper {
+    background-color: #323534;
     background-image: url('/images/brand/paper-dark.png'),
       linear-gradient(
         180deg,

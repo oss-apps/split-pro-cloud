@@ -163,38 +163,41 @@ export const QuickSplitReceipt: React.FC<{ intro: React.ReactNode }> = ({ intro 
       </div>
       <div className="md:mt-[38px]">
         <div aria-hidden className="h-3 rounded-[10px] bg-[#171817] shadow-[0_1px_1px_#fff9]" />
-        <output
-          id={`${id}-receipt`}
-          htmlFor={`${id}-total`}
-          aria-live="polite"
-          style={{ clipPath: TORN_EDGE }}
-          className="receipt-paper relative mx-auto -mt-[7px] block min-h-[300px] w-[91%] bg-sheet px-[6%] pb-12 pt-8 font-receipt text-base leading-[1.65] tracking-[-0.04em] shadow-[inset_0_18px_17px_-17px_#16181766] os-dark:bg-[#323534] md:min-h-[390px] md:px-[7%] md:pb-16 md:pt-11 md:text-[clamp(16px,1.55vw,22px)]"
-        >
-          {shares ? (
-            <>
-              <span className="mb-5 block border-b border-dashed border-ink/30 pb-4">
-                <span className="flex justify-between gap-3">
-                  <span className="truncate">{orElse(title.trim(), 'Bill')}</span>
-                  <span>{currency}</span>
+        {/* The shadow lives on a wrapper: the clip-path that tears the edge would cut it off. */}
+        <div className="receipt-shadow">
+          <output
+            id={`${id}-receipt`}
+            htmlFor={`${id}-total`}
+            aria-live="polite"
+            style={{ clipPath: TORN_EDGE }}
+            className="receipt-paper relative mx-auto -mt-[7px] block min-h-[300px] w-[91%] bg-sheet px-[6%] pb-12 pt-8 font-receipt text-base leading-[1.65] tracking-[-0.04em] shadow-[inset_0_18px_17px_-17px_#16181766] os-dark:bg-[#323534] md:min-h-[390px] md:px-[7%] md:pb-16 md:pt-11 md:text-[clamp(16px,1.55vw,22px)]"
+          >
+            {shares ? (
+              <>
+                <span className="mb-5 block border-b border-dashed border-ink/30 pb-4">
+                  <span className="flex justify-between gap-3">
+                    <span className="truncate">{orElse(title.trim(), 'Bill')}</span>
+                    <span>{currency}</span>
+                  </span>
+                  <span className="block truncate text-ink-soft">
+                    Paid by {orElse(chosen[0], 'Person 1')}
+                  </span>
                 </span>
-                <span className="block truncate text-ink-soft">
-                  Paid by {orElse(chosen[0], 'Person 1')}
+                {shares.map((share, index) => (
+                  <span key={index} className="flex justify-between gap-3">
+                    <span className="truncate">{orElse(chosen[index], `Person ${index + 1}`)}</span>
+                    <span>{formatCents(share)}</span>
+                  </span>
+                ))}
+                <span className="mt-5 flex justify-between border-t border-dashed border-ink/30 pt-4 font-semibold">
+                  Total<span>{formatCents(cents ?? 0)}</span>
                 </span>
-              </span>
-              {shares.map((share, index) => (
-                <span key={index} className="flex justify-between gap-3">
-                  <span className="truncate">{orElse(chosen[index], `Person ${index + 1}`)}</span>
-                  <span>{formatCents(share)}</span>
-                </span>
-              ))}
-              <span className="mt-5 flex justify-between border-t border-dashed border-ink/30 pt-4 font-semibold">
-                Total<span>{formatCents(cents ?? 0)}</span>
-              </span>
-            </>
-          ) : (
-            'Enter a valid total with up to two decimal places.'
-          )}
-        </output>
+              </>
+            ) : (
+              'Enter a valid total with up to two decimal places.'
+            )}
+          </output>
+        </div>
         <p className="mx-auto mt-4 w-[91%] text-[15px] text-ink-soft">
           Whole cents, so the shares always add up to the total.
         </p>
