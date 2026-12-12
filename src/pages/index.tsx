@@ -138,7 +138,7 @@ const Hero = () => (
       </p>
       <div className="flex flex-wrap items-center gap-5 md:gap-4 lg:gap-6">
         <SiteLink href="/balances" className={KEY_CLASS}>
-          Open web app
+          Get started
         </SiteLink>
         <SiteLink
           href={IOS_APP_STORE_URL}
