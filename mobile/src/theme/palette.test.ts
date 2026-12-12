@@ -5,6 +5,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
+import { NATIVE_COLORS } from '../../app.config';
 import {
   BRAND,
   BRAND_CONTAINER,
@@ -16,6 +17,7 @@ import {
   ON_TINT,
   POSITIVE,
   type SchemeColor,
+  SIGNAL,
   SURFACES,
   TEXT,
   TINT_WASH_OPACITY,
@@ -106,5 +108,11 @@ describe('brand palette', () => {
         });
       });
     });
+  });
+
+  it('gives the native icon, splash and accent the same colors (app.config.ts)', () => {
+    assert.equal(NATIVE_COLORS.iconBackground, SIGNAL);
+    assert.deepEqual(NATIVE_COLORS.splashBackground, SURFACES.background);
+    assert.deepEqual(NATIVE_COLORS.tint, { light: BRAND.light, dark: BRAND.dark });
   });
 });
