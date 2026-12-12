@@ -7,11 +7,12 @@ import { type Adapter, type AdapterAccount, type AdapterUser } from 'next-auth/a
 import { z } from 'zod';
 
 import { env } from '~/env';
+import { SIGNUP_UNAVAILABLE } from '~/utils/emailSignIn';
 import {
   DeletedAccountError,
   EMAIL_AUTH_LIMITS,
   EMAIL_TOKEN_MAX_AGE_SECONDS,
-  assertEmailSignInAllowed,
+  checkEmailSend,
   authAdapter,
   authOptions,
   buildSession,
@@ -263,23 +264,17 @@ export const sendEmailCode = async (rawEmail: string, ip: string) => {
     throw new MobileAuthError(400, 'Invalid email address');
   }
 
-  await assertRateLimits([
-    [EMAIL_AUTH_LIMITS.sendPerEmail15m, email],
-    [EMAIL_AUTH_LIMITS.sendPerEmailDay, email],
-    [EMAIL_AUTH_LIMITS.sendPerIpHour, ip],
-    [EMAIL_AUTH_LIMITS.sendPerIpDay, ip],
-  ]);
-
-  try {
-    await assertEmailSignInAllowed(email);
-  } catch (error) {
+  const isReviewLogin = isReviewLoginEmail(email);
+  const blocked = await checkEmailSend(email, ip, isReviewLogin);
+  if ('RateLimited' === blocked?.error) throw rateLimitedError(blocked.retryAfterSeconds);
+  if (blocked) {
     throw new MobileAuthError(
-      403,
-      error instanceof Error ? error.message : 'Sign up is not allowed',
+      blocked.retryAfterSeconds ? 429 : 403,
+      SIGNUP_UNAVAILABLE,
+      blocked.retryAfterSeconds,
     );
   }
 
-  const isReviewLogin = isReviewLoginEmail(email);
   const token = isReviewLogin ? reviewLoginCode() : generateEmailToken();
   await adapter.createVerificationToken({
     identifier: email,

@@ -1,4 +1,7 @@
 'use client';
+import { Turnstile } from '@marsidev/react-turnstile';
+import { turnstileSiteKey } from '~/server/turnstile';
+import { SIGNUP_UNAVAILABLE, TURNSTILE_FAILED } from '~/utils/emailSignIn';
 import { type ClientSafeProvider, getProviders, signIn } from 'next-auth/react';
 import Head from 'next/head';
 import { useRouter } from 'next/router';
@@ -57,14 +60,8 @@ function getSignInErrorMessage(t: TFunction, error: string) {
     return t('auth.code_invalid');
   }
 
-  return error;
-}
-
-// The URL is attacker-controlled, so only show messages for known error codes
-function getQueryErrorMessage(t: TFunction, error: string) {
-  if (/^RateLimited:\d+$/.test(error) || 'Verification' === error) {
-    return getSignInErrorMessage(t, error);
-  }
+  if ('Turnstile' === error) return TURNSTILE_FAILED;
+  if ('SignupUnavailable' === error) return SIGNUP_UNAVAILABLE;
 
   return t('auth.sign_in_failed');
 }
@@ -108,12 +105,19 @@ const providerSvgs = {
 const Home: NextPage<{
   feedbackEmail: string;
   providers: ClientSafeProvider[];
+  siteKey: string | null;
   reviewerLogin?: boolean;
 }> &
-  TranslatedPage = ({ providers, feedbackEmail, reviewerLogin }) => {
+  TranslatedPage = ({ providers, feedbackEmail, reviewerLogin, siteKey }) => {
   const { t } = useTranslation();
   const [emailStatus, setEmailStatus] = useState<'idle' | 'sending' | 'success' | 'error'>('idle');
   const [emailError, setEmailError] = useState<string>('');
+  const [turnstileToken, setTurnstileToken] = useState('');
+  const challengeFailed = () => {
+    setTurnstileToken('');
+    setEmailError(TURNSTILE_FAILED);
+    setEmailStatus('error');
+  };
   const router = useRouter();
   const queryError = 'string' === typeof router.query.error ? router.query.error : '';
   const accountDeleted = '1' === router.query.deleted;
@@ -130,6 +134,7 @@ const Home: NextPage<{
   });
 
   async function onEmailSubmit(values: z.infer<typeof emailSchema>) {
+    if (siteKey && !turnstileToken) return challengeFailed();
     setEmailStatus('sending');
     setEmailError('');
 
@@ -137,12 +142,14 @@ const Home: NextPage<{
 
     const result = await signIn('email', {
       email,
+      turnstileToken,
       redirect: false,
       ...(callbackPath ? { callbackUrl: callbackPath } : {}),
-    });
+    }).catch(() => undefined);
+    setTurnstileToken('');
 
-    if (result?.error) {
-      setEmailError(getSignInErrorMessage(t, result.error));
+    if (!result?.ok || result.error) {
+      setEmailError(getSignInErrorMessage(t, result?.error ?? ''));
       setEmailStatus('error');
       return;
     }
@@ -152,7 +159,6 @@ const Home: NextPage<{
 
   async function onOTPSubmit(values: z.infer<typeof otpSchema>) {
     const email = emailForm.getValues().email;
-    console.log('email', email);
 
     const callbackUrl = window.location.origin;
 
@@ -280,10 +286,20 @@ const Home: NextPage<{
                         </FormItem>
                       )}
                     />
+                    {siteKey && (
+                      <Turnstile
+                        siteKey={siteKey}
+                        options={{ appearance: 'interaction-only' }}
+                        onSuccess={setTurnstileToken}
+                        onExpire={() => setTurnstileToken('')}
+                        onError={challengeFailed}
+                        scriptOptions={{ onError: challengeFailed }}
+                      />
+                    )}
                     <Button
                       className="mt-6 w-[300px]"
                       type="submit"
-                      disabled={emailStatus === 'sending'}
+                      disabled={emailStatus === 'sending' || (!!siteKey && !turnstileToken)}
                     >
                       {emailStatus === 'sending' ? t('auth.sending') : t('auth.send_magic_link')}
                     </Button>
@@ -291,7 +307,7 @@ const Home: NextPage<{
                 </Form>
                 {queryError ? (
                   <p className="mt-6 w-[300px] text-center text-sm text-destructive">
-                    {getQueryErrorMessage(t, queryError)}
+                    {getSignInErrorMessage(t, queryError)}
                   </p>
                 ) : null}
               </>
@@ -339,6 +355,7 @@ export const getServerSideProps: GetServerSideProps = async (context) => {
   return {
     props: {
       feedbackEmail: env.FEEDBACK_EMAIL ?? '',
+      siteKey: turnstileSiteKey() ?? null,
       providers: Object.values(providers ?? {}),
       reviewerLogin: isReviewerLoginEnabled(),
     },

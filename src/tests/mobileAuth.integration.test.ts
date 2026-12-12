@@ -119,6 +119,82 @@ const withStatus = (status: number) => (error: unknown) => {
 };
 
 void test(
+  'Web and app share send limits; disposable domains and global caps only block new addresses',
+  { skip: !databaseUrl },
+  async () => {
+    const { db, env } = await setup();
+    const { verifyTurnstile } = await import('~/server/turnstile');
+    const { checkEmailSend } = await import('~/server/auth');
+    const { default: mobile } = await import('~/pages/api/mobile/auth/email');
+    const original = { ...env };
+    const originalFetch = globalThis.fetch;
+    const ip = '192.0.2.1';
+    const email = `guard-${Date.now()}@outlook.com`;
+    const disposable = `guard-${Date.now()}@sub.mailinator.com`;
+    const cleanup = () =>
+      db.rateLimit.deleteMany({ where: { key: { startsWith: 'email-send:' } } });
+    try {
+      await cleanup();
+      env.NEXT_PUBLIC_TURNSTILE_SITE_KEY = '1x00000000000000000000AA';
+      env.TURNSTILE_SECRET_KEY = '1x0000000000000000000000000000000AA';
+      env.DISCORD_WEBHOOK_URL = 'https://example.test/alerts';
+      let alerts = 0;
+      globalThis.fetch = async (url, init) => {
+        if (url === env.DISCORD_WEBHOOK_URL) alerts++;
+        const body = JSON.parse(String(init?.body)) as { remoteip: string; response: string };
+        return Response.json({ success: body.remoteip === ip && 'pass' === body.response });
+      };
+      assert.equal(await verifyTurnstile(undefined, ip), false);
+      assert.equal(await verifyTurnstile('invalid', ip), false);
+      assert.equal(await verifyTurnstile('pass', ip), true);
+      const send = (ua: string) =>
+        callRoute(mobile, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', 'cf-connecting-ip': ip, 'user-agent': ua },
+          body: { email },
+        });
+      assert.equal((await send('Mozilla/5.0 (Macintosh)')).status, 403);
+      assert.equal(await checkEmailSend(email, ip), undefined);
+      assert.equal(await checkEmailSend(email, ip), undefined);
+      assert.equal((await send('okhttp/4.12')).status, 429);
+      assert.equal((await checkEmailSend(disposable, ip))?.error, 'SignupUnavailable');
+
+      await db.rateLimit.update({
+        where: { key: 'email-send:new:1h:global' },
+        data: { count: 60 },
+      });
+      assert.equal((await checkEmailSend('a@yahoo.com', ip))?.error, 'SignupUnavailable');
+      assert.equal((await checkEmailSend('b@yahoo.com', ip))?.error, 'RateLimited');
+      await db.rateLimit.update({ where: { key: 'email-send:new:1h:global' }, data: { count: 0 } });
+      await db.rateLimit.update({
+        where: { key: 'email-send:new:1d:global' },
+        data: { count: 400 },
+      });
+      assert.equal((await checkEmailSend('c@aol.com', '192.0.2.2'))?.error, 'SignupUnavailable');
+      assert.equal(alerts, 1);
+      await db.user.create({ data: { email: disposable } });
+      assert.equal(await checkEmailSend(disposable, '192.0.2.2'), undefined);
+
+      // Rotating addresses inside a subnet still consumes the same daily allowance.
+      await checkEmailSend('first@hotmail.com', '2001:db8::1');
+      await db.rateLimit.updateMany({
+        where: { key: { startsWith: 'email-send:subnet:' } },
+        data: { count: 20 },
+      });
+      for (const address of ['192.0.2.99', '2001:db8:0:0:ffff::2']) {
+        assert.equal((await checkEmailSend('other@att.net', address))?.error, 'RateLimited');
+      }
+    } finally {
+      globalThis.fetch = originalFetch;
+      Object.assign(env, original);
+      await cleanup();
+      await db.user.deleteMany({ where: { email: disposable } });
+      await db.$disconnect();
+    }
+  },
+);
+
+void test(
   'mobile auth: email code attempts, bearer sessions and the browser handoff',
   { skip: !databaseUrl },
   async () => {

@@ -5,10 +5,12 @@ import { env } from '~/env';
 import {
   EMAIL_AUTH_LIMITS,
   authOptions,
+  checkEmailSend,
   deleteVerificationTokens,
   normalizeEmailIdentifier,
 } from '~/server/auth';
-import { getClientIp } from '~/server/clientIp';
+import { getEmailClientIp } from '~/server/clientIp';
+import { verifyTurnstile } from '~/server/turnstile';
 import { consumeRateLimits } from '~/server/rateLimit';
 
 function tryNormalizeEmail(email: unknown) {
@@ -51,38 +53,7 @@ async function checkEmailSignIn(req: NextApiRequest, res: NextApiResponse) {
     return true;
   }
 
-  const ip = getClientIp(req);
-
-  if ('signin' === action && 'POST' === req.method) {
-    const email = tryNormalizeEmail((req.body as Record<string, unknown> | undefined)?.email);
-
-    if (!email) {
-      // Let next-auth reject it, but still count the IP
-      const result = await consumeRateLimits([
-        [EMAIL_AUTH_LIMITS.sendPerIpHour, ip],
-        [EMAIL_AUTH_LIMITS.sendPerIpDay, ip],
-      ]);
-      if (!result.allowed) {
-        sendSignInError(req, res, rateLimitedError(result.retryAfterSeconds));
-        return false;
-      }
-      return true;
-    }
-
-    const result = await consumeRateLimits([
-      [EMAIL_AUTH_LIMITS.sendPerEmail15m, email],
-      [EMAIL_AUTH_LIMITS.sendPerEmailDay, email],
-      [EMAIL_AUTH_LIMITS.sendPerIpHour, ip],
-      [EMAIL_AUTH_LIMITS.sendPerIpDay, ip],
-    ]);
-
-    if (!result.allowed) {
-      sendSignInError(req, res, rateLimitedError(result.retryAfterSeconds));
-      return false;
-    }
-
-    return true;
-  }
+  const ip = getEmailClientIp(req);
 
   if ('callback' === action) {
     const email = tryNormalizeEmail(req.query.email);
@@ -119,5 +90,32 @@ export default async function auth(req: NextApiRequest, res: NextApiResponse) {
     return;
   }
 
-  await NextAuth(req, res, authOptions);
+  await NextAuth(req, res, {
+    ...authOptions,
+    callbacks: {
+      ...authOptions.callbacks,
+      // NextAuth checks CSRF and normalizes the email first. Reject before it starts both
+      // sendVerificationRequest and createVerificationToken (which run in parallel).
+      signIn: async ({ email, user }) => {
+        if (!email?.verificationRequest) return true;
+        if (!user.email) return false;
+        const ip = getEmailClientIp(req);
+        const token = (req.body as Record<string, unknown> | undefined)?.turnstileToken;
+        const url = new URL('/auth/signin', env.NEXTAUTH_URL);
+        if (!(await verifyTurnstile(token, ip))) {
+          url.searchParams.set('error', 'Turnstile');
+          return url.toString();
+        }
+        const blocked = await checkEmailSend(user.email, ip);
+        if (!blocked) return true;
+        url.searchParams.set(
+          'error',
+          'RateLimited' === blocked.error
+            ? rateLimitedError(blocked.retryAfterSeconds)
+            : blocked.error,
+        );
+        return url.toString();
+      },
+    },
+  });
 }

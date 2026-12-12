@@ -1,6 +1,7 @@
 import { PrismaAdapter } from '@next-auth/prisma-adapter';
 import { type Prisma } from '@prisma/client';
 import { randomInt } from 'crypto';
+import { z } from 'zod';
 import { type GetServerSidePropsContext } from 'next';
 import {
   getServerSession,
@@ -18,7 +19,15 @@ import AuthentikProvider from 'next-auth/providers/authentik';
 import { env } from '~/env';
 import { db } from '~/server/db';
 import { sendSignUpEmail } from './mailer';
-import { type RateLimitRule, resetRateLimit } from './rateLimit';
+import {
+  type RateLimitRule,
+  consumeRateLimit,
+  consumeRateLimits,
+  resetRateLimit,
+} from './rateLimit';
+import { emailSubnet } from './clientIp';
+import disposableDomains from './disposableDomains.json';
+import { sendToDiscord } from './service-notification';
 
 export const EMAIL_TOKEN_MAX_AGE_SECONDS = 10 * 60;
 const EMAIL_TOKEN_LENGTH = 6;
@@ -30,21 +39,25 @@ const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
 
 export const EMAIL_AUTH_LIMITS = {
-  sendPerEmail15m: { name: 'email-send:email:15m', limit: 3, windowSeconds: 15 * MINUTE },
-  sendPerEmailDay: { name: 'email-send:email:1d', limit: 10, windowSeconds: DAY },
-  sendPerIpHour: { name: 'email-send:ip:1h', limit: 10, windowSeconds: HOUR },
-  sendPerIpDay: { name: 'email-send:ip:1d', limit: 30, windowSeconds: DAY },
+  sendPerEmail15m: { name: 'email-send:email:15m', limit: 2, windowSeconds: 15 * MINUTE },
+  sendPerEmailDay: { name: 'email-send:email:1d', limit: 5, windowSeconds: DAY },
+  sendPerIpHour: { name: 'email-send:ip:1h', limit: 5, windowSeconds: HOUR },
+  sendPerIpDay: { name: 'email-send:ip:1d', limit: 15, windowSeconds: DAY },
+  sendPerSubnetDay: { name: 'email-send:subnet:1d', limit: 20, windowSeconds: DAY },
+  newPerHour: { name: 'email-send:new:1h', limit: 60, windowSeconds: HOUR },
+  newPerDay: { name: 'email-send:new:1d', limit: 400, windowSeconds: DAY },
+  alertPerHour: { name: 'email-send:alert:1h', limit: 1, windowSeconds: HOUR },
   verifyPerEmail: {
     name: 'email-verify:email',
     limit: 5,
     windowSeconds: EMAIL_TOKEN_MAX_AGE_SECONDS,
   },
-  verifyPerIpHour: { name: 'email-verify:ip:1h', limit: 20, windowSeconds: HOUR },
+  verifyPerIpHour: { name: 'email-verify:ip:1h', limit: 10, windowSeconds: HOUR },
 } satisfies Record<string, RateLimitRule>;
 
 /**
- * Same rules as next-auth's default email normalizer, shared so rate limit keys match the
- * identifier stored on VerificationToken.
+ * Share the normalized identifier with NextAuth, the app and rate limits. Validate the
+ * final address like the web form, so display names can't disguise a disposable domain.
  */
 export function normalizeEmailIdentifier(identifier: string) {
   const trimmed = identifier.normalize('NFKC').trim();
@@ -60,7 +73,7 @@ export function normalizeEmailIdentifier(identifier: string) {
     throw new Error('Invalid email address format.');
   }
 
-  return `${local}@${domain}`;
+  return z.string().max(320).email().parse(`${local}@${domain}`);
 }
 
 export async function deleteVerificationTokens(identifier: string) {
@@ -73,59 +86,44 @@ export const generateEmailToken = () =>
     () => EMAIL_TOKEN_ALPHABET[randomInt(EMAIL_TOKEN_ALPHABET.length)],
   ).join('');
 
-const BLOCKED_SIGNUP_EMAIL_DOMAINS = [
-  // Yahoo domains
-  'yahoo.com',
-  'yahoo.co.uk',
-  'yahoo.co.in',
-  'yahoo.ca',
-  'yahoo.com.au',
-  'yahoo.fr',
-  'yahoo.de',
-  'yahoo.es',
-  'yahoo.it',
-  'yahoo.co.jp',
-  'ymail.com',
-  'rocketmail.com',
-  'yahoo.in',
-  'yahoo.com.br',
-  'att.net',
-  'aol.com',
-  // Hotmail/Outlook domains
-  'hotmail.com',
-  'hotmail.co.uk',
-  'hotmail.fr',
-  'hotmail.de',
-  'hotmail.it',
-  'hotmail.es',
-  'hotmail.ca',
-  'outlook.com',
-  'outlook.in',
-  'live.com',
-  'live.co.uk',
-  'msn.com',
-  'windowslive.com',
-];
+// CC0: https://github.com/disposable-email-domains/disposable-email-domains
+// disposable_email_blocklist.conf at b1f44bca, one domain per JSON array entry.
+const disposable = new Set(disposableDomains);
+const isDisposable = (email: string) => {
+  const labels = email.slice(email.indexOf('@') + 1).split('.');
+  return labels.some((_, i) => disposable.has(labels.slice(i).join('.')));
+};
 
-export const EMAIL_DOMAIN_BLOCKED_MESSAGE =
-  'This email domain is not supported for signup. Please use Google login instead.';
-
-/**
- * Throws for new signups from blocked email domains. Existing users can always sign in.
- */
-export const assertEmailSignInAllowed = async (email: string) => {
-  const existingUser = await db.user.findUnique({
-    where: { email: email.toLowerCase() },
-  });
-
-  if (existingUser) {
-    return;
+/** Reserve a send before creating a code, sharing all counters across web and native. */
+export const checkEmailSend = async (email: string, ip: string, reviewLogin = false) => {
+  const limits = EMAIL_AUTH_LIMITS;
+  const result = await consumeRateLimits([
+    [limits.sendPerEmail15m, email],
+    [limits.sendPerEmailDay, email],
+    [limits.sendPerIpHour, ip],
+    [limits.sendPerIpDay, ip],
+    [limits.sendPerSubnetDay, emailSubnet(ip)],
+  ]);
+  if (!result.allowed) {
+    return { error: 'RateLimited', retryAfterSeconds: result.retryAfterSeconds } as const;
   }
+  // The reviewer code never sends mail.
+  if (reviewLogin) return;
 
-  const emailDomain = email.split('@')[1]?.toLowerCase() ?? '';
+  const existing = await db.user.findUnique({ where: { email }, select: { id: true } });
+  if (existing) return;
+  if (isDisposable(email)) return { error: 'SignupUnavailable' } as const;
 
-  if (BLOCKED_SIGNUP_EMAIL_DOMAINS.includes(emailDomain)) {
-    throw new Error(EMAIL_DOMAIN_BLOCKED_MESSAGE);
+  // Do not drain the daily allowance with requests already rejected by the hourly cap.
+  for (const rule of [limits.newPerHour, limits.newPerDay]) {
+    const cap = await consumeRateLimit(rule, 'global');
+    if (cap.allowed) continue;
+    if ((await consumeRateLimit(limits.alertPerHour, 'global')).allowed) {
+      const message = `SplitPro: new-address email sign-in paused (${rule.name} cap of ${rule.limit} reached).`;
+      console.error(message);
+      void sendToDiscord(message).catch(() => console.error('Email cap Discord alert failed'));
+    }
+    return { error: 'SignupUnavailable', retryAfterSeconds: cap.retryAfterSeconds } as const;
   }
 };
 
@@ -391,8 +389,6 @@ function getProviders() {
         maxAge: EMAIL_TOKEN_MAX_AGE_SECONDS,
         normalizeIdentifier: normalizeEmailIdentifier,
         async sendVerificationRequest({ identifier: email, url, token }) {
-          await assertEmailSignInAllowed(email);
-
           const result = await sendSignUpEmail(email, token, url);
           if (!result) {
             throw new Error('Failed to send email');
