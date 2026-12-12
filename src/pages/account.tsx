@@ -159,7 +159,7 @@ const AccountPage: NextPageWithUser = ({ user }) => {
               disabled={downloading}
             >
               <div className="flex items-center gap-4">
-                <FileDown className="h-5 w-5 text-teal-500" />
+                <FileDown className="h-5 w-5 text-brand" />
                 {t('account.download_data')}
               </div>
               {downloading ? (
@@ -186,7 +186,7 @@ const AccountPage: NextPageWithUser = ({ user }) => {
                 className="text-md w-full justify-between px-0 hover:text-foreground/80"
               >
                 <div className="flex items-center gap-4">
-                  <DownloadCloud className="h-5 w-5 text-violet-500" />
+                  <DownloadCloud className="h-5 w-5 text-brand" />
                   {t('account.import_splitwise')}
                 </div>
                 <ChevronRight className="h-6 w-6 text-muted-foreground" />
@@ -197,7 +197,7 @@ const AccountPage: NextPageWithUser = ({ user }) => {
           <div className="mt-2 flex flex-col items-center gap-4 pb-8">
             <Button
               variant="ghost"
-              className="text-negative hover:text-negative/90 "
+              className="text-negative hover:text-negative hover:underline"
               onClick={() => signOut()}
             >
               {t('account.logout')}

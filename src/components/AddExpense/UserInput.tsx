@@ -1,6 +1,7 @@
 import { toast } from 'sonner';
 import { inviteParticipant, useAddExpenseStore } from '~/store/addStore';
 import { GroupAvatar, UserAvatar } from '../ui/avatar';
+import { Input } from '../ui/input';
 import { z } from 'zod';
 import { api } from '~/utils/api';
 import { useTranslation } from 'react-i18next';
@@ -63,7 +64,7 @@ export const UserInput: React.FC<{
         )
       )}
 
-      <input
+      <Input
         type="email"
         placeholder={
           isEditing && !!group
@@ -77,7 +78,7 @@ export const UserInput: React.FC<{
         value={nameOrEmail}
         onChange={(e) => setNameOrEmail(e.target.value)}
         onKeyDown={handleKeyDown}
-        className="min-w-[100px] flex-grow bg-transparent outline-none placeholder:text-sm focus:ring-0"
+        className="h-auto w-auto min-w-[100px] flex-grow border-0 bg-transparent px-1 py-1 text-base placeholder:text-sm"
         autoFocus
         disabled={isEditing && !!group}
       />

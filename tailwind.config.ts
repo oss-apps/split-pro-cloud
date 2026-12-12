@@ -79,6 +79,10 @@ const config = {
           tone: 'rgb(var(--site-band-tone) / <alpha-value>)',
         },
       },
+      // Use the accessible brand shade for text-primary, keeping signal orange for fills.
+      textColor: {
+        primary: { DEFAULT: 'hsl(var(--brand))' },
+      },
       boxShadow: {
         key: 'var(--shadow-key)',
         'key-pressed': 'var(--shadow-key-pressed)',

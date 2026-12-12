@@ -242,7 +242,7 @@ export const DeleteAccount: React.FC = () => {
             </Button>
             <Button
               variant="ghost"
-              className="w-full py-2 text-brand hover:text-brand/80"
+              className="w-full py-2 text-brand hover:text-brand hover:underline"
               disabled={0 < resendSecondsLeft || requestCode.isLoading || deleting}
               onClick={sendCode}
             >

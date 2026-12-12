@@ -33,20 +33,6 @@
   "start_url": "/balances",
   "display": "standalone",
   "orientation": "portrait",
-  "screenshots": [
-    {
-      "src": "/Desktop.webp",
-      "type": "image/webp",
-      "sizes": "2910x1920",
-      "form_factor": "wide"
-    },
-    {
-      "src": "/hero.webp",
-      "type": "image/webp",
-      "sizes": "1125x2436",
-      "form_factor": "narrow"
-    }
-  ],
   "shortcuts": [
     {
       "short_name": "Add expense",

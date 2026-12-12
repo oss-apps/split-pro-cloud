@@ -37,10 +37,10 @@
     --input: 140 4% 85.3%;
     --ring: 150 3% 12.9%;
 
-    /* Money: what you get back and what you owe, and the orange used for text and links */
+    /* Money and brand text must also contrast with muted and secondary surfaces. */
     --positive: 151 50.4% 26.9%;
-    --negative: 13 82% 39.2%;
-    --brand: 17 85.6% 41%;
+    --negative: 13 82% 38%;
+    --brand: 17 85.6% 36.5%;
     --warning: 26 90.5% 37.1%;
 
     --radius: 0.625rem;
@@ -328,10 +328,8 @@ input[type='number'] {
 .receipt-shadow {
   filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.14)) drop-shadow(0 8px 14px rgb(0 0 0 / 0.07));
 }
-@media (prefers-color-scheme: dark) {
-  .receipt-shadow {
-    filter: drop-shadow(0 8px 16px rgb(0 0 0 / 0.35));
-  }
+.dark .receipt-shadow {
+  filter: drop-shadow(0 8px 16px rgb(0 0 0 / 0.35));
 }
 
 /* Paper grain for the quick split receipt: a tileable grain-and-fibre texture over the sheet colour. */
@@ -343,16 +341,8 @@ input[type='number'] {
     256px 256px,
     100% 100%;
 }
-@media (prefers-color-scheme: dark) {
-  .receipt-paper {
-    background-color: #323534;
-    background-image: url('/images/brand/paper-dark.png'),
-      linear-gradient(
-        180deg,
-        rgb(0 0 0 / 0.22),
-        transparent 18%,
-        transparent 82%,
-        rgb(0 0 0 / 0.12)
-      );
-  }
+.dark .receipt-paper {
+  background-color: #323534;
+  background-image: url('/images/brand/paper-dark.png'),
+    linear-gradient(180deg, rgb(0 0 0 / 0.22), transparent 18%, transparent 82%, rgb(0 0 0 / 0.12));
 }
