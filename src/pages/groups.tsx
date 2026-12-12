@@ -1,3 +1,4 @@
+import { RowList } from '~/components/ui/row-list';
 import Head from 'next/head';
 import MainLayout from '~/components/Layout/MainLayout';
 import clsx from 'clsx';
@@ -38,7 +39,7 @@ const BalancePage: NextPageWithUser = () => {
         }
       >
         <div className="mt-2">
-          <div className="mt-5 flex flex-col gap-8 px-4 pb-36">
+          <RowList className="mt-5 gap-8 px-4 pb-36">
             {groupQuery.isLoading ? null : groupQuery.data?.length === 0 ? (
               <motion.div
                 initial={{ opacity: 0 }}
@@ -93,7 +94,7 @@ const BalancePage: NextPageWithUser = () => {
                 ))}
               </section>
             ) : null}
-          </div>
+          </RowList>
         </div>
       </MainLayout>
     </>

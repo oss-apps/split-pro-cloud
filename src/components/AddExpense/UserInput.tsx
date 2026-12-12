@@ -44,7 +44,7 @@ export const UserInput: React.FC<{
   };
 
   return (
-    <div className="mt-4 flex flex-wrap gap-2 border-b pb-4">
+    <div className="mt-4 flex flex-wrap gap-2 pb-2">
       {group ? (
         <div className="flex items-center gap-2 rounded-full bg-secondary p-0.5 pr-4">
           <GroupAvatar name={group.name} size={30} />

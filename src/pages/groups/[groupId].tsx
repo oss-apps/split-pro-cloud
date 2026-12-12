@@ -26,6 +26,7 @@ import { translatePayersPaid } from '~/utils/payerText';
 import { toSignedUIString, toUIString } from '~/utils/numbers';
 import { SHARE_TONE_CLASS, getNetForUser, getNetShareLabel } from '~/utils/expenseLabels';
 import Link from 'next/link';
+import { RowList } from '~/components/ui/row-list';
 import { CategoryIcon } from '~/components/ui/categoryIcons';
 import { env } from '~/env';
 import { Fragment, useCallback, useState } from 'react';
@@ -230,7 +231,7 @@ const BalancePage: NextPageWithUser<{
             >
               <div className="">
                 <p className="font-semibold">{t('group.members')}</p>
-                <div className="mt-2 flex flex-col gap-2">
+                <RowList className="mt-2 gap-2">
                   {groupDetailQuery.data?.groupUsers.map((groupUser) => (
                     <div
                       key={groupUser.userId}
@@ -240,7 +241,7 @@ const BalancePage: NextPageWithUser<{
                       <p>{groupUser.user.name ?? groupUser.user.email}</p>
                     </div>
                   ))}
-                </div>
+                </RowList>
               </div>
               {groupDetailQuery.data && !isArchived ? (
                 <GroupDefaultSplit group={groupDetailQuery.data} />
@@ -377,7 +378,7 @@ const BalancePage: NextPageWithUser<{
         }
       >
         {groupDetailQuery.isLoading ? null : isArchived ? (
-          <div className="mb-4 flex flex-col items-center gap-3 border-b px-4 pb-4 text-center">
+          <div className="mb-4 flex flex-col items-center gap-3 px-4 pb-4 text-center">
             <p className="text-sm text-muted-foreground">{t('group.archived_notice')}</p>
             <Button
               size="sm"
@@ -402,7 +403,7 @@ const BalancePage: NextPageWithUser<{
               />
             </div>
             {/* Wraps, so longer languages never cut a button off */}
-            <div className=" mb-4 flex flex-wrap justify-center gap-2 border-b px-2 pb-4">
+            <div className="mb-6 flex flex-wrap justify-center gap-2 px-2">
               <Link href={`/add?groupId=${groupId}`}>
                 <Button size="sm" className="gap-1 text-sm lg:w-[180px]">
                   {t('nav.add_expense')}

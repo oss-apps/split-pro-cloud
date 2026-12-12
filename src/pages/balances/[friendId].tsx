@@ -1,3 +1,4 @@
+import { RowList } from '~/components/ui/row-list';
 import Head from 'next/head';
 import MainLayout from '~/components/Layout/MainLayout';
 import { SplitType } from '@prisma/client';
@@ -6,7 +7,6 @@ import { UserAvatar } from '~/components/ui/avatar';
 import Link from 'next/link';
 import { ChevronLeftIcon, PlusIcon, Trash, Trash2 } from 'lucide-react';
 import { Fragment, useCallback, useMemo } from 'react';
-import { Separator } from '~/components/ui/separator';
 import { Button } from '~/components/ui/button';
 import { SettleUp } from '~/components/Friend/Settleup';
 import { translatePayersPaid } from '~/utils/payerText';
@@ -179,8 +179,7 @@ const FriendPage: NextPageWithUser = ({ user }) => {
                 Remind
               </Button> */}
             </div>
-            <Separator className="px-4" />
-            <div className="mx-4 mt-4 flex  flex-col gap-3">
+            <RowList className="mx-4 mt-6 gap-3">
               {listedExpenses?.length ? (
                 <ExpenseSearch
                   key={expenseSearch.resetKey}
@@ -264,7 +263,7 @@ const FriendPage: NextPageWithUser = ({ user }) => {
                   </Fragment>
                 );
               })}
-            </div>
+            </RowList>
           </motion.div>
         )}
       </MainLayout>

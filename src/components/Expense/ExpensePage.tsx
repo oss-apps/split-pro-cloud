@@ -6,6 +6,7 @@ import { formatDayMonthYear } from '~/utils/i18nMessages';
 import React from 'react';
 import { toSignedUIString, toUIString } from '~/utils/numbers';
 import { UserAvatar } from '../ui/avatar';
+import { RowList } from '../ui/row-list';
 import Image from 'next/image';
 import { AppDrawer, Drawer, DrawerContent, DrawerTrigger } from '../ui/drawer';
 import { CategoryIcons } from '../ui/categoryIcons';
@@ -137,23 +138,22 @@ const ExpenseDetails: React.FC<ExpenseDetailsProps> = ({ user, expense, storageP
           ) : null}
         </div>
       </div>
-      <div className="mx-4 mt-6 flex items-center gap-3 rounded-2xl border bg-card px-4 py-3 dark:border-transparent dark:bg-secondary lg:mx-6">
-        <UserAvatar user={expense.paidByUser} size={35} />
-        <p>
-          {payersPaid ??
-            (youPaid
-              ? t('expense.you_paid', { amount: amountText })
-              : t('expense.user_paid', {
-                  name: expense.paidByUser.name ?? expense.paidByUser.email,
-                  amount: amountText,
-                }))}
-        </p>
-      </div>
+      <RowList variant="card" className="mx-4 mt-6 lg:mx-6">
+        <div className="flex items-center gap-3">
+          <UserAvatar user={expense.paidByUser} size={35} />
+          <p>
+            {payersPaid ??
+              (youPaid
+                ? t('expense.you_paid', { amount: amountText })
+                : t('expense.user_paid', {
+                    name: expense.paidByUser.name ?? expense.paidByUser.email,
+                    amount: amountText,
+                  }))}
+          </p>
+        </div>
+      </RowList>
       {payers.length ? (
-        <div
-          className="mx-4 mt-2 flex flex-col divide-y divide-border rounded-2xl border bg-card px-4 dark:border-transparent dark:bg-secondary lg:mx-6 [&>*]:py-3"
-          data-testid="payers"
-        >
+        <RowList variant="card" className="mx-4 mt-2 lg:mx-6" data-testid="payers">
           {payers.map((p) => {
             const paid = `${expense.currency} ${toSignedUIString(p.paid ?? 0)}`;
             return (
@@ -170,14 +170,14 @@ const ExpenseDetails: React.FC<ExpenseDetailsProps> = ({ user, expense, storageP
               </div>
             );
           })}
-        </div>
+        </RowList>
       ) : null}
       {isSettlement ? null : (
         <p className="mx-4 mb-1 mt-6 px-2 text-sm text-muted-foreground lg:mx-6">
           {t(`expense.split_types.${expense.splitType as Exclude<SplitType, 'SETTLEMENT'>}`)}
         </p>
       )}
-      <div className="mx-4 mt-2 flex flex-col divide-y divide-border rounded-2xl border bg-card px-4 dark:border-transparent dark:bg-secondary lg:mx-6 [&>*]:py-3">
+      <RowList variant="card" className="mx-4 mt-2 lg:mx-6">
         {expense.expenseParticipants.map((p) =>
           isSettlement ? (
             p.userId === expense.paidBy ? null : (
@@ -206,12 +206,9 @@ const ExpenseDetails: React.FC<ExpenseDetailsProps> = ({ user, expense, storageP
             />
           ),
         )}
-      </div>
+      </RowList>
       {yourDebts.length ? (
-        <div
-          className="mx-4 mt-6 flex flex-col divide-y divide-border rounded-2xl border bg-card px-4 dark:border-transparent dark:bg-secondary lg:mx-6 [&>*]:py-3"
-          data-testid="your-debts"
-        >
+        <RowList variant="card" className="mx-4 mt-6 lg:mx-6" data-testid="your-debts">
           {yourDebts.map((flow) => {
             const owesYou = flow.to === user.id;
             const other = people.get(owesYou ? flow.from : flow.to);
@@ -233,7 +230,7 @@ const ExpenseDetails: React.FC<ExpenseDetailsProps> = ({ user, expense, storageP
               </div>
             );
           })}
-        </div>
+        </RowList>
       ) : null}
     </div>
   );

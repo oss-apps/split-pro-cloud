@@ -1,3 +1,4 @@
+import { RowList } from '~/components/ui/row-list';
 import Head from 'next/head';
 import MainLayout from '~/components/Layout/MainLayout';
 import { SplitType } from '@prisma/client';
@@ -63,7 +64,7 @@ const ActivityPage: NextPageWithUser = ({ user }) => {
       </Head>
       <MainLayout title={t('nav.activity')}>
         <div className=" h-full px-4">
-          <div className="flex flex-col gap-4">
+          <RowList>
             {expensesQuery.isLoading ? (
               showProgress ? (
                 <div className="mt-10 flex justify-center">
@@ -129,7 +130,7 @@ const ActivityPage: NextPageWithUser = ({ user }) => {
                 ))}
               </>
             )}
-          </div>
+          </RowList>
           <div className="h-28"></div>
         </div>
       </MainLayout>

@@ -1,3 +1,4 @@
+import { RowList } from '~/components/ui/row-list';
 import { TRPCClientError } from '@trpc/client';
 import { REGEXP_ONLY_DIGITS_AND_CHARS } from 'input-otp';
 import { AlertTriangle, Mail, Receipt, User, UserX } from 'lucide-react';
@@ -67,9 +68,7 @@ const Section: React.FC<{ title: string; footer: string; children: React.ReactNo
 }) => (
   <div>
     <p className="mb-2 text-sm text-muted-foreground">{title}</p>
-    <div className="flex flex-col divide-y divide-border rounded-md border border-border px-3">
-      {children}
-    </div>
+    <RowList variant="card">{children}</RowList>
     <p className="mt-2 text-xs text-muted-foreground">{footer}</p>
   </div>
 );
@@ -293,10 +292,7 @@ export const DeleteAccount: React.FC = () => {
               footer={t('delete_account.balances_footer')}
             >
               {info.balances.map((balance) => (
-                <div
-                  key={balance.currency}
-                  className="flex items-center justify-between py-3 text-sm"
-                >
+                <div key={balance.currency} className="flex items-center justify-between text-sm">
                   <p>{0 < balance.amount ? t('balances.you_get') : t('balances.you_owe')}</p>
                   <p className={0 < balance.amount ? 'text-positive' : 'text-negative'}>
                     {balance.currency.toUpperCase()} {toUIString(balance.amount)}
@@ -309,7 +305,7 @@ export const DeleteAccount: React.FC = () => {
           {info && 0 < info.groups.length ? (
             <Section title={t('delete_account.groups')} footer={t('delete_account.groups_footer')}>
               {info.groups.map((group) => (
-                <div key={group.id} className="flex items-center justify-between gap-4 py-3">
+                <div key={group.id} className="flex items-center justify-between gap-4">
                   <p className="truncate text-sm">{group.name}</p>
                   <p className="shrink-0 text-xs text-muted-foreground">
                     {group.nextOwnerName

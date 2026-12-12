@@ -1,3 +1,4 @@
+import { RowList } from '~/components/ui/row-list';
 import Head from 'next/head';
 import MainLayout from '~/components/Layout/MainLayout';
 import { Button } from '~/components/ui/button';
@@ -75,7 +76,7 @@ const AccountPage: NextPageWithUser = ({ user }) => {
               ) : null}
             </div>
           </div>
-          <div className="mt-8 flex flex-col gap-4">
+          <RowList variant="card" className="mt-6 gap-3">
             <WhatsNewAccountRow />
             <Link href="https://x.com/koushik" target="_blank">
               <Button
@@ -192,7 +193,7 @@ const AccountPage: NextPageWithUser = ({ user }) => {
                 <ChevronRight className="h-6 w-6 text-muted-foreground" />
               </Button>
             </Link>
-          </div>
+          </RowList>
 
           <div className="mt-2 flex flex-col items-center gap-4 pb-8">
             <Button

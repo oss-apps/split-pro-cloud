@@ -1,3 +1,4 @@
+import { RowList } from '~/components/ui/row-list';
 import Head from 'next/head';
 import MainLayout from '~/components/Layout/MainLayout';
 import clsx from 'clsx';
@@ -107,7 +108,7 @@ const BalancePage: NextPageWithUser = () => {
             ) : null}
           </div>
 
-          <div className="mt-5 flex flex-col gap-8 px-4 pb-36">
+          <RowList className="mt-5 gap-8 px-4 pb-36">
             {balanceQuery.isLoading ? (
               showProgress ? (
                 <div className="flex h-full w-full items-center justify-center">
@@ -144,7 +145,7 @@ const BalancePage: NextPageWithUser = () => {
                 </Link>
               </div>
             ) : null}
-          </div>
+          </RowList>
         </div>
       </MainLayout>
     </>

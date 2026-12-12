@@ -6,6 +6,7 @@ import { RECURRING_FREQUENCIES, getLocalDate, getNextOccurrence } from '~/utils/
 import { translateSchedule, translateScheduleDate } from '~/utils/i18nMessages';
 import { useTranslation } from 'react-i18next';
 import { Button } from '../ui/button';
+import { RowList } from '../ui/row-list';
 import { AppDrawer, DrawerClose } from '../ui/drawer';
 
 /** The device's time zone, which a new rule's dates start in. */
@@ -33,11 +34,11 @@ export const RepeatInput: React.FC = () => {
       title={t('recurrence.repeat')}
       className="h-[70vh]"
     >
-      <div className="flex flex-col">
+      <RowList variant="picker">
         {[null, ...RECURRING_FREQUENCIES].map((option) => (
           <DrawerClose
             key={option ?? 'none'}
-            className="flex items-center justify-between rounded-md px-2 py-3 text-left"
+            className="flex items-center justify-between rounded-md px-2 text-left"
             onClick={() => setRecurrence(option)}
           >
             <div>
@@ -61,7 +62,7 @@ export const RepeatInput: React.FC = () => {
             {option === recurrence ? <Check className="h-5 w-5 text-brand" /> : null}
           </DrawerClose>
         ))}
-      </div>
+      </RowList>
     </AppDrawer>
   );
 };
