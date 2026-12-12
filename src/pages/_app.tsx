@@ -15,6 +15,7 @@ import { useEffect, useState } from 'react';
 import { useAddExpenseStore } from '~/store/addStore';
 import { useAppStore } from '~/store/appStore';
 import { useAppLanguage, useEnglishOnly } from '~/utils/i18n';
+import { getSafeCallbackPath } from '~/utils/callbackPath';
 
 const MyApp: AppType<{ session: Session | null }> = ({
   Component,
@@ -123,9 +124,16 @@ const EnglishOnly: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   return <>{children}</>;
 };
 
+// NextAuth's default callback is absolute; our sign-in page accepts only local paths.
+const redirectToSignIn = () => {
+  const { pathname, search, hash } = window.location;
+  const path = getSafeCallbackPath(pathname + search + hash) ?? '/balances';
+  window.location.replace(`/auth/signin?callbackUrl=${encodeURIComponent(path)}`);
+};
+
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const Auth: React.FC<{ Page: NextPageWithUser; pageProps: any }> = ({ Page, pageProps }) => {
-  const { status, data } = useSession({ required: true });
+  const { status, data } = useSession({ required: true, onUnauthenticated: redirectToSignIn });
   useAppLanguage();
   const [showSpinner, setShowSpinner] = useState(false);
 

@@ -1,8 +1,9 @@
-/**
- * Where to go after signing in, when it is a page on this site that sent the user here: connecting
- * an app (/oauth/authorize). Only relative paths, so it can't send anyone elsewhere.
- */
+/** Only root-relative destinations. Keep OAuth query parameters encoded as supplied. */
 export const getSafeCallbackPath = (value: unknown) =>
-  'string' === typeof value && /^\/oauth\/[^\\\s]*$/.test(value) && !value.startsWith('//')
+  'string' === typeof value &&
+  value.length <= 4096 &&
+  value.startsWith('/') &&
+  !value.startsWith('//') &&
+  !/[\\\s\p{Cc}]/u.test(value)
     ? value
     : null;
