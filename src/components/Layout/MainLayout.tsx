@@ -29,7 +29,7 @@ const MainLayout: React.FC<MainLayoutProps> = ({ children, actions, title }) => 
   const { t } = useTranslation();
 
   return (
-    <div className="h-full w-full bg-popover dark:bg-background">
+    <div className="h-full w-full bg-background lg:bg-popover dark:lg:bg-background">
       <div
         vaul-drawer-wrapper=""
         className="mx-auto flex h-full w-full flex-col lg:max-w-3xl lg:flex-row"
@@ -70,7 +70,7 @@ const MainLayout: React.FC<MainLayoutProps> = ({ children, actions, title }) => 
           />
           <WhatsNewNavItem />
         </nav>
-        <div className="w-full overflow-auto bg-background lg:border-x lg:border-border lg:px-6">
+        <div className="w-full overflow-auto lg:border-x lg:border-border lg:bg-background lg:px-6">
           {title ? (
             <div className="mb-2 flex items-center justify-between px-4 py-4">
               <div className="text-3xl font-bold text-foreground">{title}</div>
