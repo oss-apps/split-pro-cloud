@@ -22,6 +22,7 @@ import {
   PRESSED_STATE_LAYER_OPACITY,
   type SchemeColor,
   SURFACES,
+  TAB_ICON,
   TEXT,
   withOpacity,
 } from './palette';
@@ -59,8 +60,10 @@ type ColorRole =
   | 'tertiaryFill'
   /** Row highlight while pressed (iOS). */
   | 'highlight'
-  /** Brand accent for text and icons: links, plain buttons, selection, active tab. */
+  /** Brand accent for text and icons: links, plain buttons, selection. */
   | 'tint'
+  /** Selected tab symbol, paired with a label-coloured title. */
+  | 'tabIcon'
   /** Brand accent behind `onTint`: filled buttons, the FAB. */
   | 'tintFill'
   /** iOS prominent bar buttons, whose content UIKit draws white ("+", a modal's ✓). */
@@ -103,6 +106,7 @@ const BRAND_COLORS: Record<ColorRole, SchemeColor | string> = {
   tertiaryFill: FILLS.tertiaryFill,
   highlight: SURFACES.highlight,
   tint: BRAND,
+  tabIcon: TAB_ICON,
   tintFill: BRAND_FILL,
   prominentFill: BRAND_PROMINENT,
   tintStrong: BRAND_STRONG,

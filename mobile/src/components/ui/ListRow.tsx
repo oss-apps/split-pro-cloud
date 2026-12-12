@@ -110,13 +110,8 @@ export const ListRow: React.FC<ListRowProps> = ({
   );
 };
 
-/**
- * Hairline between rows, starting at the row's text like iOS. `inset` is the left offset: 16 for
- * text-only rows (default), `rowInset(avatarSize)` for rows with an avatar or icon.
- */
-export const Separator: React.FC<{ inset?: number }> = ({ inset = layout.rowPadding }) => (
-  <View style={[styles.separator, { marginLeft: inset }]} />
-);
+/** Vertical rhythm for both grouped rows and virtualized lists. */
+export const Separator: React.FC<{ inset?: number }> = () => <View style={styles.separator} />;
 
 /** Separator inset for rows whose `left` is `size` wide. */
 export const rowInset = (size: number) => layout.rowPadding + size + spacing[3];
@@ -143,14 +138,12 @@ const styles = StyleSheet.create({
     maxWidth: '60%',
   },
   divider: {
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.separator,
+    marginBottom: spacing[1],
   },
   disabled: {
     opacity: 0.4,
   },
   separator: {
-    height: StyleSheet.hairlineWidth,
-    backgroundColor: colors.separator,
+    height: spacing[1],
   },
 });

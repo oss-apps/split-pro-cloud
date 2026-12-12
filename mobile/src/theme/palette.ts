@@ -132,10 +132,13 @@ export const DESTRUCTIVE: SchemeColor = {
  */
 export const BRAND_CONTAINER: SchemeColor = { light: '#fdd8ca', dark: '#6a3f30' };
 
+/** Signal orange, deepened on pale selection backgrounds for 3:1 icon contrast. */
+export const TAB_ICON = { light: '#f3531d', dark: SIGNAL };
+
 /** Android's Material navigation bar (the tab bar): a cell surface with the orange indicator. */
 export const ANDROID_NAVIGATION_BAR = {
-  light: { background: SURFACES.cell.light, indicator: BRAND_CONTAINER.light },
-  dark: { background: SURFACES.cell.dark, indicator: BRAND_CONTAINER.dark },
+  light: { background: SURFACES.cell.light, indicator: '#fff2ed' },
+  dark: { background: SURFACES.cell.dark, indicator: '#4b362e' },
 };
 
 /** Material 3 pressed state layer opacity (ripples). */

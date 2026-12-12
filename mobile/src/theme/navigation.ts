@@ -2,7 +2,7 @@ import { DarkTheme, DefaultTheme, type NativeStackNavigationOptions } from 'expo
 import { type NativeTabsProps } from 'expo-router/native-tabs';
 import { Platform, useColorScheme } from 'react-native';
 
-import { colors, navigationBarColors } from './tokens';
+import { colors, fontWeights, navigationBarColors } from './tokens';
 
 /** Native headers, tab bars and back buttons take their colors from the semantic tokens. */
 const navigationColors = {
@@ -24,7 +24,12 @@ export const useNavigationTheme = () => {
  * does). On iOS the bar is Liquid Glass over the content.
  */
 export const tabBarOptions: Partial<NativeTabsProps> = {
-  tintColor: colors.tint,
+  tintColor: colors.tabIcon,
+  iconColor: { default: colors.secondaryLabel, selected: colors.tabIcon },
+  labelStyle: {
+    default: { color: colors.secondaryLabel },
+    selected: { color: colors.label, fontWeight: fontWeights.semibold },
+  },
   ...Platform.select<Partial<NativeTabsProps>>({
     android: {
       backgroundColor: navigationBarColors.background,

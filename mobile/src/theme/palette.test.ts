@@ -7,6 +7,7 @@ import { describe, it } from 'node:test';
 
 import { NATIVE_COLORS } from '../../app.config';
 import {
+  ANDROID_NAVIGATION_BAR,
   BRAND,
   BRAND_CONTAINER,
   BRAND_FILL,
@@ -20,6 +21,7 @@ import {
   type SchemeColor,
   SIGNAL,
   SURFACES,
+  TAB_ICON,
   TEXT,
   TINT_WASH_OPACITY,
   blend,
@@ -54,6 +56,15 @@ const assertReadable = (name: string, color: SchemeColor, minimum = 4.5) => {
 
 describe('brand palette', () => {
   describe('text on the page and on cells', () => {
+    it('keeps selected icons and titles legible on the tab bar and its indicator', () => {
+      SCHEMES.forEach((scheme) => {
+        const { background, indicator } = ANDROID_NAVIGATION_BAR[scheme];
+        assert.ok(contrast(TAB_ICON[scheme], indicator) >= 3);
+        assert.ok(contrast(TAB_ICON[scheme], background) >= 3);
+        assert.ok(contrast(TEXT.label[scheme], background) >= 4.5);
+      });
+    });
+
     it('keeps labels readable', () => {
       assertReadable('label', TEXT.label, 7);
       assertReadable('secondaryLabel', TEXT.secondaryLabel);

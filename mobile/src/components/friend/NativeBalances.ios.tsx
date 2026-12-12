@@ -24,7 +24,6 @@ import {
   frame,
   listRowBackground,
   listRowSeparator,
-  listRowSeparatorTint,
   listStyle,
   padding,
   refreshable,
@@ -61,10 +60,10 @@ const Unavailable = (props: React.ComponentProps<typeof ContentUnavailableView>)
     </VStack>
   );
 
-/** Rows on the brand's cell color, with its hairlines. */
+/** Rows on the brand's cell color, spaced without hairlines. */
 const sectionModifiers = [
   listRowBackground(colors.secondaryGroupedBackground),
-  listRowSeparatorTint(colors.separator),
+  listRowSeparator('hidden'),
 ];
 
 const styles = StyleSheet.create({
@@ -114,7 +113,8 @@ const BalanceRow = React.memo(({ row, fontScale }: { row: Balance; fontScale: nu
           <HStack
             spacing={12}
             modifiers={[
-              padding({ vertical: 4 }),
+              listRowSeparator('hidden'),
+              padding({ vertical: 6 }),
               frame({ minHeight: 44 }),
               contentShape(shapes.rectangle()),
             ]}
@@ -203,7 +203,7 @@ const BalanceRow = React.memo(({ row, fontScale }: { row: Balance; fontScale: nu
 
 BalanceRow.displayName = 'BalanceRow';
 
-/** Genuine SwiftUI rows: system insets, separators, highlighting and long-press menus. */
+/** Genuine SwiftUI rows: system insets, highlighting and long-press menus. */
 export const NativeBalances = ({
   data,
   search,
