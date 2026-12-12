@@ -128,13 +128,13 @@ const Hero = () => (
   >
     <div className="md:pb-11">
       <h1 className="-translate-x-[0.03em] text-balance text-[clamp(42px,13.1vw,76px)] font-medium leading-[0.99] tracking-[-0.05em] md:text-[min(6.58vw,94px)]">
-        Know who paid
+        Split expenses
         <br />
-        and who owes
+        with friends
       </h1>
       <p className="my-5 max-w-[38ch] text-pretty text-lg leading-[1.4] tracking-[-0.015em] md:mb-[30px] md:mt-[25px] md:text-[19px] lg:text-[22px]">
-        Split expenses with friends and groups on iPhone, Android and the web. Free and open source,
-        with unlimited expenses and no daily limit.
+        Keep track of who paid and who owes what, on iPhone, Android and the web. Free and open
+        source, with unlimited expenses and no daily limit.
       </p>
       <div className="flex flex-wrap items-center gap-5 md:gap-4 lg:gap-6">
         <SiteLink href="/balances" className={KEY_CLASS}>
