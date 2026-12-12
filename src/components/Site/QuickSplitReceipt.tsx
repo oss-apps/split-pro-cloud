@@ -168,7 +168,7 @@ export const QuickSplitReceipt: React.FC<{ intro: React.ReactNode }> = ({ intro 
           htmlFor={`${id}-total`}
           aria-live="polite"
           style={{ clipPath: TORN_EDGE }}
-          className="relative mx-auto -mt-[7px] block min-h-[300px] w-[91%] bg-sheet px-[6%] pb-12 pt-8 font-receipt text-base leading-[1.65] tracking-[-0.04em] shadow-[inset_0_18px_17px_-17px_#16181766] os-dark:bg-[#323534] md:min-h-[390px] md:px-[7%] md:pb-16 md:pt-11 md:text-[clamp(16px,1.55vw,22px)]"
+          className="receipt-paper relative mx-auto -mt-[7px] block min-h-[300px] w-[91%] bg-sheet px-[6%] pb-12 pt-8 font-receipt text-base leading-[1.65] tracking-[-0.04em] shadow-[inset_0_18px_17px_-17px_#16181766] os-dark:bg-[#323534] md:min-h-[390px] md:px-[7%] md:pb-16 md:pt-11 md:text-[clamp(16px,1.55vw,22px)]"
         >
           {shares ? (
             <>

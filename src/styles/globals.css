@@ -271,3 +271,18 @@ input[type='number'] {
     transform: rotate(360deg);
   }
 }
+
+/* Paper grain for the quick split receipt: a tileable grain-and-fibre texture over the sheet colour. */
+.receipt-paper {
+  background-image:
+    url('/images/brand/paper-light.png'),
+    linear-gradient(180deg, rgb(0 0 0 / 0.035), transparent 18%, transparent 82%, rgb(0 0 0 / 0.03));
+  background-size: 256px 256px, 100% 100%;
+}
+@media (prefers-color-scheme: dark) {
+  .receipt-paper {
+    background-image:
+      url('/images/brand/paper-dark.png'),
+      linear-gradient(180deg, rgb(0 0 0 / 0.22), transparent 18%, transparent 82%, rgb(0 0 0 / 0.12));
+  }
+}
