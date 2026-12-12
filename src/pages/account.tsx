@@ -76,7 +76,7 @@ const AccountPage: NextPageWithUser = ({ user }) => {
               ) : null}
             </div>
           </div>
-          <RowList variant="card" className="mt-6 gap-3">
+          <RowList className="mt-8">
             <WhatsNewAccountRow />
             <Link href="https://x.com/koushik" target="_blank">
               <Button

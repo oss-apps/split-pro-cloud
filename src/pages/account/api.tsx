@@ -302,7 +302,7 @@ const ApiAccessPage: NextPageWithUser = () => {
             <RowList as="ul" variant="card" className="mt-4">
               {list.data?.connections.length ? (
                 list.data.connections.map((connection) => (
-                  <li key={connection.id} className="flex items-center gap-3">
+                  <li key={connection.id} className="flex items-center gap-3 p-3">
                     <AppWindow className="h-5 w-5 shrink-0 text-muted-foreground" />
                     <div className="min-w-0 flex-1">
                       <div className="truncate font-medium">{connection.name}</div>
@@ -322,7 +322,7 @@ const ApiAccessPage: NextPageWithUser = () => {
                   </li>
                 ))
               ) : (
-                <li className="text-sm text-muted-foreground">
+                <li className="p-4 text-sm text-muted-foreground">
                   {list.isLoading ? '…' : t('api_access.apps_empty')}
                 </li>
               )}
@@ -338,7 +338,7 @@ const ApiAccessPage: NextPageWithUser = () => {
             <RowList as="ul" variant="card" className="mt-4">
               {list.data?.keys.length ? (
                 list.data.keys.map((key) => (
-                  <li key={key.id} className="flex items-center gap-3">
+                  <li key={key.id} className="flex items-center gap-3 p-3">
                     <KeyRound className="h-5 w-5 shrink-0 text-muted-foreground" />
                     <div className="min-w-0 flex-1">
                       <div className="truncate font-medium">{key.name}</div>
@@ -359,7 +359,7 @@ const ApiAccessPage: NextPageWithUser = () => {
                   </li>
                 ))
               ) : (
-                <li className="text-sm text-muted-foreground">
+                <li className="p-4 text-sm text-muted-foreground">
                   {list.isLoading ? '…' : t('api_access.keys_empty')}
                 </li>
               )}

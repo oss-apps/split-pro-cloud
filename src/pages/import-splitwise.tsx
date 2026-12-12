@@ -161,7 +161,7 @@ const ImportSpliwisePage: NextPageWithUser = () => {
                 {t('import.friends', { count: usersWithBalance.length })}
               </div>
               {usersWithBalance.length ? (
-                <RowList variant="card" className="mt-4">
+                <RowList className="mt-4 gap-3">
                   {usersWithBalance.map((user) => (
                     <div key={user.id} className="flex  items-center  justify-between gap-4">
                       <div className="flex shrink-0 items-center gap-2">
@@ -196,7 +196,7 @@ const ImportSpliwisePage: NextPageWithUser = () => {
                 {t('import.groups', { count: groups.length })}
               </div>
               {groups.length ? (
-                <RowList variant="card" className="mt-4">
+                <RowList className="mt-4 gap-3">
                   {groups.map((group) => (
                     <div key={group.id} className="flex justify-between gap-3">
                       <div className="flex items-center gap-2">

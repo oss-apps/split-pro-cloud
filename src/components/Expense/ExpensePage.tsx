@@ -55,12 +55,12 @@ const ExpenseDetails: React.FC<ExpenseDetailsProps> = ({ user, expense, storageP
 
   return (
     <div className="">
-      <div className="mb-6 flex flex-col items-center gap-3 px-6 text-center">
-        <div className="flex flex-col items-center gap-3">
-          <div className="rounded-2xl bg-secondary p-3 text-xl">
+      <div className="mb-4 flex items-start justify-between gap-2 px-6">
+        <div className="flex items-start gap-4">
+          <div className="rounded-lg border p-2 text-xl">
             <CategoryIcon className="text-muted-foreground" size={24} />
           </div>
-          <div className="flex flex-col items-center gap-1.5">
+          <div className="flex flex-col gap-2">
             <p className="text-lg font-medium">{expense.name}</p>
             <p className="text-4xl font-bold tracking-tight">
               {expense.currency} {toSignedUIString(expense.amount ?? 0)}
@@ -138,22 +138,20 @@ const ExpenseDetails: React.FC<ExpenseDetailsProps> = ({ user, expense, storageP
           ) : null}
         </div>
       </div>
-      <RowList variant="card" className="mx-4 mt-6 lg:mx-6">
-        <div className="flex items-center gap-3">
-          <UserAvatar user={expense.paidByUser} size={35} />
-          <p>
-            {payersPaid ??
-              (youPaid
-                ? t('expense.you_paid', { amount: amountText })
-                : t('expense.user_paid', {
-                    name: expense.paidByUser.name ?? expense.paidByUser.email,
-                    amount: amountText,
-                  }))}
-          </p>
-        </div>
-      </RowList>
+      <div className="mt-10 flex items-center gap-5 px-6">
+        <UserAvatar user={expense.paidByUser} size={35} />
+        <p>
+          {payersPaid ??
+            (youPaid
+              ? t('expense.you_paid', { amount: amountText })
+              : t('expense.user_paid', {
+                  name: expense.paidByUser.name ?? expense.paidByUser.email,
+                  amount: amountText,
+                }))}
+        </p>
+      </div>
       {payers.length ? (
-        <RowList variant="card" className="mx-4 mt-2 lg:mx-6" data-testid="payers">
+        <RowList className="ml-14 mt-4 px-6" data-testid="payers">
           {payers.map((p) => {
             const paid = `${expense.currency} ${toSignedUIString(p.paid ?? 0)}`;
             return (
@@ -173,11 +171,11 @@ const ExpenseDetails: React.FC<ExpenseDetailsProps> = ({ user, expense, storageP
         </RowList>
       ) : null}
       {isSettlement ? null : (
-        <p className="mx-4 mb-1 mt-6 px-2 text-sm text-muted-foreground lg:mx-6">
+        <p className="ml-14 mt-6 px-6 text-sm text-muted-foreground">
           {t(`expense.split_types.${expense.splitType as Exclude<SplitType, 'SETTLEMENT'>}`)}
         </p>
       )}
-      <RowList variant="card" className="mx-4 mt-2 lg:mx-6">
+      <RowList className="ml-14 mt-4 px-6">
         {expense.expenseParticipants.map((p) =>
           isSettlement ? (
             p.userId === expense.paidBy ? null : (
@@ -208,7 +206,7 @@ const ExpenseDetails: React.FC<ExpenseDetailsProps> = ({ user, expense, storageP
         )}
       </RowList>
       {yourDebts.length ? (
-        <RowList variant="card" className="mx-4 mt-6 lg:mx-6" data-testid="your-debts">
+        <RowList className="ml-14 mt-6 px-6" data-testid="your-debts">
           {yourDebts.map((flow) => {
             const owesYou = flow.to === user.id;
             const other = people.get(owesYou ? flow.from : flow.to);
@@ -246,8 +244,8 @@ const ParticipantShare: React.FC<{
   const { t } = useTranslation();
 
   return (
-    <div className="flex items-center gap-3 text-[15px]">
-      <UserAvatar user={participant.user} size={28} />
+    <div className="flex items-center gap-2 text-[15px]">
+      <UserAvatar user={participant.user} size={25} />
       <p className="flex-1">
         {isYou ? t('expense_search.you') : participant.user.name ?? participant.user.email}
       </p>

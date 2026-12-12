@@ -68,7 +68,9 @@ const Section: React.FC<{ title: string; footer: string; children: React.ReactNo
 }) => (
   <div>
     <p className="mb-2 text-sm text-muted-foreground">{title}</p>
-    <RowList variant="card">{children}</RowList>
+    <RowList variant="card" className="rounded-md px-3">
+      {children}
+    </RowList>
     <p className="mt-2 text-xs text-muted-foreground">{footer}</p>
   </div>
 );
@@ -292,7 +294,10 @@ export const DeleteAccount: React.FC = () => {
               footer={t('delete_account.balances_footer')}
             >
               {info.balances.map((balance) => (
-                <div key={balance.currency} className="flex items-center justify-between text-sm">
+                <div
+                  key={balance.currency}
+                  className="flex items-center justify-between py-3 text-sm"
+                >
                   <p>{0 < balance.amount ? t('balances.you_get') : t('balances.you_owe')}</p>
                   <p className={0 < balance.amount ? 'text-positive' : 'text-negative'}>
                     {balance.currency.toUpperCase()} {toUIString(balance.amount)}
@@ -305,7 +310,7 @@ export const DeleteAccount: React.FC = () => {
           {info && 0 < info.groups.length ? (
             <Section title={t('delete_account.groups')} footer={t('delete_account.groups_footer')}>
               {info.groups.map((group) => (
-                <div key={group.id} className="flex items-center justify-between gap-4">
+                <div key={group.id} className="flex items-center justify-between gap-4 py-3">
                   <p className="truncate text-sm">{group.name}</p>
                   <p className="shrink-0 text-xs text-muted-foreground">
                     {group.nextOwnerName

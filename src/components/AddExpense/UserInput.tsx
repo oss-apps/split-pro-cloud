@@ -44,7 +44,7 @@ export const UserInput: React.FC<{
   };
 
   return (
-    <div className="mt-4 flex flex-wrap gap-2 pb-2">
+    <div className="mt-4 flex flex-wrap gap-2 pb-4">
       {group ? (
         <div className="flex items-center gap-2 rounded-full bg-secondary p-0.5 pr-4">
           <GroupAvatar name={group.name} size={30} />
@@ -78,7 +78,7 @@ export const UserInput: React.FC<{
         value={nameOrEmail}
         onChange={(e) => setNameOrEmail(e.target.value)}
         onKeyDown={handleKeyDown}
-        className="h-auto w-auto min-w-[100px] flex-grow border-0 bg-transparent px-1 py-1 text-base placeholder:text-sm"
+        className="h-auto w-auto min-w-[100px] flex-grow border-0 bg-transparent p-0 text-base placeholder:text-sm"
         autoFocus
         disabled={isEditing && !!group}
       />

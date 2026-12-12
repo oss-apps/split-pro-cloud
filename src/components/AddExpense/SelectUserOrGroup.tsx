@@ -1,6 +1,5 @@
 import { api } from '~/utils/api';
 import { GroupAvatar, UserAvatar } from '../ui/avatar';
-import { RowList } from '../ui/row-list';
 import { inviteParticipant, useAddExpenseStore } from '~/store/addStore';
 import { z } from 'zod';
 import { Button } from '../ui/button';
@@ -101,36 +100,34 @@ export const SelectUserOrGroup: React.FC<{
         {filteredFriends?.length ? (
           <>
             <div className=" font-normal text-muted-foreground">{t('add.friends')}</div>
-            <RowList variant="picker" className="mt-2">
-              {filteredFriends.map((f) => {
-                const isExisting = participants.some((p) => p.id === f.id);
+            {filteredFriends.map((f) => {
+              const isExisting = participants.some((p) => p.id === f.id);
 
-                return (
-                  <button
-                    key={f.id}
-                    className="flex w-full items-center justify-between"
-                    onClick={() => {
-                      if (isExisting) {
-                        removeParticipant(f.id);
-                      } else {
-                        addOrUpdateParticipant(f);
-                      }
-                      setNameOrEmail('');
-                    }}
-                  >
-                    <div className="flex items-center gap-4">
-                      <UserAvatar user={f} size={35} />
-                      <div>{f.name ?? f.email}</div>
+              return (
+                <button
+                  key={f.id}
+                  className="flex w-full items-center justify-between py-4"
+                  onClick={() => {
+                    if (isExisting) {
+                      removeParticipant(f.id);
+                    } else {
+                      addOrUpdateParticipant(f);
+                    }
+                    setNameOrEmail('');
+                  }}
+                >
+                  <div className="flex items-center gap-4">
+                    <UserAvatar user={f} size={35} />
+                    <div>{f.name ?? f.email}</div>
+                  </div>
+                  {participants.some((p) => p.id === f.id) ? (
+                    <div>
+                      <CheckIcon className="h-4 w-4 text-primary" />
                     </div>
-                    {participants.some((p) => p.id === f.id) ? (
-                      <div>
-                        <CheckIcon className="h-4 w-4 text-primary" />
-                      </div>
-                    ) : null}
-                  </button>
-                );
-              })}
-            </RowList>
+                  ) : null}
+                </button>
+              );
+            })}
           </>
         ) : null}
 
@@ -138,16 +135,16 @@ export const SelectUserOrGroup: React.FC<{
         {filteredGroups?.length && participants.length === 1 ? (
           <>
             <div className="mt-8 text-muted-foreground">{t('add.groups')}</div>
-            <RowList variant="picker" className="mt-2">
+            <div className="mt-2 flex flex-col gap-1">
               {filteredGroups.map((g) => (
-                <button key={g.groupId} onClick={() => onGroupSelect(g.group)}>
+                <button key={g.groupId} className="py-4" onClick={() => onGroupSelect(g.group)}>
                   <div className="flex items-center gap-4">
                     <GroupAvatar name={g.group.name} size={35} />
                     <p>{g.group.name}</p>
                   </div>
                 </button>
               ))}
-            </RowList>
+            </div>
           </>
         ) : null}
 

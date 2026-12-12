@@ -403,7 +403,7 @@ const BalancePage: NextPageWithUser<{
               />
             </div>
             {/* Wraps, so longer languages never cut a button off */}
-            <div className="mb-6 flex flex-wrap justify-center gap-2 px-2">
+            <div className="mb-4 flex flex-wrap justify-center gap-2 px-2 pb-4">
               <Link href={`/add?groupId=${groupId}`}>
                 <Button size="sm" className="gap-1 text-sm lg:w-[180px]">
                   {t('nav.add_expense')}

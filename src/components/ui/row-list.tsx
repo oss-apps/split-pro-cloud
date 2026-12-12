@@ -3,7 +3,7 @@ import { cn } from '~/lib/utils';
 
 type RowListProps = {
   as?: 'div' | 'ul';
-  variant?: 'plain' | 'card' | 'picker';
+  variant?: 'plain' | 'card';
   className?: string;
   children: ReactNode;
 };
@@ -19,8 +19,7 @@ export const RowList = ({
     className={cn(
       'flex flex-col',
       'plain' === variant && 'gap-4',
-      'card' === variant && 'gap-5 rounded-2xl bg-popover px-4 py-3 dark:bg-secondary',
-      'picker' === variant && '[&>button]:min-h-11 [&>button]:py-3',
+      'card' === variant && 'rounded-lg border border-border bg-popover dark:bg-secondary',
       className,
     )}
     {...props}

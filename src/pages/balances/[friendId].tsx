@@ -179,7 +179,7 @@ const FriendPage: NextPageWithUser = ({ user }) => {
                 Remind
               </Button> */}
             </div>
-            <RowList className="mx-4 mt-6 gap-3">
+            <RowList className="mx-4 mt-4 gap-3">
               {listedExpenses?.length ? (
                 <ExpenseSearch
                   key={expenseSearch.resetKey}
