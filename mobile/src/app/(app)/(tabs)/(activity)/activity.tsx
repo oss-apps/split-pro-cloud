@@ -13,7 +13,7 @@ import {
   EmptyState,
   FullScreenSpinner,
   InsetStickyHeader,
-  SectionCell,
+  Separator,
   Text,
   icons,
   rowInset,
@@ -158,21 +158,16 @@ const Activity = () => {
             </Text>
           </View>
         )}
-        renderItem={({ item, index, section }) =>
+        renderItem={({ item }) =>
           user ? (
-            <SectionCell
-              first={0 === index}
-              last={index + 1 === section.data.length}
-              separatorInset={rowInset(EXPENSE_ICON_SIZE)}
-            >
-              <ActivityItem
-                entry={item}
-                currentUserId={user.id}
-                showDate={!isSameDay(item.expense.expenseDate, item.expense.createdAt)}
-              />
-            </SectionCell>
+            <ActivityItem
+              entry={item}
+              currentUserId={user.id}
+              showDate={!isSameDay(item.expense.expenseDate, item.expense.createdAt)}
+            />
           ) : null
         }
+        ItemSeparatorComponent={() => <Separator inset={rowInset(EXPENSE_ICON_SIZE)} />}
         ListEmptyComponent={empty}
         contentContainerStyle={sections.length ? styles.list : styles.emptyList}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
@@ -200,7 +195,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.background,
   },
   list: {
-    paddingBottom: spacing[12] * 2,
+    paddingBottom: spacing[12],
   },
   emptyList: {
     flexGrow: 1,

@@ -325,7 +325,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.secondaryGroupedBackground,
   },
   settlementTile: {
-    borderRadius: HERO_TILE_SIZE / 4,
+    borderRadius: HERO_TILE_SIZE / 2,
   },
   notice: {
     alignItems: 'center',

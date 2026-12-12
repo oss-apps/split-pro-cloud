@@ -43,7 +43,7 @@ const TotalTile: React.FC<{ title: string; totals: Total[]; color: ColorName }> 
 
 /**
  * The "You owe" and "You get" totals at the top of the balances tab, one line per currency, as
- * columns in one card.
+ * summary tiles (like Health or Wallet).
  */
 export const BalanceTotals: React.FC<{ youOwe: Total[]; youGet: Total[] }> = ({
   youOwe,
@@ -71,16 +71,16 @@ const styles = StyleSheet.create({
   row: {
     flexDirection: 'row',
     gap: spacing[3],
-    marginHorizontal: spacing[4],
-    marginTop: spacing[2],
-    marginBottom: spacing[6],
-    padding: spacing[4],
-    borderRadius: radii.section,
-    borderCurve: 'continuous',
-    backgroundColor: colors.secondaryBackground,
+    paddingHorizontal: spacing[4],
+    paddingTop: spacing[2],
+    paddingBottom: spacing[4],
   },
   tile: {
     flex: 1,
     gap: spacing[1],
+    padding: spacing[4],
+    borderRadius: radii.lg,
+    borderCurve: 'continuous',
+    backgroundColor: colors.secondaryBackground,
   },
 });

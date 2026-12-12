@@ -2,11 +2,11 @@ import * as AppleAuthentication from 'expo-apple-authentication';
 import { router } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Image, Pressable, StyleSheet, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { z } from 'zod';
 
-import { Button, Input, Screen, Spinner, Text, Wordmark, toast } from '@/components/ui';
+import { Button, Input, Screen, Spinner, Text, toast } from '@/components/ui';
 import { AuthApiError, type SignInResult, getAuthProviders, sendEmailCode } from '@/lib/authApi';
 import { isAppleSignInAvailable, signInWithApple, signInWithGoogle } from '@/lib/socialAuth';
 import { useAuthStore } from '@/store/authStore';
@@ -16,8 +16,9 @@ import { colors, spacing } from '@/theme/tokens';
 const emailSchema = z.string().trim().toLowerCase().email();
 
 const BUTTON_HEIGHT = 50;
-/** Height of the wordmark; it is about 3.5 times as wide. */
-const WORDMARK_HEIGHT = 52;
+const appIcon = require('../../../assets/icon.png') as number;
+
+const ICON_SIZE = 88;
 
 type SocialProvider = 'google' | 'apple';
 
@@ -160,14 +161,10 @@ const SignIn = () => {
     <Screen keyboard scroll edges={['top', 'bottom']}>
       <View style={styles.container}>
         <View style={styles.brand}>
-          <View
-            style={styles.wordmark}
-            accessible
-            accessibilityRole="header"
-            accessibilityLabel={t('common.app_name')}
-          >
-            <Wordmark size={WORDMARK_HEIGHT} />
-          </View>
+          <Image source={appIcon} style={styles.icon} accessibilityIgnoresInvertColors />
+          <Text variant="largeTitle" align="center" accessibilityRole="header">
+            {t('common.app_name')}
+          </Text>
           <Text variant="callout" color="secondaryLabel" align="center">
             {t('auth.tagline')}
           </Text>
@@ -266,7 +263,15 @@ const styles = StyleSheet.create({
     gap: spacing[2],
     paddingTop: spacing[10],
   },
-  wordmark: {
+  icon: {
+    width: ICON_SIZE,
+    height: ICON_SIZE,
+    // The app icon's squircle
+    borderRadius: ICON_SIZE * 0.2237,
+    borderCurve: 'continuous',
+    // Keeps the dark icon's edge visible on a black background
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.separator,
     marginBottom: spacing[3],
   },
   form: {
