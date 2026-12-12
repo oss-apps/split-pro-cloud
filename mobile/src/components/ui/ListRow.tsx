@@ -28,8 +28,6 @@ export interface ListRowProps {
   destructive?: boolean;
   /** Tinted title, for action rows like "Add members". */
   action?: boolean;
-  /** @deprecated Rows in a `Section` get separators; in a FlatList use `ItemSeparatorComponent`. */
-  divider?: boolean;
   disabled?: boolean;
   accessibilityLabel?: string;
 }
@@ -51,7 +49,6 @@ export const ListRow: React.FC<ListRowProps> = ({
   showChevron,
   destructive,
   action,
-  divider,
   disabled,
   accessibilityLabel,
 }) => {
@@ -73,7 +70,6 @@ export const ListRow: React.FC<ListRowProps> = ({
       style={({ pressed }) => [
         styles.row,
         pressed && 'ios' === Platform.OS ? { backgroundColor: colors.highlight } : null,
-        divider ? styles.divider : null,
         disabled ? styles.disabled : null,
       ]}
     >
@@ -110,12 +106,6 @@ export const ListRow: React.FC<ListRowProps> = ({
   );
 };
 
-/** Vertical rhythm for both grouped rows and virtualized lists. */
-export const Separator: React.FC<{ inset?: number }> = () => <View style={styles.separator} />;
-
-/** Separator inset for rows whose `left` is `size` wide. */
-export const rowInset = (size: number) => layout.rowPadding + size + spacing[3];
-
 const styles = StyleSheet.create({
   row: {
     flexDirection: 'row',
@@ -137,13 +127,7 @@ const styles = StyleSheet.create({
     flexShrink: 1,
     maxWidth: '60%',
   },
-  divider: {
-    marginBottom: spacing[1],
-  },
   disabled: {
     opacity: 0.4,
-  },
-  separator: {
-    height: spacing[1],
   },
 });

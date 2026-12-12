@@ -20,7 +20,6 @@ import {
   Spinner,
   Text,
   icons,
-  rowInset,
   toast,
 } from '@/components/ui';
 import { type RouterOutputs, api } from '@/lib/api';
@@ -251,11 +250,7 @@ const AddMembers = () => {
         ListEmptyComponent={empty ?? noMatches ?? undefined}
         renderSectionHeader={({ section }) => <SectionHeader title={section.title} />}
         renderItem={({ item, index, section }) => (
-          <SectionCell
-            first={0 === index}
-            last={index === section.data.length - 1}
-            separatorInset={rowInset(FRIEND_AVATAR)}
-          >
+          <SectionCell first={0 === index} last={index === section.data.length - 1}>
             <ListRow
               left={
                 <Avatar

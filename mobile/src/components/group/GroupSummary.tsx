@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 
 import { getPersonName } from '@/components/expense';
-import { Avatar, ListRow, Section, Text, rowInset } from '@/components/ui';
+import { Avatar, ListRow, Section, Text } from '@/components/ui';
 import { formatMoney } from '@/lib/money';
 import { spacing } from '@/theme/tokens';
 
@@ -86,7 +86,7 @@ export const GroupBalances: React.FC<{
   }
 
   return (
-    <Section header={t('groups.balances')} separatorInset={rowInset(MEMBER_AVATAR)}>
+    <Section header={t('groups.balances')}>
       {myBalances.map((balance) => {
         const member = membersById.get(balance.firendId);
         const name = member ? getPersonName(member) : t('groups.left_member');

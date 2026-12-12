@@ -8,7 +8,7 @@ import { CURRENCIES } from '~/lib/currency';
 import { haptics } from '@/lib/haptics';
 import { layout, spacing } from '@/theme/tokens';
 
-import { ListRow, Separator } from './ListRow';
+import { ListRow } from './ListRow';
 import { SearchField } from './SearchField';
 import { Sheet } from './Sheet';
 import { Text } from './Text';
@@ -93,7 +93,6 @@ export const CurrencySheet: React.FC<CurrencySheetProps> = ({
         // so headers stay transparent and scroll with the list.
         stickySectionHeadersEnabled={false}
         contentContainerStyle={{ paddingBottom: insets.bottom }}
-        ItemSeparatorComponent={Separator}
         renderSectionHeader={({ section }) =>
           section.title ? (
             <Text variant="footnote" weight="semibold" style={styles.heading}>

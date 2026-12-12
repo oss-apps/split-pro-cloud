@@ -3,7 +3,6 @@ import { StyleSheet, View, type ViewStyle } from 'react-native';
 
 import { colors, layout, radii, spacing } from '@/theme/tokens';
 
-import { Separator } from './ListRow';
 import { Text } from './Text';
 
 export interface SectionProps {
@@ -11,8 +10,6 @@ export interface SectionProps {
   header?: string;
   /** Explanation below the section. */
   footer?: string;
-  /** Left inset of the separators between children; see `rowInset`. */
-  separatorInset?: number;
   children: React.ReactNode;
   style?: ViewStyle;
 }
@@ -30,30 +27,14 @@ export const SectionHeader: React.FC<{ title: string; large?: boolean }> = ({ ti
 );
 
 /**
- * An inset-grouped section (Settings, a Contacts card, a Form): rows on a rounded background with
- * separators between them. Put it on a `groupedBackground` screen. Children are usually
+ * An inset-grouped section (Settings, a Contacts card, a Form): rows on a rounded background. Put it on a `groupedBackground` screen. Children are usually
  * `ListRow`s; any view works. For long lists use a SectionList with `SectionCell` instead.
  */
-export const Section: React.FC<SectionProps> = ({
-  header,
-  footer,
-  separatorInset,
-  children,
-  style,
-}) => {
-  const rows = React.Children.toArray(children).filter(Boolean);
-
+export const Section: React.FC<SectionProps> = ({ header, footer, children, style }) => {
   return (
     <View style={[styles.container, style]}>
       {header ? <SectionHeader title={header} /> : null}
-      <View style={styles.card}>
-        {rows.map((row, index) => (
-          <React.Fragment key={index}>
-            {0 < index ? <Separator inset={separatorInset} /> : null}
-            {row}
-          </React.Fragment>
-        ))}
-      </View>
+      <View style={styles.card}>{children}</View>
       {footer ? (
         <Text variant="footnote" color="secondaryLabel" style={styles.footer}>
           {footer}
@@ -66,9 +47,8 @@ export const Section: React.FC<SectionProps> = ({
 export interface SectionCellProps {
   /** First row of its section: rounds the top corners. */
   first?: boolean;
-  /** Last row of its section: rounds the bottom corners, no separator. */
+  /** Last row of its section: rounds the bottom corners. */
   last?: boolean;
-  separatorInset?: number;
   children: React.ReactNode;
 }
 
@@ -83,15 +63,9 @@ export interface SectionCellProps {
  *   </SectionCell>
  * )}
  */
-export const SectionCell: React.FC<SectionCellProps> = ({
-  first,
-  last,
-  separatorInset,
-  children,
-}) => (
+export const SectionCell: React.FC<SectionCellProps> = ({ first, last, children }) => (
   <View style={[styles.cell, first ? styles.first : null, last ? styles.last : null]}>
     {children}
-    {last ? null : <Separator inset={separatorInset} />}
   </View>
 );
 

@@ -2,7 +2,7 @@ import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 
-import { ListRow, Separator, Sheet, Spinner, Text } from '@/components/ui';
+import { ListRow, Sheet, Spinner, Text } from '@/components/ui';
 import { api } from '@/lib/api';
 import { formatDate } from '@/lib/dates';
 import { formatSignedMoney } from '@/lib/money';
@@ -48,7 +48,6 @@ export const GroupStatsSheet: React.FC<GroupStatsSheetProps> = ({
       />
       {firstExpenseAt ? (
         <>
-          <Separator />
           <ListRow title={t('groups.first_expense')} detail={formatDate(firstExpenseAt)} />
         </>
       ) : null}

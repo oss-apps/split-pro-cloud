@@ -13,14 +13,12 @@ import {
   Avatar,
   CurrencySheet,
   ListRow,
-  SETTINGS_ICON_SIZE,
   Section,
   SettingsIcon,
   Skeleton,
   Spinner,
   Text,
   icons,
-  rowInset,
   toast,
 } from '@/components/ui';
 import { LANGUAGES, useLanguageSetting } from '@/i18n';
@@ -45,8 +43,6 @@ const openInApp = (url: string) => {
 const openExternal = (url: string) => {
   Linking.openURL(url).catch(console.warn);
 };
-
-const iconInset = rowInset(SETTINGS_ICON_SIZE);
 
 /** Port of the web's src/pages/account.tsx, laid out like the Settings app. */
 const Account = () => {
@@ -171,7 +167,6 @@ const Account = () => {
       <Section
         header={t('account.preferences')}
         footer={user ? t('account.currency_hint') : undefined}
-        separatorInset={iconInset}
       >
         <ListRow
           left={<SettingsIcon name={icons.language} />}
@@ -201,7 +196,7 @@ const Account = () => {
         ) : null}
       </Section>
 
-      <Section header={t('account.support')} separatorInset={iconInset}>
+      <Section header={t('account.support')}>
         <ListRow
           left={<SettingsIcon name={icons.feedback} />}
           title={t('account.feedback')}
@@ -228,7 +223,7 @@ const Account = () => {
         />
       </Section>
 
-      <Section header={t('account.data')} separatorInset={iconInset}>
+      <Section header={t('account.data')}>
         <ListRow
           left={<SettingsIcon name={icons.download} />}
           title={t('account.download_data')}
@@ -246,7 +241,7 @@ const Account = () => {
         />
       </Section>
 
-      <Section header={t('account.community')} separatorInset={iconInset}>
+      <Section header={t('account.community')}>
         <ListRow
           left={<SettingsIcon name={icons.star} />}
           title={t('account.star_github')}

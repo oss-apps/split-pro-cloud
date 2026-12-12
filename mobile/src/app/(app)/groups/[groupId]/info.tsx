@@ -19,7 +19,6 @@ import {
   Spinner,
   Text,
   icons,
-  rowInset,
 } from '@/components/ui';
 import { api } from '@/lib/api';
 import { formatDate } from '@/lib/dates';
@@ -84,7 +83,7 @@ const GroupInfo = () => {
         </Text>
       </View>
 
-      <Section header={t('groups.members')} separatorInset={rowInset(MEMBER_AVATAR)}>
+      <Section header={t('groups.members')}>
         {group.groupUsers.map(({ user: member }) => (
           <ListRow
             key={member.id}

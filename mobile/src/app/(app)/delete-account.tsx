@@ -10,13 +10,11 @@ import {
   ListRow,
   ModalHeader,
   Money,
-  SETTINGS_ICON_SIZE,
   Section,
   SettingsIcon,
   Skeleton,
   Text,
   icons,
-  rowInset,
   toast,
 } from '@/components/ui';
 import { api } from '@/lib/api';
@@ -29,8 +27,6 @@ import {
 } from '@/lib/socialAuth';
 import { useAuthStore } from '@/store/authStore';
 import { colors, spacing } from '@/theme/tokens';
-
-const iconInset = rowInset(SETTINGS_ICON_SIZE);
 
 /** When the server asked to wait (too many codes or guesses), from the error's data. */
 const lockedUntil = (error: unknown) => {
@@ -241,7 +237,7 @@ const DeleteAccount = () => {
           </Text>
         </View>
 
-        <Section separatorInset={iconInset}>
+        <Section>
           <ListRow
             left={<SettingsIcon name={icons.person} />}
             title={<Text>{t('account.delete_removed')}</Text>}

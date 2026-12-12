@@ -8,16 +8,8 @@ import { type SearchBarCommands } from 'react-native-screens';
 import { formatShortDate } from '~/utils/dates';
 
 import { type ActivityEntry, ActivityItem } from '@/components/activity/ActivityItem';
-import { AddExpenseAction, EXPENSE_ICON_SIZE, useCurrentUser } from '@/components/expense';
-import {
-  EmptyState,
-  FullScreenSpinner,
-  InsetStickyHeader,
-  Separator,
-  Text,
-  icons,
-  rowInset,
-} from '@/components/ui';
+import { AddExpenseAction, useCurrentUser } from '@/components/expense';
+import { EmptyState, FullScreenSpinner, InsetStickyHeader, Text, icons } from '@/components/ui';
 import { getDeviceLocale } from '@/i18n';
 import { api } from '@/lib/api';
 import { colors, layout, spacing } from '@/theme/tokens';
@@ -167,7 +159,6 @@ const Activity = () => {
             />
           ) : null
         }
-        ItemSeparatorComponent={() => <Separator inset={rowInset(EXPENSE_ICON_SIZE)} />}
         ListEmptyComponent={empty}
         contentContainerStyle={sections.length ? styles.list : styles.emptyList}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}

@@ -7,7 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { toInteger, toSignedUIString } from '~/utils/numbers';
 
-import { Avatar, ListRow, Separator, Sheet, SheetHeader, Text, rowInset } from '@/components/ui';
+import { Avatar, ListRow, Sheet, SheetHeader, Text } from '@/components/ui';
 import { haptics } from '@/lib/haptics';
 import {
   type Participant,
@@ -113,7 +113,7 @@ const SplitInputs: React.FC<{ splitType: EditableSplitType; disabled: boolean }>
 
   return (
     <View>
-      {participants.map((participant, index) => {
+      {participants.map((participant) => {
         const name = participant.name ?? participant.email ?? '';
         const avatar = (
           <Avatar
@@ -126,7 +126,6 @@ const SplitInputs: React.FC<{ splitType: EditableSplitType; disabled: boolean }>
 
         return (
           <React.Fragment key={participant.id}>
-            {0 < index ? <Separator inset={rowInset(AVATAR_SIZE)} /> : null}
             {isEqual ? (
               <ListRow
                 left={avatar}
@@ -166,7 +165,6 @@ const SplitInputs: React.FC<{ splitType: EditableSplitType; disabled: boolean }>
           </React.Fragment>
         );
       })}
-      <Separator inset={0} />
       <View style={styles.footer}>
         <Text
           variant="footnote"

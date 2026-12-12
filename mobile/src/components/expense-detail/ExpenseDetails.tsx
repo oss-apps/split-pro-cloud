@@ -9,17 +9,7 @@ import { orderPayers } from '~/utils/multiPayer';
 
 import { CategoryIcon } from '@/components/expense';
 import { formatPayersPaid } from '@/components/expense/payersText';
-import {
-  Avatar,
-  Icon,
-  type IconName,
-  ListRow,
-  Money,
-  Section,
-  Text,
-  icons,
-  rowInset,
-} from '@/components/ui';
+import { Avatar, Icon, type IconName, ListRow, Money, Section, Text, icons } from '@/components/ui';
 import { type RouterOutputs } from '@/lib/api';
 import { formatDate } from '@/lib/dates';
 import { formatMoney, formatSignedMoney } from '@/lib/money';
@@ -110,7 +100,6 @@ export const ExpenseDetails: React.FC<{ expense: Expense; userId: number }> = ({
   const isInvolved =
     userId === expense.paidBy ||
     expense.expenseParticipants.some((participant) => userId === participant.userId);
-  const separatorInset = rowInset(AVATAR_SIZE);
   // Several people paid: each with what they paid, who paid the most first.
   const payers = isSettlement ? [] : orderPayers(expense.expenseParticipants);
   const payersPaid = 1 < payers.length ? formatPayersPaid(t, payers, userId, total) : null;
@@ -164,11 +153,7 @@ export const ExpenseDetails: React.FC<{ expense: Expense; userId: number }> = ({
         />
       ) : null}
 
-      <Section
-        header={t('expense.detail.paid_by')}
-        footer={payersPaid ?? undefined}
-        separatorInset={separatorInset}
-      >
+      <Section header={t('expense.detail.paid_by')} footer={payersPaid ?? undefined}>
         {payersPaid ? (
           payers.map((payer) => (
             <PersonRow
@@ -210,7 +195,6 @@ export const ExpenseDetails: React.FC<{ expense: Expense; userId: number }> = ({
               ? t('expense.detail.received_by')
               : t(`expense.split_types.${expense.splitType as Exclude<SplitType, 'SETTLEMENT'>}`)
           }
-          separatorInset={separatorInset}
         >
           {lines.map((line) => (
             <ShareRow key={line.user.id} line={line} expense={expense} />
@@ -219,7 +203,7 @@ export const ExpenseDetails: React.FC<{ expense: Expense; userId: number }> = ({
       ) : null}
 
       {yourDebts.length ? (
-        <Section header={t('tabs.balances')} separatorInset={separatorInset}>
+        <Section header={t('tabs.balances')}>
           {yourDebts.map((flow) => {
             const owesYou = userId === flow.to;
             const other = people.get(owesYou ? flow.from : flow.to);

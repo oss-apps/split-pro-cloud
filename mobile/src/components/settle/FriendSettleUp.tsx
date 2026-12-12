@@ -15,15 +15,7 @@ import {
 
 import { useCurrentUser } from '@/components/expense';
 import { FriendBalanceRow } from '@/components/friend/FriendBalanceRow';
-import {
-  EmptyState,
-  FullScreenSpinner,
-  ListRow,
-  Section,
-  Text,
-  icons,
-  rowInset,
-} from '@/components/ui';
+import { EmptyState, FullScreenSpinner, ListRow, Section, Text, icons } from '@/components/ui';
 import { api } from '@/lib/api';
 import { showMessage } from '@/lib/dialogs';
 import { haptics } from '@/lib/haptics';
@@ -200,7 +192,7 @@ export const FriendSettleUp: React.FC<{ friendId: number }> = ({ friendId }) => 
         {selectionChanged ? (
           <Notice>{t('balances.settle.balances_changed_currency')}</Notice>
         ) : null}
-        <Section footer={t('balances.settle.currency_footer')} separatorInset={rowInset(32)}>
+        <Section footer={t('balances.settle.currency_footer')}>
           {currencies.map((b) =>
             0 === b.total ? (
               <ListRow

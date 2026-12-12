@@ -28,7 +28,6 @@ import {
   Spinner,
   Text,
   icons,
-  rowInset,
   toast,
 } from '@/components/ui';
 import { type RouterOutputs, api } from '@/lib/api';
@@ -136,7 +135,6 @@ const DefaultSplitEditor: React.FC<{ group: GroupDetails }> = ({ group }) => {
       </View>
 
       <Section
-        separatorInset={rowInset(MEMBER_AVATAR)}
         footer={
           error
             ? translateSplitError(t, error)

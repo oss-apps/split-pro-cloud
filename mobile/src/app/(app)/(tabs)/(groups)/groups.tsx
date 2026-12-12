@@ -11,9 +11,7 @@ import {
   FullScreenSpinner,
   ListRow,
   SectionHeader,
-  Separator,
   icons,
-  rowInset,
 } from '@/components/ui';
 import { api } from '@/lib/api';
 import { colors, layout, spacing } from '@/theme/tokens';
@@ -41,9 +39,8 @@ const Groups = () => {
   const archived = archivedGroups.length ? (
     <View style={styles.archived}>
       <SectionHeader title={t('groups.archived_groups')} />
-      {archivedGroups.map((group, index) => (
+      {archivedGroups.map((group) => (
         <React.Fragment key={group.id}>
-          {0 < index ? <Separator inset={rowInset(layout.rowAvatar)} /> : null}
           <View style={styles.archivedRow}>
             <ListRow
               left={<Avatar group name={group.name} size={layout.rowAvatar} />}
@@ -100,7 +97,6 @@ const Groups = () => {
         contentInsetAdjustmentBehavior="automatic"
         style={styles.screen}
         renderItem={({ item }) => <GroupBalanceRow group={item} />}
-        ItemSeparatorComponent={() => <Separator inset={rowInset(layout.rowAvatar)} />}
         ListEmptyComponent={empty}
         ListFooterComponent={archived ?? undefined}
         contentContainerStyle={

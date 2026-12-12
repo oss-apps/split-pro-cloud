@@ -6,7 +6,7 @@ import { ActionSheetIOS, Platform, StyleSheet } from 'react-native';
 
 import { FILE_SIZE_LIMIT } from '~/lib/constants';
 
-import { Icon, ListRow, Sheet, Spinner, Text, icons, rowInset, toast } from '@/components/ui';
+import { Icon, ListRow, Sheet, Spinner, Text, icons, toast } from '@/components/ui';
 import { api } from '@/lib/api';
 import { isCurrentForm, uploadReceipt, useAddExpenseStore } from '@/store/addExpenseStore';
 import { colors, radii } from '@/theme/tokens';
@@ -197,9 +197,6 @@ export const ReceiptRow: React.FC<{ isEditing: boolean }> = ({ isEditing }) => {
     </>
   );
 };
-
-/** Separator inset for the rows next to this one. */
-export const RECEIPT_ROW_INSET = rowInset(ICON_SIZE);
 
 const styles = StyleSheet.create({
   preview: {

@@ -2,16 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AppState, Linking, Switch } from 'react-native';
 
-import {
-  ListRow,
-  SETTINGS_ICON_SIZE,
-  Section,
-  SettingsIcon,
-  Spinner,
-  icons,
-  rowInset,
-  toast,
-} from '@/components/ui';
+import { ListRow, Section, SettingsIcon, Spinner, icons, toast } from '@/components/ui';
 import { confirmAction, showMessage } from '@/lib/dialogs';
 import { type PushState, disablePush, enablePush, getPushState } from '@/lib/push';
 import { useAuthStore } from '@/store/authStore';
@@ -101,10 +92,7 @@ export const NotificationsSection: React.FC = () => {
   const isUnsupported = 'unsupported' === state;
 
   return (
-    <Section
-      footer={t(isUnsupported ? 'notifications.unsupported' : 'notifications.hint')}
-      separatorInset={rowInset(SETTINGS_ICON_SIZE)}
-    >
+    <Section footer={t(isUnsupported ? 'notifications.unsupported' : 'notifications.hint')}>
       <ListRow
         left={<SettingsIcon name={icons.notifications} />}
         title={t('notifications.title')}

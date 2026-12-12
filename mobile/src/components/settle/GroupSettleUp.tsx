@@ -6,15 +6,7 @@ import { parseDateInput } from '~/utils/dates';
 
 import { useCurrentUser } from '@/components/expense';
 import { FriendBalanceRow } from '@/components/friend/FriendBalanceRow';
-import {
-  EmptyState,
-  FullScreenSpinner,
-  Icon,
-  ListRow,
-  Section,
-  icons,
-  rowInset,
-} from '@/components/ui';
+import { EmptyState, FullScreenSpinner, Icon, ListRow, Section, icons } from '@/components/ui';
 import { type RouterOutputs, api } from '@/lib/api';
 import { showMessage } from '@/lib/dialogs';
 import { colors } from '@/theme/tokens';
@@ -167,7 +159,7 @@ export const GroupSettleUp: React.FC<{ groupId: number; friendId?: number }> = (
       <>
         <SettleHeader title={t('balances.settle.group_title')} />
         {selectionChanged ? <Notice>{t('balances.settle.balances_changed_member')}</Notice> : null}
-        <Section footer={t('balances.settle.member_footer')} separatorInset={rowInset(32)}>
+        <Section footer={t('balances.settle.member_footer')}>
           {balances.map((b) => {
             const member = membersById.get(b.firendId);
 

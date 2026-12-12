@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { toInteger, toUIString } from '~/utils/numbers';
 import { type PayerDraft, getPayerDraftStatus, toPayerDraft } from '~/utils/payerDraft';
 
-import { Avatar, ListRow, Separator, Sheet, SheetHeader, Text, rowInset } from '@/components/ui';
+import { Avatar, ListRow, Sheet, SheetHeader, Text } from '@/components/ui';
 import { haptics } from '@/lib/haptics';
 import { isPendingInvite, useAddExpenseStore } from '@/store/addExpenseStore';
 import { colors, layout, radii, spacing, typography } from '@/theme/tokens';
@@ -65,13 +65,12 @@ const PayersSheetContent: React.FC<{ open: boolean }> = ({ open }) => {
         automaticallyAdjustKeyboardInsets
         contentContainerStyle={{ paddingBottom: insets.bottom }}
       >
-        {participants.map((participant, index) => {
+        {participants.map((participant) => {
           const name = participant.name ?? participant.email ?? '';
           const pending = isPendingInvite(participant);
           const invalid = status.invalidIds.includes(participant.id);
           return (
             <React.Fragment key={participant.id}>
-              {0 < index ? <Separator inset={rowInset(AVATAR_SIZE)} /> : null}
               <ListRow
                 left={
                   <Avatar
@@ -107,7 +106,6 @@ const PayersSheetContent: React.FC<{ open: boolean }> = ({ open }) => {
             </React.Fragment>
           );
         })}
-        <Separator inset={0} />
         <View style={styles.footer} accessibilityLiveRegion="polite">
           <Text variant="footnote" color="secondaryLabel">
             {t('expense.payers_total', { amount: money(amountCents) })}

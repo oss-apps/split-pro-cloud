@@ -5,8 +5,7 @@ import { colors } from '@/theme/tokens';
 
 import { Icon, type IconName } from './Icon';
 
-/** Width of the icon slot, for `rowInset(SETTINGS_ICON_SIZE)`. */
-export const SETTINGS_ICON_SIZE = Platform.select({ ios: 30, default: 24 });
+const SETTINGS_ICON_SIZE = Platform.select({ ios: 30, default: 24 });
 
 export interface SettingsIconProps {
   name?: IconName;

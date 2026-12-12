@@ -17,17 +17,6 @@ export interface HeaderMenuItem {
   disabled?: boolean;
 }
 
-/**
- * A group of menu items, set apart by a divider like system menus (e.g. the destructive items at
- * the end). `title` is shown above the group on iOS.
- */
-export interface HeaderMenuSection {
-  title?: string;
-  items: HeaderMenuItem[];
-}
-
-export type HeaderMenuEntry = HeaderMenuItem | HeaderMenuSection;
-
 export interface HeaderAction {
   /** Spoken by screen readers. Shown as the button's text when there is no `icon`. */
   label: string;
@@ -35,7 +24,7 @@ export interface HeaderAction {
   icon?: IconName;
   onPress?: () => void;
   /** Opens a menu of these items (or sections of items) instead of calling `onPress`. */
-  menu?: HeaderMenuEntry[];
+  menu?: HeaderMenuItem[];
   disabled?: boolean;
   /** Shows a spinner instead of the button and disables it. */
   loading?: boolean;
@@ -47,11 +36,6 @@ export interface HeaderActionsProps {
   actions: HeaderAction[];
   placement?: 'left' | 'right';
 }
-
-const isSection = (entry: HeaderMenuEntry): entry is HeaderMenuSection => 'items' in entry;
-
-const allItems = (menu: HeaderMenuEntry[]) =>
-  menu.flatMap((entry) => (isSection(entry) ? entry.items : [entry]));
 
 // A function, not a component: Stack.Toolbar.Menu only keeps children that are MenuActions.
 const renderIOSMenuItem = (item: HeaderMenuItem) => (
@@ -88,15 +72,7 @@ const IOSActions: React.FC<HeaderActionsProps> = ({ actions, placement = 'right'
             accessibilityLabel={action.label}
             disabled={action.disabled}
           >
-            {action.menu.map((entry, index) =>
-              isSection(entry) ? (
-                <Stack.Toolbar.Menu key={`section-${index}`} inline title={entry.title}>
-                  {entry.items.map(renderIOSMenuItem)}
-                </Stack.Toolbar.Menu>
-              ) : (
-                renderIOSMenuItem(entry)
-              ),
-            )}
+            {action.menu.map(renderIOSMenuItem)}
           </Stack.Toolbar.Menu>
         );
       }
@@ -173,20 +149,9 @@ const AndroidActions: React.FC<HeaderActionsProps> = ({ actions }) => (
       action.menu ? (
         <MenuView
           key={action.label}
-          actions={action.menu.map((entry, index) =>
-            isSection(entry)
-              ? {
-                  id: `section-${index}`,
-                  title: entry.title ?? '',
-                  displayInline: true,
-                  subactions: entry.items.map(toMenuAction),
-                }
-              : toMenuAction(entry),
-          )}
+          actions={action.menu.map(toMenuAction)}
           onPressAction={({ nativeEvent }) =>
-            allItems(action.menu ?? [])
-              .find((item) => item.label === nativeEvent.event)
-              ?.onPress()
+            action.menu?.find((item) => item.label === nativeEvent.event)?.onPress()
           }
         >
           <AndroidButton action={action} />

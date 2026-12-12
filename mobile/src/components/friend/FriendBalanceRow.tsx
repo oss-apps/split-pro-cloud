@@ -28,8 +28,6 @@ export interface FriendBalanceRowProps {
   accessory?: ListRowProps['accessory'];
   /** @deprecated Use `accessory="chevron"`. */
   showChevron?: boolean;
-  /** @deprecated Separators come from the list (`ItemSeparatorComponent`) or `Section`. */
-  divider?: boolean;
 }
 
 /** A friend with "you get"/"you owe" and the amount, in the balances list and settle-up. */
@@ -44,7 +42,6 @@ export const FriendBalanceRow: React.FC<FriendBalanceRowProps> = ({
   zeroLabel,
   accessory,
   showChevron,
-  divider,
 }) => {
   const { t } = useTranslation();
   const color = 0 < amount ? 'positive' : 'negative';
@@ -87,7 +84,6 @@ export const FriendBalanceRow: React.FC<FriendBalanceRowProps> = ({
       onPress={onPress}
       accessory={accessory}
       showChevron={showChevron}
-      divider={divider}
     />
   );
 

@@ -15,7 +15,6 @@ import {
   SwipeActions,
   Text,
   icons,
-  rowInset,
   toast,
 } from '@/components/ui';
 import { type RouterOutputs, api } from '@/lib/api';
@@ -196,7 +195,7 @@ export const GroupRecurringRules: React.FC<{ groupId: number }> = ({ groupId }) 
   const rules = rulesQuery.data ?? [];
 
   return (
-    <Section header={t('groups.recurring')} separatorInset={rowInset(TILE_SIZE)}>
+    <Section header={t('groups.recurring')}>
       {rules.length ? (
         rules.map((rule) => <RecurringRuleRow key={rule.id} rule={rule} />)
       ) : (
