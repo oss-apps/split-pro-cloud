@@ -1,3 +1,4 @@
+import { RowList } from '~/components/ui/row-list';
 import { ApiScope } from '@prisma/client';
 import { AppWindow, Check, ChevronLeft, Copy, KeyRound, Plus } from 'lucide-react';
 import Head from 'next/head';
@@ -57,7 +58,7 @@ const CopyField: React.FC<{ value: string; label: string; wrap?: boolean }> = ({
             .catch(console.error);
         }}
       >
-        {copied ? <Check className="h-4 w-4 text-green-500" /> : <Copy className="h-4 w-4" />}
+        {copied ? <Check className="h-4 w-4 text-positive" /> : <Copy className="h-4 w-4" />}
       </Button>
     </div>
   );
@@ -187,7 +188,7 @@ const RevokeKey: React.FC<{ id: string; name: string }> = ({ id, name }) => {
   return (
     <AlertDialog>
       <AlertDialogTrigger asChild>
-        <Button variant="ghost" size="sm" className="text-red-500 hover:text-red-500">
+        <Button variant="ghost" size="sm" className="text-destructive hover:text-destructive">
           {t('api_access.revoke')}
         </Button>
       </AlertDialogTrigger>
@@ -228,7 +229,7 @@ const Disconnect: React.FC<{ id: string; name: string }> = ({ id, name }) => {
   return (
     <AlertDialog>
       <AlertDialogTrigger asChild>
-        <Button variant="ghost" size="sm" className="text-red-500 hover:text-red-500">
+        <Button variant="ghost" size="sm" className="text-destructive hover:text-destructive">
           {t('api_access.disconnect')}
         </Button>
       </AlertDialogTrigger>
@@ -298,7 +299,7 @@ const ApiAccessPage: NextPageWithUser = () => {
           <section className="mt-8">
             <h2 className="text-lg font-semibold">{t('api_access.apps_title')}</h2>
             <p className="mt-1 text-sm text-muted-foreground">{t('api_access.apps_hint')}</p>
-            <ul className="mt-4 flex flex-col divide-y divide-border rounded-lg border border-border">
+            <RowList as="ul" variant="card" className="mt-4">
               {list.data?.connections.length ? (
                 list.data.connections.map((connection) => (
                   <li key={connection.id} className="flex items-center gap-3 p-3">
@@ -325,7 +326,7 @@ const ApiAccessPage: NextPageWithUser = () => {
                   {list.isLoading ? '…' : t('api_access.apps_empty')}
                 </li>
               )}
-            </ul>
+            </RowList>
           </section>
 
           <section className="mt-8">
@@ -334,7 +335,7 @@ const ApiAccessPage: NextPageWithUser = () => {
               <CreateKey />
             </div>
             <p className="mt-1 text-sm text-muted-foreground">{t('api_access.keys_hint')}</p>
-            <ul className="mt-4 flex flex-col divide-y divide-border rounded-lg border border-border">
+            <RowList as="ul" variant="card" className="mt-4">
               {list.data?.keys.length ? (
                 list.data.keys.map((key) => (
                   <li key={key.id} className="flex items-center gap-3 p-3">
@@ -362,7 +363,7 @@ const ApiAccessPage: NextPageWithUser = () => {
                   {list.isLoading ? '…' : t('api_access.keys_empty')}
                 </li>
               )}
-            </ul>
+            </RowList>
           </section>
         </div>
       </MainLayout>

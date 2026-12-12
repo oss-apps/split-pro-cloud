@@ -26,6 +26,7 @@ import { translatePayersPaid } from '~/utils/payerText';
 import { toSignedUIString, toUIString } from '~/utils/numbers';
 import { SHARE_TONE_CLASS, getNetForUser, getNetShareLabel } from '~/utils/expenseLabels';
 import Link from 'next/link';
+import { RowList } from '~/components/ui/row-list';
 import { CategoryIcon } from '~/components/ui/categoryIcons';
 import { env } from '~/env';
 import { Fragment, useCallback, useState } from 'react';
@@ -230,7 +231,7 @@ const BalancePage: NextPageWithUser<{
             >
               <div className="">
                 <p className="font-semibold">{t('group.members')}</p>
-                <div className="mt-2 flex flex-col gap-2">
+                <RowList className="mt-2 gap-2">
                   {groupDetailQuery.data?.groupUsers.map((groupUser) => (
                     <div
                       key={groupUser.userId}
@@ -240,7 +241,7 @@ const BalancePage: NextPageWithUser<{
                       <p>{groupUser.user.name ?? groupUser.user.email}</p>
                     </div>
                   ))}
-                </div>
+                </RowList>
               </div>
               {groupDetailQuery.data && !isArchived ? (
                 <GroupDefaultSplit group={groupDetailQuery.data} />
@@ -317,7 +318,7 @@ const BalancePage: NextPageWithUser<{
                         <AlertDialogTrigger asChild>
                           <Button
                             variant="ghost"
-                            className="justify-start p-0 text-left text-red-500 hover:text-red-500 hover:opacity-90"
+                            className="justify-start p-0 text-left text-destructive hover:text-destructive hover:opacity-90"
                             onClick={() => setShowLeaveTrigger(true)}
                           >
                             <DoorOpen className="mr-2 h-5 w-5" /> {t('group.leave_group')}
@@ -377,8 +378,8 @@ const BalancePage: NextPageWithUser<{
         }
       >
         {groupDetailQuery.isLoading ? null : isArchived ? (
-          <div className="mb-4 flex flex-col items-center gap-3 border-b px-4 pb-4 text-center">
-            <p className="text-sm text-gray-500">{t('group.archived_notice')}</p>
+          <div className="mb-4 flex flex-col items-center gap-3 px-4 pb-4 text-center">
+            <p className="text-sm text-muted-foreground">{t('group.archived_notice')}</p>
             <Button
               size="sm"
               variant="secondary"
@@ -387,7 +388,7 @@ const BalancePage: NextPageWithUser<{
               disabled={unarchiveGroupMutation.isLoading}
               loading={unarchiveGroupMutation.isLoading}
             >
-              <ArchiveRestore className="h-4 w-4 text-gray-400" /> {t('group.unarchive')}
+              <ArchiveRestore className="h-4 w-4 text-muted-foreground" /> {t('group.unarchive')}
             </Button>
           </div>
         ) : groupDetailQuery.data?.groupUsers.length === 1 && !expensesQuery.data?.length ? (
@@ -402,7 +403,7 @@ const BalancePage: NextPageWithUser<{
               />
             </div>
             {/* Wraps, so longer languages never cut a button off */}
-            <div className=" mb-4 flex flex-wrap justify-center gap-2 border-b px-2 pb-4">
+            <div className="mb-4 flex flex-wrap justify-center gap-2 px-2 pb-4">
               <Link href={`/add?groupId=${groupId}`}>
                 <Button size="sm" className="gap-1 text-sm lg:w-[180px]">
                   {t('nav.add_expense')}
@@ -422,7 +423,7 @@ const BalancePage: NextPageWithUser<{
                     group={groupDetailQuery.data}
                     enableSendingInvites={enableSendingInvites}
                   >
-                    <UserPlus className="h-4 w-4 text-gray-400" /> {t('group.add_members')}
+                    <UserPlus className="h-4 w-4 text-muted-foreground" /> {t('group.add_members')}
                   </AddMembers>
                 ) : null}
               </Button>
@@ -434,11 +435,11 @@ const BalancePage: NextPageWithUser<{
               >
                 {isInviteCopied ? (
                   <>
-                    <Check className="h-4 w-4 text-gray-400" /> {t('group.copied')}
+                    <Check className="h-4 w-4 text-muted-foreground" /> {t('group.copied')}
                   </>
                 ) : (
                   <>
-                    <Share className="h-4 w-4 text-gray-400" /> {t('group.invite')}
+                    <Share className="h-4 w-4 text-muted-foreground" /> {t('group.invite')}
                   </>
                 )}
               </Button>
@@ -477,7 +478,7 @@ const BalancePage: NextPageWithUser<{
                 <div className="flex min-w-0 items-center gap-4">
                   <DateColumn date={e.expenseDate} />
                   <div>
-                    <CategoryIcon category={e.category} className="h-5 w-5 text-gray-400" />
+                    <CategoryIcon category={e.category} className="h-5 w-5 text-muted-foreground" />
                   </div>
                   <div>
                     {!isSettlement ? (
@@ -487,7 +488,7 @@ const BalancePage: NextPageWithUser<{
                       </p>
                     ) : null}
                     <p
-                      className={`flex text-left ${isSettlement ? 'text-sm text-gray-400' : 'text-xs text-gray-500'}`}
+                      className={`flex text-left ${isSettlement ? 'text-sm text-muted-foreground' : 'text-xs text-muted-foreground'}`}
                     >
                       <span className="text-[10px]">{isSettlement ? '  🎉  ' : null}</span>
                       {(() => {

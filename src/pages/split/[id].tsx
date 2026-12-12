@@ -61,15 +61,15 @@ const QuickSplitGroupPage = () => {
       <section className="mx-auto max-w-6xl px-5 pt-10 sm:pt-14 lg:px-8">
         <Link
           href={QUICK_SPLIT_PATH}
-          className="inline-flex items-center gap-1.5 text-sm text-gray-500 transition-colors hover:text-gray-200"
+          className="inline-flex items-center gap-1.5 text-sm text-ink-soft transition-colors hover:text-ink"
         >
           <ArrowLeft className="h-3.5 w-3.5" /> Quick split
         </Link>
         <div className="mt-6">
           {notFound ? (
             <Panel>
-              <p className="text-lg font-medium text-white">This split does not exist</p>
-              <p className="mt-2 text-sm text-gray-400">
+              <p className="text-lg font-medium text-ink">This split does not exist</p>
+              <p className="mt-2 text-sm text-ink-soft">
                 Check that you have the whole link. If it was copied from a message, the end may
                 have been cut off.
               </p>
@@ -84,18 +84,18 @@ const QuickSplitGroupPage = () => {
             <GroupView split={split} />
           ) : splitQuery.error ? (
             <Panel>
-              <p className="text-lg font-medium text-white">Could not load this split</p>
-              <p className="mt-2 text-sm text-gray-400">{splitQuery.error.message}</p>
+              <p className="text-lg font-medium text-ink">Could not load this split</p>
+              <p className="mt-2 text-sm text-ink-soft">{splitQuery.error.message}</p>
               <button
                 type="button"
                 onClick={() => splitQuery.refetch().catch(console.error)}
-                className="mt-6 inline-flex h-11 items-center rounded-lg border border-white/15 px-5 text-sm text-gray-200 transition-colors hover:bg-white/5"
+                className="mt-6 inline-flex h-11 items-center rounded-lg border border-ink/15 px-5 text-sm text-ink transition-colors hover:bg-ink/5"
               >
                 Try again
               </button>
             </Panel>
           ) : (
-            <div className="h-[520px] animate-pulse rounded-xl border border-white/10" />
+            <div className="h-[520px] animate-pulse rounded-xl border border-ink/10" />
           )}
         </div>
       </section>

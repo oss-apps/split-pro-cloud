@@ -49,11 +49,11 @@ export const DemoAdCreative: React.FC<{
         <Icon className="h-7 w-7 text-white/90" />
       </div>
       <div className="min-w-0">
-        <p className="text-[15px] font-medium leading-snug text-gray-200">{ad.headline}</p>
-        <p className="mt-0.5 line-clamp-2 text-[13px] leading-snug text-gray-400">
+        <p className="text-[15px] font-medium leading-snug text-foreground">{ad.headline}</p>
+        <p className="mt-0.5 line-clamp-2 text-[13px] leading-snug text-muted-foreground">
           {ad.description}
         </p>
-        <p className="mt-1 text-xs text-gray-500">{ad.url}</p>
+        <p className="mt-1 text-xs text-muted-foreground">{ad.url}</p>
       </div>
     </a>
   );

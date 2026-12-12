@@ -7,9 +7,9 @@ export type ShareTone = 'lent' | 'owe' | 'none';
 export type ShareLabelKind = 'not_involved' | 'lent' | 'owe' | 'no_balance';
 
 export const SHARE_TONE_CLASS: Record<ShareTone, string> = {
-  lent: 'text-emerald-500',
-  owe: 'text-orange-600',
-  none: 'text-gray-500',
+  lent: 'text-positive',
+  owe: 'text-negative',
+  none: 'text-muted-foreground',
 };
 
 /**

@@ -114,8 +114,8 @@ const AuthorizePage: React.FC<Props> = (props) => {
       </dl>
 
       {props.isLoopback ? (
-        <div className="mt-4 flex gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-sm">
-          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-500" />
+        <div className="mt-4 flex gap-2 rounded-lg border border-warning/40 bg-warning/10 p-3 text-sm">
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warning" />
           <span>
             This app runs on your own computer ({props.redirectHost}). Only allow it if you just
             started connecting it yourself.

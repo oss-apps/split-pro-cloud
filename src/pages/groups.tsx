@@ -1,3 +1,4 @@
+import { RowList } from '~/components/ui/row-list';
 import Head from 'next/head';
 import MainLayout from '~/components/Layout/MainLayout';
 import clsx from 'clsx';
@@ -38,7 +39,7 @@ const BalancePage: NextPageWithUser = () => {
         }
       >
         <div className="mt-2">
-          <div className="mt-5 flex flex-col gap-8 px-4 pb-36">
+          <RowList className="mt-5 gap-8 px-4 pb-36">
             {groupQuery.isLoading ? null : groupQuery.data?.length === 0 ? (
               <motion.div
                 initial={{ opacity: 0 }}
@@ -80,7 +81,7 @@ const BalancePage: NextPageWithUser = () => {
             )}
             {archivedGroups.length ? (
               <section className="flex flex-col gap-6" aria-labelledby="archived-groups">
-                <h2 id="archived-groups" className="text-sm font-semibold text-gray-500">
+                <h2 id="archived-groups" className="text-sm font-semibold text-muted-foreground">
                   {t('groups.archived_groups')}
                 </h2>
                 {archivedGroups.map((g) => (
@@ -93,7 +94,7 @@ const BalancePage: NextPageWithUser = () => {
                 ))}
               </section>
             ) : null}
-          </div>
+          </RowList>
         </div>
       </MainLayout>
     </>
@@ -118,18 +119,18 @@ const GroupBalance: React.FC<{
         </div>
         <div>
           {amount === 0 ? (
-            <div className="text-sm text-gray-400">{t('groups.settled_up')}</div>
+            <div className="text-sm text-muted-foreground">{t('groups.settled_up')}</div>
           ) : (
             <>
               <div
                 className={clsx(
                   'text-right text-xs',
-                  isPositive ? 'text-emerald-500' : 'text-orange-600',
+                  isPositive ? 'text-positive' : 'text-negative',
                 )}
               >
                 {isPositive ? t('groups.you_lent') : t('groups.you_owe')}
               </div>
-              <div className={`${isPositive ? 'text-emerald-500' : 'text-orange-600'} text-right`}>
+              <div className={`${isPositive ? 'text-positive' : 'text-negative'} text-right`}>
                 {currency} {toUIString(amount)}
                 {multiCurrency ? '*' : ''}
               </div>

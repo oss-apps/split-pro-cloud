@@ -79,8 +79,8 @@ const Setup = () => {
               }
             }}
           >
-            <p className="text-lg font-medium text-white">Start a split</p>
-            <p className="mt-1 text-sm text-gray-400">
+            <p className="text-lg font-medium text-ink">Start a split</p>
+            <p className="mt-1 text-sm text-ink-soft">
               Add at least two names. You can add more people later.
             </p>
 
@@ -128,7 +128,7 @@ const Setup = () => {
                 <button
                   type="button"
                   onClick={() => setNames((all) => [...all, ''])}
-                  className="flex h-10 items-center justify-center gap-2 rounded-lg border border-dashed border-white/15 text-sm text-gray-400 transition-colors hover:bg-white/5 hover:text-white"
+                  className="flex h-10 items-center justify-center gap-2 rounded-lg border border-dashed border-ink/15 text-sm text-ink-soft transition-colors hover:bg-ink/5 hover:text-ink"
                 >
                   <UserPlus className="h-4 w-4" /> Add someone
                 </button>
@@ -146,36 +146,36 @@ const Setup = () => {
               </button>
             </div>
             {2 > filled.length ? (
-              <p className="mt-3 text-xs text-gray-500">Add at least two names to start.</p>
+              <p className="mt-3 text-xs text-ink-soft">Add at least two names to start.</p>
             ) : null}
           </form>
         </Panel>
 
         {recent.length ? (
           <Panel title="Your recent splits">
-            <ul className="-mx-2 divide-y divide-white/5">
+            <ul className="-mx-2">
               {recent.map((split) => (
                 <li key={split.id} className="group flex items-center gap-2">
                   <Link
                     href={`${QUICK_SPLIT_PATH}/${split.id}`}
-                    className="flex min-w-0 flex-1 items-center justify-between gap-3 rounded-lg px-2 py-3 text-sm text-gray-200 transition-colors hover:bg-white/[0.03] hover:text-white"
+                    className="flex min-w-0 flex-1 items-center justify-between gap-3 rounded-lg px-2 py-3 text-sm text-ink transition-colors hover:bg-ink/[0.03] hover:text-ink"
                   >
                     <span className="truncate">{split.name ? split.name : 'Untitled split'}</span>
-                    <ChevronRight className="h-4 w-4 shrink-0 text-gray-600" />
+                    <ChevronRight className="h-4 w-4 shrink-0 text-ink-soft/70" />
                   </Link>
                   <button
                     type="button"
                     aria-label={`Remove ${split.name ? split.name : 'split'} from this list`}
                     title="Remove from this list"
                     onClick={() => forget(split.id)}
-                    className="rounded-lg p-2 text-gray-600 transition-colors hover:bg-white/5 hover:text-gray-200"
+                    className="rounded-lg p-2 text-ink-soft/70 transition-colors hover:bg-ink/5 hover:text-ink"
                   >
                     <X className="h-3.5 w-3.5" />
                   </button>
                 </li>
               ))}
             </ul>
-            <p className="mt-3 text-xs text-gray-500">
+            <p className="mt-3 text-xs text-ink-soft">
               Only on this device. Removing a split here does not delete it.
             </p>
           </Panel>
@@ -183,16 +183,16 @@ const Setup = () => {
       </div>
 
       <div>
-        <h2 className="font-medium text-white">How it works</h2>
+        <h2 className="font-medium text-ink">How it works</h2>
         <ol className="mt-4 space-y-5">
           {STEPS.map((step, index) => (
             <li key={step.title} className="flex gap-4">
-              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-white/15 text-sm text-gray-300">
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-ink/15 text-sm text-ink/85">
                 {index + 1}
               </span>
               <div>
-                <p className="font-medium text-gray-100">{step.title}</p>
-                <p className="mt-0.5 text-sm leading-relaxed text-gray-400">{step.description}</p>
+                <p className="font-medium text-ink">{step.title}</p>
+                <p className="mt-0.5 text-sm leading-relaxed text-ink-soft">{step.description}</p>
               </div>
             </li>
           ))}

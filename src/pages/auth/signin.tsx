@@ -2,6 +2,7 @@
 import { type ClientSafeProvider, getProviders, signIn } from 'next-auth/react';
 import Head from 'next/head';
 import { useRouter } from 'next/router';
+import { BrandWordmark } from '~/components/BrandMark';
 import { Button } from '~/components/ui/button';
 import Image from 'next/image';
 import { type GetServerSideProps } from 'next';
@@ -170,11 +171,14 @@ const Home: NextPage<{
       </Head>
       <main className="flex h-full flex-col justify-center lg:justify-normal">
         <div className="flex  flex-col items-center lg:mt-20 ">
-          <div className="mb-10 flex items-center gap-4">
-            <p className="text-3xl text-primary">SplitPro</p>
+          <div className="mb-10">
+            <BrandWordmark className="text-3xl" />
           </div>
           {accountDeleted ? (
-            <p className="-mt-4 mb-8 w-[300px] text-center text-sm text-gray-400" role="status">
+            <p
+              className="-mt-4 mb-8 w-[300px] text-center text-sm text-muted-foreground"
+              role="status"
+            >
               {t('auth.account_deleted')}
             </p>
           ) : null}
@@ -182,7 +186,8 @@ const Home: NextPage<{
             .filter((provider) => provider.id !== 'email')
             .map((provider) => (
               <Button
-                className="mx-auto flex w-[300px] items-center gap-3 bg-white hover:bg-gray-100 focus:bg-gray-100"
+                variant="outline"
+                className="mx-auto flex w-[300px] items-center gap-3"
                 onClick={() =>
                   signIn(provider.id, callbackPath ? { callbackUrl: callbackPath } : undefined)
                 }
@@ -197,15 +202,15 @@ const Home: NextPage<{
               <p className=" z-10 ml-[150px] -translate-x-1/2 bg-background px-4 text-sm">
                 {t('common.or')}
               </p>
-              <div className="absolute h-[1px] w-[300px]  bg-gradient-to-r from-zinc-800 via-zinc-300 to-zinc-800"></div>
+              <div className="absolute h-[1px] w-[300px]  bg-border"></div>
             </div>
           )}
           {providers.find((provider) => provider.id === 'email') ? (
             emailStatus === 'error' ? (
               <>
-                <p className="mt-6 w-[300px] text-center text-sm text-red-500">{emailError}</p>
+                <p className="mt-6 w-[300px] text-center text-sm text-destructive">{emailError}</p>
                 <Button
-                  className="mt-4 w-[300px] bg-white hover:bg-gray-100 focus:bg-gray-100"
+                  className="mt-4 w-[300px]"
                   onClick={() => {
                     setEmailStatus('idle');
                     setEmailError('');
@@ -249,9 +254,7 @@ const Home: NextPage<{
                       )}
                     />
 
-                    <Button className="mt-6 w-[300px] bg-white hover:bg-gray-100 focus:bg-gray-100">
-                      {t('common.submit')}
-                    </Button>
+                    <Button className="mt-6 w-[300px]">{t('common.submit')}</Button>
                   </form>
                 </Form>
               </>
@@ -278,7 +281,7 @@ const Home: NextPage<{
                       )}
                     />
                     <Button
-                      className="mt-6 w-[300px] bg-white hover:bg-gray-100 focus:bg-gray-100"
+                      className="mt-6 w-[300px]"
                       type="submit"
                       disabled={emailStatus === 'sending'}
                     >
@@ -287,7 +290,7 @@ const Home: NextPage<{
                   </form>
                 </Form>
                 {queryError ? (
-                  <p className="mt-6 w-[300px] text-center text-sm text-red-500">
+                  <p className="mt-6 w-[300px] text-center text-sm text-destructive">
                     {getQueryErrorMessage(t, queryError)}
                   </p>
                 ) : null}

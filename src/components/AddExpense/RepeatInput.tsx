@@ -26,7 +26,7 @@ export const RepeatInput: React.FC = () => {
     <AppDrawer
       trigger={
         <Button variant="ghost" className="justify-start px-0 font-normal">
-          <Repeat className="mr-2 h-5 w-5 text-cyan-500" />
+          <Repeat className="mr-2 h-5 w-5 text-brand" />
           {recurrence ? t(`recurrence.short.${recurrence}`) : t('recurrence.repeat')}
         </Button>
       }
@@ -48,7 +48,7 @@ export const RepeatInput: React.FC = () => {
               </p>
               {/* An expense that already repeats keeps its series' dates, so there's no preview. */}
               {option && !loadedRecurrence ? (
-                <p className="text-xs text-gray-500">
+                <p className="text-xs text-muted-foreground">
                   {t('recurrence.next_on', {
                     date: translateScheduleDate(
                       i18n.language,
@@ -58,7 +58,7 @@ export const RepeatInput: React.FC = () => {
                 </p>
               ) : null}
             </div>
-            {option === recurrence ? <Check className="h-5 w-5 text-cyan-500" /> : null}
+            {option === recurrence ? <Check className="h-5 w-5 text-brand" /> : null}
           </DrawerClose>
         ))}
       </div>

@@ -50,7 +50,7 @@ const DrawerContent = React.forwardRef<
     <DrawerPrimitive.Content
       ref={ref}
       className={cn(
-        'fixed inset-x-0 bottom-0 z-50 mt-24 flex h-auto flex-col rounded-t-[10px] border border-gray-800 bg-background focus:outline-none',
+        'fixed inset-x-0 bottom-0 z-50 mt-24 flex h-auto flex-col rounded-t-[10px] border border-border bg-background focus:outline-none',
         className,
       )}
       {...props}
@@ -215,7 +215,7 @@ export const AppDrawer: React.FC<AppDrawerProps> = (props) => {
               ) : (
                 <DialogClose
                   onClick={actionOnClick}
-                  className="w-[100px] rounded-md bg-primary py-2 text-sm text-black disabled:opacity-50"
+                  className="w-[100px] rounded-md bg-primary py-2 text-sm text-primary-foreground disabled:opacity-50"
                   disabled={actionDisabled}
                 >
                   {actionTitle}

@@ -3,7 +3,12 @@ import { type GetStaticPaths, type GetStaticProps } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
 import { PrimaryLink, SecondaryLink } from '~/components/Site/blocks';
-import { AUTHOR_URL, QUICK_SPLIT_PATH, SITE_URL } from '~/components/Site/constants';
+import {
+  AUTHOR_URL,
+  DEFAULT_OG_IMAGE,
+  QUICK_SPLIT_PATH,
+  SITE_URL,
+} from '~/components/Site/constants';
 import { PostCard, formatPostDate } from '~/components/Site/PostCard';
 import { Seo } from '~/components/Site/Seo';
 import { SiteLayout } from '~/components/Site/SiteLayout';
@@ -23,16 +28,21 @@ const BlogPost: React.FC<{ post: Post; related: PostMeta[] }> = ({ post, related
         description: post.description,
         datePublished: post.date,
         dateModified: post.updated ?? post.date,
-        author: { '@type': 'Person', name: post.author, url: AUTHOR_URL },
+        author: {
+          '@type': 'Person',
+          name: post.author,
+          url: AUTHOR_URL,
+          image: `${SITE_URL}/images/authors/koushik.webp`,
+        },
         publisher: { '@type': 'Organization', name: 'SplitPro', url: SITE_URL },
         mainEntityOfPage: `${SITE_URL}/blog/${post.slug}`,
-        image: `${SITE_URL}/og_banner.png`,
+        image: DEFAULT_OG_IMAGE,
       }}
     />
     <div className="mx-auto max-w-6xl px-5 pt-12 sm:pt-16 lg:px-8">
       <Link
         href="/blog"
-        className="inline-flex items-center gap-1.5 text-sm text-gray-500 transition-colors hover:text-gray-200"
+        className="inline-flex items-center gap-1.5 text-sm text-ink-soft transition-colors hover:text-ink"
       >
         <ArrowLeft className="h-3.5 w-3.5" /> All posts
       </Link>
@@ -40,27 +50,27 @@ const BlogPost: React.FC<{ post: Post; related: PostMeta[] }> = ({ post, related
         <article className="mx-auto w-full max-w-3xl xl:mx-0">
           <header>
             {post.tags.length ? (
-              <p className="text-sm text-gray-500">{post.tags.join(' · ')}</p>
+              <p className="text-sm text-ink-soft">{post.tags.join(' · ')}</p>
             ) : null}
-            <h1 className="mt-3 text-balance text-3xl font-semibold leading-tight tracking-tight text-white sm:text-4xl">
+            <h1 className="mt-3 text-balance text-3xl font-medium leading-tight tracking-[-0.04em] text-ink sm:text-4xl">
               {post.title}
             </h1>
             {post.description ? (
-              <p className="mt-4 text-pretty text-lg leading-relaxed text-gray-400">
+              <p className="mt-4 text-pretty text-lg leading-relaxed text-ink-soft">
                 {post.description}
               </p>
             ) : null}
-            <div className="mt-8 flex items-center gap-3 border-b border-white/10 pb-8 text-sm">
+            <div className="mt-8 flex items-center gap-3 border-b border-ink/10 pb-8 text-sm">
               <Image
-                src="/logo_circle.png"
+                src="/images/authors/koushik.webp"
                 alt=""
                 width={40}
                 height={40}
                 className="h-10 w-10 rounded-full"
               />
               <div>
-                <p className="font-medium text-gray-200">{post.author}</p>
-                <p className="text-gray-500">
+                <p className="font-medium text-ink">{post.author}</p>
+                <p className="text-ink-soft">
                   <time dateTime={post.date}>{formatPostDate(post.date)}</time> ·{' '}
                   {post.readingMinutes} min read
                 </p>
@@ -68,14 +78,14 @@ const BlogPost: React.FC<{ post: Post; related: PostMeta[] }> = ({ post, related
             </div>
           </header>
           <div
-            className="prose prose-lg prose-invert mt-10 max-w-none prose-headings:scroll-mt-24 prose-headings:font-semibold prose-headings:tracking-tight prose-h2:mt-14 prose-h2:text-[1.65rem] prose-p:leading-[1.8] prose-p:text-gray-300 prose-a:font-normal prose-a:text-primary prose-a:underline-offset-4 prose-blockquote:border-white/20 prose-blockquote:font-normal prose-blockquote:not-italic prose-blockquote:text-gray-300 prose-strong:text-white prose-li:text-gray-300 prose-li:marker:text-gray-500 prose-table:text-base prose-th:text-gray-200 prose-td:text-gray-300 prose-hr:border-white/10"
+            className="prose prose-lg mt-10 max-w-none prose-headings:scroll-mt-24 prose-headings:font-semibold prose-headings:tracking-tight prose-h2:mt-14 prose-h2:text-[1.65rem] prose-p:leading-[1.8] prose-p:text-ink/85 prose-a:font-normal prose-a:text-tone prose-a:underline-offset-4 prose-blockquote:border-ink/20 prose-blockquote:font-normal prose-blockquote:not-italic prose-blockquote:text-ink/85 prose-strong:text-ink prose-li:text-ink/85 prose-li:marker:text-ink-soft prose-table:text-base prose-th:text-ink prose-td:text-ink/85 prose-hr:border-ink/10"
             dangerouslySetInnerHTML={{ __html: post.html }}
           />
-          <aside className="mt-16 rounded-xl border border-white/10 p-6 sm:p-8">
-            <p className="text-xl font-semibold text-white">
+          <aside className="mt-16 rounded-xl border border-ink/10 p-6 sm:p-8">
+            <p className="text-xl font-semibold text-ink">
               Try SplitPro for your next group expense
             </p>
-            <p className="mt-2 text-gray-400">Free, open source, and no daily limit on expenses.</p>
+            <p className="mt-2 text-ink-soft">Free, open source, and no daily limit on expenses.</p>
             <div className="mt-6 flex flex-col gap-3 sm:flex-row">
               <PrimaryLink href="/auth/signin">Start splitting for free</PrimaryLink>
               <SecondaryLink href={QUICK_SPLIT_PATH}>Try a quick split</SecondaryLink>
@@ -85,15 +95,15 @@ const BlogPost: React.FC<{ post: Post; related: PostMeta[] }> = ({ post, related
         {post.headings.length > 2 ? (
           <nav aria-label="On this page" className="hidden xl:block">
             <div className="sticky top-24">
-              <p className="text-xs font-medium uppercase tracking-[0.14em] text-gray-500">
+              <p className="text-xs font-medium uppercase tracking-[0.14em] text-ink-soft">
                 On this page
               </p>
-              <ul className="mt-4 space-y-2.5 border-l border-white/10 text-sm">
+              <ul className="mt-4 space-y-2.5 border-l border-ink/10 text-sm">
                 {post.headings.map((heading) => (
                   <li key={heading.id} className={3 === heading.depth ? 'pl-7' : 'pl-4'}>
                     <a
                       href={`#${heading.id}`}
-                      className="block leading-snug text-gray-400 transition-colors hover:text-white"
+                      className="block leading-snug text-ink-soft transition-colors hover:text-ink"
                     >
                       {heading.text}
                     </a>
@@ -106,7 +116,7 @@ const BlogPost: React.FC<{ post: Post; related: PostMeta[] }> = ({ post, related
       </div>
       {related.length ? (
         <section className="mt-28">
-          <h2 className="text-2xl font-semibold tracking-tight text-white">Keep reading</h2>
+          <h2 className="text-2xl font-medium tracking-[-0.04em] text-ink">Keep reading</h2>
           <div className="mt-8 grid gap-5 md:grid-cols-3">
             {related.map((item) => (
               <PostCard key={item.slug} post={item} />

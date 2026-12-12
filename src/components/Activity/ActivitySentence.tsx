@@ -61,9 +61,9 @@ export const ActivitySentence: React.FC<ActivitySentenceProps> = ({ expense, use
         }
         values={{ actor: payers.actor, count: payers.count }}
         components={{
-          name: <span className="  font-semibold text-gray-300">{payers.name}</span>,
-          other: <span className="  font-semibold text-gray-300">{payers.other}</span>,
-          expense: <span className=" font-semibold text-gray-300">{expense.name}</span>,
+          name: <span className="  font-semibold text-foreground">{payers.name}</span>,
+          other: <span className="  font-semibold text-foreground">{payers.other}</span>,
+          expense: <span className=" font-semibold text-foreground">{expense.name}</span>,
         }}
       />
     );
@@ -78,12 +78,12 @@ export const ActivitySentence: React.FC<ActivitySentenceProps> = ({ expense, use
       values={{ actor: expense.paidBy === userId ? 'you' : 'other' }}
       components={{
         name: (
-          <span className="  font-semibold text-gray-300">
+          <span className="  font-semibold text-foreground">
             {expense.paidByUser.name ?? expense.paidByUser.email}
           </span>
         ),
-        group: <span className=" font-semibold text-gray-300">{expense.group?.name}</span>,
-        expense: <span className=" font-semibold text-gray-300">{expense.name}</span>,
+        group: <span className=" font-semibold text-foreground">{expense.group?.name}</span>,
+        expense: <span className=" font-semibold text-foreground">{expense.name}</span>,
       }}
     />
   );

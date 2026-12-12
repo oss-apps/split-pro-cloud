@@ -12,6 +12,7 @@ import {
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { useTranslation } from 'react-i18next';
+import { BrandWordmark } from '~/components/BrandMark';
 import { WhatsNewNavItem } from '~/components/WhatsNew/WhatsNew';
 
 interface MainLayoutProps {
@@ -22,23 +23,20 @@ interface MainLayoutProps {
   hideAppBar?: boolean;
 }
 
-const MainLayout: React.FC<MainLayoutProps> = ({ children, actions, hideAppBar, title }) => {
+const MainLayout: React.FC<MainLayoutProps> = ({ children, actions, title }) => {
   const router = useRouter();
   const currentPath = router.pathname;
   const { t } = useTranslation();
 
   return (
-    <div className=" h-full w-full bg-background">
+    <div className="h-full w-full bg-background lg:bg-popover dark:lg:bg-background">
       <div
         vaul-drawer-wrapper=""
-        className={clsx(
-          'mx-auto flex h-full w-full flex-col bg-background lg:max-w-3xl lg:flex-row',
-          hideAppBar ? '' : '',
-        )}
+        className="mx-auto flex h-full w-full flex-col lg:max-w-3xl lg:flex-row"
       >
         <nav className="item-center -ml-[170px]  hidden w-[170px] px-4 py-4  lg:flex lg:flex-col lg:gap-2 ">
-          <Link href="/balances" className="mb-8 flex items-center gap-2 ">
-            <span className="text-xl font-medium  ">SplitPro</span>
+          <Link href="/balances" aria-label="SplitPro" className="mb-8 flex items-center gap-2">
+            <BrandWordmark className="text-2xl" />
           </Link>
           <NavItemDesktop
             title={t('nav.balances')}
@@ -72,10 +70,10 @@ const MainLayout: React.FC<MainLayoutProps> = ({ children, actions, hideAppBar, 
           />
           <WhatsNewNavItem />
         </nav>
-        <div className="w-full overflow-auto lg:border-x lg:border-gray-900 lg:px-6">
+        <div className="w-full overflow-auto lg:border-x lg:border-border lg:bg-background lg:px-6">
           {title ? (
             <div className="mb-2 flex items-center justify-between px-4 py-4">
-              <div className="text-3xl font-bold text-gray-200">{title}</div>
+              <div className="text-3xl font-bold text-foreground">{title}</div>
               {actions}
             </div>
           ) : null}
@@ -84,7 +82,7 @@ const MainLayout: React.FC<MainLayoutProps> = ({ children, actions, hideAppBar, 
         </div>
       </div>
 
-      <nav className="fixed bottom-0 flex w-full justify-between border-t  bg-opacity-80 px-2 pb-4 shadow-sm backdrop-blur-lg lg:hidden">
+      <nav className="fixed bottom-0 flex w-full justify-between border-t bg-popover px-2 pb-4 dark:bg-background lg:hidden">
         <NavItem
           title={t('nav.balances')}
           Icon={SolidScaleIcon}
@@ -125,34 +123,36 @@ type NavItemProps = {
   Icon: LucideIcon;
   link: string;
   currentPath?: string;
+  desktop?: boolean;
 };
 
-const NavItem: React.FC<NavItemProps> = ({ title, Icon, link, currentPath }) => {
+const NavItem: React.FC<NavItemProps> = ({ title, Icon, link, currentPath, desktop }) => {
   const isActive = currentPath?.startsWith(link);
 
   return (
     <Link
       href={link}
-      className={clsx('flex w-32 flex-col items-center justify-between gap-2 py-4')}
+      aria-current={isActive ? 'page' : undefined}
+      className={clsx(
+        'flex items-center gap-2 py-4',
+        desktop ? 'w-[150px]' : 'w-32 flex-col justify-between text-xs',
+      )}
     >
-      <Icon className={clsx('h-7 w-7', isActive ? 'text-cyan-500' : 'text-gray-600')} />
-      <span className={clsx('text-xs', isActive ? 'font-medium text-cyan-500' : 'text-gray-500')}>
+      <Icon className={clsx('h-7 w-7', isActive ? 'fill-primary' : 'text-muted-foreground')} />
+      <span
+        className={clsx(
+          isActive
+            ? 'font-semibold text-foreground'
+            : desktop
+              ? 'text-foreground'
+              : 'text-muted-foreground',
+        )}
+      >
         {title}
       </span>
     </Link>
   );
 };
 
-const NavItemDesktop: React.FC<NavItemProps> = ({ title, Icon, link, currentPath }) => {
-  const isActive = currentPath?.startsWith(link);
-
-  return (
-    <Link href={link} className={clsx(' flex w-[150px]  items-center gap-2 py-4')}>
-      <Icon className={clsx('h-7 w-7', isActive ? 'text-cyan-500' : 'text-gray-600')} />
-      <span className={clsx('', isActive ? 'font-medium text-cyan-500' : 'text-gray-500')}>
-        {title}
-      </span>
-    </Link>
-  );
-};
+const NavItemDesktop: React.FC<NavItemProps> = (props) => <NavItem {...props} desktop />;
 export default MainLayout;

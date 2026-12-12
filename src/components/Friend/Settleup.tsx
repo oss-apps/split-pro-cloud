@@ -159,7 +159,7 @@ export const SettleUp: React.FC<{
         trigger={
           <Button
             size="sm"
-            className="flex w-[150px] items-center gap-2 rounded-md border bg-cyan-500 px-3  text-sm font-normal text-black focus:bg-cyan-600 focus:ring-0 focus-visible:outline-none lg:w-[180px] "
+            className="flex w-[150px] items-center gap-2 rounded-md border bg-primary px-3  text-sm font-normal text-primary-foreground focus:bg-primary/90 focus:ring-0 focus-visible:outline-none lg:w-[180px] "
             disabled={!currencies.length}
           >
             {t('settle.settle_up')}
@@ -176,16 +176,16 @@ export const SettleUp: React.FC<{
       >
         <div>
           <div className="flex items-center justify-between px-2">
-            <div>{breakdown ? backButton(' text-cyan-500 lg:hidden', 'ghost') : <div></div>}</div>
+            <div>{breakdown ? backButton(' text-brand lg:hidden', 'ghost') : <div></div>}</div>
             <div className="mb-2 mt-4 text-center">
               {breakdown ? t('settle.settle_up') : t('add.select_currency')}
             </div>
-            {breakdown ? saveButton(' mx-auto text-cyan-500 lg:hidden', 'ghost') : <div></div>}
+            {breakdown ? saveButton(' mx-auto text-brand lg:hidden', 'ghost') : <div></div>}
           </div>
           {!breakdown ? (
             <div>
               {selectionChanged ? (
-                <p className="px-4 py-2 text-sm text-orange-600">{t('settle.changed_currency')}</p>
+                <p className="px-4 py-2 text-sm text-negative">{t('settle.changed_currency')}</p>
               ) : null}
               {currencies.map((b) => (
                 <div
@@ -196,7 +196,7 @@ export const SettleUp: React.FC<{
                   {0 === b.total ? (
                     <div className="flex items-center justify-between">
                       <p className="text-foreground">{b.currency}</p>
-                      <p className="text-right text-xs text-gray-500">
+                      <p className="text-right text-xs text-muted-foreground">
                         {t('settle.settled_in_groups')}
                       </p>
                     </div>
@@ -218,7 +218,9 @@ export const SettleUp: React.FC<{
             >
               {showDestinations ? (
                 <div className="w-full px-2">
-                  <p className="mb-2 text-sm text-gray-400">{t('settle.destination_title')}</p>
+                  <p className="mb-2 text-sm text-muted-foreground">
+                    {t('settle.destination_title')}
+                  </p>
                   <div className="flex flex-col gap-2">
                     {destinations.map((d) => (
                       <button
@@ -228,7 +230,7 @@ export const SettleUp: React.FC<{
                         onClick={() => selectDestination(d)}
                         className={clsx(
                           'flex items-center justify-between gap-3 rounded-md border px-3 py-2 text-left',
-                          selectedDestination?.id === d.id ? 'border-cyan-500' : 'border-gray-800',
+                          selectedDestination?.id === d.id ? 'border-primary' : 'border-border',
                           d.disabled && 'opacity-50',
                         )}
                       >
@@ -237,7 +239,7 @@ export const SettleUp: React.FC<{
                             {translateMessage(t, d.label, i18n.language)}
                           </p>
                           {d.hint ? (
-                            <p className="text-xs text-gray-500">
+                            <p className="text-xs text-muted-foreground">
                               {translateMessage(t, d.hint, i18n.language)}
                             </p>
                           ) : null}
@@ -245,7 +247,7 @@ export const SettleUp: React.FC<{
                         <div
                           className={clsx(
                             'shrink-0 text-right text-sm',
-                            0 < d.amount ? 'text-green-500' : 'text-orange-600',
+                            0 < d.amount ? 'text-positive' : 'text-negative',
                           )}
                         >
                           {describeAmount(t, d.amount, breakdown.currency)}
@@ -254,16 +256,14 @@ export const SettleUp: React.FC<{
                     ))}
                   </div>
                   {0 !== breakdown.nonGroup ? (
-                    <p className="mt-2 text-xs text-gray-500">
+                    <p className="mt-2 text-xs text-muted-foreground">
                       {t('settle.outside_groups', {
                         amount: describeAmount(t, breakdown.nonGroup, breakdown.currency),
                       })}
                     </p>
                   ) : null}
                   {selectionChanged ? (
-                    <p className="mt-2 text-sm text-orange-600">
-                      {t('settle.changed_destination')}
-                    </p>
+                    <p className="mt-2 text-sm text-negative">{t('settle.changed_destination')}</p>
                   ) : null}
                 </div>
               ) : null}

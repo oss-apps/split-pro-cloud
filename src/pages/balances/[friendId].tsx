@@ -1,3 +1,4 @@
+import { RowList } from '~/components/ui/row-list';
 import Head from 'next/head';
 import MainLayout from '~/components/Layout/MainLayout';
 import { SplitType } from '@prisma/client';
@@ -6,7 +7,6 @@ import { UserAvatar } from '~/components/ui/avatar';
 import Link from 'next/link';
 import { ChevronLeftIcon, PlusIcon, Trash, Trash2 } from 'lucide-react';
 import { Fragment, useCallback, useMemo } from 'react';
-import { Separator } from '~/components/ui/separator';
 import { Button } from '~/components/ui/button';
 import { SettleUp } from '~/components/Friend/Settleup';
 import { translatePayersPaid } from '~/utils/payerText';
@@ -111,7 +111,7 @@ const FriendPage: NextPageWithUser = ({ user }) => {
         !friendQuery.data ? null : (
           <motion.div className="mb-28" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
             <div className="mx-4 flex flex-wrap gap-2">
-              <div className=" text-orange-700">
+              <div className=" text-negative">
                 {(youOwe?.length ?? 0) > 0 && (
                   <>
                     {t('balances.you_owe')}{' '}
@@ -127,7 +127,7 @@ const FriendPage: NextPageWithUser = ({ user }) => {
                 )}
               </div>
               <div>{(youOwe?.length ?? 0) > 0 && (youLent?.length ?? 0) > 0 ? '+' : null}</div>
-              <div className=" text-emerald-600">
+              <div className=" text-positive">
                 {(youLent?.length ?? 0) > 0 && (
                   <>
                     {t('friend.you_lent')}{' '}
@@ -163,7 +163,7 @@ const FriendPage: NextPageWithUser = ({ user }) => {
                   variant="secondary"
                   className="w-[150px] gap-1 text-sm lg:w-[180px]"
                 >
-                  <PlusIcon className="h-4 w-4 text-gray-400" /> {t('nav.add_expense')}
+                  <PlusIcon className="h-4 w-4 text-muted-foreground" /> {t('nav.add_expense')}
                 </Button>
               </Link>
               <Export
@@ -175,12 +175,11 @@ const FriendPage: NextPageWithUser = ({ user }) => {
                 disabled={!expenses.data || expenses.data.length === 0}
               />
               {/* <Button size="sm" className="gap-1 text-sm lg:w-[180px]" variant="secondary">
-                <Bell className="h-4 w-4 text-gray-400" />
+                <Bell className="h-4 w-4 text-muted-foreground" />
                 Remind
               </Button> */}
             </div>
-            <Separator className="px-4" />
-            <div className="mx-4 mt-4 flex  flex-col gap-3">
+            <RowList className="mx-4 mt-4 gap-3">
               {listedExpenses?.length ? (
                 <ExpenseSearch
                   key={expenseSearch.resetKey}
@@ -209,7 +208,10 @@ const FriendPage: NextPageWithUser = ({ user }) => {
                       <div className="flex min-w-0 items-center gap-3 px-1">
                         <DateColumn date={e.expenseDate} />
                         <div className="">
-                          <CategoryIcon category={e.category} className="h-5 w-5 text-gray-400" />
+                          <CategoryIcon
+                            category={e.category}
+                            className="h-5 w-5 text-muted-foreground"
+                          />
                         </div>
                         <div>
                           {!isSettlement ? (
@@ -219,7 +221,7 @@ const FriendPage: NextPageWithUser = ({ user }) => {
                             </p>
                           ) : null}
                           <p
-                            className={`flex ${isSettlement ? 'text-sm text-gray-400' : 'text-xs text-gray-500'}`}
+                            className={`flex ${isSettlement ? 'text-sm text-muted-foreground' : 'text-xs text-muted-foreground'}`}
                           >
                             <span className={`text-[8px] ${isSettlement ? 'mr-1' : ''} `}>
                               {isSettlement ? '  🎉 ' : null}
@@ -261,7 +263,7 @@ const FriendPage: NextPageWithUser = ({ user }) => {
                   </Fragment>
                 );
               })}
-            </div>
+            </RowList>
           </motion.div>
         )}
       </MainLayout>

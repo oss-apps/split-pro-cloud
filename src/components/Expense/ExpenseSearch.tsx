@@ -75,7 +75,7 @@ export const ExpenseSearch: React.FC<{
   return (
     <div className={cn('flex flex-col gap-2', className)}>
       <div className="relative">
-        <SearchIcon className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-500" />
+        <SearchIcon className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
         <Input
           ref={inputRef}
           type="search"
@@ -95,7 +95,7 @@ export const ExpenseSearch: React.FC<{
               update({ ...filter, query: '' });
               inputRef.current?.focus();
             }}
-            className="absolute right-0 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center text-gray-500"
+            className="absolute right-0 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center text-muted-foreground"
           >
             <X className="h-4 w-4" />
           </button>
@@ -115,7 +115,7 @@ export const ExpenseSearch: React.FC<{
                   'shrink-0 rounded-full border px-3 py-1 text-xs',
                   isSelected
                     ? 'border-primary bg-primary text-primary-foreground'
-                    : 'text-gray-400',
+                    : 'text-muted-foreground',
                 )}
               >
                 {option.label}
@@ -131,7 +131,7 @@ export const ExpenseSearch: React.FC<{
 export const NoMatchingExpenses: React.FC<{ onClear: () => void }> = ({ onClear }) => {
   const { t } = useTranslation();
   return (
-    <div className="mt-10 flex flex-col items-center gap-2 text-sm text-gray-400">
+    <div className="mt-10 flex flex-col items-center gap-2 text-sm text-muted-foreground">
       {t('expense_search.no_matches')}
       <Button size="sm" variant="secondary" onClick={onClear}>
         {t('expense_search.clear')}

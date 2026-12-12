@@ -118,20 +118,20 @@ export const GroupDefaultSplit: React.FC<{
   return (
     <div className="mt-8">
       <p className="font-semibold">{t('group.default_split')}</p>
-      <p className="mt-2 text-sm text-gray-300">
+      <p className="mt-2 text-sm text-foreground">
         {current
           ? describeSplit(t, i18n.language, current, members)
           : t('group.default_split_none')}
       </p>
       {current && group.defaultSplitBy ? (
-        <p className="mt-1 text-xs text-gray-500">
+        <p className="mt-1 text-xs text-muted-foreground">
           {t('group.default_split_set_by', { name: memberName(group.defaultSplitBy) })}
         </p>
       ) : null}
-      {note ? <p className="mt-1 text-xs text-amber-500">{note}</p> : null}
+      {note ? <p className="mt-1 text-xs text-warning">{note}</p> : null}
       <AppDrawer
         trigger={
-          <Button variant="ghost" className="mt-1 justify-start p-0 text-left text-cyan-500">
+          <Button variant="ghost" className="mt-1 justify-start p-0 text-left text-brand">
             {current ? t('group.change_default_split') : t('group.set_default_split')}
           </Button>
         }
@@ -143,7 +143,7 @@ export const GroupDefaultSplit: React.FC<{
         actionDisabled={!!error || setDefaultSplitMutation.isLoading}
         actionOnClick={() => save(split)}
       >
-        <p className="text-sm text-gray-400">
+        <p className="text-sm text-muted-foreground">
           {t('group.default_split_description', { name: group.name })}
         </p>
         <Tabs
@@ -166,7 +166,7 @@ export const GroupDefaultSplit: React.FC<{
         <div className="mt-4 flex flex-col gap-5 px-2">
           {SplitType.PERCENTAGE === splitType ? (
             <p
-              className={`text-center ${0 === remainingPercentage ? 'text-gray-300' : 'text-red-500'}`}
+              className={`text-center ${0 === remainingPercentage ? 'text-foreground' : 'text-destructive'}`}
             >
               {t('split.remaining_percentage', { percentage: remainingPercentage })}
             </p>
@@ -187,7 +187,7 @@ export const GroupDefaultSplit: React.FC<{
                   }
                 >
                   {'0' !== values[splitType][member.id] ? (
-                    <Check className="h-6 w-6 text-cyan-500" />
+                    <Check className="h-6 w-6 text-brand" />
                   ) : null}
                 </button>
               ) : (
@@ -213,14 +213,14 @@ export const GroupDefaultSplit: React.FC<{
             </div>
           ))}
           {error ? (
-            <p className="text-center text-sm text-red-500">
+            <p className="text-center text-sm text-destructive">
               {translateMessage(t, error, i18n.language)}
             </p>
           ) : null}
           {current ? (
             <Button
               variant="ghost"
-              className="justify-center text-red-500 hover:text-red-500"
+              className="justify-center text-destructive hover:text-destructive"
               disabled={setDefaultSplitMutation.isLoading}
               onClick={() => save(null)}
             >

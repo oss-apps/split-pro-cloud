@@ -1,4 +1,6 @@
+import typography from '@tailwindcss/typography';
 import type { Config } from 'tailwindcss';
+import animate from 'tailwindcss-animate';
 
 const config = {
   darkMode: ['class'],
@@ -52,6 +54,45 @@ const config = {
           DEFAULT: 'hsl(var(--card))',
           foreground: 'hsl(var(--card-foreground))',
         },
+        positive: 'hsl(var(--positive) / <alpha-value>)',
+        negative: 'hsl(var(--negative) / <alpha-value>)',
+        brand: 'hsl(var(--brand))',
+        warning: 'hsl(var(--warning) / <alpha-value>)',
+        // Public site (SiteLayout) palette, light or dark from the system setting: see globals.css
+        ink: {
+          DEFAULT: 'rgb(var(--site-ink) / <alpha-value>)',
+          soft: 'rgb(var(--site-ink-soft) / <alpha-value>)',
+        },
+        paper: 'rgb(var(--site-paper) / <alpha-value>)',
+        sheet: 'rgb(var(--site-sheet) / <alpha-value>)',
+        tray: 'rgb(var(--site-tray) / <alpha-value>)',
+        key: 'rgb(var(--site-key) / <alpha-value>)',
+        tone: 'rgb(var(--site-tone) / <alpha-value>)',
+        raised: 'rgb(var(--site-raised) / <alpha-value>)',
+        well: 'rgb(var(--site-well) / <alpha-value>)',
+        device: 'rgb(var(--site-device) / <alpha-value>)',
+        // Always-dark bands (open source, footer) in both themes
+        band: {
+          DEFAULT: 'rgb(var(--site-band) / <alpha-value>)',
+          ink: 'rgb(var(--site-band-ink) / <alpha-value>)',
+          soft: 'rgb(var(--site-band-soft) / <alpha-value>)',
+          tone: 'rgb(var(--site-band-tone) / <alpha-value>)',
+        },
+      },
+      // Use the accessible brand shade for text-primary, keeping signal orange for fills.
+      textColor: {
+        primary: { DEFAULT: 'hsl(var(--brand))' },
+      },
+      boxShadow: {
+        key: 'var(--shadow-key)',
+        'key-pressed': 'var(--shadow-key-pressed)',
+        cap: 'var(--shadow-cap)',
+        device: 'var(--shadow-device)',
+        menu: 'var(--shadow-menu)',
+        lift: 'var(--shadow-lift)',
+      },
+      fontFamily: {
+        receipt: ['ui-monospace', 'Menlo', 'SFMono-Regular', 'monospace'],
       },
       borderRadius: {
         lg: 'var(--radius)',
@@ -83,7 +124,7 @@ const config = {
       // },
     },
   },
-  plugins: [require('tailwindcss-animate'), require('@tailwindcss/typography')],
+  plugins: [animate, typography],
 } satisfies Config;
 
 export default config;

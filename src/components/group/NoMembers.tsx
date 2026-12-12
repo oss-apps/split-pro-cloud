@@ -24,14 +24,14 @@ const NoMembers: React.FC<{
 
   return (
     <div className=" mt-[50%] flex flex-col items-center justify-center gap-4">
-      <p className="mb-4 text-center text-gray-500">{t('group.no_members')}</p>
+      <p className="mb-4 text-center text-muted-foreground">{t('group.no_members')}</p>
       <Button className="w-[200px]">
         <AddMembers group={group} enableSendingInvites={enableSendingInvites}>
           <UserPlus className="h-5 w-5 text-primary-foreground" />
           <p>{t('group.add_members_button')}</p>
         </AddMembers>
       </Button>
-      <p className="text-gray-400">{t('common.or')}</p>
+      <p className="text-muted-foreground">{t('common.or')}</p>
       <Button className="flex w-[200px] items-center gap-2" onClick={copyToClipboard}>
         {!isCopied ? (
           <>

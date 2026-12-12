@@ -100,17 +100,17 @@ export const SubscribeNotification: React.FC = () => {
         <div className="flex items-center gap-4">
           {!isSubscribed ? (
             <>
-              <Bell className="h-5 w-5 text-red-400" />
+              <Bell className="h-5 w-5 text-destructive" />
               {t('notifications.enable')}
             </>
           ) : (
             <>
-              <BellOff className="h-5 w-5 text-red-400" />
+              <BellOff className="h-5 w-5 text-destructive" />
               {t('notifications.disable')}
             </>
           )}
         </div>
-        <ChevronRight className="h-6 w-6 text-gray-500" />
+        <ChevronRight className="h-6 w-6 text-muted-foreground" />
       </Button>
     </>
   );

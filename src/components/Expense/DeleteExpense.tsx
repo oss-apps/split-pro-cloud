@@ -51,7 +51,7 @@ export const DeleteExpense: React.FC<{
       <AlertDialog>
         <AlertDialogTrigger asChild>
           <Button variant="ghost">
-            <Trash2 className="text-red-400" size={23} />
+            <Trash2 className="text-destructive" size={23} />
           </Button>
         </AlertDialogTrigger>
         <AlertDialogContent className="max-w-xs rounded-lg">

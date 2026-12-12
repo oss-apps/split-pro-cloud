@@ -34,7 +34,7 @@ const InstallApp: React.FC = () => {
   return (
     <>
       <DownloadAppLink className={buttonVariants({ className: 'w-[250px] gap-2 md:gap-0' })}>
-        <Download className="mr-2 h-5 w-5 text-black" />
+        <Download className="mr-2 h-5 w-5 text-primary-foreground" />
         {t('app_download.download_app')}
       </DownloadAppLink>
 

@@ -8,7 +8,7 @@ import { type SplitwiseGroup, type NextPageWithUser, type SplitwiseUser } from '
 import { api } from '~/utils/api';
 import { Button } from '~/components/ui/button';
 import MainLayout from '~/components/Layout/MainLayout';
-import { Separator } from '~/components/ui/separator';
+import { RowList } from '~/components/ui/row-list';
 import Link from 'next/link';
 import { Checkbox } from '~/components/ui/checkbox';
 import { DownloadCloud } from 'lucide-react';
@@ -132,7 +132,7 @@ const ImportSpliwisePage: NextPageWithUser = () => {
                   <PaperClipIcon className="mr-2 h-4 w-4" />{' '}
                   <span className="hidden text-sm md:block">{t('import.choose_file')}</span>
                 </div>
-                <div className=" pl-4 text-gray-400  ">
+                <div className=" pl-4 text-muted-foreground  ">
                   {uploadedFile ? uploadedFile.name : t('import.no_file')}
                 </div>
               </div>
@@ -153,7 +153,7 @@ const ImportSpliwisePage: NextPageWithUser = () => {
               {importMutation.isLoading ? <LoadingSpinner /> : t('import.import')}
             </Button>
           </div>
-          <div className="mt-4 text-sm text-gray-400">{t('import.note')}</div>
+          <div className="mt-4 text-sm text-muted-foreground">{t('import.note')}</div>
 
           {uploadedFile ? (
             <>
@@ -161,69 +161,61 @@ const ImportSpliwisePage: NextPageWithUser = () => {
                 {t('import.friends', { count: usersWithBalance.length })}
               </div>
               {usersWithBalance.length ? (
-                <div className="mt-4 flex flex-col gap-3">
-                  {usersWithBalance.map((user, index) => (
-                    <div key={user.id} className="">
-                      <div key={user.id} className="flex  items-center  justify-between gap-4">
-                        <div className="flex shrink-0 items-center gap-2">
-                          <Checkbox
-                            checked={selectedUsers[user.id]}
-                            onCheckedChange={(checked) => {
-                              setSelectedUsers({ ...selectedUsers, [user.id]: checked });
-                            }}
-                          />
-                          <div className="flex ">
-                            <p>{`${user.first_name}${user.last_name ? ' ' + user.last_name : ''}`}</p>
-                          </div>
-                        </div>
-                        <div className="flex flex-wrap justify-end gap-1">
-                          {user.balance.map((b, index) => (
-                            <span
-                              key={b.currency_code}
-                              className={`text-sm ${Number(b.amount) > 0 ? 'text-green-500' : 'text-orange-600'}`}
-                            >
-                              {b.currency_code} {Math.abs(Number(b.amount)).toFixed(2)}
-                              <span className="text-xs text-gray-300">
-                                {index !== user.balance.length - 1 ? ' + ' : ''}
-                              </span>
-                            </span>
-                          ))}
+                <RowList className="mt-4 gap-3">
+                  {usersWithBalance.map((user) => (
+                    <div key={user.id} className="flex  items-center  justify-between gap-4">
+                      <div className="flex shrink-0 items-center gap-2">
+                        <Checkbox
+                          checked={selectedUsers[user.id]}
+                          onCheckedChange={(checked) => {
+                            setSelectedUsers({ ...selectedUsers, [user.id]: checked });
+                          }}
+                        />
+                        <div className="flex ">
+                          <p>{`${user.first_name}${user.last_name ? ' ' + user.last_name : ''}`}</p>
                         </div>
                       </div>
-                      <div className="mt-3">
-                        {index !== usersWithBalance.length - 1 ? <Separator /> : null}
+                      <div className="flex flex-wrap justify-end gap-1">
+                        {user.balance.map((b, index) => (
+                          <span
+                            key={b.currency_code}
+                            className={`text-sm ${Number(b.amount) > 0 ? 'text-positive' : 'text-negative'}`}
+                          >
+                            {b.currency_code} {Math.abs(Number(b.amount)).toFixed(2)}
+                            <span className="text-xs text-foreground">
+                              {index !== user.balance.length - 1 ? ' + ' : ''}
+                            </span>
+                          </span>
+                        ))}
                       </div>
                     </div>
                   ))}
-                </div>
+                </RowList>
               ) : null}
               <div className="mt-8 font-semibold">
                 {t('import.groups', { count: groups.length })}
               </div>
               {groups.length ? (
-                <div className="mt-4 flex flex-col gap-3">
-                  {groups.map((group, index) => (
-                    <div key={group.id}>
-                      <div className="flex justify-between gap-3">
-                        <div className="flex items-center gap-2">
-                          <Checkbox
-                            checked={selectedGroups[group.id]}
-                            onCheckedChange={(checked) => {
-                              setSelectedGroups({ ...selectedGroups, [group.id]: checked });
-                            }}
-                          />
-                          <div className="flex">
-                            <p>{group.name}</p>
-                          </div>
-                        </div>
-                        <div className="flex shrink-0 flex-wrap justify-end gap-1">
-                          {t('import.members', { count: group.members.length })}
+                <RowList className="mt-4 gap-3">
+                  {groups.map((group) => (
+                    <div key={group.id} className="flex justify-between gap-3">
+                      <div className="flex items-center gap-2">
+                        <Checkbox
+                          checked={selectedGroups[group.id]}
+                          onCheckedChange={(checked) => {
+                            setSelectedGroups({ ...selectedGroups, [group.id]: checked });
+                          }}
+                        />
+                        <div className="flex">
+                          <p>{group.name}</p>
                         </div>
                       </div>
-                      {index !== groups.length - 1 ? <Separator className="mt-3" /> : null}
+                      <div className="flex shrink-0 flex-wrap justify-end gap-1">
+                        {t('import.members', { count: group.members.length })}
+                      </div>
                     </div>
                   ))}
-                </div>
+                </RowList>
               ) : null}
             </>
           ) : (
@@ -231,7 +223,7 @@ const ImportSpliwisePage: NextPageWithUser = () => {
               {t('import.follow_link')}
               <Link href="https://export-splitwise.vercel.app/" target="_blank">
                 <Button>
-                  <DownloadCloud className="mr-2 text-gray-800" />
+                  <DownloadCloud className="mr-2" />
                   {t('import.export_data')}
                 </Button>
               </Link>

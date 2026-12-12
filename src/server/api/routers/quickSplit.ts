@@ -10,8 +10,16 @@ export const QUICK_SPLIT_MAX_PEOPLE = 20;
 export const QUICK_SPLIT_MAX_EXPENSES = 300;
 
 const MAX_AMOUNT = 1_000_000_000;
-const WRITE_LIMIT: RateLimitRule = { name: 'quick-split-write:ip:1m', limit: 120, windowSeconds: 60 };
-const CREATE_LIMIT: RateLimitRule = { name: 'quick-split-create:ip:1h', limit: 20, windowSeconds: 3600 };
+const WRITE_LIMIT: RateLimitRule = {
+  name: 'quick-split-write:ip:1m',
+  limit: 120,
+  windowSeconds: 60,
+};
+const CREATE_LIMIT: RateLimitRule = {
+  name: 'quick-split-create:ip:1h',
+  limit: 20,
+  windowSeconds: 3600,
+};
 
 const throttle = async (rule: RateLimitRule, ip: string) => {
   const { allowed } = await consumeRateLimit(rule, ip);

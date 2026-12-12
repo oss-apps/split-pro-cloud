@@ -1,3 +1,4 @@
+import { RowList } from '~/components/ui/row-list';
 import Head from 'next/head';
 import MainLayout from '~/components/Layout/MainLayout';
 import { Button } from '~/components/ui/button';
@@ -66,7 +67,7 @@ const AccountPage: NextPageWithUser = ({ user }) => {
               <UserAvatar user={user} size={50} />
               <div>
                 <div className="text-xl font-semibold">{userQuery.data?.name}</div>
-                <div className="text-sm text-gray-500">{user.email}</div>
+                <div className="text-sm text-muted-foreground">{user.email}</div>
               </div>
             </div>
             <div>
@@ -75,7 +76,7 @@ const AccountPage: NextPageWithUser = ({ user }) => {
               ) : null}
             </div>
           </div>
-          <div className="mt-8 flex flex-col gap-4">
+          <RowList className="mt-8">
             <WhatsNewAccountRow />
             <Link href="https://x.com/koushik" target="_blank">
               <Button
@@ -92,7 +93,7 @@ const AccountPage: NextPageWithUser = ({ user }) => {
                     <g clip-path="url(#clip0_1_2)">
                       <path
                         d="M714.163 519.284L1160.89 0H1055.03L667.137 450.887L357.328 0H0L468.492 681.821L0 1226.37H105.866L515.491 750.218L842.672 1226.37H1200L714.137 519.284H714.163ZM569.165 687.828L521.697 619.934L144.011 79.6944H306.615L611.412 515.685L658.88 583.579L1055.08 1150.3H892.476L569.165 687.854V687.828Z"
-                        fill="white"
+                        fill="currentColor"
                       />
                     </g>
                     <defs>
@@ -103,7 +104,7 @@ const AccountPage: NextPageWithUser = ({ user }) => {
                   </svg>
                   {t('account.follow_x')}
                 </div>
-                <ChevronRight className="h-6 w-6 text-gray-500" />
+                <ChevronRight className="h-6 w-6 text-muted-foreground" />
               </Button>
             </Link>
             <Link href="https://github.com/oss-apps/split-pro" target="_blank">
@@ -112,10 +113,10 @@ const AccountPage: NextPageWithUser = ({ user }) => {
                 className="text-md w-full justify-between px-0 hover:text-foreground/80"
               >
                 <div className="flex items-center gap-4">
-                  <Github className="h-5 w-5 text-gray-200" />
+                  <Github className="h-5 w-5 text-foreground" />
                   {t('account.star_github')}
                 </div>
-                <ChevronRight className="h-6 w-6 text-gray-500" />
+                <ChevronRight className="h-6 w-6 text-muted-foreground" />
               </Button>
             </Link>
             <Link href="https://github.com/sponsors/KMKoushik" target="_blank">
@@ -127,7 +128,7 @@ const AccountPage: NextPageWithUser = ({ user }) => {
                   <HeartHandshakeIcon className="h-5 w-5 text-pink-600" />
                   {t('account.sponsor')}
                 </div>
-                <ChevronRight className="h-6 w-6 text-gray-500" />
+                <ChevronRight className="h-6 w-6 text-muted-foreground" />
               </Button>
             </Link>
             <SubmitFeedback />
@@ -139,18 +140,18 @@ const AccountPage: NextPageWithUser = ({ user }) => {
                 className="text-md w-full justify-between px-0 hover:text-foreground/80"
               >
                 <div className="flex items-center gap-4">
-                  <Star className="h-5 w-5 text-yellow-400" />
+                  <Star className="h-5 w-5 text-amber-500" />
                   {t('account.write_review')}
                 </div>
-                <ChevronRight className="h-6 w-6 text-gray-500" />
+                <ChevronRight className="h-6 w-6 text-muted-foreground" />
               </Button>
             </Link>
-            <DownloadAppLink className="flex w-full justify-between px-0 py-2 text-[16px] font-medium text-gray-300 hover:text-foreground/80">
+            <DownloadAppLink className="flex w-full justify-between px-0 py-2 text-[16px] font-medium text-foreground hover:text-foreground/80">
               <div className="flex items-center gap-4">
-                <Download className="h-5 w-5 text-blue-500" />
+                <Download className="h-5 w-5 text-brand" />
                 {t('app_download.download_app')}
               </div>
-              <ChevronRight className="h-6x w-6 text-gray-500" />
+              <ChevronRight className="h-6x w-6 text-muted-foreground" />
             </DownloadAppLink>
             <Button
               variant="ghost"
@@ -159,13 +160,13 @@ const AccountPage: NextPageWithUser = ({ user }) => {
               disabled={downloading}
             >
               <div className="flex items-center gap-4">
-                <FileDown className="h-5 w-5 text-teal-500" />
+                <FileDown className="h-5 w-5 text-brand" />
                 {t('account.download_data')}
               </div>
               {downloading ? (
                 <LoadingSpinner />
               ) : (
-                <ChevronRight className="h-6 w-6 text-gray-500" />
+                <ChevronRight className="h-6 w-6 text-muted-foreground" />
               )}
             </Button>
             <Link href="/account/api">
@@ -174,10 +175,10 @@ const AccountPage: NextPageWithUser = ({ user }) => {
                 className="text-md w-full justify-between px-0 hover:text-foreground/80"
               >
                 <div className="flex items-center gap-4">
-                  <Bot className="h-5 w-5 text-sky-500" />
+                  <Bot className="h-5 w-5 text-brand" />
                   {t('account.api_access')}
                 </div>
-                <ChevronRight className="h-6 w-6 text-gray-500" />
+                <ChevronRight className="h-6 w-6 text-muted-foreground" />
               </Button>
             </Link>
             <Link href="/import-splitwise">
@@ -186,18 +187,18 @@ const AccountPage: NextPageWithUser = ({ user }) => {
                 className="text-md w-full justify-between px-0 hover:text-foreground/80"
               >
                 <div className="flex items-center gap-4">
-                  <DownloadCloud className="h-5 w-5 text-violet-500" />
+                  <DownloadCloud className="h-5 w-5 text-brand" />
                   {t('account.import_splitwise')}
                 </div>
-                <ChevronRight className="h-6 w-6 text-gray-500" />
+                <ChevronRight className="h-6 w-6 text-muted-foreground" />
               </Button>
             </Link>
-          </div>
+          </RowList>
 
           <div className="mt-2 flex flex-col items-center gap-4 pb-8">
             <Button
               variant="ghost"
-              className="text-orange-600 hover:text-orange-600/90 "
+              className="text-negative hover:text-negative hover:underline"
               onClick={() => signOut()}
             >
               {t('account.logout')}

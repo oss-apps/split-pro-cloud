@@ -152,12 +152,12 @@ export const GroupView: React.FC<{ split: QuickSplitData }> = ({ split }) => {
               placeholder="Untitled split"
               allowEmpty
               onCommit={(next) => actions.update.mutate({ id, name: next })}
-              className="w-full truncate bg-transparent text-2xl font-semibold tracking-tight text-white outline-none placeholder:text-gray-600"
+              className="w-full truncate bg-transparent text-2xl font-medium tracking-[-0.04em] text-ink outline-none placeholder:text-ink-soft/70"
             />
             <button
               type="button"
               onClick={() => setShowPeople((v) => !v)}
-              className="mt-2 flex items-center gap-3 text-sm text-gray-400 transition-colors hover:text-gray-200"
+              className="mt-2 flex items-center gap-3 text-sm text-ink-soft transition-colors hover:text-ink"
             >
               <span className="flex -space-x-1.5">
                 {people.slice(0, 6).map((p, index) => (
@@ -167,7 +167,7 @@ export const GroupView: React.FC<{ split: QuickSplitData }> = ({ split }) => {
                 ))}
               </span>
               {people.length} people · {currency}
-              <span className="text-primary">{showPeople ? 'Done' : 'Edit people'}</span>
+              <span className="text-tone">{showPeople ? 'Done' : 'Edit people'}</span>
             </button>
           </div>
           <ShareActions
@@ -177,7 +177,7 @@ export const GroupView: React.FC<{ split: QuickSplitData }> = ({ split }) => {
           />
         </div>
         {showPeople ? (
-          <div className="mt-5 border-t border-white/10 pt-5">
+          <div className="mt-5 pt-5">
             <PeopleEditor
               people={people}
               locked={involved}
@@ -191,7 +191,7 @@ export const GroupView: React.FC<{ split: QuickSplitData }> = ({ split }) => {
             <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div className="sm:w-56">
                 {expenses.length ? (
-                  <p className="text-xs text-gray-500">
+                  <p className="text-xs text-ink-soft">
                     The currency is fixed once there are expenses.
                   </p>
                 ) : (
@@ -203,7 +203,7 @@ export const GroupView: React.FC<{ split: QuickSplitData }> = ({ split }) => {
               </div>
               <Link
                 href={QUICK_SPLIT_PATH}
-                className="self-start text-sm text-gray-500 transition-colors hover:text-gray-200"
+                className="self-start text-sm text-ink-soft transition-colors hover:text-ink"
               >
                 Start a new split
               </Link>
@@ -230,19 +230,19 @@ export const GroupView: React.FC<{ split: QuickSplitData }> = ({ split }) => {
           <Panel>
             <div className="flex items-end justify-between gap-4">
               <div>
-                <p className="text-sm text-gray-400">Total spent</p>
-                <p className="mt-1 text-3xl font-semibold tabular-nums tracking-tight text-white">
+                <p className="text-sm text-ink-soft">Total spent</p>
+                <p className="mt-1 text-3xl font-semibold tabular-nums tracking-tight text-ink">
                   {money(spent)}
                 </p>
               </div>
-              <p className="text-right text-sm text-gray-500">
+              <p className="text-right text-sm text-ink-soft">
                 {expenseCount} {1 === expenseCount ? 'expense' : 'expenses'}
               </p>
             </div>
 
-            <div className="mt-6 border-t border-white/10 pt-5">
-              <h2 className="font-medium text-white">Who pays whom</h2>
-              <p className="mt-0.5 text-sm text-gray-500">
+            <div className="mt-6 pt-5">
+              <h2 className="font-medium text-ink">Who pays whom</h2>
+              <p className="mt-0.5 text-sm text-ink-soft">
                 {transfers.length
                   ? `${transfers.length} ${1 === transfers.length ? 'payment settles' : 'payments settle'} everyone`
                   : 'Nothing to pay yet'}
@@ -266,7 +266,7 @@ export const GroupView: React.FC<{ split: QuickSplitData }> = ({ split }) => {
               ) : (
                 <EmptyHint>
                   {spent ? (
-                    <span className="inline-flex items-center gap-2 text-emerald-300">
+                    <span className="inline-flex items-center gap-2 text-positive">
                       <Check className="h-4 w-4" /> Everyone is settled up
                     </span>
                   ) : (
@@ -275,14 +275,14 @@ export const GroupView: React.FC<{ split: QuickSplitData }> = ({ split }) => {
                 </EmptyHint>
               )}
             </div>
-            <p className="mt-5 text-xs leading-relaxed text-gray-500">
+            <p className="mt-5 text-xs leading-relaxed text-ink-soft">
               Everyone with the link sees changes within a few seconds.
             </p>
           </Panel>
 
           <Panel title="Balances">
             <div className="text-sm">
-              <div className="grid grid-cols-[1fr_auto_auto] gap-x-4 border-b border-white/10 pb-2 text-xs text-gray-500">
+              <div className="grid grid-cols-[1fr_auto_auto] gap-x-4 pb-2 text-xs text-ink-soft">
                 <span>Person</span>
                 <span className="w-20 text-right">Spent</span>
                 <span className="w-24 text-right">Balance</span>
@@ -290,21 +290,21 @@ export const GroupView: React.FC<{ split: QuickSplitData }> = ({ split }) => {
               {balances.map((b, index) => (
                 <div
                   key={b.id}
-                  className="grid grid-cols-[1fr_auto_auto] items-center gap-x-4 border-b border-white/5 py-2.5 last:border-0"
+                  className="grid grid-cols-[1fr_auto_auto] items-center gap-x-4 py-2.5"
                 >
                   <span className="flex min-w-0 items-center gap-2">
                     <PersonAvatar name={nameOf(b.id)} index={index} size="sm" />
-                    <span className="truncate text-gray-200">{nameOf(b.id)}</span>
+                    <span className="truncate text-ink">{nameOf(b.id)}</span>
                   </span>
-                  <span className="w-20 text-right tabular-nums text-gray-400">
+                  <span className="w-20 text-right tabular-nums text-ink-soft">
                     {money(b.paid)}
                   </span>
                   <span
                     className={cn(
                       'w-24 text-right font-medium tabular-nums',
-                      0 < b.net && 'text-emerald-300',
-                      0 > b.net && 'text-orange-400',
-                      0 === b.net && 'text-gray-500',
+                      0 < b.net && 'text-positive',
+                      0 > b.net && 'text-tone',
+                      0 === b.net && 'text-ink-soft',
                     )}
                   >
                     {0 < b.net ? '+' : ''}
@@ -322,12 +322,12 @@ export const GroupView: React.FC<{ split: QuickSplitData }> = ({ split }) => {
           title={
             <>
               Activity{' '}
-              <span className="ml-1 text-sm font-normal text-gray-500">{expenses.length}</span>
+              <span className="ml-1 text-sm font-normal text-ink-soft">{expenses.length}</span>
             </>
           }
         >
           {expenses.length ? (
-            <ul className="-mx-2 divide-y divide-white/5">
+            <ul className="-mx-2">
               {[...expenses].reverse().map((expense) => (
                 <ExpenseRow
                   key={expense.id}
@@ -369,27 +369,27 @@ export const TransferRow: React.FC<{
   busy?: boolean;
   onPaid?: () => void;
 }> = ({ from, to, fromIndex, amount, busy, onPaid }) => (
-  <div className="flex items-center gap-3 rounded-lg border border-white/10 px-3 py-2.5">
+  <div className="flex items-center gap-3 px-3 py-2.5">
     <PersonAvatar name={from} index={fromIndex} />
     <div className="min-w-0 flex-1 text-sm">
-      <p className="truncate text-white">
+      <p className="truncate text-ink">
         <span className="font-medium">{from}</span>
-        <span className="text-gray-500"> pays </span>
+        <span className="text-ink-soft"> pays </span>
         <span className="font-medium">{to}</span>
       </p>
-      <p className="font-medium tabular-nums text-white">{amount}</p>
+      <p className="font-medium tabular-nums text-ink">{amount}</p>
     </div>
     {onPaid ? (
       <button
         type="button"
         onClick={onPaid}
         disabled={busy}
-        className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg border border-white/15 px-3 text-xs text-gray-300 transition-colors hover:bg-white/5 hover:text-white disabled:opacity-50"
+        className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg border border-ink/15 px-3 text-xs text-ink/85 transition-colors hover:bg-ink/5 hover:text-ink disabled:opacity-50"
       >
         <Check className="h-3.5 w-3.5" /> Mark paid
       </button>
     ) : (
-      <ArrowRight className="h-4 w-4 shrink-0 text-gray-600" />
+      <ArrowRight className="h-4 w-4 shrink-0 text-ink-soft/70" />
     )}
   </div>
 );
@@ -418,31 +418,31 @@ const ExpenseRow: React.FC<{
     <li
       className={cn(
         'group flex items-center gap-3 rounded-lg px-2 py-3 transition-colors',
-        active && 'bg-white/5',
+        active && 'bg-ink/5',
         busy && 'opacity-50',
       )}
     >
       {expense.payment ? (
-        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-emerald-500/20 text-emerald-200">
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-positive/15 text-positive">
           <Check className="h-4 w-4" />
         </span>
       ) : (
         <PersonAvatar name={payer} index={indexOf(expense.paidBy)} />
       )}
       <div className="min-w-0 flex-1">
-        <p className="truncate text-sm text-white">
+        <p className="truncate text-sm text-ink">
           {expense.payment
             ? `${payer} paid ${nameOf(expense.splitAmong[0] ?? '')}`
             : title
               ? title
               : 'Untitled expense'}
         </p>
-        <p className="truncate text-xs text-gray-500">{detail}</p>
+        <p className="truncate text-xs text-ink-soft">{detail}</p>
       </div>
       <span
         className={cn(
           'shrink-0 text-sm font-medium tabular-nums',
-          expense.payment ? 'text-emerald-300' : 'text-gray-100',
+          expense.payment ? 'text-positive' : 'text-ink',
         )}
       >
         {money(expense.amount)}
@@ -477,7 +477,7 @@ const IconButton: React.FC<{
     title={label}
     onClick={onClick}
     disabled={disabled}
-    className="rounded-lg p-2 text-gray-500 transition-colors hover:bg-white/5 hover:text-gray-200 disabled:pointer-events-none"
+    className="rounded-lg p-2 text-ink-soft transition-colors hover:bg-ink/5 hover:text-ink disabled:pointer-events-none"
   >
     {children}
   </button>
@@ -567,14 +567,14 @@ const ExpenseForm: React.FC<{
               maxLength={80}
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              className="h-11 w-full rounded-lg border border-white/15 bg-transparent px-3 text-sm text-white outline-none transition-colors placeholder:text-gray-600 focus:border-primary"
+              className="h-11 w-full rounded-lg border border-ink/15 bg-transparent px-3 text-sm text-ink outline-none transition-colors placeholder:text-ink-soft/70 focus:border-primary"
             />
           </div>
           {'equal' === mode ? (
             <div>
               <FieldLabel htmlFor="expense-amount">Amount</FieldLabel>
               <div className="relative">
-                <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-gray-500">
+                <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-ink-soft">
                   {currencySymbol(currency)}
                 </span>
                 <AmountInput
@@ -589,7 +589,7 @@ const ExpenseForm: React.FC<{
           ) : (
             <div>
               <FieldLabel>Amount</FieldLabel>
-              <p className="flex h-11 items-center rounded-lg border border-white/10 px-3 text-base font-medium tabular-nums text-gray-300">
+              <p className="flex h-11 items-center rounded-lg border border-ink/10 px-3 text-base font-medium tabular-nums text-ink/85">
                 {money(assigned)}
               </p>
             </div>
@@ -609,8 +609,8 @@ const ExpenseForm: React.FC<{
                 className={cn(
                   'inline-flex items-center gap-2 rounded-full border py-1 pl-1 pr-3 text-sm transition-colors',
                   paidBy === p.id
-                    ? 'border-primary/60 bg-primary/10 text-white'
-                    : 'border-white/15 text-gray-400 hover:text-gray-200',
+                    ? 'border-primary/60 bg-primary/10 text-ink'
+                    : 'border-ink/15 text-ink-soft hover:text-ink',
                 )}
               >
                 <PersonAvatar name={p.name} index={index} size="sm" />
@@ -622,7 +622,7 @@ const ExpenseForm: React.FC<{
 
         <div className="mt-5">
           <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-            <span className="text-sm text-gray-400">Split between</span>
+            <span className="text-sm text-ink-soft">Split between</span>
             <Segmented
               label="How to split"
               value={mode}
@@ -664,7 +664,7 @@ const ExpenseForm: React.FC<{
                   </Chip>
                 ))}
               </div>
-              <p className="mt-2 text-xs text-gray-500">
+              <p className="mt-2 text-xs text-ink-soft">
                 {selected.length
                   ? amount
                     ? `${money(equalParts[0] ?? 0)} each for ${selected.length} ${1 === selected.length ? 'person' : 'people'}`
@@ -676,12 +676,12 @@ const ExpenseForm: React.FC<{
             <div className="space-y-2">
               {people.map((p, index) => (
                 <div key={p.id} className="flex items-center gap-3">
-                  <span className="flex min-w-0 flex-1 items-center gap-2 text-sm text-gray-200">
+                  <span className="flex min-w-0 flex-1 items-center gap-2 text-sm text-ink">
                     <PersonAvatar name={p.name} index={index} size="sm" />
                     <span className="truncate">{p.name}</span>
                   </span>
                   <div className="relative w-32">
-                    <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-gray-500">
+                    <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-ink-soft">
                       {currencySymbol(currency)}
                     </span>
                     <AmountInput
@@ -703,7 +703,7 @@ const ExpenseForm: React.FC<{
                   </div>
                 </div>
               ))}
-              <p className="pt-1 text-right text-xs text-gray-500">Total {money(assigned)}</p>
+              <p className="pt-1 text-right text-xs text-ink-soft">Total {money(assigned)}</p>
             </div>
           )}
         </div>
@@ -728,7 +728,7 @@ const ExpenseForm: React.FC<{
             <button
               type="button"
               onClick={onCancel}
-              className="h-11 rounded-lg px-4 text-sm text-gray-400 transition-colors hover:text-white"
+              className="h-11 rounded-lg px-4 text-sm text-ink-soft transition-colors hover:text-ink"
             >
               Cancel
             </button>

@@ -43,7 +43,7 @@ export default function ReviewerSignIn({ callbackPath, error }: Props) {
             />
           </label>
           {error ? (
-            <p className="mt-4 text-sm text-red-500" role="alert">
+            <p className="mt-4 text-sm text-destructive" role="alert">
               {'rate_limited' === error
                 ? 'Too many attempts. Try again in 15 minutes.'
                 : 'That email and password are not the demo account.'}

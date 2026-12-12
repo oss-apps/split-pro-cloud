@@ -1,6 +1,7 @@
 import { toast } from 'sonner';
 import { inviteParticipant, useAddExpenseStore } from '~/store/addStore';
 import { GroupAvatar, UserAvatar } from '../ui/avatar';
+import { Input } from '../ui/input';
 import { z } from 'zod';
 import { api } from '~/utils/api';
 import { useTranslation } from 'react-i18next';
@@ -43,9 +44,9 @@ export const UserInput: React.FC<{
   };
 
   return (
-    <div className="mt-4 flex flex-wrap gap-2 border-b pb-4">
+    <div className="mt-4 flex flex-wrap gap-2 pb-4">
       {group ? (
-        <div className="flex items-center gap-2 rounded-full bg-slate-800 p-0.5 pr-4">
+        <div className="flex items-center gap-2 rounded-full bg-secondary p-0.5 pr-4">
           <GroupAvatar name={group.name} size={30} />
           <p className="text-xs">{group.name}</p>
         </div>
@@ -54,7 +55,7 @@ export const UserInput: React.FC<{
           p.id !== currentUser?.id ? (
             <div
               key={p.id}
-              className="flex items-center gap-2 rounded-full bg-slate-800 p-0.5 pr-4"
+              className="flex items-center gap-2 rounded-full bg-secondary p-0.5 pr-4"
             >
               <UserAvatar user={p} size={30} />
               <p className="text-xs">{p.name ?? p.email}</p>
@@ -63,7 +64,7 @@ export const UserInput: React.FC<{
         )
       )}
 
-      <input
+      <Input
         type="email"
         placeholder={
           isEditing && !!group
@@ -77,7 +78,7 @@ export const UserInput: React.FC<{
         value={nameOrEmail}
         onChange={(e) => setNameOrEmail(e.target.value)}
         onKeyDown={handleKeyDown}
-        className="min-w-[100px] flex-grow bg-transparent outline-none placeholder:text-sm focus:ring-0"
+        className="h-auto w-auto min-w-[100px] flex-grow border-0 bg-transparent p-0 text-base placeholder:text-sm"
         autoFocus
         disabled={isEditing && !!group}
       />
