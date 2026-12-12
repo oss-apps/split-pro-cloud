@@ -211,7 +211,7 @@ export const QuickSplitReceipt: React.FC<{ intro: React.ReactNode }> = ({ intro 
             Open the full quick split
           </SiteLink>
         </div>
-        {namesProblem || error ? (
+        {error ?? namesProblem ? (
           <p role="alert" className="mx-auto mt-3 w-[91%] text-tone">
             {error ?? namesProblem}
           </p>
