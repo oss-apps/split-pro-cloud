@@ -31,10 +31,10 @@ const BlogIndex: React.FC<{ posts: PostMeta[] }> = ({ posts }) => {
       />
       <section className="mx-auto max-w-6xl px-5 pt-14 sm:pt-20 lg:px-8">
         <div className="max-w-2xl">
-          <h1 className="text-balance text-3xl font-semibold tracking-tight text-white sm:text-4xl">
+          <h1 className="text-balance text-3xl font-medium tracking-[-0.04em] text-ink sm:text-4xl">
             Blog
           </h1>
-          <p className="mt-3 text-pretty text-lg leading-relaxed text-gray-400">{DESCRIPTION}</p>
+          <p className="mt-3 text-pretty text-lg leading-relaxed text-ink-soft">{DESCRIPTION}</p>
         </div>
         <div className="mt-10 grid gap-4 md:grid-cols-2">
           {posts.map((post) => (

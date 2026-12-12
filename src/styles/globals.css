@@ -66,6 +66,99 @@
   }
 }
 
+/*
+ * The public site (pages wrapped in SiteLayout, which renders [data-site]): grey, near-black and
+ * signal orange, light or dark from the system setting. The signed-in app keeps its own theme.
+ * Set on <html> so dialogs and toasts rendered outside the page get it too, and it outranks
+ * `.dark`, which next-themes puts on <html> for the app.
+ */
+html:has([data-site]) {
+  color-scheme: light !important;
+  --site-paper: 233 235 234;
+  --site-sheet: 248 249 248;
+  --site-tray: 221 224 223;
+  --site-key: 214 217 214;
+  --site-ink: 32 34 33;
+  --site-ink-soft: 80 86 83;
+  --site-tone: 168 50 16;
+
+  --background: 150 4.8% 91.8%;
+  --foreground: 150 3% 12.9%;
+  --card: 120 7.7% 97.5%;
+  --card-foreground: 150 3% 12.9%;
+  --popover: 120 7.7% 97.5%;
+  --popover-foreground: 150 3% 12.9%;
+  --primary: 15 100% 58.2%;
+  --primary-foreground: 150 3% 12.9%;
+  --secondary: 160 4.6% 87.3%;
+  --secondary-foreground: 150 3% 12.9%;
+  --muted: 160 4.6% 87.3%;
+  --muted-foreground: 150 3.6% 32.5%;
+  --accent: 160 4.6% 87.3%;
+  --accent-foreground: 150 3% 12.9%;
+  --border: 160 2.9% 79.4%;
+  --input: 160 2.9% 79.4%;
+  --ring: 150 3% 12.9%;
+}
+
+@media (prefers-color-scheme: dark) {
+  html:has([data-site]) {
+    color-scheme: dark !important;
+    --site-paper: 29 32 31;
+    --site-sheet: 36 38 38;
+    --site-tray: 36 38 38;
+    --site-key: 65 69 67;
+    --site-ink: 246 247 245;
+    --site-ink-soft: 198 203 200;
+    --site-tone: 255 145 108;
+
+    --background: 160 4.9% 12%;
+    --foreground: 90 11.1% 96.5%;
+    --card: 180 2.7% 14.5%;
+    --card-foreground: 90 11.1% 96.5%;
+    --popover: 180 2.7% 14.5%;
+    --popover-foreground: 90 11.1% 96.5%;
+    --secondary: 160 2.9% 20.2%;
+    --secondary-foreground: 90 11.1% 96.5%;
+    --muted: 160 3.4% 17.1%;
+    --muted-foreground: 144 4.6% 78.6%;
+    --accent: 160 2.9% 20.2%;
+    --accent-foreground: 90 11.1% 96.5%;
+    --border: 150 3.3% 23.5%;
+    --input: 150 3.3% 23.5%;
+    --ring: 90 11.1% 96.5%;
+  }
+}
+
+/* Long-form text (blog, guides) in the site palette */
+html:has([data-site]) .prose {
+  --tw-prose-body: rgb(var(--site-ink) / 0.86);
+  --tw-prose-headings: rgb(var(--site-ink));
+  --tw-prose-lead: rgb(var(--site-ink-soft));
+  --tw-prose-links: rgb(var(--site-tone));
+  --tw-prose-bold: rgb(var(--site-ink));
+  --tw-prose-counters: rgb(var(--site-ink-soft));
+  --tw-prose-bullets: rgb(var(--site-ink-soft));
+  --tw-prose-hr: rgb(var(--site-ink) / 0.14);
+  --tw-prose-quotes: rgb(var(--site-ink) / 0.86);
+  --tw-prose-quote-borders: rgb(var(--site-ink) / 0.2);
+  --tw-prose-captions: rgb(var(--site-ink-soft));
+  --tw-prose-code: rgb(var(--site-ink));
+  --tw-prose-pre-code: rgb(var(--site-ink));
+  --tw-prose-pre-bg: rgb(var(--site-sheet));
+  --tw-prose-th-borders: rgb(var(--site-ink) / 0.2);
+  --tw-prose-td-borders: rgb(var(--site-ink) / 0.1);
+}
+
+[data-site] :focus-visible {
+  outline: 2px solid rgb(var(--site-ink));
+  outline-offset: 3px;
+}
+
+[data-site] .site-band :focus-visible {
+  outline-color: #f6f7f5;
+}
+
 @layer base {
   * {
     @apply border-border;
@@ -91,7 +184,7 @@ input::-webkit-inner-spin-button {
   -webkit-appearance: none;
 }
 
-input[type="number"] {
+input[type='number'] {
   -moz-appearance: textfield;
 }
 

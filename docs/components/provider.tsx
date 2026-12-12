@@ -3,10 +3,10 @@ import SearchDialog from '@/components/search';
 import { RootProvider } from 'fumadocs-ui/provider/next';
 import { type ReactNode } from 'react';
 
-// Same theme setting as the app (next-themes, dark by default), so the docs follow it
+// Light or dark from the system setting, like the rest of the public site
 export function Provider({ children }: { children: ReactNode }) {
   return (
-    <RootProvider search={{ SearchDialog }} theme={{ defaultTheme: 'dark' }}>
+    <RootProvider search={{ SearchDialog }} theme={{ defaultTheme: 'system' }}>
       {children}
     </RootProvider>
   );

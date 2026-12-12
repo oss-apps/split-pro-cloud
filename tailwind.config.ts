@@ -1,4 +1,5 @@
 import type { Config } from 'tailwindcss';
+import plugin from 'tailwindcss/plugin';
 
 const config = {
   darkMode: ['class'],
@@ -52,6 +53,22 @@ const config = {
           DEFAULT: 'hsl(var(--card))',
           foreground: 'hsl(var(--card-foreground))',
         },
+        // Public site (SiteLayout) palette, light or dark from the system setting: see globals.css
+        ink: {
+          DEFAULT: 'rgb(var(--site-ink) / <alpha-value>)',
+          soft: 'rgb(var(--site-ink-soft) / <alpha-value>)',
+        },
+        paper: 'rgb(var(--site-paper) / <alpha-value>)',
+        sheet: 'rgb(var(--site-sheet) / <alpha-value>)',
+        tray: 'rgb(var(--site-tray) / <alpha-value>)',
+        key: 'rgb(var(--site-key) / <alpha-value>)',
+        tone: 'rgb(var(--site-tone) / <alpha-value>)',
+        signal: '#ff602a',
+        // Always-dark bands (dinner, open source, footer) in both themes
+        band: { DEFAULT: '#242626', ink: '#f6f7f5', soft: '#d5d8d6', tone: '#ff8662' },
+      },
+      fontFamily: {
+        receipt: ['ui-monospace', 'Menlo', 'SFMono-Regular', 'monospace'],
       },
       borderRadius: {
         lg: 'var(--radius)',
@@ -83,7 +100,12 @@ const config = {
       // },
     },
   },
-  plugins: [require('tailwindcss-animate'), require('@tailwindcss/typography')],
+  plugins: [
+    require('tailwindcss-animate'),
+    require('@tailwindcss/typography'),
+    // The public site follows the system theme; the app's `dark:` is a class next-themes sets.
+    plugin(({ addVariant }) => addVariant('os-dark', '@media (prefers-color-scheme: dark)')),
+  ],
 } satisfies Config;
 
 export default config;

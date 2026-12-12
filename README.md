@@ -1,6 +1,6 @@
 <p align="center" style="margin-top: 12px">
   <a href="https://splitpro.app">
-  <img width="100px"  style="border-radius: 50%;" src="https://splitpro.app/logo_circle.png" alt="SplitPro Logo">
+  <img width="100px" style="border-radius: 22%;" src="https://splitpro.app/icons/ios/512.png" alt="SplitPro logo">
   </a>
 
   <h1 align="center">SplitPro</h1>
@@ -45,7 +45,7 @@
 
 ## Screenshots
 
-![SplitPro banner](public/og_banner.png)
+![SplitPro banner](public/og-image.png)
 
 ![Desktop balances view](public/Desktop.webp)
 
