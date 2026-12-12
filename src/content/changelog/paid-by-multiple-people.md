@@ -3,6 +3,7 @@ title: 'Paid by: multiple people'
 summary: Split a bill that more than one person paid for.
 date: 2026-12-11
 tag: New
+highlight: true
 platforms: [web, ios, android]
 image: [/images/changelog/multi-payer-who-paid.webp, /images/changelog/multi-payer-details.webp]
 tryPath: /add

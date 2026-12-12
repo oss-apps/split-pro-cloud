@@ -27,4 +27,4 @@ next-env.d.ts
 
 # written by scripts/export-openapi.ts
 /openapi.json
-
+/umami.json

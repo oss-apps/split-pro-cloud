@@ -21,5 +21,10 @@ export const IOS_APP_STORE_URL = 'https://apps.apple.com/app/id6829118222';
 export const ANDROID_PLAY_STORE_URL = 'https://play.google.com/store/apps/details?id=app.splitpro';
 
 // Same-origin on purpose; see the /stats rewrites in next.config.js.
-export const UMAMI_SCRIPT_URL = '/stats/script.js';
-export const UMAMI_WEBSITE_ID = '03b9ce4c-7a18-4a26-8439-6a4453cde189';
+export const UMAMI_SCRIPT = {
+  defer: true,
+  src: '/stats/script.js',
+  'data-website-id': '03b9ce4c-7a18-4a26-8439-6a4453cde189',
+  'data-domains': 'splitpro.app',
+  'data-do-not-track': 'true',
+};

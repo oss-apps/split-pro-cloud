@@ -14,10 +14,11 @@ export interface ChangelogItem {
   /** YYYY-MM-DD */
   date: string;
   tag: ChangelogTag;
+  highlight: boolean;
   platforms: ChangelogPlatform[];
   /** One or two iPhone screenshots (site paths); the first is shown in the app and the popover. */
   images: string[];
-  /** Where "Try it" goes, a path that exists in both the web app and the app. */
+  /** Web path for "Try it"; the app maps supported destinations. */
   tryPath: string | null;
   /** The bullet points of a "Fixes and polish" entry. */
   items: string[];
@@ -28,12 +29,13 @@ export interface WhatsNewState {
   since: string | null;
   /** Opened in the list or the popover. */
   seen: string[];
-  /** Shown in the app's "What's new" sheet, which only shows each entry once. */
+  /** Already announced automatically, independent of the unread dot. */
   announced: string[];
+  firstLaunchAt: number;
+  lastShownAt: number | null;
 }
 
-export const EMPTY_WHATS_NEW: WhatsNewState = { since: null, seen: [], announced: [] };
-
+const DAY = 24 * 60 * 60 * 1000;
 const MAX_HIGHLIGHTS = 3;
 
 const localDay = (date = new Date()) =>
@@ -42,24 +44,24 @@ const localDay = (date = new Date()) =>
 const strings = (value: unknown) =>
   Array.isArray(value) ? value.filter((item): item is string => 'string' === typeof item) : [];
 
-export const parseWhatsNew = (raw: string | null): WhatsNewState => {
+export const parseWhatsNew = (raw: string | null, now = Date.now()): WhatsNewState => {
+  let value: Partial<WhatsNewState> | null = null;
   try {
-    const value = JSON.parse(raw ?? 'null') as Partial<WhatsNewState> | null;
-    if (!value || 'object' !== typeof value) {
-      return EMPTY_WHATS_NEW;
-    }
-    return {
-      since: 'string' === typeof value.since ? value.since : null,
-      seen: strings(value.seen),
-      announced: strings(value.announced),
-    };
+    value = JSON.parse(raw ?? 'null') as Partial<WhatsNewState> | null;
   } catch {
-    return EMPTY_WHATS_NEW;
+    // Treat invalid storage as the first launch.
   }
+  return {
+    since: 'string' === typeof value?.since ? value.since : null,
+    seen: strings(value?.seen),
+    announced: strings(value?.announced),
+    firstLaunchAt: 'number' === typeof value?.firstLaunchAt ? value.firstLaunchAt : now,
+    lastShownAt: 'number' === typeof value?.lastShownAt ? value.lastShownAt : null,
+  };
 };
 
 /** Someone who just signed in has nothing new yet: everything up to today is seen. */
-export const freshWhatsNew = (): WhatsNewState => ({ ...EMPTY_WHATS_NEW, since: localDay() });
+export const freshWhatsNew = (): WhatsNewState => ({ ...parseWhatsNew(null), since: localDay() });
 
 const isNew = (entry: ChangelogItem, state: WhatsNewState, slugs: string[]) =>
   !(state.since && entry.date <= state.since) && !slugs.includes(entry.slug);
@@ -67,20 +69,29 @@ const isNew = (entry: ChangelogItem, state: WhatsNewState, slugs: string[]) =>
 export const unseenEntries = (entries: ChangelogItem[], state: WhatsNewState) =>
   entries.filter((entry) => isNew(entry, state, state.seen));
 
-/** The app's sheet: up to three of the newest features for this platform not shown yet. */
+/** Only automatic announcements are throttled. The dot and manual list stay available. */
 export const entriesToAnnounce = (
   entries: ChangelogItem[],
   state: WhatsNewState,
   platform: ChangelogPlatform,
-) =>
-  unseenEntries(entries, state)
+  createdAt?: string | null,
+  now = Date.now(),
+) => {
+  const signup = createdAt ? Date.parse(createdAt) : NaN;
+  const start = Number.isFinite(signup) ? signup : state.firstLaunchAt;
+  if (now - start < 7 * DAY || (null !== state.lastShownAt && now - state.lastShownAt < 14 * DAY)) {
+    return [];
+  }
+  return unseenEntries(entries, state)
     .filter(
       (entry) =>
+        true === entry.highlight &&
         'Fixed' !== entry.tag &&
         entry.platforms.includes(platform) &&
         isNew(entry, state, state.announced),
     )
     .slice(0, MAX_HIGHLIGHTS);
+};
 
 /** Only the current entries are kept, so the stored lists stay small. */
 export const markSeen = (state: WhatsNewState, entries: ChangelogItem[]): WhatsNewState => ({
@@ -89,8 +100,12 @@ export const markSeen = (state: WhatsNewState, entries: ChangelogItem[]): WhatsN
   announced: entries.map((entry) => entry.slug),
 });
 
-export const markAnnounced = (state: WhatsNewState, entries: ChangelogItem[]): WhatsNewState => ({
+export const markAnnounced = (
+  state: WhatsNewState,
+  cards: ChangelogItem[],
+  now = Date.now(),
+): WhatsNewState => ({
   ...state,
-  seen: state.seen.filter((slug) => entries.some((entry) => entry.slug === slug)),
-  announced: entries.map((entry) => entry.slug),
+  lastShownAt: now,
+  announced: [...state.announced, ...cards.map((entry) => entry.slug)],
 });

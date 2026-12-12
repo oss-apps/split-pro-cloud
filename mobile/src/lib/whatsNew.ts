@@ -1,5 +1,4 @@
 import { useQuery } from '@tanstack/react-query';
-import { useEffect } from 'react';
 import { Platform } from 'react-native';
 import { create } from 'zustand';
 
@@ -24,10 +23,15 @@ const HOUR = 60 * 60 * 1000;
 
 export const PLATFORM: ChangelogPlatform = 'android' === Platform.OS ? 'android' : 'ios';
 
-/** "Try it" only opens screens the app has; an entry may point at a web-only page. */
+/** Account > API & AI is web-only. Open just that page in the in-app browser. */
 const APP_PATHS = ['/add', '/groups', '/balances', '/activity', '/account'];
-export const appTryPath = (entry: ChangelogItem) =>
-  entry.tryPath && APP_PATHS.includes(entry.tryPath) ? entry.tryPath : null;
+export const API_SETTINGS_URL = `${API_URL}/account/api`;
+export const appTryPath = ({ tryPath }: ChangelogItem) => {
+  if ('/account/api' === tryPath) {
+    return API_SETTINGS_URL;
+  }
+  return tryPath && APP_PATHS.includes(tryPath) ? tryPath : null;
+};
 
 export const changelogImageUrl = (path: string) => `${API_URL}${path}`;
 
@@ -42,36 +46,28 @@ const fetchChangelog = async () => {
 export const useChangelog = () =>
   useQuery(['changelog'], fetchChangelog, { staleTime: HOUR, cacheTime: Infinity, retry: 1 });
 
-export const useWhatsNewStore = create<{ state: WhatsNewState | null }>(() => ({ state: null }));
+export const useWhatsNewStore = create<{ key: string; state: WhatsNewState | null }>(() => ({
+  key: STORAGE_KEY,
+  state: null,
+}));
 
 export const saveWhatsNew = (state: WhatsNewState) => {
   useWhatsNewStore.setState({ state });
-  storage.setItem(STORAGE_KEY, JSON.stringify(state)).catch(console.warn);
+  storage.setItem(useWhatsNewStore.getState().key, JSON.stringify(state)).catch(console.warn);
 };
 
-/** Signing in on this device: nothing is new yet, so the sheet waits for the next update. */
-export const startWhatsNewFresh = () => saveWhatsNew(freshWhatsNew());
-
-/** The seen state, read from storage once. Null until it's loaded. */
-export const useWhatsNewState = () => {
-  const state = useWhatsNewStore((store) => store.state);
-
-  useEffect(() => {
-    if (state) {
-      return;
-    }
-    storage
-      .getItem(STORAGE_KEY)
-      .then((raw) => {
-        if (!useWhatsNewStore.getState().state) {
-          useWhatsNewStore.setState({ state: parseWhatsNew(raw) });
-        }
-      })
-      .catch(console.warn);
-  }, [state]);
-
-  return state;
+/** Preserve the cooldown across sign-ins; migrate the old device-wide state on upgrade. */
+export const loadWhatsNew = async (userId: number, signingIn = false) => {
+  const key = `${STORAGE_KEY}.${userId}`;
+  useWhatsNewStore.setState({ key, state: null });
+  const raw = await storage.getItem(key);
+  const legacy = !raw && !signingIn ? await storage.getItem(STORAGE_KEY) : null;
+  if (key === useWhatsNewStore.getState().key) {
+    saveWhatsNew(!raw && signingIn ? freshWhatsNew() : parseWhatsNew(raw ?? legacy));
+  }
 };
+
+export const useWhatsNewState = () => useWhatsNewStore((store) => store.state);
 
 /** "Dec 9" in the app's language. */
 export const formatEntryDate = (date: string, language: string) => {

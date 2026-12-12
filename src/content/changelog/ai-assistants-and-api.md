@@ -3,7 +3,8 @@ title: Use SplitPro from Claude, Cursor and other AI assistants
 summary: Connect an assistant in Account > API & AI, then ask it to add expenses or check who owes you.
 date: 2026-12-10
 tag: New
-platforms: [web]
+highlight: true
+platforms: [web, ios, android]
 image: /images/changelog/ai-chat.webp
 tryPath: /account/api
 ---

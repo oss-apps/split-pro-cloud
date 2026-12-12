@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { Inter_Tight } from 'next/font/google';
 import { Provider } from '@/components/provider';
 import { appName } from '@/lib/shared';
+import umami from '@/umami.json';
 import './global.css';
 
 // The public site's typeface
@@ -17,6 +18,7 @@ export const metadata: Metadata = {
 export default function Layout({ children }: LayoutProps<'/'>) {
   return (
     <html lang="en" className={interTight.className} suppressHydrationWarning>
+      <head>{'production' === process.env.NODE_ENV ? <script {...umami} /> : null}</head>
       <body className="flex min-h-screen flex-col">
         <Provider>{children}</Provider>
       </body>

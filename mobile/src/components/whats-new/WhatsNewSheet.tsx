@@ -1,12 +1,21 @@
-import { type Href, router } from 'expo-router';
-import React, { useEffect, useRef, useState } from 'react';
+import { type Href, router, useFocusEffect } from 'expo-router';
+import * as WebBrowser from 'expo-web-browser';
+import React, { useCallback, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FlatList, StyleSheet, View } from 'react-native';
 
 import { type ChangelogItem, entriesToAnnounce, markAnnounced } from '~/lib/whatsNew';
 
+import { useCurrentUser } from '@/components/expense/useCurrentUser';
 import { Button, Sheet, Text } from '@/components/ui';
-import { PLATFORM, appTryPath, saveWhatsNew, useChangelog, useWhatsNewState } from '@/lib/whatsNew';
+import {
+  API_SETTINGS_URL,
+  PLATFORM,
+  appTryPath,
+  saveWhatsNew,
+  useChangelog,
+  useWhatsNewState,
+} from '@/lib/whatsNew';
 import { colors, spacing } from '@/theme/tokens';
 
 import { EntryImage } from './EntryImage';
@@ -16,12 +25,9 @@ const SHOW_DELAY_MS = 1200;
 const IMAGE_HEIGHT = 300;
 const IMAGE_RADIUS = 34;
 
-/**
- * Up to three of the newest features for this platform, once, the first time the app opens after
- * they're published. Someone who just signed in sees nothing until the next update.
- */
 export const WhatsNewSheet = () => {
   const { t } = useTranslation();
+  const createdAt = useCurrentUser()?.createdAt;
   const { data: entries } = useChangelog();
   const state = useWhatsNewState();
   const [cards, setCards] = useState<ChangelogItem[]>([]);
@@ -31,27 +37,27 @@ export const WhatsNewSheet = () => {
   const list = useRef<FlatList<ChangelogItem>>(null);
   const pendingPath = useRef<string | null>(null);
 
-  useEffect(() => {
-    if (open || cards.length || !entries || !state) {
-      return;
-    }
-    const fresh = entriesToAnnounce(entries, state, PLATFORM);
-    if (!fresh.length) {
-      return;
-    }
-    const timer = setTimeout(() => {
-      setCards(fresh);
-      setOpen(true);
-    }, SHOW_DELAY_MS);
-    return () => clearTimeout(timer);
-  }, [cards.length, entries, open, state]);
+  useFocusEffect(
+    useCallback(() => {
+      if (cards.length || !entries || !state) {
+        return;
+      }
+      const fresh = entriesToAnnounce(entries, state, PLATFORM, createdAt);
+      if (!fresh.length) {
+        return;
+      }
+      const timer = setTimeout(() => {
+        setCards(fresh);
+        setOpen(true);
+        saveWhatsNew(markAnnounced(state, fresh));
+      }, SHOW_DELAY_MS);
+      return () => clearTimeout(timer);
+    }, [cards.length, createdAt, entries, state]),
+  );
 
   const close = (path: string | null = null) => {
     pendingPath.current = path;
     setOpen(false);
-    if (entries && state) {
-      saveWhatsNew(markAnnounced(state, entries));
-    }
   };
 
   const card = cards[page];
@@ -79,7 +85,9 @@ export const WhatsNewSheet = () => {
         // Open "Try it" once the sheet is gone; presenting a screen over a closing sheet fails.
         const path = pendingPath.current;
         pendingPath.current = null;
-        if (path) {
+        if (path === API_SETTINGS_URL) {
+          WebBrowser.openBrowserAsync(path).catch(console.warn);
+        } else if (path) {
           router.push(path as Href);
         }
       }}

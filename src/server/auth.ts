@@ -171,14 +171,14 @@ declare module 'next-auth' {
     user: DefaultSession['user'] & {
       id: number;
       currency: string;
-      // ...other properties
-      // role: UserRole;
+      createdAt?: string | null;
     };
   }
 
   interface User {
     id: number;
     currency: string;
+    createdAt?: Date | null;
   }
 }
 
@@ -322,6 +322,7 @@ export const buildSession = (session: DefaultSession, user: User): Session => ({
     ...session.user,
     id: user.id,
     currency: user.currency,
+    createdAt: user.createdAt?.toISOString() ?? null,
   },
 });
 

@@ -12,8 +12,7 @@ import {
   QUICK_SPLIT_PATH,
   SPONSOR_URL,
   TWITTER_URL,
-  UMAMI_SCRIPT_URL,
-  UMAMI_WEBSITE_ID,
+  UMAMI_SCRIPT,
 } from './constants';
 
 const NAV_LINKS = [
@@ -40,14 +39,7 @@ export const SiteLayout: React.FC<{ children: React.ReactNode }> = ({ children }
         media="(prefers-color-scheme: dark)"
         content="#1d201f"
       />
-      {'production' === process.env.NODE_ENV ? (
-        <script
-          defer
-          src={UMAMI_SCRIPT_URL}
-          data-website-id={UMAMI_WEBSITE_ID}
-          data-domains="splitpro.app"
-        ></script>
-      ) : null}
+      {'production' === process.env.NODE_ENV ? <script {...UMAMI_SCRIPT} /> : null}
     </Head>
     <a
       href="#content"

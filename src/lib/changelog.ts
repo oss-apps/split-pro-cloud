@@ -65,6 +65,7 @@ const toEntry = (file: string): ChangelogEntry => {
     summary: data.summary ?? '',
     date: normalizeDate(data.date, slug),
     tag,
+    highlight: 'true' === data.highlight,
     platforms: platforms as ChangelogPlatform[],
     images: parseList(data.image),
     tryPath: data.tryPath ?? null,

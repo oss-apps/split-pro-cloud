@@ -3,7 +3,8 @@ import * as PopoverPrimitive from '@radix-ui/react-popover';
 import clsx from 'clsx';
 import { ArrowRight, ChevronRight, X } from 'lucide-react';
 import Link from 'next/link';
-import { useState } from 'react';
+import { useRouter } from 'next/router';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { TagPill, formatChangelogDate } from '~/components/Changelog/parts';
 import { Button } from '~/components/ui/button';
@@ -31,30 +32,48 @@ const useTag = () => {
 export const WhatsNewNavItem: React.FC = () => {
   const { t, i18n } = useTranslation();
   const tagLabel = useTag();
-  const { entries, unseen, markAllSeen } = useWhatsNew();
-  // What was new when the popover opened; opening it marks everything seen.
-  const [opened, setOpened] = useState<ChangelogItem[] | null>(null);
-  const fresh = opened ?? unseen;
+  const { entries, unseen, markAllSeen, takeHighlights } = useWhatsNew();
+  const { pathname } = useRouter();
+  const trigger = useRef<HTMLButtonElement>(null);
+  const [opened, setOpened] = useState<{ items: ChangelogItem[]; auto: boolean } | null>(null);
+  const fresh = opened?.items ?? unseen;
   const featured = fresh[0] ?? entries[0];
+
+  useEffect(() => {
+    if (null !== opened || '/balances' !== pathname || !unseen.length) {
+      return;
+    }
+    const timer = setTimeout(() => {
+      if (!trigger.current?.offsetWidth || document.hidden) {
+        return;
+      }
+      const items = takeHighlights();
+      if (items.length) {
+        setOpened({ items, auto: true });
+      }
+    }, 1200);
+    return () => clearTimeout(timer);
+  }, [opened, pathname, takeHighlights, unseen.length]);
 
   if (!featured) {
     return null;
   }
-  const others = (fresh.length > 1 ? fresh : entries)
+  const others = (true === opened?.auto || fresh.length > 1 ? fresh : entries)
     .filter((entry) => entry.slug !== featured.slug)
     .slice(0, 3);
   const image = featured.images[0];
 
   return (
     <Popover
+      open={null !== opened}
       onOpenChange={(open) => {
-        setOpened(open ? unseen : null);
+        setOpened(open ? { items: unseen, auto: false } : null);
         if (open) {
           markAllSeen();
         }
       }}
     >
-      <PopoverTrigger className="flex w-[150px] items-center gap-2 py-4 text-left">
+      <PopoverTrigger ref={trigger} className="flex w-[150px] items-center gap-2 py-4 text-left">
         <span className="relative">
           <SparklesIcon className="h-7 w-7 text-muted-foreground" />
           {unseen.length ? <UnseenDot className="absolute -right-0.5 -top-0.5" /> : null}
@@ -63,6 +82,7 @@ export const WhatsNewNavItem: React.FC = () => {
         {unseen.length ? <span className="sr-only">{t('whats_new.unseen')}</span> : null}
       </PopoverTrigger>
       <PopoverContent
+        onOpenAutoFocus={(event) => opened?.auto && event.preventDefault()}
         side="right"
         align="end"
         sideOffset={12}
