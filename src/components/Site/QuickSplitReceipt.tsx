@@ -16,6 +16,9 @@ const TORN_EDGE = `polygon(0 0,100% 0,${Array.from({ length: 41 }, (_, i) => {
   return `${x}% ${0 === i % 2 ? '100%' : 'calc(100% - 7px)'}`;
 }).join(',')})`;
 
+/** `value`, or `fallback` when it's empty. */
+const orElse = (value: string | undefined, fallback: string) => (value ? value : fallback);
+
 const FIELD_CLASS =
   'h-11 w-full rounded-lg border border-ink/20 bg-sheet px-3 text-base text-ink outline-none focus-visible:border-ink os-dark:bg-[#323534]';
 
@@ -53,7 +56,7 @@ export const QuickSplitReceipt: React.FC<{ intro: React.ReactNode }> = ({ intro 
     }
     setError(null);
     try {
-      const name = title.trim() || 'Bill';
+      const name = orElse(title.trim(), 'Bill');
       const { id: splitId } = await create.mutateAsync({ name, currency, people: chosen });
       const split = await utils.quickSplit.get.fetch({ id: splitId });
       const ids = chosen.map((person) => split.people.find((p) => p.name === person)?.id ?? '');
@@ -171,16 +174,16 @@ export const QuickSplitReceipt: React.FC<{ intro: React.ReactNode }> = ({ intro 
             <>
               <span className="mb-5 block border-b border-dashed border-ink/30 pb-4">
                 <span className="flex justify-between gap-3">
-                  <span className="truncate">{title.trim() || 'Bill'}</span>
+                  <span className="truncate">{orElse(title.trim(), 'Bill')}</span>
                   <span>{currency}</span>
                 </span>
                 <span className="block truncate text-ink-soft">
-                  Paid by {chosen[0] || 'Person 1'}
+                  Paid by {orElse(chosen[0], 'Person 1')}
                 </span>
               </span>
               {shares.map((share, index) => (
                 <span key={index} className="flex justify-between gap-3">
-                  <span className="truncate">{chosen[index] || `Person ${index + 1}`}</span>
+                  <span className="truncate">{orElse(chosen[index], `Person ${index + 1}`)}</span>
                   <span>{formatCents(share)}</span>
                 </span>
               ))}
