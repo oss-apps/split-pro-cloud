@@ -3,12 +3,9 @@ import { db } from '~/server/db';
 
 type ExpenseInput = {
   paidBy: number;
-  splitType: string;
   participants: { userId: number }[];
   expenseId?: string;
 };
-
-const isNewDebt = (input: ExpenseInput) => !input.expenseId && 'SETTLEMENT' !== input.splitType;
 
 /**
  * Records that two users know each other, in both directions.
@@ -167,32 +164,7 @@ export async function assertCanSavePersonalExpense(callerId: number, input: Expe
     (id) => !existingUserIds.has(id),
   );
 
-  if (!isNewDebt(input)) {
-    return assertKnownUsers(callerId, newUserIds);
-  }
-
-  // A balance with a former friend is enough to settle, but not to create new debt.
-  const others = [...new Set(newUserIds)].filter((id) => id !== callerId);
-  const allowed = await db.user.count({
-    where: {
-      id: { in: others },
-      deletedAt: null,
-      OR: [
-        { friendOf: { some: { userId: callerId } } },
-        {
-          associatedGroups: {
-            some: { group: { archivedAt: null, groupUsers: { some: { userId: callerId } } } },
-          },
-        },
-      ],
-    },
-  });
-  if (allowed !== others.length) {
-    throw new TRPCError({
-      code: 'FORBIDDEN',
-      message: 'You can only add current friends or people you share an active group with.',
-    });
-  }
+  await assertKnownUsers(callerId, newUserIds);
 }
 
 /**
@@ -230,11 +202,7 @@ export async function assertCanSaveGroupExpense(
   }
 
   const members = await db.groupUser.findMany({
-    where: {
-      groupId,
-      userId: { in: userIds },
-      user: isNewDebt(input) ? { deletedAt: null } : undefined,
-    },
+    where: { groupId, userId: { in: userIds } },
     select: { userId: true },
   });
 

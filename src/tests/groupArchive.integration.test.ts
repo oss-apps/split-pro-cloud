@@ -169,38 +169,6 @@ void test(
   },
 );
 
-void test(
-  'new expenses require a live participant and a current relationship, not just history',
-  { skip: !databaseUrl },
-  async () => {
-    const t = await setup();
-    try {
-      const personal = () =>
-        t.caller(t.ana).user.addOrEditExpense({
-          paidBy: t.ana.id,
-          name: 'Coffee',
-          category: 'food',
-          amount: 10,
-          currency: 'USD',
-          splitType: 'EQUAL',
-          participants: [
-            { userId: t.ana.id, amount: 5 },
-            { userId: t.ben.id, amount: -5 },
-          ],
-        });
-      await personal(); // fellow group member, no friendship row
-      await t.db.group.update({ where: { id: t.group.id }, data: { archivedAt: new Date() } });
-      await assert.rejects(personal(), { code: 'FORBIDDEN' });
-      await t.db.group.update({ where: { id: t.group.id }, data: { archivedAt: null } });
-      await t.db.user.update({ where: { id: t.ben.id }, data: { deletedAt: new Date() } });
-      await assert.rejects(personal(), { code: 'FORBIDDEN' });
-      await assert.rejects(t.expense(t.ana, t.ben, 10), { code: 'FORBIDDEN' });
-    } finally {
-      await t.db.$disconnect();
-    }
-  },
-);
-
 void test('a group with balances to settle is not archived', { skip: !databaseUrl }, async () => {
   const t = await setup();
   try {

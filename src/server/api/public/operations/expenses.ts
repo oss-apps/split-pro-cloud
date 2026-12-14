@@ -147,10 +147,10 @@ const forbiddenHint = (error: unknown) => {
 const checkWhoIsIn = async (
   userId: number,
   groupId: number | null,
-  computed: Pick<ComputedExpense, 'paidBy' | 'participants' | 'splitType'>,
+  computed: Pick<ComputedExpense, 'paidBy' | 'participants'>,
   expenseId?: string,
 ) => {
-  const input = { ...computed, expenseId };
+  const input = { paidBy: computed.paidBy, participants: computed.participants, expenseId };
   try {
     if (null === groupId) {
       await assertCanSavePersonalExpense(userId, input);
@@ -161,15 +161,13 @@ const checkWhoIsIn = async (
     forbiddenHint(error);
   }
 
-  // New expenses already check live participants above. Keep the API's settlement check.
-  if (SplitType.SETTLEMENT !== computed.splitType || expenseId) return;
-
+  // Someone who deleted their account can't be added to anything new.
   const ids = computed.participants.map((p) => p.userId);
   const deleted = await db.user.findMany({
     where: { id: { in: ids }, deletedAt: { not: null } },
     select: { id: true },
   });
-  if (deleted.length) {
+  if (deleted.length && !expenseId) {
     throw new ApiError(
       'forbidden',
       `User ${deleted.map((user) => user.id).join(', ')} deleted their account and can't be added to new expenses.`,
@@ -757,7 +755,6 @@ export const recordSettlement = defineOperation({
     const amountMinor = parseAmount(input.amount, input.currency, 'amount');
     const money = {
       paidBy: from,
-      splitType: SplitType.SETTLEMENT,
       participants: [
         { userId: from, amount: toFixedNumber(amountMinor) },
         { userId: to, amount: -toFixedNumber(amountMinor) },
