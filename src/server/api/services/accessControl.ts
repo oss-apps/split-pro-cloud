@@ -8,6 +8,8 @@ type ExpenseInput = {
   expenseId?: string;
 };
 
+const isNewDebt = (input: ExpenseInput) => !input.expenseId && 'SETTLEMENT' !== input.splitType;
+
 /**
  * Records that two users know each other, in both directions.
  */
@@ -165,7 +167,7 @@ export async function assertCanSavePersonalExpense(callerId: number, input: Expe
     (id) => !existingUserIds.has(id),
   );
 
-  if (input.expenseId || 'SETTLEMENT' === input.splitType) {
+  if (!isNewDebt(input)) {
     return assertKnownUsers(callerId, newUserIds);
   }
 
@@ -188,7 +190,7 @@ export async function assertCanSavePersonalExpense(callerId: number, input: Expe
   if (allowed !== others.length) {
     throw new TRPCError({
       code: 'FORBIDDEN',
-      message: 'Only current friends or group members can be added to an expense.',
+      message: 'You can only add current friends or people you share an active group with.',
     });
   }
 }
@@ -231,7 +233,7 @@ export async function assertCanSaveGroupExpense(
     where: {
       groupId,
       userId: { in: userIds },
-      user: input.expenseId || 'SETTLEMENT' === input.splitType ? undefined : { deletedAt: null },
+      user: isNewDebt(input) ? { deletedAt: null } : undefined,
     },
     select: { userId: true },
   });

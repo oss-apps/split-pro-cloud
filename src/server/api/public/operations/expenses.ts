@@ -161,13 +161,15 @@ const checkWhoIsIn = async (
     forbiddenHint(error);
   }
 
-  // Someone who deleted their account can't be added to anything new.
+  // New expenses already check live participants above. Keep the API's settlement check.
+  if (SplitType.SETTLEMENT !== computed.splitType || expenseId) return;
+
   const ids = computed.participants.map((p) => p.userId);
   const deleted = await db.user.findMany({
     where: { id: { in: ids }, deletedAt: { not: null } },
     select: { id: true },
   });
-  if (deleted.length && !expenseId) {
+  if (deleted.length) {
     throw new ApiError(
       'forbidden',
       `User ${deleted.map((user) => user.id).join(', ')} deleted their account and can't be added to new expenses.`,
