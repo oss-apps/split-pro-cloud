@@ -87,6 +87,7 @@
     "details_updated": "Updated details",
     "details_failed": "Error in updating details",
     "feedback": "Send feedback",
+    "rate_splitpro": "Rate SplitPro",
     "feedback_placeholder": "Enter your feedback",
     "feedback_too_short": "Feedback should be at least 10 characters",
     "feedback_too_long": "Feedback should be at most 5000 characters",

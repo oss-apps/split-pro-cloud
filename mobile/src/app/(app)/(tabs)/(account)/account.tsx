@@ -3,7 +3,7 @@ import { router } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import React, { useCallback, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Linking, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { Linking, Platform, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 
 import { NotificationsSection } from '@/components/account/NotificationsSection';
 import { XLogo } from '@/components/account/XLogo';
@@ -33,6 +33,16 @@ import { colors, spacing } from '@/theme/tokens';
 
 const GITHUB_URL = 'https://github.com/oss-apps/split-pro';
 const X_URL = 'https://x.com/koushik';
+const REVIEW_URLS = Platform.select({
+  ios: {
+    store: 'itms-apps://apps.apple.com/app/id6829118222?action=write-review',
+    fallback: 'https://apps.apple.com/app/id6829118222?action=write-review',
+  },
+  android: {
+    store: 'market://details?id=app.splitpro',
+    fallback: 'https://play.google.com/store/apps/details?id=app.splitpro',
+  },
+});
 const PROFILE_AVATAR_SIZE = 60;
 
 const openInApp = (url: string) => {
@@ -203,6 +213,16 @@ const Account = () => {
           accessory="chevron"
           onPress={() => router.push('/feedback')}
         />
+        {REVIEW_URLS ? (
+          <ListRow
+            left={<SettingsIcon name={icons.star} />}
+            title={t('account.rate_splitpro')}
+            accessory="chevron"
+            onPress={() =>
+              Linking.openURL(REVIEW_URLS.store).catch(() => openExternal(REVIEW_URLS.fallback))
+            }
+          />
+        ) : null}
         <ListRow
           left={<SettingsIcon name={icons.help} />}
           title={t('account.faq')}
