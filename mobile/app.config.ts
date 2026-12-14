@@ -107,6 +107,7 @@ const appConfig = ({ config }: ConfigContext): ExpoConfig => ({
   },
   plugins: [
     'expo-router',
+    ['expo-quick-actions', { androidIcons: { quick_add: './assets/quick-add.png' } }],
     'expo-status-bar',
     // No biometrics, so no Face ID usage text.
     ['expo-secure-store', { faceIDPermission: false }],

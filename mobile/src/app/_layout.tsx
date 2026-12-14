@@ -3,12 +3,13 @@ import { savedLanguageLoaded, useFollowPhoneLanguage } from '@/i18n';
 import { SplashScreen, Stack, ThemeProvider } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import React, { useEffect, useState } from 'react';
-import { LogBox, StyleSheet } from 'react-native';
+import { LogBox, Platform, StyleSheet } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { Toaster } from '@/components/ui';
 import { ApiProvider } from '@/providers/ApiProvider';
+import { ExpenseShortcuts } from '@/providers/ExpenseShortcuts';
 import { useSaveLinkWhileSignedOut } from '@/providers/usePendingLink';
 import { useAuthStore } from '@/store/authStore';
 import { useNavigationTheme } from '@/theme/navigation';
@@ -71,6 +72,7 @@ const RootLayout = () => {
                 <Stack.Screen name="(auth)" />
               </Stack.Protected>
             </Stack>
+            {'web' !== Platform.OS && <ExpenseShortcuts />}
             <Toaster />
           </ApiProvider>
         </ThemeProvider>

@@ -361,6 +361,31 @@ export const userRouter = createTRPCRouter({
       return user;
     }),
 
+  // App-icon shortcuts: only return names and IDs, not the user's entire activity feed.
+  getRecentExpenseTargets: protectedProcedure.query(({ ctx }) => {
+    const userId = ctx.session.user.id;
+    return ctx.db.$queryRaw<{ kind: 'group' | 'friend'; id: number; name: string }[]>`
+      WITH targets AS (
+        SELECT 'group' AS kind, g.id, g.name, e."createdAt"
+        FROM "GroupUser" m
+        JOIN "Group" g ON g.id = m."groupId"
+        JOIN "Expense" e ON e."groupId" = g.id
+        WHERE m."userId" = ${userId} AND g."archivedAt" IS NULL
+          AND e."addedBy" = ${userId} AND e."deletedAt" IS NULL AND e."splitType" <> 'SETTLEMENT'
+        UNION ALL
+        SELECT 'friend', f.id, f.name, e."createdAt"
+        FROM "ExpenseParticipant" me
+        JOIN "Expense" e ON e.id = me."expenseId"
+        JOIN "ExpenseParticipant" other ON other."expenseId" = e.id AND other."userId" <> me."userId"
+        JOIN "User" f ON f.id = other."userId"
+        WHERE me."userId" = ${userId} AND e."groupId" IS NULL AND f."deletedAt" IS NULL
+          AND e."addedBy" = ${userId} AND e."deletedAt" IS NULL AND e."splitType" <> 'SETTLEMENT'
+      )
+      SELECT kind, id, name FROM targets WHERE trim(name) <> ''
+      GROUP BY kind, id, name ORDER BY max("createdAt") DESC, kind, id LIMIT 3
+    `;
+  }),
+
   getAllExpenses: protectedProcedure.query(async ({ ctx }) => {
     const expenses = await db.expenseParticipant.findMany({
       where: {
