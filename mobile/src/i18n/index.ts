@@ -11,6 +11,7 @@ import { create } from 'zustand';
 import { storage } from '@/lib/storage';
 
 import en from './locales/en.json';
+import shortcuts from './locales/shortcuts.en.json';
 import { type LanguageCode, type LanguageSetting, matchLanguage } from './languages';
 
 export { LANGUAGES };
@@ -100,7 +101,8 @@ const initialLanguage = getDeviceLanguage();
 // eslint-disable-next-line import/no-named-as-default-member -- i18next's documented setup
 void i18n.use(initReactI18next).init({
   resources: {
-    en: { translation: en },
+    // The app-icon prototype uses the English fallback in every locale.
+    en: { translation: en, shortcuts },
     ...('en' === initialLanguage
       ? {}
       : { [initialLanguage]: { translation: loadCatalog(initialLanguage) } }),

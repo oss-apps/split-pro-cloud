@@ -23,7 +23,7 @@ const destination = ({ id }: QuickActions.Action) => {
 export const initialExpenseRoute = QuickActions.initial && destination(QuickActions.initial);
 
 export const ExpenseShortcuts = () => {
-  const { t } = useTranslation();
+  const { t } = useTranslation('shortcuts');
   const signedIn = useAuthStore((state) => 'signedIn' === state.status);
   // ApiProvider manages app focus. Saving an expense invalidates user queries, too.
   const { data } = api.user.getRecentExpenseTargets.useQuery(undefined, {
@@ -36,10 +36,10 @@ export const ExpenseShortcuts = () => {
       signedIn && data?.length
         ? data.map(({ kind, id, name }) => ({
             id: `add-${kind}-${id}`,
-            title: t(`quick_actions.${kind}${suffix}`, { name }),
+            title: t(`${kind}${suffix}`, { name }),
             icon,
           }))
-        : [{ id: 'add', title: t('quick_actions.add'), icon }];
+        : [{ id: 'add', title: t('add'), icon }];
     void QuickActions.setItems(items).catch(console.warn);
   }, [data, signedIn, t]);
 

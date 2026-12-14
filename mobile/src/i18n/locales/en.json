@@ -1,11 +1,4 @@
 {
-  "quick_actions": {
-    "add": "Add an expense",
-    "friend": "Add an expense with {{name}}",
-    "group": "Add an expense in {{name}}",
-    "friend_short": "Split with {{name}}",
-    "group_short": "Split in {{name}}"
-  },
   "common": {
     "app_name": "SplitPro",
     "cancel": "Cancel",
