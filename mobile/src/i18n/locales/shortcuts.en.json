@@ -1,5 +1,7 @@
 {
   "add": "Add an expense",
+  "unavailable": "That person or group isn't available anymore",
+  "discard": "Discard this expense?",
   "friend": "Add an expense with {{name}}",
   "group": "Add an expense in {{name}}",
   "friend_short": "Split with {{name}}",

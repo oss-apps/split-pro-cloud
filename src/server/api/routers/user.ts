@@ -377,6 +377,7 @@ export const userRouter = createTRPCRouter({
         FROM "ExpenseParticipant" me
         JOIN "Expense" e ON e.id = me."expenseId"
         JOIN "ExpenseParticipant" other ON other."expenseId" = e.id AND other."userId" <> me."userId"
+        JOIN "Friendship" link ON link."userId" = me."userId" AND link."friendId" = other."userId"
         JOIN "User" f ON f.id = other."userId"
         WHERE me."userId" = ${userId} AND e."groupId" IS NULL AND f."deletedAt" IS NULL
           AND e."addedBy" = ${userId} AND e."deletedAt" IS NULL AND e."splitType" <> 'SETTLEMENT'
@@ -488,8 +489,18 @@ export const userRouter = createTRPCRouter({
   }),
 
   getFriend: protectedProcedure
-    .input(z.object({ friendId: z.number() }))
+    .input(z.object({ friendId: z.number(), shortcut: z.boolean().optional() }))
     .query(async ({ input, ctx }) => {
+      // A historical balance still allows viewing and settling, not a launcher shortcut.
+      if (input.shortcut) {
+        return ctx.db.user.findFirst({
+          where: {
+            id: input.friendId,
+            deletedAt: null,
+            friendOf: { some: { userId: ctx.session.user.id } },
+          },
+        });
+      }
       const friend = await db.user.findUnique({
         where: {
           id: input.friendId,

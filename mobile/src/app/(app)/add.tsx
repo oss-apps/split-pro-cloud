@@ -15,7 +15,7 @@ import { create } from 'zustand';
 import { AddExpenseForm } from '@/components/add-expense/AddExpenseForm';
 import { getFormSnapshot } from '@/components/add-expense/formChanges';
 import { useSaveExpense } from '@/components/add-expense/useSaveExpense';
-import { EmptyState, ModalHeader, Spinner, icons } from '@/components/ui';
+import { EmptyState, ModalHeader, Spinner, icons, toast } from '@/components/ui';
 import { api } from '@/lib/api';
 import { goBackOr, useConfirmDiscard } from '@/lib/navigation';
 import { getEditFormState, isCurrentForm, useAddExpenseStore } from '@/store/addExpenseStore';
@@ -53,7 +53,10 @@ const setForm = (update: (current: FormSeeds | null) => FormSeeds | null) =>
  */
 const AddExpense = () => {
   const { t } = useTranslation();
+  const { t: shortcutText } = useTranslation('shortcuts');
+  const utils = api.useUtils();
   const params = useLocalSearchParams<{
+    shortcut?: string;
     friendId?: string;
     groupId?: string;
     expenseId?: string;
@@ -71,6 +74,8 @@ const AddExpense = () => {
   const currentUser = useAddExpenseStore((s) => s.currentUser);
   const meQuery = api.user.me.useQuery(undefined, SEED_QUERY_OPTIONS);
   const me = meQuery.data;
+  const shortcut = !!params.shortcut;
+  const wrongAccount = shortcut && params.shortcut !== String(me?.id);
 
   // Another add screen can mount before this one unmounts, e.g. "Add new" after an error.
   const owner = useId();
@@ -127,18 +132,44 @@ const AddExpense = () => {
         : current,
     );
 
+  // Never seed from a cached target. A pin can outlive membership or the account.
+  const targetOptions = shortcut
+    ? { ...SEED_QUERY_OPTIONS, staleTime: 0, retry: false }
+    : SEED_QUERY_OPTIONS;
   const groupQuery = api.group.getGroupDetails.useQuery(
     { groupId },
-    { enabled: !!groupId, ...SEED_QUERY_OPTIONS },
+    { enabled: !!groupId && !wrongAccount, ...targetOptions },
   );
   const friendQuery = api.user.getFriend.useQuery(
-    { friendId },
-    { enabled: !!friendId, ...SEED_QUERY_OPTIONS },
+    { friendId, shortcut: shortcut || undefined },
+    { enabled: !!friendId && !wrongAccount, ...targetOptions },
   );
   const expenseQuery = api.user.getExpenseDetails.useQuery(
     { expenseId: expenseId ?? '' },
     { enabled: !!expenseId, ...SEED_QUERY_OPTIONS },
   );
+
+  const target = groupId ? groupQuery : friendQuery;
+  const checked = target.isFetchedAfterMount && !target.isFetching;
+  const unavailable =
+    shortcut &&
+    (wrongAccount ||
+      (checked &&
+        ('FORBIDDEN' === target.error?.data?.code ||
+          'NOT_FOUND' === target.error?.data?.code ||
+          null === target.data ||
+          !!groupQuery.data?.archivedAt ||
+          !!friendQuery.data?.deletedAt)));
+
+  const canSeedTarget = !shortcut || (checked && !unavailable && !target.isError);
+  const awaitingTarget = isCurrentKey && (!form.friend || !form.group);
+
+  useEffect(() => {
+    if (!me || !unavailable || !(awaitingTarget || (isCurrentKey && wrongAccount))) return;
+    toast.error(shortcutText('unavailable'));
+    void utils.user.getRecentExpenseTargets.invalidate();
+    router.replace('/add');
+  }, [me, unavailable, awaitingTarget, isCurrentKey, wrongAccount, shortcutText, utils]);
 
   const hasSeedError =
     meQuery.isError ||
@@ -148,7 +179,7 @@ const AddExpense = () => {
 
   useEffect(() => {
     const group = groupQuery.data;
-    if (!canSeed('group') || !currentUser || group?.id !== groupId) {
+    if (!canSeedTarget || !canSeed('group') || !currentUser || group?.id !== groupId) {
       return;
     }
 
@@ -159,11 +190,11 @@ const AddExpense = () => {
     useAddExpenseStore.setState({ showFriends: false });
     markSeeded('group');
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [form, groupQuery.data, currentUser]);
+  }, [form, groupQuery.data, currentUser, canSeedTarget]);
 
   useEffect(() => {
     const friend = friendQuery.data;
-    if (!canSeed('friend') || !currentUser || friend?.id !== friendId) {
+    if (!canSeedTarget || !canSeed('friend') || !currentUser || friend?.id !== friendId) {
       return;
     }
 
@@ -171,7 +202,7 @@ const AddExpense = () => {
     useAddExpenseStore.setState({ showFriends: false });
     markSeeded('friend');
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [form, friendQuery.data, currentUser]);
+  }, [form, friendQuery.data, currentUser, canSeedTarget]);
 
   useEffect(() => {
     const expense = expenseQuery.data;
@@ -186,7 +217,10 @@ const AddExpense = () => {
 
   const isReady = !!currentUser && isFormReady;
   const snapshot = useAddExpenseStore(getFormSnapshot);
-  const allowClose = useConfirmDiscard(isReady && snapshot !== form?.seeded);
+  const allowClose = useConfirmDiscard(
+    isReady && snapshot !== form?.seeded,
+    shortcutText('discard'),
+  );
   const amountRef = useRef<TextInputInstance>(null);
   const descriptionRef = useRef<TextInputInstance>(null);
   const { save, isSaving, isAmountTooLarge } = useSaveExpense(expenseId, allowClose, (field) => {

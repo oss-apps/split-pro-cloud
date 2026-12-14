@@ -147,10 +147,10 @@ const forbiddenHint = (error: unknown) => {
 const checkWhoIsIn = async (
   userId: number,
   groupId: number | null,
-  computed: Pick<ComputedExpense, 'paidBy' | 'participants'>,
+  computed: Pick<ComputedExpense, 'paidBy' | 'participants' | 'splitType'>,
   expenseId?: string,
 ) => {
-  const input = { paidBy: computed.paidBy, participants: computed.participants, expenseId };
+  const input = { ...computed, expenseId };
   try {
     if (null === groupId) {
       await assertCanSavePersonalExpense(userId, input);
@@ -755,6 +755,7 @@ export const recordSettlement = defineOperation({
     const amountMinor = parseAmount(input.amount, input.currency, 'amount');
     const money = {
       paidBy: from,
+      splitType: SplitType.SETTLEMENT,
       participants: [
         { userId: from, amount: toFixedNumber(amountMinor) },
         { userId: to, amount: -toFixedNumber(amountMinor) },

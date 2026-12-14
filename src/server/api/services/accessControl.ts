@@ -3,6 +3,7 @@ import { db } from '~/server/db';
 
 type ExpenseInput = {
   paidBy: number;
+  splitType: string;
   participants: { userId: number }[];
   expenseId?: string;
 };
@@ -164,7 +165,32 @@ export async function assertCanSavePersonalExpense(callerId: number, input: Expe
     (id) => !existingUserIds.has(id),
   );
 
-  await assertKnownUsers(callerId, newUserIds);
+  if (input.expenseId || 'SETTLEMENT' === input.splitType) {
+    return assertKnownUsers(callerId, newUserIds);
+  }
+
+  // A balance with a former friend is enough to settle, but not to create new debt.
+  const others = [...new Set(newUserIds)].filter((id) => id !== callerId);
+  const allowed = await db.user.count({
+    where: {
+      id: { in: others },
+      deletedAt: null,
+      OR: [
+        { friendOf: { some: { userId: callerId } } },
+        {
+          associatedGroups: {
+            some: { group: { archivedAt: null, groupUsers: { some: { userId: callerId } } } },
+          },
+        },
+      ],
+    },
+  });
+  if (allowed !== others.length) {
+    throw new TRPCError({
+      code: 'FORBIDDEN',
+      message: 'Only current friends or group members can be added to an expense.',
+    });
+  }
 }
 
 /**
@@ -202,7 +228,11 @@ export async function assertCanSaveGroupExpense(
   }
 
   const members = await db.groupUser.findMany({
-    where: { groupId, userId: { in: userIds } },
+    where: {
+      groupId,
+      userId: { in: userIds },
+      user: input.expenseId || 'SETTLEMENT' === input.splitType ? undefined : { deletedAt: null },
+    },
     select: { userId: true },
   });
 

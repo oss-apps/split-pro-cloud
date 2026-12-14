@@ -1,5 +1,5 @@
 import * as QuickActions from 'expo-quick-actions';
-import { router } from 'expo-router';
+import { router, usePathname } from 'expo-router';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Platform } from 'react-native';
@@ -13,11 +13,11 @@ const suffix = 'android' === Platform.OS ? '_short' : '';
 
 // Treat launcher intents as external input. Only allow the add form and its two target IDs.
 const destination = ({ id }: QuickActions.Action) => {
-  const match = /^add-(friend|group)-(\d+)$/.exec(id);
+  const match = /^add-(\d+)-(friend|group)-(\d+)$/.exec(id);
   if (!match) {
-    return '/add' as const;
+    return 'add' === id ? ('/add' as const) : ('/add?shortcut=invalid' as const);
   }
-  return { pathname: '/add' as const, params: { [`${match[1]}Id`]: match[2] } };
+  return { pathname: '/add' as const, params: { shortcut: match[1], [`${match[2]}Id`]: match[3] } };
 };
 
 export const initialExpenseRoute = QuickActions.initial && destination(QuickActions.initial);
@@ -25,6 +25,8 @@ export const initialExpenseRoute = QuickActions.initial && destination(QuickActi
 export const ExpenseShortcuts = () => {
   const { t } = useTranslation('shortcuts');
   const signedIn = useAuthStore((state) => 'signedIn' === state.status);
+  const owner = useAuthStore((state) => state.user?.id);
+  const pathname = usePathname();
   // ApiProvider manages app focus. Saving an expense invalidates user queries, too.
   const { data } = api.user.getRecentExpenseTargets.useQuery(undefined, {
     enabled: signedIn,
@@ -32,23 +34,32 @@ export const ExpenseShortcuts = () => {
   });
 
   useEffect(() => {
+    // A generic-only list retires named pins on Android. Don't publish one mid-refresh.
+    if (signedIn && !data) return;
     const items =
-      signedIn && data?.length
+      signedIn && owner && data?.length
         ? data.map(({ kind, id, name }) => ({
-            id: `add-${kind}-${id}`,
+            id: `add-${owner}-${kind}-${id}`,
             title: t(`${kind}${suffix}`, { name }),
             icon,
           }))
         : [{ id: 'add', title: t('add'), icon }];
     void QuickActions.setItems(items).catch(console.warn);
-  }, [data, signedIn, t]);
+  }, [data, owner, signedIn, t]);
 
   useEffect(() => {
     const subscription = QuickActions.addListener((action) => {
-      router.push('signedIn' === useAuthStore.getState().status ? destination(action) : '/sign-in');
+      if ('signedIn' !== useAuthStore.getState().status) {
+        router.replace('/sign-in');
+      } else if ('/add' === pathname) {
+        // Removing the current form goes through its existing dirty-form guard.
+        router.replace(destination(action));
+      } else {
+        router.push(destination(action));
+      }
     });
     return () => subscription.remove();
-  }, []);
+  }, [pathname]);
 
   return null;
 };
