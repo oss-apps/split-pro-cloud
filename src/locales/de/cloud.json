@@ -5,7 +5,12 @@
     "settled_up": "{actor, select, you {Du hast ausgeglichen} other {<name/> hat ausgeglichen}}",
     "settled_up_in": "{actor, select, you {Du hast in <group/> ausgeglichen} other {<name/> hat in <group/> ausgeglichen}}",
     "payers_two_paid_for": "{actor, select, you {Du und <name/> habt <expense/> bezahlt} other {<name/> und <other/> haben <expense/> bezahlt}}",
-    "payers_many_paid_for": "{actor, select, you {Du und {count, plural, one {# weitere Person} other {# weitere Personen}} habt <expense/> bezahlt} other {<name/> und {count, plural, one {# weitere Person} other {# weitere Personen}} haben <expense/> bezahlt}}"
+    "payers_many_paid_for": "{actor, select, you {Du und {count, plural, one {# weitere Person} other {# weitere Personen}} habt <expense/> bezahlt} other {<name/> und {count, plural, one {# weitere Person} other {# weitere Personen}} haben <expense/> bezahlt}}",
+    "your_share": "Dein Anteil",
+    "no_spending": "Noch keine Ausgaben",
+    "by_category": "Ausgaben nach Kategorie",
+    "previous_month": "Vorheriger Monat mit Ausgaben",
+    "next_month": "Nächster Monat mit Ausgaben"
   },
   "add": {
     "add_more_friends": "Weitere Freunde hinzufügen",
@@ -24,7 +29,8 @@
     "recent": "Zuletzt verwendet",
     "search_currency": "Währung suchen",
     "send_invite": "Einladung an Nutzer senden",
-    "split_waiting": "Eine Einladung ist noch ausstehend. Prüf die Aufteilung, sobald sie fertig ist."
+    "split_waiting": "Eine Einladung ist noch ausstehend. Prüf die Aufteilung, sobald sie fertig ist.",
+    "suggested_category": "Vorgeschlagen: {category}"
   },
   "ads": {
     "keeps_free": "Hält SplitPro kostenlos",

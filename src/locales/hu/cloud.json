@@ -5,7 +5,12 @@
     "settled_up": "{actor, select, you {Kiegyenlítettél} other {<name/> kiegyenlített}}",
     "settled_up_in": "{actor, select, you {Kiegyenlítettél ebben a csoportban: <group/>} other {<name/> kiegyenlített ebben a csoportban: <group/>}}",
     "payers_two_paid_for": "{actor, select, you {Te és <name/> kifizettétek ezt: <expense/>} other {<name/> és <other/> kifizette ezt: <expense/>}}",
-    "payers_many_paid_for": "{actor, select, you {Te és {count, plural, one {# másik ember} other {# másik ember}} kifizettétek ezt: <expense/>} other {<name/> és {count, plural, one {# másik ember} other {# másik ember}} kifizette ezt: <expense/>}}"
+    "payers_many_paid_for": "{actor, select, you {Te és {count, plural, one {# másik ember} other {# másik ember}} kifizettétek ezt: <expense/>} other {<name/> és {count, plural, one {# másik ember} other {# másik ember}} kifizette ezt: <expense/>}}",
+    "your_share": "A te részed",
+    "no_spending": "Még nincsenek kiadások",
+    "by_category": "Kiadások kategóriánként",
+    "previous_month": "Előző hónap kiadásokkal",
+    "next_month": "Következő hónap kiadásokkal"
   },
   "add": {
     "add_more_friends": "További barátok hozzáadása",
@@ -24,7 +29,8 @@
     "recent": "Legutóbbiak",
     "search_currency": "Pénznem keresése",
     "send_invite": "Meghívó küldése",
-    "split_waiting": "Egy meghívó még függőben van. Ha kész, nézd át a felosztást."
+    "split_waiting": "Egy meghívó még függőben van. Ha kész, nézd át a felosztást.",
+    "suggested_category": "Javaslat: {category}"
   },
   "ads": {
     "keeps_free": "Így marad ingyenes a SplitPro",

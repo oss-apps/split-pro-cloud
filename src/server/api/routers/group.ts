@@ -1,6 +1,7 @@
 import { Prisma, SplitType } from '@prisma/client';
 import { z } from 'zod';
 import { getGroupTotalsWhere } from '~/utils/balances';
+import { getSpending, spendingInput } from '../services/spending';
 import { createTRPCRouter, groupProcedure, protectedProcedure } from '~/server/api/trpc';
 import { db } from '~/server/db';
 import { runBalanceTransaction } from '../services/balanceTransaction';
@@ -337,6 +338,10 @@ export const groupRouter = createTRPCRouter({
       sendDefaultSplitPushNotification(groupId, ctx.session.user.id, !!split).catch(console.error);
       return group;
     }),
+
+  getSpending: groupProcedure
+    .input(spendingInput)
+    .query(({ input }) => getSpending(input.timeZone, { groupId: input.groupId })),
 
   getGroupTotals: groupProcedure.query(async ({ input, ctx }) => {
     const totals = await ctx.db.expense.groupBy({

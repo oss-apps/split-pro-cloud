@@ -5,7 +5,12 @@
     "settled_up": "{actor, select, you {Je hebt vereffend} other {<name/> heeft vereffend}}",
     "settled_up_in": "{actor, select, you {Je hebt vereffend in <group/>} other {<name/> heeft vereffend in <group/>}}",
     "payers_two_paid_for": "{actor, select, you {Jij en <name/> hebben <expense/> betaald} other {<name/> en <other/> hebben <expense/> betaald}}",
-    "payers_many_paid_for": "{actor, select, you {Jij en {count, plural, one {# ander} other {# anderen}} hebben <expense/> betaald} other {<name/> en {count, plural, one {# ander} other {# anderen}} hebben <expense/> betaald}}"
+    "payers_many_paid_for": "{actor, select, you {Jij en {count, plural, one {# ander} other {# anderen}} hebben <expense/> betaald} other {<name/> en {count, plural, one {# ander} other {# anderen}} hebben <expense/> betaald}}",
+    "your_share": "Jouw aandeel",
+    "no_spending": "Nog geen uitgaven",
+    "by_category": "Uitgaven per categorie",
+    "previous_month": "Vorige maand met uitgaven",
+    "next_month": "Volgende maand met uitgaven"
   },
   "add": {
     "add_more_friends": "Meer vrienden toevoegen",
@@ -24,7 +29,8 @@
     "recent": "Recent",
     "search_currency": "Valuta zoeken",
     "send_invite": "Uitnodiging sturen",
-    "split_waiting": "Er staat nog een uitnodiging open. Controleer de splitsing als die klaar is."
+    "split_waiting": "Er staat nog een uitnodiging open. Controleer de splitsing als die klaar is.",
+    "suggested_category": "Voorgesteld: {category}"
   },
   "ads": {
     "keeps_free": "Houdt SplitPro gratis",

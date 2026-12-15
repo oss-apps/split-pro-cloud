@@ -57,7 +57,10 @@
     "others_paid_for_one": "<b>{{name}}</b> és {{count}} másik ember kifizette ezt: <b>{{expense}}</b>",
     "others_paid_for_other": "<b>{{name}}</b> és {{count}} másik ember kifizette ezt: <b>{{expense}}</b>",
     "you_and_others_paid_for_one": "Te és {{count}} másik ember kifizettétek ezt: <b>{{expense}}</b>",
-    "you_and_others_paid_for_other": "Te és {{count}} másik ember kifizettétek ezt: <b>{{expense}}</b>"
+    "you_and_others_paid_for_other": "Te és {{count}} másik ember kifizettétek ezt: <b>{{expense}}</b>",
+    "your_share": "A te részed",
+    "no_spending": "Még nincsenek kiadások",
+    "by_category": "Kiadások kategóriánként"
   },
   "auth": {
     "code_invalid_length": "Írd be a(z) {{length}} karakteres kódot",
@@ -304,7 +307,8 @@
     "payers_total": "Összesen {{amount}}",
     "amount_over": "{{amount}} túl sok",
     "payers_mismatch": "A kifizetett összegek együtt {{paid}}, nem {{total}}.",
-    "paid_value_label": "Amit {{name}} fizetett"
+    "paid_value_label": "Amit {{name}} fizetett",
+    "suggested": "Javaslat"
   },
   "groups": {
     "add_to_splitpro": "{{email}} hozzáadása a SplitPróhoz",

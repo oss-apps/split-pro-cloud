@@ -15,15 +15,20 @@
     "write_review": "Napisz recenzję"
   },
   "activity": {
+    "by_category": "Wydatki według kategorii",
     "deleted_expense": "{actor, select, you {Usunąłeś(-ęłaś) wydatek <expense/>} other {<name/> usunął(-ęła) wydatek <expense/>}}",
     "empty": "Brak aktywności",
+    "next_month": "Następny miesiąc z wydatkami",
+    "no_spending": "Brak wydatków",
     "paid_for": "{actor, select, you {Zapłaciłeś(-aś) za <expense/>} other {<name/> zapłacił(a) za <expense/>}}",
     "payers_many_paid_for": "{actor, select, you {Ty i {count, plural, one {# inna osoba} few {# inne osoby} many {# innych osób} other {# innej osoby}} zapłaciliście za <expense/>} other {<name/> i {count, plural, one {# inna osoba} few {# inne osoby} many {# innych osób} other {# innej osoby}} zapłacili za <expense/>}}",
     "payers_two_paid_for": "{actor, select, you {Ty i <name/> zapłaciliście za <expense/>} other {<name/> i <other/> zapłacili za <expense/>}}",
+    "previous_month": "Poprzedni miesiąc z wydatkami",
     "settled_up": "{actor, select, you {Rozliczyłeś(-aś) się} other {<name/> rozliczył(a) się}}",
     "settled_up_in": "{actor, select, you {Rozliczyłeś(-aś) się w grupie <group/>} other {<name/> rozliczył(a) się w grupie <group/>}}",
     "you_paid": "Płacisz {amount}",
-    "you_received": "Dostajesz {amount}"
+    "you_received": "Dostajesz {amount}",
+    "your_share": "Twój udział"
   },
   "add": {
     "add_more_friends": "Dodaj więcej znajomych",
@@ -60,6 +65,7 @@
     "select_currency": "Wybierz walutę",
     "send_invite": "Wyślij zaproszenie",
     "split_waiting": "Zaproszenie wciąż oczekuje. Sprawdź podział, gdy się zakończy.",
+    "suggested_category": "Propozycja: {category}",
     "today": "Dzisiaj"
   },
   "ads": {

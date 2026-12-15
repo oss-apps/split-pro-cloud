@@ -3,6 +3,7 @@ import { TRPCError } from '@trpc/server';
 import { z } from 'zod/v4';
 
 import { getCategoryLabelKey } from '~/lib/categories';
+import { suggestCategory } from '~/server/categorySuggestion';
 import {
   assertCanSaveGroupExpense,
   assertCanSavePersonalExpense,
@@ -82,7 +83,9 @@ const categorySchema = z
     error:
       'Unknown category. Use one of: general, entertainment, games, movies, music, sports, food, diningOut, groceries, liquor, home, electronics, furniture, supplies, maintenance, mortgage, pets, rent, services, life, childcare, clothing, education, gifts, medical, taxes, travel, bus, train, car, fuel, parking, plane, taxi, utilities, cleaning, electricity, gas, internet, trash, phone, water',
   })
-  .describe('A SplitPro category key, e.g. "diningOut", "groceries", "rent"; default "general"');
+  .describe(
+    'A SplitPro category key, e.g. "diningOut", "groceries", "rent". If omitted on create, inferred from the description when enabled, otherwise "general".',
+  );
 
 const expenseFields = {
   name: z
@@ -238,7 +241,6 @@ const prepareNewExpense = async (principal: Principal, input: NewExpenseInput) =
     currency,
     computed,
     name: input.name,
-    category: input.category ?? 'general',
     date: input.date ? parseDate(input.date, 'date') : new Date(),
   };
 };
@@ -452,6 +454,8 @@ export const createExpense = defineOperation({
   handler: async (ctx, input) => {
     const prepared = await prepareNewExpense(ctx.principal, input);
     const { computed } = prepared;
+    const category =
+      input.category ?? (await suggestCategory(ctx.principal.user.id, prepared.name));
     const extras = (
       inTransaction: (tx: Prisma.TransactionClient, id: string) => Promise<void>,
     ) => ({
@@ -466,7 +470,7 @@ export const createExpense = defineOperation({
               prepared.group.id,
               computed.paidBy,
               prepared.name,
-              prepared.category,
+              category,
               toFixedNumber(computed.amountMinor),
               computed.splitType,
               prepared.currency,
@@ -481,7 +485,7 @@ export const createExpense = defineOperation({
           : addUserExpense(
               computed.paidBy,
               prepared.name,
-              prepared.category,
+              category,
               toFixedNumber(computed.amountMinor),
               computed.splitType,
               prepared.currency,

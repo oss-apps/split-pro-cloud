@@ -5,7 +5,12 @@
     "settled_up": "{actor, select, you {Tu acertaste contas} other {<name/> acertou contas}}",
     "settled_up_in": "{actor, select, you {Tu acertaste contas em <group/>} other {<name/> acertou contas em <group/>}}",
     "payers_two_paid_for": "{actor, select, you {Tu e <name/> pagaram <expense/>} other {<name/> e <other/> pagaram <expense/>}}",
-    "payers_many_paid_for": "{actor, select, you {Tu e {count, plural, one {mais # pessoa} other {mais # pessoas}} pagaram <expense/>} other {<name/> e {count, plural, one {mais # pessoa} other {mais # pessoas}} pagaram <expense/>}}"
+    "payers_many_paid_for": "{actor, select, you {Tu e {count, plural, one {mais # pessoa} other {mais # pessoas}} pagaram <expense/>} other {<name/> e {count, plural, one {mais # pessoa} other {mais # pessoas}} pagaram <expense/>}}",
+    "your_share": "A tua parte",
+    "no_spending": "Ainda não há despesas",
+    "by_category": "Despesas por categoria",
+    "previous_month": "Mês anterior com despesas",
+    "next_month": "Mês seguinte com despesas"
   },
   "add": {
     "add_more_friends": "Adicionar mais amigos",
@@ -24,7 +29,8 @@
     "recent": "Recentes",
     "search_currency": "Procurar moeda",
     "send_invite": "Enviar convite ao utilizador",
-    "split_waiting": "Há um convite pendente. Revê a divisão quando terminar."
+    "split_waiting": "Há um convite pendente. Revê a divisão quando terminar.",
+    "suggested_category": "Sugestão: {category}"
   },
   "ads": {
     "keeps_free": "Mantém o SplitPro gratuito",

@@ -15,15 +15,20 @@
     "write_review": "Napište recenzi"
   },
   "activity": {
+    "by_category": "Výdaje podle kategorie",
     "deleted_expense": "{actor, select, you {Smazali jste výdaj <expense/>} other {<name/> smazal(a) výdaj <expense/>}}",
     "empty": "Zatím žádná aktivita",
+    "next_month": "Další měsíc s výdaji",
+    "no_spending": "Zatím žádné výdaje",
     "paid_for": "{actor, select, you {Zaplatili jste <expense/>} other {<name/> zaplatil(a) <expense/>}}",
     "payers_many_paid_for": "{actor, select, you {Vy a {count, plural, one {# další} few {# další} many {# dalšího} other {# dalších}} jste zaplatili <expense/>} other {<name/> a {count, plural, one {# další} few {# další} many {# dalšího} other {# dalších}} zaplatili <expense/>}}",
     "payers_two_paid_for": "{actor, select, you {Vy a <name/> jste zaplatili <expense/>} other {<name/> a <other/> zaplatili <expense/>}}",
+    "previous_month": "Předchozí měsíc s výdaji",
     "settled_up": "{actor, select, you {Vyrovnali jste se} other {<name/> se vyrovnal(a)}}",
     "settled_up_in": "{actor, select, you {Vyrovnali jste se ve skupině <group/>} other {<name/> se vyrovnal(a) ve skupině <group/>}}",
     "you_paid": "Vy: zaplaceno {amount}",
-    "you_received": "Vy: přijato {amount}"
+    "you_received": "Vy: přijato {amount}",
+    "your_share": "Tvůj podíl"
   },
   "add": {
     "add_more_friends": "Přidat další přátele",
@@ -60,6 +65,7 @@
     "select_currency": "Vyberte měnu",
     "send_invite": "Poslat pozvánku uživateli",
     "split_waiting": "Pozvánka ještě čeká na vyřízení. Po dokončení rozdělení zkontrolujte.",
+    "suggested_category": "Navrženo: {category}",
     "today": "Dnes"
   },
   "ads": {

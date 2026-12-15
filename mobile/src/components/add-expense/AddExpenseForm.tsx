@@ -3,11 +3,13 @@ import React, { type RefObject, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { type TextInputInstance } from 'react-native';
 
+import { useCategorySuggestion } from '~/hooks/useCategorySuggestion';
 import { toInteger, toUIString } from '~/utils/numbers';
 import { getPayersDifference } from '~/utils/payerDraft';
 
 import { CurrencySheet, Input, Section } from '@/components/ui';
 import { api } from '@/lib/api';
+import { useAppConfig } from '@/lib/appConfig';
 import { hasNoPayer, isSplitWaitingForInvite, useAddExpenseStore } from '@/store/addExpenseStore';
 import { useRecentCurrencies } from '@/store/recentCurrencies';
 
@@ -49,6 +51,12 @@ export const AddExpenseForm: React.FC<{
   const description = useAddExpenseStore((s) => s.description);
   const defaultSplitHint = useAddExpenseStore((s) => s.defaultSplitHint);
   const splitType = useAddExpenseStore((s) => s.splitType);
+  const config = useAppConfig();
+  const suggestion = api.user.suggestCategory.useMutation({ retry: false });
+  useCategorySuggestion(
+    !expenseId && config.categorySuggestions && 'SETTLEMENT' !== splitType,
+    suggestion.mutateAsync,
+  );
   const isWaitingForInvite = useAddExpenseStore(isSplitWaitingForInvite);
   const payers = useAddExpenseStore((s) => s.payers);
   const amount = useAddExpenseStore((s) => s.amount);

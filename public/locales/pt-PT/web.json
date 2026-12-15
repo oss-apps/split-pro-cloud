@@ -15,15 +15,20 @@
     "write_review": "Escreve uma review"
   },
   "activity": {
+    "by_category": "Despesas por categoria",
     "deleted_expense": "{actor, select, you {Tu eliminaste a despesa <expense/>} other {<name/> eliminou a despesa <expense/>}}",
     "empty": "Ainda sem atividade",
+    "next_month": "Mês seguinte com despesas",
+    "no_spending": "Ainda não há despesas",
     "paid_for": "{actor, select, you {Tu pagaste <expense/>} other {<name/> pagou <expense/>}}",
     "payers_many_paid_for": "{actor, select, you {Tu e {count, plural, one {mais # pessoa} other {mais # pessoas}} pagaram <expense/>} other {<name/> e {count, plural, one {mais # pessoa} other {mais # pessoas}} pagaram <expense/>}}",
     "payers_two_paid_for": "{actor, select, you {Tu e <name/> pagaram <expense/>} other {<name/> e <other/> pagaram <expense/>}}",
+    "previous_month": "Mês anterior com despesas",
     "settled_up": "{actor, select, you {Tu acertaste contas} other {<name/> acertou contas}}",
     "settled_up_in": "{actor, select, you {Tu acertaste contas em <group/>} other {<name/> acertou contas em <group/>}}",
     "you_paid": "Pagaste {amount}",
-    "you_received": "Recebeste {amount}"
+    "you_received": "Recebeste {amount}",
+    "your_share": "A tua parte"
   },
   "add": {
     "add_more_friends": "Adicionar mais amigos",
@@ -60,6 +65,7 @@
     "select_currency": "Selecionar moeda",
     "send_invite": "Enviar convite ao utilizador",
     "split_waiting": "Há um convite pendente. Revê a divisão quando terminar.",
+    "suggested_category": "Sugestão: {category}",
     "today": "Hoje"
   },
   "ads": {

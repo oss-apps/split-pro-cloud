@@ -54,7 +54,10 @@
     "two_paid_for": "<b>{{name}}</b> dan <b>{{other}}</b> membayar <b>{{expense}}</b>",
     "you_and_paid_for": "Anda dan <b>{{name}}</b> membayar <b>{{expense}}</b>",
     "others_paid_for_other": "<b>{{name}}</b> dan {{count}} orang lainnya membayar <b>{{expense}}</b>",
-    "you_and_others_paid_for_other": "Anda dan {{count}} orang lainnya membayar <b>{{expense}}</b>"
+    "you_and_others_paid_for_other": "Anda dan {{count}} orang lainnya membayar <b>{{expense}}</b>",
+    "your_share": "Bagianmu",
+    "no_spending": "Belum ada pengeluaran",
+    "by_category": "Pengeluaran per kategori"
   },
   "auth": {
     "code_invalid_length": "Masukkan kode {{length}} karakter",
@@ -294,7 +297,8 @@
     "payers_total": "Total {{amount}}",
     "amount_over": "Lebih {{amount}}",
     "payers_mismatch": "Jumlah yang dibayar totalnya {{paid}}, bukan {{total}}.",
-    "paid_value_label": "Yang dibayar {{name}}"
+    "paid_value_label": "Yang dibayar {{name}}",
+    "suggested": "Saran"
   },
   "groups": {
     "add_to_splitpro": "Tambahkan {{email}} ke SplitPro",

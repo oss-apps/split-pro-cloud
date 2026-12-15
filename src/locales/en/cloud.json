@@ -41,6 +41,11 @@
     "something_went_wrong_short": "Something went wrong"
   },
   "activity": {
+    "your_share": "Your share",
+    "previous_month": "Previous month with spending",
+    "next_month": "Next month with spending",
+    "no_spending": "No spending yet",
+    "by_category": "Spending by category",
     "you_paid": "You paid {amount}",
     "you_received": "You received {amount}",
     "empty": "No activities yet",
@@ -152,6 +157,7 @@
     "add_new_expense": "Add new expense",
     "categories": "Categories",
     "description_placeholder": "Enter description",
+    "suggested_category": "Suggested: {category}",
     "select_currency": "Select currency",
     "search_currency": "Search currency",
     "no_currency": "No currency found.",

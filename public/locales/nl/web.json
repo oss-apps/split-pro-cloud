@@ -15,15 +15,20 @@
     "write_review": "Schrijf een recensie"
   },
   "activity": {
+    "by_category": "Uitgaven per categorie",
     "deleted_expense": "{actor, select, you {Je hebt de uitgave <expense/> verwijderd} other {<name/> heeft de uitgave <expense/> verwijderd}}",
     "empty": "Nog geen activiteit",
+    "next_month": "Volgende maand met uitgaven",
+    "no_spending": "Nog geen uitgaven",
     "paid_for": "{actor, select, you {Je hebt <expense/> betaald} other {<name/> heeft <expense/> betaald}}",
     "payers_many_paid_for": "{actor, select, you {Jij en {count, plural, one {# ander} other {# anderen}} hebben <expense/> betaald} other {<name/> en {count, plural, one {# ander} other {# anderen}} hebben <expense/> betaald}}",
     "payers_two_paid_for": "{actor, select, you {Jij en <name/> hebben <expense/> betaald} other {<name/> en <other/> hebben <expense/> betaald}}",
+    "previous_month": "Vorige maand met uitgaven",
     "settled_up": "{actor, select, you {Je hebt vereffend} other {<name/> heeft vereffend}}",
     "settled_up_in": "{actor, select, you {Je hebt vereffend in <group/>} other {<name/> heeft vereffend in <group/>}}",
     "you_paid": "Je betaalde {amount}",
-    "you_received": "Je ontving {amount}"
+    "you_received": "Je ontving {amount}",
+    "your_share": "Jouw aandeel"
   },
   "add": {
     "add_more_friends": "Meer vrienden toevoegen",
@@ -60,6 +65,7 @@
     "select_currency": "Selecteer munteenheid",
     "send_invite": "Uitnodiging sturen",
     "split_waiting": "Er staat nog een uitnodiging open. Controleer de splitsing als die klaar is.",
+    "suggested_category": "Voorgesteld: {category}",
     "today": "Vandaag"
   },
   "ads": {

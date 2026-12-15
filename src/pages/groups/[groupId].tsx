@@ -14,10 +14,10 @@ import {
   Archive,
   ArchiveRestore,
   UserPlus,
-  BarChartHorizontal,
   Info,
 } from 'lucide-react';
 import { AppDrawer } from '~/components/ui/drawer';
+import { SpendingDrawer } from '~/components/Expense/Spending';
 import { UserAvatar } from '~/components/ui/avatar';
 import NoMembers from '~/components/group/NoMembers';
 import AddMembers from '~/components/group/AddMembers';
@@ -66,7 +66,6 @@ const BalancePage: NextPageWithUser<{
   const groupId = parseInt(router.query.groupId as string);
 
   const groupDetailQuery = api.group.getGroupDetails.useQuery({ groupId });
-  const groupTotalQuery = api.group.getGroupTotals.useQuery({ groupId });
   const expensesQuery = api.group.getExpenses.useQuery({ groupId });
   const archiveGroupMutation = api.group.archive.useMutation();
   const unarchiveGroupMutation = api.group.unarchive.useMutation();
@@ -190,40 +189,10 @@ const BalancePage: NextPageWithUser<{
         }
         actions={
           <div className="flex gap-2">
-            <AppDrawer
-              title={t('group.statistics')}
-              trigger={<BarChartHorizontal className="h-6 w-6" />}
-              className="h-[85vh]"
-            >
-              <div className="">
-                <p className="font-semibold">{t('group.total_expenses')}</p>
-                <div className="mt-2 flex flex-wrap gap-1">
-                  {groupTotalQuery.data?.map((total, index, arr) => {
-                    return total._sum.amount != null ? (
-                      <>
-                        <div key={total.currency} className="flex flex-wrap gap-1">
-                          {total.currency} {toSignedUIString(total._sum.amount)}
-                        </div>
-                        {index < arr.length - 1 ? <span>+</span> : null}
-                      </>
-                    ) : null;
-                  })}
-                </div>
-                {expensesQuery?.data && expensesQuery?.data?.length > 0 && (
-                  <div className="mt-8">
-                    <p className="font-semibold">{t('group.first_expense')}</p>
-                    <p>
-                      {expensesQuery.data[expensesQuery.data.length - 1]?.createdAt
-                        ? formatMonthDayYear(
-                            i18n.language,
-                            expensesQuery.data[expensesQuery.data.length - 1]!.createdAt,
-                          )
-                        : '--'}
-                    </p>
-                  </div>
-                )}
-              </div>
-            </AppDrawer>
+            <SpendingDrawer
+              groupId={groupId}
+              firstExpenseAt={expensesQuery.data?.at(-1)?.createdAt}
+            />
             <AppDrawer
               title={t('group.info')}
               trigger={<Info className="h-6 w-6" />}

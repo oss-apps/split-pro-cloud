@@ -364,6 +364,9 @@
     "archived_groups": "Archived groups"
   },
   "activity": {
+    "your_share": "Your share",
+    "no_spending": "No spending yet",
+    "by_category": "Spending by category",
     "empty": "No activities yet",
     "load_failed": "Couldn't load your activity",
     "today": "Today",
@@ -436,6 +439,7 @@
     "no_matches": "No friends or groups found",
     "no_matches_description": "Type an email to add someone new.",
     "choose_category": "Choose category",
+    "suggested": "Suggested",
     "categories_title": "Categories",
     "description_placeholder": "Enter description",
     "amount_placeholder": "Enter amount",

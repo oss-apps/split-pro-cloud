@@ -5,7 +5,12 @@
     "settled_up": "{actor, select, you {Tu as remboursé} other {<name/> a remboursé}}",
     "settled_up_in": "{actor, select, you {Tu as remboursé dans <group/>} other {<name/> a remboursé dans <group/>}}",
     "payers_two_paid_for": "{actor, select, you {Toi et <name/> avez payé <expense/>} other {<name/> et <other/> ont payé <expense/>}}",
-    "payers_many_paid_for": "{actor, select, you {Toi et {count, plural, one {# autre personne} other {# autres personnes}} avez payé <expense/>} other {<name/> et {count, plural, one {# autre personne} other {# autres personnes}} ont payé <expense/>}}"
+    "payers_many_paid_for": "{actor, select, you {Toi et {count, plural, one {# autre personne} other {# autres personnes}} avez payé <expense/>} other {<name/> et {count, plural, one {# autre personne} other {# autres personnes}} ont payé <expense/>}}",
+    "your_share": "Votre part",
+    "no_spending": "Aucune dépense pour le moment",
+    "by_category": "Dépenses par catégorie",
+    "previous_month": "Mois précédent avec des dépenses",
+    "next_month": "Mois suivant avec des dépenses"
   },
   "add": {
     "add_more_friends": "Ajouter d’autres potes",
@@ -24,7 +29,8 @@
     "recent": "Récentes",
     "search_currency": "Rechercher une devise",
     "send_invite": "Envoyer une invitation",
-    "split_waiting": "Une invitation est encore en attente. Vérifie la répartition une fois terminée."
+    "split_waiting": "Une invitation est encore en attente. Vérifie la répartition une fois terminée.",
+    "suggested_category": "Suggestion : {category}"
   },
   "ads": {
     "keeps_free": "Garde SplitPro gratuit",

@@ -135,6 +135,7 @@ export const SplitRow: React.FC = () => {
 export const CategoryRow: React.FC = () => {
   const { t } = useTranslation();
   const category = useAddExpenseStore((s) => s.category);
+  const touched = useAddExpenseStore((s) => s.categoryTouched);
   const { setCategory } = useAddExpenseStore((s) => s.actions);
 
   const actions: PopUpAction[] = CATEGORY_SECTIONS.map((section) => ({
@@ -152,9 +153,17 @@ export const CategoryRow: React.FC = () => {
     }),
   }));
 
+  actions.unshift({
+    id: 'general',
+    title: t('expense.categories.general'),
+    image: getCategoryIcon('general').ios,
+    state: 'general' === category ? 'on' : 'off',
+  });
+
   return (
     <ListRow
       left={<CategoryIcon category={category} color={colors.tint} size={DETAIL_ICON_SIZE} />}
+      subtitle={!touched && 'general' !== category ? t('expense.suggested') : undefined}
       title={t('expense.category')}
       right={
         <PopUpButton

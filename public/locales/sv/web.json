@@ -15,15 +15,20 @@
     "write_review": "Skriv en recension"
   },
   "activity": {
+    "by_category": "Utgifter per kategori",
     "deleted_expense": "{actor, select, you {Du raderade utgiften <expense/>} other {<name/> raderade utgiften <expense/>}}",
     "empty": "Inga aktiviteter än",
+    "next_month": "Nästa månad med utgifter",
+    "no_spending": "Inga utgifter än",
     "paid_for": "{actor, select, you {Du betalade <expense/>} other {<name/> betalade <expense/>}}",
     "payers_many_paid_for": "{actor, select, you {Du och {count, plural, one {# annan} other {# andra}} betalade <expense/>} other {<name/> och {count, plural, one {# annan} other {# andra}} betalade <expense/>}}",
     "payers_two_paid_for": "{actor, select, you {Du och <name/> betalade <expense/>} other {<name/> och <other/> betalade <expense/>}}",
+    "previous_month": "Föregående månad med utgifter",
     "settled_up": "{actor, select, you {Du gjorde kvitt} other {<name/> gjorde kvitt}}",
     "settled_up_in": "{actor, select, you {Du gjorde kvitt i <group/>} other {<name/> gjorde kvitt i <group/>}}",
     "you_paid": "Du betalade {amount}",
-    "you_received": "Du fick {amount}"
+    "you_received": "Du fick {amount}",
+    "your_share": "Din andel"
   },
   "add": {
     "add_more_friends": "Lägg till fler vänner",
@@ -60,6 +65,7 @@
     "select_currency": "Välj valuta",
     "send_invite": "Skicka inbjudan till användaren",
     "split_waiting": "En inbjudan väntar fortfarande. Granska delningen när den är klar.",
+    "suggested_category": "Förslag: {category}",
     "today": "Idag"
   },
   "ads": {

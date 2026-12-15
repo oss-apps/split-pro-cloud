@@ -9,6 +9,7 @@ import { formatShortDate } from '~/utils/dates';
 
 import { type ActivityEntry, ActivityItem } from '@/components/activity/ActivityItem';
 import { AddExpenseAction, useCurrentUser } from '@/components/expense';
+import { SpendingSheet } from '@/components/expense/SpendingSheet';
 import { EmptyState, FullScreenSpinner, InsetStickyHeader, Text, icons } from '@/components/ui';
 import { getDeviceLocale } from '@/i18n';
 import { api } from '@/lib/api';
@@ -37,6 +38,7 @@ const Activity = () => {
   const user = useCurrentUser();
   const expensesQuery = api.user.getAllExpenses.useQuery();
   const [refreshing, setRefreshing] = useState(false);
+  const [statsOpen, setStatsOpen] = useState(false);
   const [search, setSearch] = useState('');
   const [isSearching, setIsSearching] = useState(false);
   const searchBar = useRef<SearchBarCommands>(null);
@@ -175,7 +177,16 @@ const Activity = () => {
         onCancelButtonPress={endSearch}
         onClose={endSearch}
       />
-      <AddExpenseAction />
+      <SpendingSheet visible={statsOpen} onClose={() => setStatsOpen(false)} />
+      <AddExpenseAction
+        actions={[
+          {
+            label: t('activity.your_share'),
+            icon: icons.stats,
+            onPress: () => setStatsOpen(true),
+          },
+        ]}
+      />
     </>
   );
 };

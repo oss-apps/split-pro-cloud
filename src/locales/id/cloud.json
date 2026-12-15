@@ -5,7 +5,12 @@
     "settled_up": "{actor, select, you {Anda melunasi} other {<name/> melunasi}}",
     "settled_up_in": "{actor, select, you {Anda melunasi di <group/>} other {<name/> melunasi di <group/>}}",
     "payers_two_paid_for": "{actor, select, you {Anda dan <name/> membayar <expense/>} other {<name/> dan <other/> membayar <expense/>}}",
-    "payers_many_paid_for": "{actor, select, you {Anda dan {count, plural, other {# orang lainnya}} membayar <expense/>} other {<name/> dan {count, plural, other {# orang lainnya}} membayar <expense/>}}"
+    "payers_many_paid_for": "{actor, select, you {Anda dan {count, plural, other {# orang lainnya}} membayar <expense/>} other {<name/> dan {count, plural, other {# orang lainnya}} membayar <expense/>}}",
+    "your_share": "Bagianmu",
+    "no_spending": "Belum ada pengeluaran",
+    "by_category": "Pengeluaran per kategori",
+    "previous_month": "Bulan sebelumnya dengan pengeluaran",
+    "next_month": "Bulan berikutnya dengan pengeluaran"
   },
   "add": {
     "add_more_friends": "Tambah teman lain",
@@ -24,7 +29,8 @@
     "recent": "Terbaru",
     "search_currency": "Cari mata uang",
     "send_invite": "Kirim undangan ke pengguna",
-    "split_waiting": "Undangan masih tertunda. Tinjau pembagian setelah selesai."
+    "split_waiting": "Undangan masih tertunda. Tinjau pembagian setelah selesai.",
+    "suggested_category": "Saran: {category}"
   },
   "ads": {
     "keeps_free": "Membuat SplitPro tetap gratis",

@@ -15,15 +15,20 @@
     "write_review": "Écrire un avis"
   },
   "activity": {
+    "by_category": "Dépenses par catégorie",
     "deleted_expense": "{actor, select, you {Tu as supprimé la dépense <expense/>} other {<name/> a supprimé la dépense <expense/>}}",
     "empty": "Aucune activité pour l'instant",
+    "next_month": "Mois suivant avec des dépenses",
+    "no_spending": "Aucune dépense pour le moment",
     "paid_for": "{actor, select, you {Tu as payé <expense/>} other {<name/> a payé <expense/>}}",
     "payers_many_paid_for": "{actor, select, you {Toi et {count, plural, one {# autre personne} other {# autres personnes}} avez payé <expense/>} other {<name/> et {count, plural, one {# autre personne} other {# autres personnes}} ont payé <expense/>}}",
     "payers_two_paid_for": "{actor, select, you {Toi et <name/> avez payé <expense/>} other {<name/> et <other/> ont payé <expense/>}}",
+    "previous_month": "Mois précédent avec des dépenses",
     "settled_up": "{actor, select, you {Tu as remboursé} other {<name/> a remboursé}}",
     "settled_up_in": "{actor, select, you {Tu as remboursé dans <group/>} other {<name/> a remboursé dans <group/>}}",
     "you_paid": "Tu as payé {amount}",
-    "you_received": "Tu as reçu {amount}"
+    "you_received": "Tu as reçu {amount}",
+    "your_share": "Votre part"
   },
   "add": {
     "add_more_friends": "Ajouter d’autres potes",
@@ -60,6 +65,7 @@
     "select_currency": "Choix de la devise",
     "send_invite": "Envoyer une invitation",
     "split_waiting": "Une invitation est encore en attente. Vérifie la répartition une fois terminée.",
+    "suggested_category": "Suggestion : {category}",
     "today": "Aujourd'hui"
   },
   "ads": {

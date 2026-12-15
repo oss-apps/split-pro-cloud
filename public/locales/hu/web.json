@@ -15,15 +15,20 @@
     "write_review": "Írj véleményt"
   },
   "activity": {
+    "by_category": "Kiadások kategóriánként",
     "deleted_expense": "{actor, select, you {Törölted ezt a költséget: <expense/>} other {<name/> törölte ezt a költséget: <expense/>}}",
     "empty": "Még nincsenek tevékenységek",
+    "next_month": "Következő hónap kiadásokkal",
+    "no_spending": "Még nincsenek kiadások",
     "paid_for": "{actor, select, you {Kifizetted ezt: <expense/>} other {<name/> kifizette ezt: <expense/>}}",
     "payers_many_paid_for": "{actor, select, you {Te és {count, plural, one {# másik ember} other {# másik ember}} kifizettétek ezt: <expense/>} other {<name/> és {count, plural, one {# másik ember} other {# másik ember}} kifizette ezt: <expense/>}}",
     "payers_two_paid_for": "{actor, select, you {Te és <name/> kifizettétek ezt: <expense/>} other {<name/> és <other/> kifizette ezt: <expense/>}}",
+    "previous_month": "Előző hónap kiadásokkal",
     "settled_up": "{actor, select, you {Kiegyenlítettél} other {<name/> kiegyenlített}}",
     "settled_up_in": "{actor, select, you {Kiegyenlítettél ebben a csoportban: <group/>} other {<name/> kiegyenlített ebben a csoportban: <group/>}}",
     "you_paid": "Fizettél {amount}",
-    "you_received": "Kaptál {amount}"
+    "you_received": "Kaptál {amount}",
+    "your_share": "A te részed"
   },
   "add": {
     "add_more_friends": "További barátok hozzáadása",
@@ -60,6 +65,7 @@
     "select_currency": "Válassz pénznemet",
     "send_invite": "Meghívó küldése",
     "split_waiting": "Egy meghívó még függőben van. Ha kész, nézd át a felosztást.",
+    "suggested_category": "Javaslat: {category}",
     "today": "Ma"
   },
   "ads": {

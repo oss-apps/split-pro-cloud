@@ -45,6 +45,7 @@ import { translateDefaultSplitNote, translateMessage } from '~/utils/i18nMessage
 import { useCurrencyName } from '~/hooks/useCurrencyName';
 import { useTranslation } from 'react-i18next';
 import { CATEGORIES } from '~/lib/categories';
+import { useCategorySuggestion } from '~/hooks/useCategorySuggestion';
 
 export const AddOrEditExpensePage: React.FC<{
   isStorageConfigured: boolean;
@@ -69,6 +70,13 @@ export const AddOrEditExpensePage: React.FC<{
   const expenseDate = useAddExpenseStore((s) => s.expenseDate);
   const defaultSplitHint = useAddExpenseStore((s) => s.defaultSplitHint);
   const splitType = useAddExpenseStore((s) => s.splitType);
+  const categoryTouched = useAddExpenseStore((s) => s.categoryTouched);
+  const config = api.user.getAppConfig.useQuery(undefined, { enabled: !expenseId });
+  const suggestion = api.user.suggestCategory.useMutation({ retry: false });
+  useCategorySuggestion(
+    !expenseId && !!config.data?.categorySuggestions && splitType !== SplitType.SETTLEMENT,
+    suggestion.mutateAsync,
+  );
   const hasSeveralPayers = useAddExpenseStore((s) => !!s.payers);
 
   const {
@@ -324,15 +332,29 @@ export const AddOrEditExpensePage: React.FC<{
             <div className="mt-10 flex gap-2">
               <AppDrawer
                 trigger={
-                  <div className="flex w-[70px] justify-center rounded-lg border py-2">
+                  <button
+                    type="button"
+                    aria-label={t('add.categories')}
+                    className="flex w-[70px] justify-center rounded-lg border py-2"
+                  >
                     <CategoryIcon size={20} />
-                  </div>
+                  </button>
                 }
                 title={t('add.categories')}
                 className="h-[70vh]"
                 shouldCloseOnAction
               >
                 <div className="">
+                  <DrawerClose asChild>
+                    <Button
+                      variant="ghost"
+                      className="mb-4 gap-2"
+                      onClick={() => setCategory('general')}
+                    >
+                      <Banknote />
+                      {t('categories.general')}
+                    </Button>
+                  </DrawerClose>
                   {Object.entries(CATEGORIES).map(([categoryName, items]) => {
                     return (
                       <div key={categoryName} className="mb-8">
@@ -375,6 +397,11 @@ export const AddOrEditExpensePage: React.FC<{
                 className="text-lg placeholder:text-sm"
               />
             </div>
+            {!categoryTouched && category !== 'general' && (
+              <p role="status" className="text-xs text-muted-foreground">
+                {t('add.suggested_category', { category: t(`categories.${category}`) })}
+              </p>
+            )}
             <div className="flex gap-2">
               <AppDrawer
                 trigger={

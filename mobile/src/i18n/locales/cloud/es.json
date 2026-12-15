@@ -58,7 +58,10 @@
     "others_paid_for_other": "<b>{{name}}</b> y {{count}} personas más pagaron <b>{{expense}}</b>",
     "you_and_others_paid_for_many": "Tú y {{count}} personas más pagaron <b>{{expense}}</b>",
     "you_and_others_paid_for_one": "Tú y {{count}} persona más pagaron <b>{{expense}}</b>",
-    "you_and_others_paid_for_other": "Tú y {{count}} personas más pagaron <b>{{expense}}</b>"
+    "you_and_others_paid_for_other": "Tú y {{count}} personas más pagaron <b>{{expense}}</b>",
+    "your_share": "Tu parte",
+    "no_spending": "Aún no hay gastos",
+    "by_category": "Gastos por categoría"
   },
   "auth": {
     "code_invalid_length": "Introduce el código de {{length}} caracteres",
@@ -308,7 +311,8 @@
     "payers_total": "Total {{amount}}",
     "amount_over": "{{amount}} de más",
     "payers_mismatch": "Los importes pagados suman {{paid}}, no {{total}}.",
-    "paid_value_label": "Lo que pagó {{name}}"
+    "paid_value_label": "Lo que pagó {{name}}",
+    "suggested": "Sugerencia"
   },
   "groups": {
     "add_to_splitpro": "Añadir {{email}} a SplitPro",

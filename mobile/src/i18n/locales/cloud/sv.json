@@ -56,7 +56,10 @@
     "others_paid_for_one": "<b>{{name}}</b> och {{count}} annan betalade <b>{{expense}}</b>",
     "others_paid_for_other": "<b>{{name}}</b> och {{count}} andra betalade <b>{{expense}}</b>",
     "you_and_others_paid_for_one": "Du och {{count}} annan betalade <b>{{expense}}</b>",
-    "you_and_others_paid_for_other": "Du och {{count}} andra betalade <b>{{expense}}</b>"
+    "you_and_others_paid_for_other": "Du och {{count}} andra betalade <b>{{expense}}</b>",
+    "your_share": "Din andel",
+    "no_spending": "Inga utgifter än",
+    "by_category": "Utgifter per kategori"
   },
   "auth": {
     "code_invalid_length": "Ange koden på {{length}} tecken",
@@ -301,7 +304,8 @@
     "payers_total": "Totalt {{amount}}",
     "amount_over": "{{amount}} för mycket",
     "payers_mismatch": "De betalda beloppen blir {{paid}}, inte {{total}}.",
-    "paid_value_label": "Vad {{name}} betalade"
+    "paid_value_label": "Vad {{name}} betalade",
+    "suggested": "Förslag"
   },
   "groups": {
     "add_to_splitpro": "Lägg till {{email}} i SplitPro",

@@ -5,7 +5,12 @@
     "settled_up": "{actor, select, you {Vyrovnali jste se} other {<name/> se vyrovnal(a)}}",
     "settled_up_in": "{actor, select, you {Vyrovnali jste se ve skupině <group/>} other {<name/> se vyrovnal(a) ve skupině <group/>}}",
     "payers_two_paid_for": "{actor, select, you {Vy a <name/> jste zaplatili <expense/>} other {<name/> a <other/> zaplatili <expense/>}}",
-    "payers_many_paid_for": "{actor, select, you {Vy a {count, plural, one {# další} few {# další} many {# dalšího} other {# dalších}} jste zaplatili <expense/>} other {<name/> a {count, plural, one {# další} few {# další} many {# dalšího} other {# dalších}} zaplatili <expense/>}}"
+    "payers_many_paid_for": "{actor, select, you {Vy a {count, plural, one {# další} few {# další} many {# dalšího} other {# dalších}} jste zaplatili <expense/>} other {<name/> a {count, plural, one {# další} few {# další} many {# dalšího} other {# dalších}} zaplatili <expense/>}}",
+    "your_share": "Tvůj podíl",
+    "no_spending": "Zatím žádné výdaje",
+    "by_category": "Výdaje podle kategorie",
+    "previous_month": "Předchozí měsíc s výdaji",
+    "next_month": "Další měsíc s výdaji"
   },
   "add": {
     "add_more_friends": "Přidat další přátele",
@@ -24,7 +29,8 @@
     "recent": "Nedávné",
     "search_currency": "Hledat měnu",
     "send_invite": "Poslat pozvánku uživateli",
-    "split_waiting": "Pozvánka ještě čeká na vyřízení. Po dokončení rozdělení zkontrolujte."
+    "split_waiting": "Pozvánka ještě čeká na vyřízení. Po dokončení rozdělení zkontrolujte.",
+    "suggested_category": "Navrženo: {category}"
   },
   "ads": {
     "keeps_free": "Díky tomu je SplitPro zdarma",

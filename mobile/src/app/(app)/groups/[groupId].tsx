@@ -8,7 +8,7 @@ import { getNetForUser } from '~/utils/expenseLabels';
 
 import { ExpenseListItem, MonthHeader, useCurrentUser } from '@/components/expense';
 import { ArchivedNotice } from '@/components/group/ArchivedNotice';
-import { GroupStatsSheet } from '@/components/group/GroupStatsSheet';
+import { SpendingSheet } from '@/components/expense/SpendingSheet';
 import { GroupBalances, GroupSummary } from '@/components/group/GroupSummary';
 import { NoMembers } from '@/components/group/NoMembers';
 import { shareInviteLink } from '@/components/group/invite';
@@ -266,7 +266,7 @@ const GroupDetail = () => {
         contentContainerStyle={styles.content}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
       />
-      <GroupStatsSheet
+      <SpendingSheet
         groupId={groupId}
         firstExpenseAt={expenses[expenses.length - 1]?.createdAt}
         visible={statsOpen}

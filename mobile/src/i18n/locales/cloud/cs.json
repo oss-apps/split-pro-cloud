@@ -61,7 +61,10 @@
     "you_and_others_paid_for_few": "Vy a {{count}} další jste zaplatili <b>{{expense}}</b>",
     "you_and_others_paid_for_many": "Vy a {{count}} dalšího jste zaplatili <b>{{expense}}</b>",
     "you_and_others_paid_for_one": "Vy a {{count}} další jste zaplatili <b>{{expense}}</b>",
-    "you_and_others_paid_for_other": "Vy a {{count}} dalších jste zaplatili <b>{{expense}}</b>"
+    "you_and_others_paid_for_other": "Vy a {{count}} dalších jste zaplatili <b>{{expense}}</b>",
+    "your_share": "Tvůj podíl",
+    "no_spending": "Zatím žádné výdaje",
+    "by_category": "Výdaje podle kategorie"
   },
   "auth": {
     "code_invalid_length": "Zadejte {{length}}místný kód",
@@ -318,7 +321,8 @@
     "payers_total": "Celkem {{amount}}",
     "amount_over": "{{amount}} navíc",
     "payers_mismatch": "Zaplacené částky dávají dohromady {{paid}}, ne {{total}}.",
-    "paid_value_label": "Kolik zaplatil(a) {{name}}"
+    "paid_value_label": "Kolik zaplatil(a) {{name}}",
+    "suggested": "Navrženo"
   },
   "groups": {
     "add_to_splitpro": "Přidat {{email}} do SplitPro",

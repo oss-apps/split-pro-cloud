@@ -56,7 +56,10 @@
     "others_paid_for_one": "<b>{{name}}</b> en {{count}} ander hebben <b>{{expense}}</b> betaald",
     "others_paid_for_other": "<b>{{name}}</b> en {{count}} anderen hebben <b>{{expense}}</b> betaald",
     "you_and_others_paid_for_one": "Jij en {{count}} ander hebben <b>{{expense}}</b> betaald",
-    "you_and_others_paid_for_other": "Jij en {{count}} anderen hebben <b>{{expense}}</b> betaald"
+    "you_and_others_paid_for_other": "Jij en {{count}} anderen hebben <b>{{expense}}</b> betaald",
+    "your_share": "Jouw aandeel",
+    "no_spending": "Nog geen uitgaven",
+    "by_category": "Uitgaven per categorie"
   },
   "auth": {
     "code_invalid_length": "Voer de code van {{length}} tekens in",
@@ -301,7 +304,8 @@
     "payers_total": "Totaal {{amount}}",
     "amount_over": "{{amount}} te veel",
     "payers_mismatch": "De betaalde bedragen komen op {{paid}}, niet {{total}}.",
-    "paid_value_label": "Wat {{name}} betaalde"
+    "paid_value_label": "Wat {{name}} betaalde",
+    "suggested": "Voorgesteld"
   },
   "groups": {
     "add_to_splitpro": "{{email}} toevoegen aan SplitPro",

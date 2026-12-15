@@ -33,6 +33,8 @@ import { env } from '~/env';
 import { runBalanceTransaction } from '../services/balanceTransaction';
 import { submitFeedback, submitFeedbackInput } from '../services/feedbackService';
 import { getBalanceBreakdownWithFriend } from '../services/balanceBreakdown';
+import { getSpending, spendingInput } from '../services/spending';
+import { suggestCategory } from '~/server/categorySuggestion';
 import { sendRecurringStatusPushNotification } from '../services/notificationService';
 import { pauseRulesWith, recurrenceInputSchema } from '../services/recurringService';
 import {
@@ -42,6 +44,15 @@ import {
 } from '../services/accountDeletion';
 
 export const userRouter = createTRPCRouter({
+  // POST so descriptions don't appear in query URLs.
+  suggestCategory: protectedProcedure
+    .input(z.string().trim().min(3).max(500))
+    .mutation(({ ctx, input }) => suggestCategory(ctx.session.user.id, input)),
+
+  getSpending: protectedProcedure
+    .input(spendingInput)
+    .query(({ ctx, input }) => getSpending(input.timeZone, { userId: ctx.session.user.id })),
+
   me: protectedProcedure.query(async ({ ctx }) => {
     return ctx.session.user;
   }),
@@ -680,6 +691,7 @@ export const userRouter = createTRPCRouter({
 
   /** What the native app needs from the server config, which the web reads in getServerSideProps. */
   getAppConfig: protectedProcedure.query(() => ({
+    categorySuggestions: !!env.TYPESAFE_API_KEY,
     invitesEnabled: env.ENABLE_SENDING_INVITES,
     storagePublicUrl: env.R2_PUBLIC_URL ? env.R2_PUBLIC_URL : null,
     /** "Paid by: multiple people" in the app, on with the web's MULTI_PAYER_UI_ENABLED. */

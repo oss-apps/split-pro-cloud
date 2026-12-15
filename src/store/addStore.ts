@@ -79,6 +79,7 @@ interface AddExpenseState {
   pendingInviteSplit: Record<number, number>;
   defaultSplitHint: DefaultSplitHint | undefined;
   category: string;
+  categoryTouched: boolean;
   nameOrEmail: string;
   paidBy: User | undefined;
   /**
@@ -471,6 +472,7 @@ export const useAddExpenseStore = create<AddExpenseState>()((set) => ({
   pendingInviteSplit: {},
   defaultSplitHint: undefined,
   category: 'general',
+  categoryTouched: false,
   nameOrEmail: '',
   paidBy: undefined,
   payers: null,
@@ -702,7 +704,7 @@ export const useAddExpenseStore = create<AddExpenseState>()((set) => ({
       }),
     setCurrency: (currency) => set((s) => withEditSnapshot(s, { currency, currencyTouched: true })),
     setPreferredCurrency: (preferredCurrency) => set({ preferredCurrency }),
-    setCategory: (category) => set({ category }),
+    setCategory: (category) => set({ category, categoryTouched: true }),
     setNameOrEmail: (nameOrEmail) => set({ nameOrEmail, showFriends: nameOrEmail.length > 0 }),
     setPaidBy: (paidBy) =>
       set((s) => {
@@ -759,7 +761,11 @@ export const useAddExpenseStore = create<AddExpenseState>()((set) => ({
         }
         return { currentUser, paidBy: currentUser, payers: null, participants };
       }),
-    setDescription: (description) => set({ description }),
+    setDescription: (description) =>
+      set((s) => ({
+        description,
+        category: s.categoryTouched || s.description === description ? s.category : 'general',
+      })),
     setFileUploading: (isFileUploading) => set({ isFileUploading }),
     setFileKey: (fileKey) => set({ fileKey }),
     resetState: () => {
@@ -781,6 +787,7 @@ export const useAddExpenseStore = create<AddExpenseState>()((set) => ({
         fileKey: undefined,
         isFileUploading: false,
         category: 'general',
+        categoryTouched: false,
         splitType: SplitType.EQUAL,
         group: undefined,
         nameOrEmail: '',
@@ -921,6 +928,7 @@ export const getEditFormState = (expense: ExpenseToEdit) => {
     amountStr: amount.toString(),
     canSplitScreenClosed: true,
     category: expense.category,
+    categoryTouched: true,
     currency: expense.currency,
     // An edit keeps its stored currency, whatever the group's default.
     currencyTouched: true,

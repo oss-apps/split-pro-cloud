@@ -5,7 +5,12 @@
     "settled_up": "{actor, select, you {Du gjorde kvitt} other {<name/> gjorde kvitt}}",
     "settled_up_in": "{actor, select, you {Du gjorde kvitt i <group/>} other {<name/> gjorde kvitt i <group/>}}",
     "payers_two_paid_for": "{actor, select, you {Du och <name/> betalade <expense/>} other {<name/> och <other/> betalade <expense/>}}",
-    "payers_many_paid_for": "{actor, select, you {Du och {count, plural, one {# annan} other {# andra}} betalade <expense/>} other {<name/> och {count, plural, one {# annan} other {# andra}} betalade <expense/>}}"
+    "payers_many_paid_for": "{actor, select, you {Du och {count, plural, one {# annan} other {# andra}} betalade <expense/>} other {<name/> och {count, plural, one {# annan} other {# andra}} betalade <expense/>}}",
+    "your_share": "Din andel",
+    "no_spending": "Inga utgifter än",
+    "by_category": "Utgifter per kategori",
+    "previous_month": "Föregående månad med utgifter",
+    "next_month": "Nästa månad med utgifter"
   },
   "add": {
     "add_more_friends": "Lägg till fler vänner",
@@ -24,7 +29,8 @@
     "recent": "Senaste",
     "search_currency": "Sök valuta",
     "send_invite": "Skicka inbjudan till användaren",
-    "split_waiting": "En inbjudan väntar fortfarande. Granska delningen när den är klar."
+    "split_waiting": "En inbjudan väntar fortfarande. Granska delningen när den är klar.",
+    "suggested_category": "Förslag: {category}"
   },
   "ads": {
     "keeps_free": "Håller SplitPro gratis",

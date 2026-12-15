@@ -15,15 +15,20 @@
     "write_review": "Tulis ulasan"
   },
   "activity": {
+    "by_category": "Pengeluaran per kategori",
     "deleted_expense": "{actor, select, you {Anda menghapus pengeluaran <expense/>} other {<name/> menghapus pengeluaran <expense/>}}",
     "empty": "Belum ada aktivitas",
+    "next_month": "Bulan berikutnya dengan pengeluaran",
+    "no_spending": "Belum ada pengeluaran",
     "paid_for": "{actor, select, you {Anda membayar <expense/>} other {<name/> membayar <expense/>}}",
     "payers_many_paid_for": "{actor, select, you {Anda dan {count, plural, other {# orang lainnya}} membayar <expense/>} other {<name/> dan {count, plural, other {# orang lainnya}} membayar <expense/>}}",
     "payers_two_paid_for": "{actor, select, you {Anda dan <name/> membayar <expense/>} other {<name/> dan <other/> membayar <expense/>}}",
+    "previous_month": "Bulan sebelumnya dengan pengeluaran",
     "settled_up": "{actor, select, you {Anda melunasi} other {<name/> melunasi}}",
     "settled_up_in": "{actor, select, you {Anda melunasi di <group/>} other {<name/> melunasi di <group/>}}",
     "you_paid": "Anda membayar {amount}",
-    "you_received": "Anda menerima {amount}"
+    "you_received": "Anda menerima {amount}",
+    "your_share": "Bagianmu"
   },
   "add": {
     "add_more_friends": "Tambah teman lain",
@@ -60,6 +65,7 @@
     "select_currency": "Pilih mata uang",
     "send_invite": "Kirim undangan ke pengguna",
     "split_waiting": "Undangan masih tertunda. Tinjau pembagian setelah selesai.",
+    "suggested_category": "Saran: {category}",
     "today": "Hari ini"
   },
   "ads": {
