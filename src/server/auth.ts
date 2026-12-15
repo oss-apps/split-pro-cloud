@@ -46,6 +46,7 @@ export const EMAIL_AUTH_LIMITS = {
   sendPerIpDay: { name: 'email-send:ip:1d', limit: 15, windowSeconds: DAY },
   sendPerSubnetDay: { name: 'email-send:subnet:1d', limit: 20, windowSeconds: DAY },
   existingPerIpHour: { name: 'email-send:existing:ip:1h', limit: 60, windowSeconds: HOUR },
+  // TODO: Lower these unattested-only limits once the attesting store build is widely adopted.
   nativePerHour: { name: 'email-send:native:1h', limit: 20, windowSeconds: HOUR },
   nativePerDay: { name: 'email-send:native:1d', limit: 150, windowSeconds: DAY },
   newPerHour: { name: 'email-send:new:1h', limit: 60, windowSeconds: HOUR },
@@ -119,7 +120,7 @@ const signupCap = async (scope: 'native' | 'global') => {
 
 type EmailSource =
   | { channel: 'web'; token: unknown }
-  | { channel: 'native'; reviewLogin?: boolean };
+  | { channel: 'native'; reviewLogin?: boolean; attested: boolean };
 
 /** Reserve an attempt before issuing a code. Signup traffic never consumes sign-in IP capacity. */
 export const checkEmailSend = async (email: string, ip: string, source: EmailSource) => {
@@ -149,7 +150,7 @@ export const checkEmailSend = async (email: string, ip: string, source: EmailSou
 
   // Count disposable and failed challenges too, but don't let a single saturated IP or the
   // smaller native allowance consume the remaining global allowance.
-  if ('native' === source.channel) {
+  if ('native' === source.channel && !source.attested) {
     const native = await signupCap('native');
     if (native) return native;
   }

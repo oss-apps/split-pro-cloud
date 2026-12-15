@@ -253,7 +253,7 @@ export const reviewLoginCode = () => env.REVIEW_LOGIN_CODE!.trim().toUpperCase()
 /**
  * Sends the same sign-in code as the web email provider, stored the way next-auth stores it.
  */
-export const sendEmailCode = async (rawEmail: string, ip: string) => {
+export const sendEmailCode = async (rawEmail: string, ip: string, attested = false) => {
   const email = tryNormalizeEmail(rawEmail);
 
   if (!email) {
@@ -267,6 +267,7 @@ export const sendEmailCode = async (rawEmail: string, ip: string) => {
   const isReviewLogin = isReviewLoginEmail(email);
   const blocked = await checkEmailSend(email, ip, {
     channel: 'native',
+    attested,
     reviewLogin: isReviewLogin,
   });
   if ('RateLimited' === blocked?.error) throw rateLimitedError(blocked.retryAfterSeconds);
