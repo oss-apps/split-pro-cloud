@@ -441,7 +441,7 @@ export const userRouter = createTRPCRouter({
     .mutation(async ({ input, ctx }) => {
       const randomId = randomUUID();
       const extension = /\.([a-z0-9]{1,12})$/i.exec(input.fileName)?.[1] ?? 'img';
-      const key = `${ctx.session.user.id}/${randomId}.${extension}`;
+      const key = `${ctx.session.user.id}/${randomId}.${Date.now()}.${extension}`;
 
       if (input.fileSize > FILE_SIZE_LIMIT) {
         throw new TRPCError({ code: 'BAD_REQUEST', message: 'File size limit exceeded' });

@@ -18,6 +18,7 @@ import {
   sendRecurringStatusPushNotification,
 } from './notificationService';
 import { checkRule } from './recurringService';
+import { runReceiptSweepIfDue } from './receiptSweep';
 import { insertExpense } from './splitService';
 
 /** Set to "false" to stop adding occurrences without a deploy. Missing means enabled. */
@@ -240,6 +241,10 @@ export function startRecurringRunner(intervalMs = 5 * 60 * 1000) {
       const result = await runRecurringTick();
       if (result.created || result.paused || result.failed) {
         console.info('Recurring expenses:', result);
+      }
+      // Bucket I/O must never hold up the next recurring expense tick.
+      if (!result.skipped) {
+        void runReceiptSweepIfDue().catch(() => console.error('Receipt sweep failed'));
       }
     } catch (error) {
       console.error('Recurring expenses: tick failed', error instanceof Error && error.name);

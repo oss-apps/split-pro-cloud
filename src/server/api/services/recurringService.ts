@@ -8,7 +8,7 @@ import {
 import { TRPCError } from '@trpc/server';
 import { z } from 'zod';
 
-import { deleteReceipt, detachPrivateReceipts } from '~/server/storage';
+import { detachPrivateReceipts } from '~/server/storage';
 import {
   RECURRING_FREQUENCIES,
   fromDbDate,
@@ -603,7 +603,7 @@ export async function lockAndPrepareAccountRemoval(
  */
 export async function deleteUserAccount(userId: number) {
   // Retried on a conflict like any balance change, as it deletes expenses and balances too.
-  const { receipts, ...result } = await runBalanceTransaction(async (tx) => {
+  return runBalanceTransaction(async (tx) => {
     const pausedIds = await lockAndPrepareAccountRemoval(tx, userId);
     const groups = await tx.group.findMany({
       where: { userId },
@@ -620,12 +620,10 @@ export async function deleteUserAccount(userId: number) {
     });
     // No foreign key to cascade from, see UserPlatformDay
     await tx.userPlatformDay.deleteMany({ where: { userId } });
-    const receipts = await detachPrivateReceipts(tx, userId);
+    await detachPrivateReceipts(tx, userId);
     const user = await tx.user.delete({ where: { id: userId } });
-    return { user, pausedIds, deletedGroups: groups, receipts };
+    return { user, pausedIds, deletedGroups: groups };
   });
-  receipts.forEach((file) => void deleteReceipt(file));
-  return result;
 }
 
 /**

@@ -1,0 +1,57 @@
+import { env } from '~/env';
+import { db } from '~/server/db';
+import { RECEIPT_GRACE_MS, receiptBucket, receiptKey } from '~/server/storage';
+
+/** A single claim across replicas, surviving restarts. Only a completed preview enables deletion. */
+export const runReceiptSweepIfDue = async (now = new Date(), bucket = receiptBucket()) => {
+  if (!bucket) return;
+  const key = `receipt_sweep:${env.R2_BUCKET}`;
+  const [claim] = await db.$queryRaw<{ value: string }[]>`
+    INSERT INTO "AppMetadata" (key, value, "updatedAt") VALUES (${key}, 'preview', ${now})
+    ON CONFLICT (key) DO UPDATE SET "updatedAt" = EXCLUDED."updatedAt"
+    WHERE "AppMetadata"."updatedAt" <= EXCLUDED."updatedAt" - INTERVAL '1 day'
+    RETURNING value`;
+  if (!claim) return;
+
+  const dryRun = 'live' !== claim.value;
+  const cutoff = now.getTime() - RECEIPT_GRACE_MS;
+
+  // One live reference wins over any number of deleted expenses. New attachments are
+  // necessarily newer than the cutoff (receiptForSave), so one snapshot covers all pages.
+  const rows = await db.expense.findMany({
+    where: { deletedAt: null, fileKey: { not: '' } },
+    select: { fileKey: true },
+  });
+  const live = new Set(rows.map(({ fileKey }) => receiptKey(fileKey)));
+  if (live.has(null)) throw new Error('Unrecognized receipt reference; skipping cleanup');
+
+  let candidates = 0;
+  let failed = 0;
+  let token: string | undefined;
+  do {
+    const page = await bucket.list(token);
+    if (page.IsTruncated && (!page.NextContinuationToken || page.NextContinuationToken === token)) {
+      throw new Error('Incomplete receipt listing');
+    }
+    token = page.NextContinuationToken;
+
+    // Never delete unrelated objects or guess at missing ages. Use the exact listed key for
+    // deletion, not a decoded variant which might point at a different object.
+    const orphans = (page.Contents ?? []).flatMap(({ Key, LastModified }) =>
+      Key &&
+      LastModified &&
+      LastModified.getTime() < cutoff &&
+      receiptKey(Key) === Key &&
+      !live.has(Key)
+        ? [Key]
+        : [],
+    );
+    candidates += orphans.length;
+    if (!dryRun && orphans.length) failed += await bucket.remove(orphans);
+  } while (token);
+
+  console.info('Receipt sweep', { dryRun, candidates, failed });
+  if (dryRun) {
+    await db.appMetadata.update({ where: { key }, data: { value: 'live', updatedAt: now } });
+  }
+};

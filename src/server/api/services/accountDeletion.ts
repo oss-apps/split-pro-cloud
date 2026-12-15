@@ -5,7 +5,7 @@ import { timingSafeEqual } from 'crypto';
 import { env } from '~/env';
 import { authOptions, generateEmailToken } from '~/server/auth';
 import { db } from '~/server/db';
-import { deleteReceipt, detachPrivateReceipts } from '~/server/storage';
+import { detachPrivateReceipts } from '~/server/storage';
 import { sendAccountDeletedEmail, sendAccountDeletionCodeEmail } from '~/server/mailer';
 import { isReviewLoginEmail, reviewLoginCode } from '~/server/mobileAuth';
 import {
@@ -401,10 +401,8 @@ const anonymiseAccount = async (
     },
   });
 
-  return {
-    pausedIds: [...new Set([...pausedIds, ...archivedPausedIds])],
-    receipts: await detachPrivateReceipts(tx, userId),
-  };
+  await detachPrivateReceipts(tx, userId);
+  return { pausedIds: [...new Set([...pausedIds, ...archivedPausedIds])] };
 };
 
 /**
@@ -428,7 +426,7 @@ export const deleteAccount = async (
 
   // Balances don't change, so not serializable like balance changes: that would conflict with
   // them for nothing. The rules and the account are locked row by row instead.
-  const { pausedIds, receipts } = await db.$transaction(async (tx) => {
+  const { pausedIds } = await db.$transaction(async (tx) => {
     const { count } = await tx.verificationToken.deleteMany({
       where: { identifier: deleteCodeIdentifier(userId), token: hash, expires: { gt: new Date() } },
     });
@@ -439,8 +437,6 @@ export const deleteAccount = async (
 
     return anonymiseAccount(tx, userId, email);
   }, ACCOUNT_DELETION_TRANSACTION_OPTIONS);
-
-  receipts.forEach((file) => void deleteReceipt(file));
 
   const key = String(userId);
   await Promise.all([

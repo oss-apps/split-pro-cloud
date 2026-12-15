@@ -4,25 +4,31 @@ import { test } from 'node:test';
 
 const databaseUrl = process.env.TEST_DATABASE_URL;
 
+const setup = async () => {
+  assert.match(new URL(databaseUrl!).pathname, /test/i);
+  Object.assign(process.env, {
+    DATABASE_URL: databaseUrl,
+    SKIP_ENV_VALIDATION: '1',
+    R2_URL: 'https://storage.example.test',
+    R2_BUCKET: 'receipts',
+    R2_ACCESS_KEY: 'test',
+    R2_SECRET_KEY: 'test',
+  });
+  const [{ db }, { appRouter }, { runReceiptSweepIfDue }] = await Promise.all([
+    import('~/server/db'),
+    import('~/server/api/root'),
+    import('~/server/api/services/receiptSweep'),
+  ]);
+  return { db, appRouter, runReceiptSweepIfDue };
+};
+
 void test(
   'only expense viewers can obtain a receipt, even if someone else knows its key',
   {
     skip: !databaseUrl,
   },
   async () => {
-    assert.match(new URL(databaseUrl!).pathname, /test/i);
-    Object.assign(process.env, {
-      DATABASE_URL: databaseUrl,
-      SKIP_ENV_VALIDATION: '1',
-      R2_URL: 'https://storage.example.test',
-      R2_BUCKET: 'receipts',
-      R2_ACCESS_KEY: 'test',
-      R2_SECRET_KEY: 'test',
-    });
-    const [{ db }, { appRouter }] = await Promise.all([
-      import('~/server/db'),
-      import('~/server/api/root'),
-    ]);
+    const { db, appRouter } = await setup();
     const owner = await db.user.create({ data: { name: 'Owner' } });
     const outsider = await db.user.create({ data: { name: 'Outsider' } });
     const caller = ({ id, currency }: typeof owner) =>
@@ -31,7 +37,7 @@ void test(
         ip: 'test',
         session: { user: { id, currency }, expires: new Date(Date.now() + 60_000).toISOString() },
       });
-    const key = `${owner.id}/${randomUUID()}.jpg`;
+    const key = `${owner.id}/${randomUUID()}.IMG_20261215_092311`;
     try {
       const { id: expenseId } = await db.expense.create({
         data: {
@@ -41,7 +47,7 @@ void test(
           currency: 'USD',
           paidBy: owner.id,
           addedBy: owner.id,
-          fileKey: `https://old.example.test/${key}`,
+          fileKey: `https://old.example.test/${encodeURIComponent(key)}`,
         },
       });
       const viewer = caller(owner);
@@ -53,6 +59,11 @@ void test(
       assert.equal(url.searchParams.get('X-Amz-Expires'), '600');
       const other = caller(outsider);
       await assert.rejects(other.user.getExpenseDetails({ expenseId }), { code: 'NOT_FOUND' });
+      const upload = await viewer.user.getUploadUrl({
+        fileName: 'test.jpg',
+        fileSize: 1,
+        fileType: 'image/jpeg',
+      });
       await assert.rejects(
         other.user.addOrEditExpense({
           name: 'Copy',
@@ -62,12 +73,74 @@ void test(
           splitType: 'EQUAL',
           paidBy: outsider.id,
           participants: [{ userId: outsider.id, amount: 0 }],
-          fileKey: key,
+          fileKey: upload.key,
         }),
         { code: 'BAD_REQUEST', message: 'Invalid receipt' },
       );
     } finally {
       await db.user.deleteMany({ where: { id: { in: [owner.id, outsider.id] } } });
+      await db.$disconnect();
+    }
+  },
+);
+
+void test(
+  'the sweep keeps referenced receipts and removes only orphans older than seven days',
+  { skip: !databaseUrl },
+  async () => {
+    const { db, runReceiptSweepIfDue } = await setup();
+    const owner = await db.user.create({ data: { name: 'Owner' } });
+    const key = () => `${owner.id}/${randomUUID()}.jpg`;
+    const shared = key();
+    const encoded = key();
+    const orphan = key();
+    const recent = key();
+    const day = 86_400_000;
+    const now = new Date();
+    const removed: string[] = [];
+    const bucket = {
+      list: async (token?: string) => ({
+        $metadata: {},
+        IsTruncated: !token,
+        NextContinuationToken: token ? undefined : 'next',
+        Contents: (token ? [orphan, recent] : [shared, encoded]).map((Key) => ({
+          Key,
+          LastModified: new Date(now.getTime() - (Key === recent ? 1 : 9) * day),
+        })),
+      }),
+      remove: async (keys: string[]) => {
+        removed.push(...keys);
+        return 0;
+      },
+    };
+    const clearClaim = () =>
+      db.appMetadata.deleteMany({ where: { key: 'receipt_sweep:receipts' } });
+    try {
+      await clearClaim();
+      const expense = {
+        name: 'Lunch',
+        category: 'general',
+        amount: 100,
+        currency: 'USD',
+        paidBy: owner.id,
+        addedBy: owner.id,
+      };
+      await db.expense.createMany({
+        data: [
+          { ...expense, fileKey: shared, deletedAt: now },
+          { ...expense, fileKey: `https://old.example.test/${encodeURIComponent(shared)}` },
+          { ...expense, fileKey: encodeURIComponent(encoded) },
+          { ...expense, fileKey: orphan, deletedAt: now },
+        ],
+      });
+      await runReceiptSweepIfDue(now, bucket);
+      await runReceiptSweepIfDue(now, bucket);
+      assert.deepEqual(removed, [], 'first run is a preview, including across replicas');
+      await runReceiptSweepIfDue(new Date(now.getTime() + day), bucket);
+      assert.deepEqual(removed, [orphan]);
+    } finally {
+      await clearClaim();
+      await db.user.delete({ where: { id: owner.id } });
       await db.$disconnect();
     }
   },
