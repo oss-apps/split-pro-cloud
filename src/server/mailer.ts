@@ -65,10 +65,8 @@ const getBoundedTransporter = () => {
 export async function sendSignUpEmail(email: string, token: string, url: string) {
   const { host } = new URL(url);
 
-  console.log(env.NODE_ENV);
-
   if (env.NODE_ENV === 'development') {
-    console.log('Sign in link : ', email, url, token);
+    console.log('Sign in code : ', token);
     return true;
   }
 
@@ -85,7 +83,7 @@ export async function sendAccountDeletionCodeEmail(
   expiresInMinutes: number,
 ) {
   if (env.NODE_ENV === 'development') {
-    console.log('Account deletion code : ', email, token);
+    console.log('Account deletion code : ', token);
     return true;
   }
 
@@ -98,7 +96,6 @@ export async function sendAccountDeletionCodeEmail(
 
 export async function sendAccountDeletedEmail(email: string) {
   if (env.NODE_ENV === 'development') {
-    console.log('Account deleted email : ', email);
     return true;
   }
 
@@ -117,7 +114,6 @@ export async function sendInviteEmail(email: string, name: string) {
   const { host } = new URL(env.NEXTAUTH_URL);
 
   if (env.NODE_ENV === 'development') {
-    console.log('Sending invite email', email, name);
     return;
   }
 
@@ -265,13 +261,10 @@ async function sendMail(
       console.log('SMTP server not configured, so skipping');
     }
   } catch (error) {
-    console.log('Error sending email', error);
+    const details = safeMailErrorDetails(error);
+    console.error('Error sending email', details);
     await sendToDiscord(
-      `Error sending email: ${
-        error instanceof Error
-          ? `error.message: ${error.message}\nerror.stack: ${error.stack}`
-          : 'Unknown error'
-      }`,
+      `Error sending email (code: ${details.code ?? 'unknown'}, response code: ${details.responseCode ?? 'none'})`,
     );
   }
 

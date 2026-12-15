@@ -2,10 +2,7 @@ import { env } from '~/env';
 
 export async function sendToDiscord(message: string) {
   if (!env.DISCORD_WEBHOOK_URL) {
-    console.error(
-      'Discord webhook URL is not defined in the environment variables. So printing the message to the console.',
-    );
-    console.log('Message: ', message);
+    console.error('Discord webhook URL is not configured');
     return;
   }
 

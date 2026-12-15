@@ -10,7 +10,7 @@ import ExpenseDetails from '~/components/Expense/ExpensePage';
 import { DeleteExpense } from '~/components/Expense/DeleteExpense';
 import { type NextPageWithUser } from '~/types';
 import { useTranslation } from 'react-i18next';
-import { env } from 'process';
+import { receiptBaseUrl } from '~/server/storage';
 import { Button } from '~/components/ui/button';
 
 const ExpensesPage: NextPageWithUser<{ storagePublicUrl: string | null }> = ({
@@ -76,8 +76,7 @@ ExpensesPage.auth = true;
 export async function getServerSideProps() {
   return {
     props: {
-      // Props must be JSON: undefined (no public storage URL set) crashes the page
-      storagePublicUrl: env.R2_PUBLIC_URL ?? null,
+      storagePublicUrl: receiptBaseUrl(),
     },
   };
 }

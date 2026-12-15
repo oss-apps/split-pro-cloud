@@ -26,7 +26,6 @@ export const UserInput: React.FC<{
     if (e.key === 'Backspace' && nameOrEmail === '') {
       if (group) {
         setGroup(undefined);
-        console.log('set Remove called 1', group);
 
         if (currentUser) {
           setParticipants([currentUser]);

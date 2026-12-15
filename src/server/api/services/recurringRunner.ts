@@ -142,7 +142,10 @@ const processRule = async (ruleId: number, now: Date): Promise<RuleOutcome> => {
       return { kind: 'paused' };
     }
 
-    console.error(`Recurring expense ${ruleId}: failed to add an occurrence`, error);
+    console.error(
+      `Recurring expense ${ruleId}: failed to add an occurrence`,
+      error instanceof Error && error.name,
+    );
     return { kind: 'failed' };
   }
 };
@@ -239,7 +242,7 @@ export function startRecurringRunner(intervalMs = 5 * 60 * 1000) {
         console.info('Recurring expenses:', result);
       }
     } catch (error) {
-      console.error('Recurring expenses: tick failed', error);
+      console.error('Recurring expenses: tick failed', error instanceof Error && error.name);
     } finally {
       isRunning = false;
     }

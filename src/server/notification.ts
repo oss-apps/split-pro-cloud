@@ -15,9 +15,8 @@ export async function pushNotification(
 ) {
   try {
     const _subscription = JSON.parse(subscription) as PushSubscription;
-    const response = await webPush.sendNotification(_subscription, JSON.stringify(message));
-    console.log('Push notification response', response);
+    await webPush.sendNotification(_subscription, JSON.stringify(message));
   } catch (error) {
-    console.error('Error sending push notification', error);
+    console.error('Error sending push notification', error instanceof Error && error.name);
   }
 }

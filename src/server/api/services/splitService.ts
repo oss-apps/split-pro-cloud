@@ -4,6 +4,7 @@ import { nanoid } from 'nanoid';
 import { DATA_VERSION_KEY, DIRECT_DEBTS_VERSION } from '~/migrations';
 import { addToDoneList, lockDoneList } from '~/migrations/directDebts';
 import { db } from '~/server/db';
+import { deleteReceipt, receiptForSave, receiptKey } from '~/server/storage';
 import { type SplitwiseGroup, type SplitwiseUser } from '~/types';
 import {
   type PayerInput,
@@ -344,7 +345,7 @@ export const insertExpense = async (
       splitType: input.splitType,
       currency: input.currency,
       expenseParticipants: { create: participants },
-      fileKey: input.fileKey,
+      fileKey: receiptForSave(input.currentUserId, input.fileKey),
       addedBy: input.currentUserId,
       expenseDate: input.expenseDate,
       settlementAllocationVersion: tracksAllocations ? SETTLEMENT_ALLOCATION_VERSION : null,
@@ -502,7 +503,7 @@ export async function deleteExpense(
 
     const { count } = await tx.expense.updateMany({
       where: { id: expenseId, deletedAt: null },
-      data: { deletedBy, deletedAt: new Date() },
+      data: { deletedBy, deletedAt: new Date(), fileKey: null },
     });
 
     if (0 === count) {
@@ -523,10 +524,11 @@ export async function deleteExpense(
     );
     await extras?.inTransaction?.(tx, expenseId);
 
-    return { deleted: true, changedRuleId };
+    return { deleted: true, changedRuleId, fileKey: expense.fileKey };
   });
 
   if (deleted.deleted) {
+    if (deleted.fileKey) void deleteReceipt(deleted.fileKey);
     sendExpensePushNotification(expenseId).catch(console.error);
   }
   if (deleted.changedRuleId) {
@@ -541,17 +543,7 @@ const updateExpense = async (
   input: ExpenseInput,
   expectedUpdatedAt?: Date,
 ) => {
-  const {
-    paidBy,
-    name,
-    category,
-    amount,
-    splitType,
-    currency,
-    currentUserId,
-    expenseDate,
-    fileKey,
-  } = input;
+  const { paidBy, name, category, amount, splitType, currency, currentUserId, expenseDate } = input;
 
   const expense = await tx.expense.findUnique({
     where: { id: expenseId },
@@ -569,6 +561,10 @@ const updateExpense = async (
   }
   await assertGroupNotArchived(tx, expense.groupId);
 
+  const fileKey = receiptForSave(currentUserId, input.fileKey, expense.fileKey);
+  const removedReceipt =
+    receiptKey(expense.fileKey) !== receiptKey(fileKey) ? expense.fileKey : null;
+
   // Renaming or changing the date, category or receipt never touches balances, so it must work
   // for old expenses that would not pass today's validations, and from app versions that don't
   // know about several payers.
@@ -577,7 +573,7 @@ const updateExpense = async (
       where: { id: expenseId },
       data: { name, category, fileKey, expenseDate, updatedBy: currentUserId },
     });
-    return { id: expenseId };
+    return removedReceipt;
   }
 
   // An app that doesn't know about several payers would save its own single-payer reading of them.
@@ -645,7 +641,7 @@ const updateExpense = async (
     );
   }
 
-  return { id: expenseId };
+  return removedReceipt;
 };
 
 export async function editExpense(
@@ -678,13 +674,13 @@ export async function editExpense(
     fileKey,
   };
 
-  const { edited, changedRuleIds } = await runBalanceTransaction(async (tx) => {
+  const { removedReceipt, changedRuleIds } = await runBalanceTransaction(async (tx) => {
     const recurringId = await lockRuleOfExpense(tx, expenseId);
     // Checked against the rule and expense as they were before this edit.
     const changesRecurrence =
       undefined !== recurrence &&
       (await assertCanChangeRecurrence(tx, expenseId, recurrence, currentUserId));
-    const edited = await updateExpense(tx, expenseId, input, extras?.expectedUpdatedAt);
+    const removedReceipt = await updateExpense(tx, expenseId, input, extras?.expectedUpdatedAt);
     const changedRuleIds = await syncRuleTemplate(tx, expenseId, recurringId);
     if (changesRecurrence) {
       if (recurrence && (await isStoredMultiPayer(tx, expenseId))) {
@@ -693,14 +689,15 @@ export async function editExpense(
       await setExpenseRecurrence(tx, expenseId, recurrence, currentUserId);
     }
     await extras?.inTransaction?.(tx, expenseId);
-    return { edited, changedRuleIds };
+    return { removedReceipt, changedRuleIds };
   });
 
+  if (removedReceipt) void deleteReceipt(removedReceipt);
   sendExpensePushNotification(expenseId).catch(console.error);
   changedRuleIds.forEach((ruleId) => {
     sendRecurringStatusPushNotification(ruleId).catch(console.error);
   });
-  return edited;
+  return { id: expenseId };
 }
 
 /**
@@ -962,13 +959,9 @@ export async function importGroupFromSplitwise(
     {} as Record<string, User>,
   );
 
-  console.log('userMap', userMap, splitWiseGroups);
-
   const operations = [];
-  console.log('Hello world');
 
   for (const group of splitWiseGroups) {
-    console.log('group', group);
     const dbGroup = await db.group.findUnique({
       where: {
         splitwiseGroupId: group.id.toString(),
@@ -982,8 +975,6 @@ export async function importGroupFromSplitwise(
     const groupmembers = group.members.map((member) => ({
       userId: userMap[member.email.toString()]!.id,
     }));
-
-    console.log('groupmembers', groupmembers);
 
     operations.push(
       db.group.create({

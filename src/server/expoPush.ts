@@ -17,7 +17,7 @@ export const expo = new Expo({ accessToken: env.EXPO_ACCESS_TOKEN });
 const logErrors = (results: Array<ExpoPushTicket | ExpoPushReceipt>) =>
   results.forEach((result) => {
     if ('error' === result.status) {
-      console.error('Expo push error', result.message, result.details);
+      console.error('Expo push error', result.details?.error);
     }
   });
 
@@ -92,7 +92,10 @@ export const sendExpoPushNotifications = async (tokens: string[], data: NativePu
           tickets,
         );
       } catch (error) {
-        console.error('Error sending Expo push notifications', error);
+        console.error(
+          'Error sending Expo push notifications',
+          error instanceof Error && error.name,
+        );
         return { unregistered: [], receipts: [] };
       }
     }),

@@ -10,10 +10,20 @@ await import('./src/env.js');
 /** @type {import("next").NextConfig} */
 
 import pwa from 'next-pwa';
+// @ts-expect-error next-pwa ships its default runtime rules without declarations.
+import defaultCaching from 'next-pwa/cache.js';
 
 // eslint-disable-next-line @typescript-eslint/no-unsafe-call
 const withPwa = pwa({
   dest: 'public',
+  // Workbox would otherwise keep signed receipt URLs and images long after they expire.
+  runtimeCaching: [
+    {
+      urlPattern: /^https?:\/\/.*(?:[?&]X-Amz-Signature=|\/api\/trpc\/[^?]*getExpenseDetails)/i,
+      handler: 'NetworkOnly',
+    },
+    ...defaultCaching,
+  ],
   // Next 15 emits this build-only manifest; it isn't served, so precaching it breaks SW install
   buildExcludes: [/dynamic-css-manifest\.json$/],
   // Translations are fetched on demand, so most users never download them

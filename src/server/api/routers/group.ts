@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { getGroupTotalsWhere } from '~/utils/balances';
 import { createTRPCRouter, groupProcedure, protectedProcedure } from '~/server/api/trpc';
 import { db } from '~/server/db';
+import { withSignedReceipt } from '~/server/storage';
 import { runBalanceTransaction } from '../services/balanceTransaction';
 import {
   createGroupExpense,
@@ -99,6 +100,7 @@ export const groupRouter = createTRPCRouter({
                 where: { userId: ctx.session.user.id },
               },
               expenses: {
+                select: { createdAt: true },
                 orderBy: {
                   createdAt: 'desc',
                 },
@@ -202,7 +204,11 @@ export const groupRouter = createTRPCRouter({
         if (error instanceof TRPCError) {
           throw error;
         }
-        console.error(error);
+        console.error(
+          'Failed to save group expense',
+          input.expenseId,
+          error instanceof Error && error.name,
+        );
         throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: 'Failed to create expense' });
       }
     }),
@@ -227,7 +233,7 @@ export const groupRouter = createTRPCRouter({
         },
       });
 
-      return expenses;
+      return expenses.map((expense) => ({ ...expense, fileKey: null }));
     }),
 
   getExpenseDetails: groupProcedure
@@ -258,7 +264,7 @@ export const groupRouter = createTRPCRouter({
         throw new TRPCError({ code: 'NOT_FOUND', message: 'Expense not found' });
       }
 
-      return expense;
+      return withSignedReceipt(expense);
     }),
 
   getGroupDetails: groupProcedure.query(async ({ input, ctx }) => {

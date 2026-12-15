@@ -78,8 +78,8 @@ const setup = async () => {
     }
     const line = logged.find((args) => 'Account deletion code : ' === args[0]);
     assert.ok(line, 'The code is logged in development');
-    assert.equal(line[1], user.email);
-    return String(line[2]);
+    assert.ok(!line.includes(user.email), 'The development log must not include the address');
+    return String(line[1]);
   };
 
   return {

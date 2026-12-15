@@ -1,7 +1,7 @@
 import React from 'react';
 import { Input } from '../ui/input';
 import { Label } from '../ui/label';
-import { type File, FileUp, ImagePlus, Image as ImageUploaded } from 'lucide-react';
+import { ImagePlus, Image as ImageUploaded, X } from 'lucide-react';
 import { uploadReceipt, useAddExpenseStore } from '~/store/addStore';
 import { api } from '~/utils/api';
 import { FILE_SIZE_LIMIT } from '~/lib/constants';
@@ -24,7 +24,9 @@ const getImgHeightAndWidth = (file: File) => {
 
 export const UploadFile: React.FC = () => {
   const { t } = useTranslation();
-  const hasReceipt = useAddExpenseStore((s) => s.isFileUploading || !!s.fileKey);
+  const hasReceipt = useAddExpenseStore((s) => !!s.fileKey);
+  const uploading = useAddExpenseStore((s) => s.isFileUploading);
+  const setFileKey = useAddExpenseStore((s) => s.actions.setFileKey);
 
   const getUploadUrl = api.user.getUploadUrl.useMutation();
 
@@ -32,6 +34,7 @@ export const UploadFile: React.FC = () => {
     const files = event.target.files;
 
     const file = files?.[0];
+    event.target.value = '';
 
     if (!file) return;
 
@@ -52,16 +55,25 @@ export const UploadFile: React.FC = () => {
       } else if ('failed' === result) {
         toast.error(t('add.file_upload_failed'));
       }
-    } catch (error) {
-      console.error('Error getting upload url:', error);
+    } catch {
       toast.error(t('add.file_upload_error'));
     }
   };
 
   return (
-    <div>
+    <div className="flex items-center gap-1">
+      {hasReceipt && !uploading ? (
+        <button
+          type="button"
+          aria-label={`${t('common.delete')}: ${t('expense.receipt_alt')}`}
+          className="p-1"
+          onClick={() => setFileKey('')}
+        >
+          <X className="h-4 w-4" />
+        </button>
+      ) : null}
       <Label htmlFor="picture">
-        {hasReceipt ? (
+        {hasReceipt || uploading ? (
           <ImageUploaded className="h-6 w-6 text-primary" />
         ) : (
           <ImagePlus className="h-6 w-6 text-foreground" />
@@ -70,6 +82,7 @@ export const UploadFile: React.FC = () => {
           onChange={handleFileChange}
           id="picture"
           type="file"
+          disabled={uploading}
           accept="image/*"
           className="hidden"
         />

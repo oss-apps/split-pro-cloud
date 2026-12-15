@@ -71,10 +71,8 @@ const ImportSpliwisePage: NextPageWithUser = () => {
           {} as Record<string, boolean>,
         ),
       );
-
-      console.log('Friends with outstanding balance', friendsWithOutStandingBalance);
-    } catch (e) {
-      console.error(e);
+    } catch {
+      console.error('Failed to read Splitwise import');
       toast.error(t('import.error'));
     }
   };

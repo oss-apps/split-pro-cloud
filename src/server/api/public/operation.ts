@@ -112,8 +112,8 @@ export const runOperation = async (
     }
     const apiError = toApiError(error);
     if ('internal_error' === apiError.code) {
-      // The error, never the input or credentials (they can hold names and keys).
-      console.error(`API operation ${op.name} failed`, error);
+      // DB exceptions can include the input, including names and credentials.
+      console.error(`API operation ${op.name} failed`, error instanceof Error && error.name);
     }
     throw apiError;
   }
