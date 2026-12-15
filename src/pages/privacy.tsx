@@ -71,6 +71,10 @@ const Privacy: NextPage<{ feedbackEmail: string; adsEnabled: boolean }> = ({
         <li>Expo for push notifications and app updates</li>
         <li>Google and Apple for sign-in and mobile notifications</li>
         <li>Umami for website analytics</li>
+        <li>
+          TypeSafe for category suggestions. We send only the expense description as you type,
+          without adding names, amounts or IDs.
+        </li>
       </ul>
       {adsEnabled ? (
         <>
