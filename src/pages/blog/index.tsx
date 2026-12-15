@@ -24,7 +24,8 @@ const BlogIndex: React.FC<{ posts: PostMeta[] }> = ({ posts }) => {
           blogPost: posts.map((post) => ({
             '@type': 'BlogPosting',
             headline: post.title,
-            url: `${SITE_URL}/blog/${post.slug}`,
+            url: `${SITE_URL}${post.path}`,
+            inLanguage: post.lang,
             datePublished: post.date,
           })),
         }}

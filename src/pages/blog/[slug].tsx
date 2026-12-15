@@ -12,19 +12,20 @@ import {
 import { PostCard, formatPostDate } from '~/components/Site/PostCard';
 import { Seo } from '~/components/Site/Seo';
 import { SiteLayout } from '~/components/Site/SiteLayout';
-import { type Post, type PostMeta, getAllPosts, getPost, getPostSlugs } from '~/lib/blog';
+import { type Post, type PostMeta, getAllPosts, getPost } from '~/lib/blog';
 
 const BlogPost: React.FC<{ post: Post; related: PostMeta[] }> = ({ post, related }) => (
   <SiteLayout>
     <Seo
       title={`${post.title} | SplitPro`}
       description={post.description}
-      path={`/blog/${post.slug}`}
+      path={post.path}
       type="article"
       jsonLd={{
         '@context': 'https://schema.org',
         '@type': 'BlogPosting',
         headline: post.title,
+        inLanguage: post.lang,
         description: post.description,
         datePublished: post.date,
         dateModified: post.updated ?? post.date,
@@ -35,7 +36,7 @@ const BlogPost: React.FC<{ post: Post; related: PostMeta[] }> = ({ post, related
           image: `${SITE_URL}/images/authors/koushik.webp`,
         },
         publisher: { '@type': 'Organization', name: 'SplitPro', url: SITE_URL },
-        mainEntityOfPage: `${SITE_URL}/blog/${post.slug}`,
+        mainEntityOfPage: `${SITE_URL}${post.path}`,
         image: DEFAULT_OG_IMAGE,
       }}
     />
@@ -47,7 +48,7 @@ const BlogPost: React.FC<{ post: Post; related: PostMeta[] }> = ({ post, related
         <ArrowLeft className="h-3.5 w-3.5" /> All posts
       </Link>
       <div className="mt-8 grid gap-12 xl:grid-cols-[minmax(0,1fr)_220px]">
-        <article className="mx-auto w-full max-w-3xl xl:mx-0">
+        <article lang={post.lang} className="mx-auto w-full max-w-3xl xl:mx-0">
           <header>
             {post.tags.length ? (
               <p className="text-sm text-ink-soft">{post.tags.join(' · ')}</p>
@@ -60,7 +61,10 @@ const BlogPost: React.FC<{ post: Post; related: PostMeta[] }> = ({ post, related
                 {post.description}
               </p>
             ) : null}
-            <div className="mt-8 flex items-center gap-3 border-b border-ink/10 pb-8 text-sm">
+            <div
+              lang="en"
+              className="mt-8 flex items-center gap-3 border-b border-ink/10 pb-8 text-sm"
+            >
               <Image
                 src="/images/authors/koushik.webp"
                 alt=""
@@ -81,7 +85,7 @@ const BlogPost: React.FC<{ post: Post; related: PostMeta[] }> = ({ post, related
             className="prose prose-lg mt-10 max-w-none prose-headings:scroll-mt-24 prose-headings:font-semibold prose-headings:tracking-tight prose-h2:mt-14 prose-h2:text-[1.65rem] prose-p:leading-[1.8] prose-p:text-ink/85 prose-a:font-normal prose-a:text-tone prose-a:underline-offset-4 prose-blockquote:border-ink/20 prose-blockquote:font-normal prose-blockquote:not-italic prose-blockquote:text-ink/85 prose-strong:text-ink prose-li:text-ink/85 prose-li:marker:text-ink-soft prose-table:text-base prose-th:text-ink prose-td:text-ink/85 prose-hr:border-ink/10"
             dangerouslySetInnerHTML={{ __html: post.html }}
           />
-          <aside className="mt-16 rounded-xl border border-ink/10 p-6 sm:p-8">
+          <aside lang="en" className="mt-16 rounded-xl border border-ink/10 p-6 sm:p-8">
             <p className="text-xl font-semibold text-ink">
               Try SplitPro for your next group expense
             </p>
@@ -98,7 +102,7 @@ const BlogPost: React.FC<{ post: Post; related: PostMeta[] }> = ({ post, related
               <p className="text-xs font-medium uppercase tracking-[0.14em] text-ink-soft">
                 On this page
               </p>
-              <ul className="mt-4 space-y-2.5 border-l border-ink/10 text-sm">
+              <ul lang={post.lang} className="mt-4 space-y-2.5 border-l border-ink/10 text-sm">
                 {post.headings.map((heading) => (
                   <li key={heading.id} className={3 === heading.depth ? 'pl-7' : 'pl-4'}>
                     <a
@@ -129,17 +133,21 @@ const BlogPost: React.FC<{ post: Post; related: PostMeta[] }> = ({ post, related
 );
 
 export const getStaticPaths: GetStaticPaths = () => ({
-  paths: getPostSlugs().map((slug) => ({ params: { slug } })),
+  paths: getAllPosts()
+    .filter(({ lang }) => 'en' === lang)
+    .map(({ slug }) => ({ params: { slug } })),
   fallback: false,
 });
 
 export const getStaticProps: GetStaticProps<{ post: Post; related: PostMeta[] }> = ({ params }) => {
   const slug = typeof params?.slug === 'string' ? params.slug : '';
   const post = getPost(slug);
-  if (!post) {
+  if (!post || post.lang !== (params?.lang ?? 'en')) {
     return { notFound: true };
   }
-  const others = getAllPosts().filter((p) => p.slug !== slug);
+  const others = getAllPosts().filter(
+    (p) => p.slug !== slug && (p.lang === post.lang || 'en' === p.lang),
+  );
   const sameTag = others.filter((p) => p.tags.some((tag) => post.tags.includes(tag)));
   const related = [...sameTag, ...others.filter((p) => !sameTag.includes(p))].slice(0, 3);
   return { props: { post, related } };

@@ -44,7 +44,7 @@ const buildLlmsTxt = () =>
     '## Blog',
     '',
     ...getAllPosts().map(
-      (post) => `- [${post.title}](${SITE_URL}/blog/${post.slug}): ${post.description}`,
+      (post) => `- [${post.title}](${SITE_URL}${post.path}): ${post.description}`,
     ),
     '',
     '## Optional',

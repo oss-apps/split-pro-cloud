@@ -17,7 +17,7 @@ export const getServerSideProps: GetServerSideProps = async ({ res }) => {
   const urls = [
     ...STATIC_PAGES.map((page) => ({ loc: `${SITE_URL}${page.path}`, priority: page.priority })),
     ...getAllPosts().map((post) => ({
-      loc: `${SITE_URL}/blog/${post.slug}`,
+      loc: `${SITE_URL}${post.path}`,
       priority: '0.7',
       lastmod: post.updated ?? post.date,
     })),

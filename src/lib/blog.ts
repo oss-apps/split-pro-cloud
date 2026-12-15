@@ -8,6 +8,8 @@ const BLOG_DIR = path.join(process.cwd(), 'src/content/blog');
 
 export interface PostMeta {
   slug: string;
+  lang: string;
+  path: string;
   title: string;
   description: string;
   date: string;
@@ -70,8 +72,11 @@ const slugify = (text: string) =>
 const toMeta = (slug: string, raw: string) => {
   const { data, body } = parseFrontmatter(raw);
   const words = body.split(/\s+/).filter(Boolean).length;
+  const lang = data.lang ?? 'en';
   const meta: PostMeta = {
     slug,
+    lang,
+    path: `${'en' === lang ? '' : `/${lang}`}/blog/${slug}`,
     title: data.title ?? slug,
     description: data.description ?? '',
     date: normalizeDate(data.date, slug),
