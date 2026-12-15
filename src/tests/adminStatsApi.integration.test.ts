@@ -8,6 +8,38 @@ import { test } from 'node:test';
 
 import { setupPublicApi } from './helpers/publicApi';
 
+void test(
+  'admin stats: only real signups count as new users',
+  { skip: !process.env.TEST_DATABASE_URL },
+  async () => {
+    const { db, suffix } = await setupPublicApi();
+    const { getAdminStats } = await import('~/server/api/services/adminStats');
+    const now = new Date();
+    const reviewer = `reviewer-${suffix}@splitpro.test`;
+    const today = async () =>
+      (await getAdminStats(db, { days: 1, now, internalEmails: [reviewer.toUpperCase()] }))
+        .daily[0]!;
+    const before = await today();
+    await db.user.createMany({
+      data: [
+        { createdAt: now, email: `invited-${suffix}@splitpro.test` },
+        { createdAt: now, email: `real-${suffix}@splitpro.test`, emailVerified: now },
+        { createdAt: now, email: `seed-${suffix}@EXAMPLE.com`, emailVerified: now },
+        { createdAt: now, email: reviewer, emailVerified: now },
+      ],
+    });
+    await db.user.create({
+      data: {
+        createdAt: now,
+        accounts: { create: { type: 'oauth', provider: 'apple', providerAccountId: suffix } },
+      },
+    });
+    const after = await today();
+    assert.equal(after.newUsers - before.newUsers, 2);
+    assert.equal(after.newInvitedUsers - before.newInvitedUsers, 1);
+  },
+);
+
 void test('admin stats: API usage', { skip: !process.env.TEST_DATABASE_URL }, async () => {
   const api = await setupPublicApi();
   const { db, suffix } = api;

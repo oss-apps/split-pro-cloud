@@ -16,7 +16,8 @@ import {
  *   OAuth account or a verified email. Rows made when someone was invited or added to an expense,
  *   who never signed in, are counted apart as `invitedUsers`. Deleted (anonymised) rows are never
  *   counted as users.
- * - *New users* are users whose `User.createdAt` falls on that day (`newUsersMethod`). Rows from
+ * - *New users* are users whose `User.createdAt` falls on that day (`newUsersMethod`), excluding
+ *   internal and `@example.com` accounts as for API usage. Rows from
  *   before that column existed hold an estimate (see `backfillUserCreatedAt`) once
  *   `newUsersBackfilled`, so days before `newUsersExactSince` are approximate and users without
  *   any signal are missing from them. Someone invited first and signing in later counts on the
@@ -152,6 +153,15 @@ const SIGNED_IN_JOIN = Prisma.sql`LEFT JOIN (SELECT DISTINCT "userId" FROM "Acco
   ON acc."userId" = u."id"`;
 const SIGNED_IN = Prisma.sql`(u."emailVerified" IS NOT NULL OR acc."userId" IS NOT NULL)`;
 
+/** Shared by new signups and API usage. An OAuth user may have no email. */
+const isInternalUser = (emails: string[]) => {
+  const lower = emails.map((email) => email.trim().toLowerCase()).filter(Boolean);
+  return Prisma.sql`(u."email" IS NOT NULL AND (
+    lower(u."email") LIKE '%@example.com'
+    ${lower.length ? Prisma.sql`OR lower(u."email") IN (${Prisma.join(lower)})` : Prisma.empty}
+  ))`;
+};
+
 /** Expenses the recurring runner created on its own: `e` is the "Expense", `r` its rule. */
 const AUTO_RECURRING = Prisma.sql`(e."recurringId" IS NOT NULL
   AND e."occurrenceDate" IS DISTINCT FROM r."startDate")`;
@@ -216,7 +226,7 @@ const getTotals = async (tx: Tx) => {
   };
 };
 
-const getDailyCounts = async (tx: Tx, firstDay: Date, end: Date) => {
+const getDailyCounts = async (tx: Tx, firstDay: Date, end: Date, internalEmails: string[]) => {
   const expenses = await tx.$queryRaw<KeyedRow[]>`
     SELECT
       to_char(date_trunc('day', e."createdAt"), 'YYYY-MM-DD') AS "key",
@@ -241,7 +251,7 @@ const getDailyCounts = async (tx: Tx, firstDay: Date, end: Date) => {
   const users = await tx.$queryRaw<KeyedRow[]>`
     SELECT
       to_char(date_trunc('day', u."createdAt"), 'YYYY-MM-DD') AS "key",
-      COUNT(*) FILTER (WHERE ${SIGNED_IN}) AS "newUsers",
+      COUNT(*) FILTER (WHERE ${SIGNED_IN} AND NOT ${isInternalUser(internalEmails)}) AS "newUsers",
       COUNT(*) FILTER (WHERE NOT ${SIGNED_IN}) AS "newInvitedUsers"
     FROM "User" u
     ${SIGNED_IN_JOIN}
@@ -373,17 +383,6 @@ const SOURCE_APP = 'oauth';
 const UNNAMED_APP = 'Unnamed app';
 
 /**
- * Ids of our own accounts, left out of the API numbers: the given emails and `@example.com`.
- * Emails are compared without case.
- */
-const internalUserIds = (emails: string[]) => {
-  const lower = emails.map((email) => email.trim().toLowerCase()).filter(Boolean);
-  return Prisma.sql`SELECT "id" FROM "User"
-    WHERE lower("email") LIKE '%@example.com'
-    ${lower.length ? Prisma.sql`OR lower("email") IN (${Prisma.join(lower)})` : Prisma.empty}`;
-};
-
-/**
  * API keys, connected apps and expenses added through them. `week` and `month` are the starts of
  * the last 7 and 30 UTC days. Each table is read once; the expense scan is the one also done for
  * the totals.
@@ -399,7 +398,7 @@ const getApiUsage = async (
     internalEmails,
   }: { firstDay: Date; week: Date; month: Date; end: Date; now: Date; internalEmails: string[] },
 ) => {
-  const internal = internalUserIds(internalEmails);
+  const internal = Prisma.sql`SELECT u."id" FROM "User" u WHERE ${isInternalUser(internalEmails)}`;
 
   const [keys] = await tx.$queryRaw<CountRow[]>`
     SELECT
@@ -589,7 +588,7 @@ export const getAdminStats = async (
   }: {
     days: number;
     now?: Date;
-    /** Our own accounts (reviewer demo logins, `ADMIN_STATS_EXCLUDE_EMAILS`), left out of `api` with `@example.com` */
+    /** Reviewer logins and `ADMIN_STATS_EXCLUDE_EMAILS`, excluded from `newUsers` and `api`. */
     internalEmails?: string[];
   },
 ) => {
@@ -611,7 +610,7 @@ export const getAdminStats = async (
       await tx.$executeRawUnsafe(`SET LOCAL jit = off`);
 
       const totals = await getTotals(tx);
-      const daily = await getDailyCounts(tx, firstDay, end);
+      const daily = await getDailyCounts(tx, firstDay, end, internalEmails);
       const active = await getActiveUsers(tx, {
         since,
         firstDay,

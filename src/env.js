@@ -74,7 +74,7 @@ export const env = createEnv({
     /** Bearer token for the internal admin API under /api/admin. The API is off when unset. */
     RAILWAY_ENVIRONMENT_ID: z.string().optional(),
     ADMIN_API_TOKEN: z.string().min(32).optional(),
-    /** Comma-separated emails of our own accounts, left out of the admin stats' API numbers. */
+    /** Comma-separated emails excluded from new user and API usage counts in admin stats. */
     ADMIN_STATS_EXCLUDE_EMAILS: z.string().optional(),
     DISCORD_WEBHOOK_URL: z.string().optional(),
     ADSENSE_CLIENT: z.string().startsWith('ca-pub-').optional(),

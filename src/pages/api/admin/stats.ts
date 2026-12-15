@@ -7,7 +7,7 @@ import { db } from '~/server/db';
 export const config = { api: { bodyParser: false } };
 
 /**
- * Our own accounts, left out of the API numbers: the demo accounts for app store and app directory
+ * Accounts excluded from new user and API usage counts: demo logins for app store and app directory
  * reviewers, and any listed in `ADMIN_STATS_EXCLUDE_EMAILS`. Emails are compared without case.
  */
 const internalEmails = () =>
