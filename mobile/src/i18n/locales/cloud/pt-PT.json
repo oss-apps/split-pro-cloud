@@ -125,6 +125,7 @@
     "no_results": "Nenhum amigo encontrado",
     "ok": "OK",
     "open_friend_hint": "Abre os saldos e despesas com este amigo",
+    "owed_to_you": "A receber",
     "search_friends": "Procurar amigos",
     "settle": {
       "all_balances": "Todos os saldos",
@@ -161,6 +162,7 @@
     "share_message": "Experimenta o SplitPro, uma app gratuita e de código aberto para dividir despesas com amigos.",
     "share_title": "SplitPro",
     "view_balance": "Ver saldo",
+    "you_are_owed": "Tens a receber",
     "you_get": "Tens a receber",
     "you_get_short": "tens a receber",
     "you_lent": "Emprestaste"
@@ -195,6 +197,8 @@
     "amount_too_large": "Este valor é demasiado alto. Valores e saldos podem ir até {{max}}.",
     "camera_permission": "Permite o acesso à câmara nas Definições para tirar uma foto",
     "category": "Categoria",
+    "change_group": "Mudar de grupo?",
+    "change_group_hint": "Escolhe outro grupo ou amigos. Terás de voltar a indicar quem pagou e como dividir a despesa.",
     "change_receipt": "Alterar recibo",
     "change_split": "Alterar a divisão",
     "choose_category": "Escolher categoria",
@@ -231,6 +235,7 @@
     "details": "Detalhes",
     "done": "Concluído",
     "dont_repeat": "Não repetir",
+    "each": "{{amount}} por pessoa",
     "form_error": "Não foi possível carregar este formulário de despesa.",
     "frequency": {
       "LAST_DAY_OF_MONTH": "Fim do mês"
@@ -347,6 +352,7 @@
     "members_added_other": "{{count}} membros adicionados",
     "multi_currency_hint": "* mais outras moedas",
     "name_missing": "Insere um nome para o grupo.",
+    "net_balance": "Saldo líquido",
     "next_on": "Próxima a {{date}}",
     "no_expenses": "Ainda sem despesas",
     "no_expenses_description": "Adiciona a primeira despesa deste grupo.",
@@ -355,6 +361,7 @@
     "not_found": "Grupo não encontrado",
     "not_found_description": "Pode ter sido eliminado ou já não és membro.",
     "ok": "OK",
+    "open_balances": "Saldos pendentes",
     "open_group": "Abrir grupo",
     "pause": "Pausar",
     "paused": "Em pausa",

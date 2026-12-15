@@ -95,6 +95,7 @@
     "key": "errors.language_change_failed",
     "approx": true
   },
+  "balances.expenses": "group_details.tabs.expenses",
   "balances.you_owe": "ui.expense.statements.you_owe",
   "balances.you_lent": "ui.expense.statements.you_lent",
   "balances.you_owe_short": "ui.expense.statements.you_owe",
@@ -365,6 +366,7 @@
   "expense.categories.phone": "categories:categories_list.utilities.items.phone",
   "expense.categories.water": "categories:categories_list.utilities.items.water",
   "expense.detail.edit": "actions.edit_expense",
+  "expense.detail.edit_short": "comments.edit",
   "expense.detail.delete_message": "expense_details.delete_expense_details.text",
   "expense.detail.delete_confirm": "ui.delete",
   "expense.detail.added_by": {

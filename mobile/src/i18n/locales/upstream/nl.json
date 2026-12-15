@@ -55,6 +55,7 @@
       "you_paid": "Je betaalde {{amount}}",
       "you_paid_to": "Je betaalde {{amount}} aan {{name}}"
     },
+    "expenses": "Uitgaven",
     "friend": {
       "add_expense": "Uitgave toevoegen",
       "export": "Exporteren",
@@ -149,6 +150,7 @@
       "delete_message": "Deze actie kan niet ongedaan worden gemaakt. De uitgave wordt definitief verwijderd.",
       "deleted_by": "Verwijderd door {{name}} op {{date}}",
       "edit": "Uitgave bewerken",
+      "edit_short": "Bewerken",
       "edited_by": "Aangepast door {{name}} op {{date}}",
       "owes": "{{name}} is {{amount}} verschuldigd",
       "paid": "{{name}} betaalde {{amount}}",

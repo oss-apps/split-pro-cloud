@@ -55,6 +55,7 @@
       "you_paid": "Hai pagato {{amount}}",
       "you_paid_to": "Hai pagato {{amount}} a {{name}}"
     },
+    "expenses": "Spese",
     "friend": {
       "add_expense": "Aggiungi spesa",
       "export": "Esporta",
@@ -149,6 +150,7 @@
       "delete_message": "Questa azione non può essere annullata. La spesa verrà eliminata definitivamente.",
       "deleted_by": "Eliminata da {{name}} il {{date}}",
       "edit": "Modifica spesa",
+      "edit_short": "Modifica",
       "edited_by": "Modificato da {{name}} il {{date}}",
       "owes": "{{name}} deve {{amount}}",
       "paid": "{{name}} ha pagato {{amount}}",

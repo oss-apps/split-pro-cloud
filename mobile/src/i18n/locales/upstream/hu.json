@@ -55,6 +55,7 @@
       "you_paid": "Fizettél {{amount}}",
       "you_paid_to": "Fizettél {{amount}} neki: {{name}}"
     },
+    "expenses": "Költségek",
     "friend": {
       "add_expense": "Költség hozzáadása",
       "export": "Exportálás",
@@ -149,6 +150,7 @@
       "delete_message": "Ez a művelet nem vonható vissza. Ezzel véglegesen törlöd a költséget.",
       "deleted_by": "{{name}} törölte ekkor: {{date}}",
       "edit": "Költség szerkesztése",
+      "edit_short": "Szerkesztés",
       "edited_by": "{{name}} szerkesztette ekkor: {{date}}",
       "owes": "{{name}} tartozása {{amount}}",
       "paid": "{{name}} fizetett {{amount}}",

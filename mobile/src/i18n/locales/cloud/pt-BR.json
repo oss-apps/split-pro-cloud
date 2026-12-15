@@ -122,6 +122,7 @@
     "no_results": "Nenhum amigo encontrado",
     "ok": "OK",
     "open_friend_hint": "Abre os saldos e despesas com este amigo",
+    "owed_to_you": "A receber",
     "search_friends": "Pesquisar amigos",
     "settle": {
       "all_balances": "Todos os saldos",
@@ -158,6 +159,7 @@
     "share_message": "Conheça o SplitPro, um app gratuito e de código aberto para dividir despesas com amigos.",
     "share_title": "SplitPro",
     "view_balance": "Ver saldo",
+    "you_are_owed": "Você tem a receber",
     "you_get": "Você recebe",
     "you_get_short": "você recebe"
   },
@@ -191,6 +193,8 @@
     "amount_too_large": "Este valor é alto demais. Valores e saldos podem ser de no máximo {{max}}.",
     "camera_permission": "Permita o acesso à câmera nos Ajustes para tirar uma foto",
     "category": "Categoria",
+    "change_group": "Mudar de grupo?",
+    "change_group_hint": "Escolha outro grupo ou amigos. Você precisará informar novamente quem pagou e como dividir a despesa.",
     "change_receipt": "Trocar recibo",
     "change_split": "Alterar a divisão",
     "choose_category": "Escolher categoria",
@@ -227,6 +231,7 @@
     "details": "Detalhes",
     "done": "Concluído",
     "dont_repeat": "Não repetir",
+    "each": "{{amount}} por pessoa",
     "form_error": "Não foi possível carregar este formulário de despesa.",
     "frequency": {
       "LAST_DAY_OF_MONTH": "Fim do mês"
@@ -343,6 +348,7 @@
     "members_added_other": "{{count}} membros adicionados",
     "multi_currency_hint": "* mais outras moedas",
     "name_missing": "Digite um nome para o grupo.",
+    "net_balance": "Saldo líquido",
     "next_on": "Próxima em {{date}}",
     "no_expenses": "Ainda não há despesas",
     "no_expenses_description": "Adicione a primeira despesa deste grupo.",
@@ -351,6 +357,7 @@
     "not_found": "Grupo não encontrado",
     "not_found_description": "Ele pode ter sido excluído ou você não é mais membro.",
     "ok": "OK",
+    "open_balances": "Saldos pendentes",
     "open_group": "Abrir grupo",
     "pause": "Pausar",
     "paused": "Pausada",

@@ -55,6 +55,7 @@
       "you_paid": "Anda membayar {{amount}}",
       "you_paid_to": "Anda membayar {{amount}} kepada {{name}}"
     },
+    "expenses": "Pengeluaran",
     "friend": {
       "add_expense": "Tambah pengeluaran",
       "export": "Ekspor",
@@ -149,6 +150,7 @@
       "delete_message": "Tindakan ini tidak dapat dibatalkan. Ini akan menghapus pengeluaran Anda secara permanen.",
       "deleted_by": "Dihapus oleh {{name}} pada {{date}}",
       "edit": "Edit pengeluaran",
+      "edit_short": "Edit",
       "edited_by": "Diedit oleh {{name}} pada {{date}}",
       "owes": "{{name}} berutang {{amount}}",
       "paid": "{{name}} membayar {{amount}}",

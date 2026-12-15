@@ -55,6 +55,7 @@
       "you_paid": "Pagaste {{amount}}",
       "you_paid_to": "Pagaste {{amount}} a {{name}}"
     },
+    "expenses": "Gastos",
     "friend": {
       "add_expense": "Añadir gasto",
       "export": "Exportar",
@@ -149,6 +150,7 @@
       "delete_message": "Esta acción no se puede deshacer. Esto eliminará permanentemente tu gasto.",
       "deleted_by": "Eliminado por {{name}} el {{date}}",
       "edit": "Editar gasto",
+      "edit_short": "Editar",
       "edited_by": "Editado por {{name}} el {{date}}",
       "owes": "{{name}} debe {{amount}}",
       "paid": "{{name}} pagó {{amount}}",

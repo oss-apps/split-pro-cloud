@@ -120,6 +120,7 @@
     "no_results": "Nem található barát",
     "ok": "OK",
     "open_friend_hint": "Megnyitja az ezzel a baráttal közös egyenlegeket és költségeket",
+    "owed_to_you": "Neked tartoznak",
     "search_friends": "Barátok keresése",
     "settle": {
       "all_balances": "Összes egyenleg",
@@ -156,6 +157,7 @@
     "share_message": "Nézd meg a SplitPrót, egy ingyenes, nyílt forráskódú appot a költségek barátokkal való megosztásához.",
     "share_title": "SplitPro",
     "view_balance": "Egyenleg megtekintése",
+    "you_are_owed": "Neked tartoznak",
     "you_get": "Jár neked",
     "you_get_short": "jár neked",
     "you_lent": "Kölcsönadtál"
@@ -190,6 +192,8 @@
     "amount_too_large": "Ez az összeg túl nagy. Az összegek és egyenlegek legfeljebb ennyik lehetnek: {{max}}.",
     "camera_permission": "Fotó készítéséhez engedélyezd a kamera használatát a Beállításokban",
     "category": "Kategória",
+    "change_group": "Csoportot váltasz?",
+    "change_group_hint": "Válassz másik csoportot vagy barátokat. Újra meg kell adnod, ki fizetett, és hogyan osztjátok fel a költséget.",
     "change_receipt": "Bizonylat cseréje",
     "change_split": "Felosztás módosítása",
     "choose_category": "Kategória választása",
@@ -226,6 +230,7 @@
     "details": "Részletek",
     "done": "Kész",
     "dont_repeat": "Nincs ismétlés",
+    "each": "Fejenként {{amount}}",
     "form_error": "Ezt a költségűrlapot nem sikerült betölteni.",
     "frequency": {
       "LAST_DAY_OF_MONTH": "Hónap vége"
@@ -338,6 +343,7 @@
     "members_added_other": "{{count}} tag hozzáadva",
     "multi_currency_hint": "* és más pénznemek",
     "name_missing": "Adj meg csoportnevet.",
+    "net_balance": "Nettó egyenleg",
     "next_on": "Következő: {{date}}",
     "no_expenses": "Még nincs költség",
     "no_expenses_description": "Add hozzá a csoport első költségét.",
@@ -346,6 +352,7 @@
     "not_found": "A csoport nem található",
     "not_found_description": "Lehet, hogy törölték, vagy már nem vagy tag.",
     "ok": "OK",
+    "open_balances": "Rendezetlen tartozások",
     "open_group": "Csoport megnyitása",
     "pause": "Szüneteltetés",
     "paused": "Szüneteltetve",

@@ -114,6 +114,7 @@
     "no_results": "Teman tidak ditemukan",
     "ok": "OK",
     "open_friend_hint": "Membuka saldo dan pengeluaran dengan teman ini",
+    "owed_to_you": "Piutang Anda",
     "search_friends": "Cari teman",
     "settle": {
       "all_balances": "Semua saldo",
@@ -150,6 +151,7 @@
     "share_message": "Coba SplitPro, aplikasi gratis dan sumber terbuka untuk membagi pengeluaran dengan teman.",
     "share_title": "SplitPro",
     "view_balance": "Lihat saldo",
+    "you_are_owed": "Anda menerima",
     "you_get": "Anda menerima",
     "you_get_short": "Anda menerima"
   },
@@ -183,6 +185,8 @@
     "amount_too_large": "Jumlah ini terlalu besar. Jumlah dan saldo maksimal {{max}}.",
     "camera_permission": "Izinkan akses kamera di Pengaturan untuk mengambil foto",
     "category": "Kategori",
+    "change_group": "Ganti grup?",
+    "change_group_hint": "Pilih grup baru atau teman. Siapa yang membayar dan cara membagi pengeluaran akan diatur ulang.",
     "change_receipt": "Ganti struk",
     "change_split": "Ubah cara membagi",
     "choose_category": "Pilih kategori",
@@ -219,6 +223,7 @@
     "details": "Detail",
     "done": "Selesai",
     "dont_repeat": "Jangan ulangi",
+    "each": "{{amount}} per orang",
     "form_error": "Formulir pengeluaran ini tidak dapat dimuat.",
     "frequency": {
       "LAST_DAY_OF_MONTH": "Akhir bulan"
@@ -327,6 +332,7 @@
     "members_added_other": "{{count}} anggota ditambahkan",
     "multi_currency_hint": "* ditambah mata uang lain",
     "name_missing": "Masukkan nama kelompok.",
+    "net_balance": "Saldo bersih",
     "next_on": "Berikutnya pada {{date}}",
     "no_expenses": "Belum ada pengeluaran",
     "no_expenses_description": "Tambahkan pengeluaran pertama di kelompok ini.",
@@ -335,6 +341,7 @@
     "not_found": "Kelompok tidak ditemukan",
     "not_found_description": "Mungkin sudah dihapus, atau Anda bukan anggota lagi.",
     "ok": "OK",
+    "open_balances": "Saldo belum lunas",
     "open_group": "Buka kelompok",
     "pause": "Jeda",
     "paused": "Dijeda",

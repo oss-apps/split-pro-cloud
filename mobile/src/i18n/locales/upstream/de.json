@@ -55,6 +55,7 @@
       "you_paid": "Du hast {{amount}} bezahlt",
       "you_paid_to": "Du hast {{amount}} an {{name}} bezahlt"
     },
+    "expenses": "Ausgaben",
     "friend": {
       "add_expense": "Ausgabe hinzufügen",
       "export": "Exportieren",
@@ -149,6 +150,7 @@
       "delete_message": "Diese Aktion kann nicht rückgängig gemacht werden. Diese Ausgabe wird dauerhaft gelöscht.",
       "deleted_by": "Von {{name}} gelöscht am {{date}}",
       "edit": "Ausgabe bearbeiten",
+      "edit_short": "Bearbeiten",
       "edited_by": "Von {{name}} bearbeitet am {{date}}",
       "owes": "{{name}} schuldet {{amount}}",
       "paid": "{{name}} hat {{amount}} bezahlt",

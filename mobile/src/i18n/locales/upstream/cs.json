@@ -55,6 +55,7 @@
       "you_paid": "Vy: zaplaceno {{amount}}",
       "you_paid_to": "Vy: zaplaceno {{amount}} pro {{name}}"
     },
+    "expenses": "Výdaje",
     "friend": {
       "add_expense": "Přidat výdaj",
       "export": "Exportovat",
@@ -149,6 +150,7 @@
       "delete_message": "Tato akce nemůže být vrácena. Výš výdaj bude nenávratně smazán.",
       "deleted_by": "Smazáno: {{name}}, {{date}}",
       "edit": "Upravit výdaj",
+      "edit_short": "Upravit",
       "edited_by": "Upraveno: {{name}}, {{date}}",
       "owes": "{{name}} dluží {{amount}}",
       "paid": "{{name}}: zaplaceno {{amount}}",

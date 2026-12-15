@@ -128,6 +128,7 @@
     "no_results": "Nie znaleziono znajomych",
     "ok": "OK",
     "open_friend_hint": "Otwiera salda i wydatki z tym znajomym",
+    "owed_to_you": "Należności",
     "search_friends": "Szukaj znajomych",
     "settle": {
       "all_balances": "Wszystkie salda",
@@ -164,6 +165,7 @@
     "share_message": "Sprawdź SplitPro, darmową aplikację open source do dzielenia wydatków ze znajomymi.",
     "share_title": "SplitPro",
     "view_balance": "Zobacz saldo",
+    "you_are_owed": "Należy Ci się",
     "you_get": "Odzyskujesz",
     "you_get_short": "odzyskujesz",
     "you_lent": "Pożyczyłeś(-aś)"
@@ -198,6 +200,8 @@
     "amount_too_large": "Ta kwota jest za duża. Kwoty i salda mogą wynosić maksymalnie {{max}}.",
     "camera_permission": "Zezwól na dostęp do aparatu w Ustawieniach, aby zrobić zdjęcie",
     "category": "Kategoria",
+    "change_group": "Zmienić grupę?",
+    "change_group_hint": "Wybierz inną grupę lub znajomych. Trzeba będzie ponownie wskazać, kto zapłacił i jak podzielić wydatek.",
     "change_receipt": "Zmień paragon",
     "change_split": "Zmień sposób podziału",
     "choose_category": "Wybierz kategorię",
@@ -234,6 +238,7 @@
     "details": "Szczegóły",
     "done": "Gotowe",
     "dont_repeat": "Nie powtarzaj",
+    "each": "{{amount}} na osobę",
     "form_error": "Nie udało się wczytać formularza wydatku.",
     "frequency": {
       "LAST_DAY_OF_MONTH": "Koniec miesiąca"
@@ -354,6 +359,7 @@
     "members_added_other": "Dodano {{count}} członka",
     "multi_currency_hint": "* oraz inne waluty",
     "name_missing": "Wpisz nazwę grupy.",
+    "net_balance": "Saldo netto",
     "next_on": "Następny: {{date}}",
     "no_expenses": "Brak wydatków",
     "no_expenses_description": "Dodaj pierwszy wydatek w tej grupie.",
@@ -362,6 +368,7 @@
     "not_found": "Nie znaleziono grupy",
     "not_found_description": "Mogła zostać usunięta lub nie jesteś już jej członkiem.",
     "ok": "OK",
+    "open_balances": "Nierozliczone salda",
     "open_group": "Otwórz grupę",
     "pause": "Wstrzymaj",
     "paused": "Wstrzymane",

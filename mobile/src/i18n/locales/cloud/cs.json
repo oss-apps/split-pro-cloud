@@ -128,6 +128,7 @@
     "no_results": "Žádní přátelé nenalezeni",
     "ok": "OK",
     "open_friend_hint": "Otevře zůstatky a výdaje s tímto přítelem",
+    "owed_to_you": "Dluží vám",
     "search_friends": "Hledat přátele",
     "settle": {
       "all_balances": "Všechny zůstatky",
@@ -164,6 +165,7 @@
     "share_message": "Vyzkoušejte SplitPro, bezplatnou open source aplikaci na dělení výdajů s přáteli.",
     "share_title": "SplitPro",
     "view_balance": "Zobrazit zůstatek",
+    "you_are_owed": "Dluží vám",
     "you_get": "Dostanete",
     "you_get_short": "dostanete",
     "you_lent": "Půjčili jste"
@@ -198,6 +200,8 @@
     "amount_too_large": "Tato částka je příliš vysoká. Částky a zůstatky mohou být nejvýše {{max}}.",
     "camera_permission": "Pro fotografování povolte přístup ke kameře v Nastavení",
     "category": "Kategorie",
+    "change_group": "Změnit skupinu?",
+    "change_group_hint": "Vyberte jinou skupinu nebo přátele. Bude potřeba znovu nastavit, kdo zaplatil a jak se výdaj rozdělí.",
     "change_receipt": "Změnit účtenku",
     "change_split": "Změnit rozdělení",
     "choose_category": "Vybrat kategorii",
@@ -234,6 +238,7 @@
     "details": "Podrobnosti",
     "done": "Hotovo",
     "dont_repeat": "Neopakovat",
+    "each": "{{amount}} na osobu",
     "form_error": "Tento formulář výdaje se nepodařilo načíst.",
     "frequency": {
       "LAST_DAY_OF_MONTH": "Konec měsíce"
@@ -354,6 +359,7 @@
     "members_added_other": "Přidáno {{count}} členů",
     "multi_currency_hint": "* a další měny",
     "name_missing": "Zadejte název skupiny.",
+    "net_balance": "Čistý zůstatek",
     "next_on": "Další: {{date}}",
     "no_expenses": "Zatím žádné výdaje",
     "no_expenses_description": "Přidejte první výdaj v této skupině.",
@@ -362,6 +368,7 @@
     "not_found": "Skupina nenalezena",
     "not_found_description": "Možná byla smazána nebo už nejste členem.",
     "ok": "OK",
+    "open_balances": "Nevyrovnané zůstatky",
     "open_group": "Otevřít skupinu",
     "pause": "Pozastavit",
     "paused": "Pozastaveno",

@@ -55,6 +55,7 @@
       "you_paid": "Płacisz {{amount}}",
       "you_paid_to": "Płacisz {{amount}}: {{name}}"
     },
+    "expenses": "Wydatki",
     "friend": {
       "add_expense": "Dodaj wydatek",
       "export": "Eksportuj",
@@ -149,6 +150,7 @@
       "delete_message": "Ta akcja nie może być cofnięta. To trwale usunie twój wydatek.",
       "deleted_by": "Usunięte przez: {{name}}, {{date}}",
       "edit": "Edytuj wydatek",
+      "edit_short": "Edytuj",
       "edited_by": "Edytowane przez: {{name}}, {{date}}",
       "owes": "{{name}} ma do oddania {{amount}}",
       "paid": "{{name}} płaci {{amount}}",

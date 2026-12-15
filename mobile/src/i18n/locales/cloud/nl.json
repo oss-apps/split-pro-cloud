@@ -118,6 +118,7 @@
     "no_results": "Geen vrienden gevonden",
     "ok": "OK",
     "open_friend_hint": "Opent saldo's en uitgaven met deze vriend",
+    "owed_to_you": "Je krijgt terug",
     "search_friends": "Vrienden zoeken",
     "settle": {
       "all_balances": "Alle saldo's",
@@ -154,6 +155,7 @@
     "share_message": "Bekijk SplitPro, een gratis opensource-app om uitgaven met vrienden te delen.",
     "share_title": "SplitPro",
     "view_balance": "Saldo bekijken",
+    "you_are_owed": "Je krijgt terug",
     "you_get": "Je krijgt",
     "you_get_short": "je krijgt"
   },
@@ -187,6 +189,8 @@
     "amount_too_large": "Dit bedrag is te hoog. Bedragen en saldo's mogen maximaal {{max}} zijn.",
     "camera_permission": "Sta cameratoegang toe in Instellingen om een foto te maken",
     "category": "Categorie",
+    "change_group": "Van groep wisselen?",
+    "change_group_hint": "Kies een andere groep of vrienden. Je moet opnieuw aangeven wie heeft betaald en hoe de uitgave wordt verdeeld.",
     "change_receipt": "Bonnetje wijzigen",
     "change_split": "Verdeling wijzigen",
     "choose_category": "Categorie kiezen",
@@ -223,6 +227,7 @@
     "details": "Details",
     "done": "Klaar",
     "dont_repeat": "Niet herhalen",
+    "each": "{{amount}} per persoon",
     "form_error": "Dit uitgavenformulier kon niet worden geladen.",
     "frequency": {
       "LAST_DAY_OF_MONTH": "Einde van de maand"
@@ -335,6 +340,7 @@
     "members_added_other": "{{count}} leden toegevoegd",
     "multi_currency_hint": "* plus andere valuta",
     "name_missing": "Voer een groepsnaam in.",
+    "net_balance": "Nettosaldo",
     "next_on": "Volgende op {{date}}",
     "no_expenses": "Nog geen uitgaven",
     "no_expenses_description": "Voeg de eerste uitgave in deze groep toe.",
@@ -343,6 +349,7 @@
     "not_found": "Groep niet gevonden",
     "not_found_description": "Mogelijk is hij verwijderd of ben je geen lid meer.",
     "ok": "OK",
+    "open_balances": "Openstaande bedragen",
     "open_group": "Groep openen",
     "pause": "Pauzeren",
     "paused": "Gepauzeerd",

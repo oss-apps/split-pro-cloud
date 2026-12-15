@@ -55,6 +55,7 @@
       "you_paid": "Du betalade {{amount}}",
       "you_paid_to": "Du betalade {{amount}} till {{name}}"
     },
+    "expenses": "Utgifter",
     "friend": {
       "add_expense": "Lägg till utgift",
       "export": "Exportera",
@@ -149,6 +150,7 @@
       "delete_message": "Denna åtgärd går inte att ångra. Denna utgift kommer att raderas permanent.",
       "deleted_by": "Raderad av {{name}} den {{date}}",
       "edit": "Redigera utgift",
+      "edit_short": "Redigera",
       "edited_by": "Redigerad av {{name}} den {{date}}",
       "owes": "{{name}} är skyldig {{amount}}",
       "paid": "{{name}} betalade {{amount}}",

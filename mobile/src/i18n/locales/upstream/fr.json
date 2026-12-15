@@ -55,6 +55,7 @@
       "you_paid": "Tu as payé {{amount}}",
       "you_paid_to": "Tu as payé {{amount}} à {{name}}"
     },
+    "expenses": "Dépenses",
     "friend": {
       "add_expense": "Nouvelle dépense",
       "export": "Exporter",
@@ -149,6 +150,7 @@
       "delete_message": "Cette action n'est pas réversible. Ceci supprimera définitivement ta dépense.",
       "deleted_by": "Supprimée par {{name}} le {{date}}",
       "edit": "Éditer la dépense",
+      "edit_short": "Éditer",
       "edited_by": "Éditée par {{name}} le {{date}}",
       "owes": "{{name}} doit {{amount}}",
       "paid": "{{name}} a payé {{amount}}",
