@@ -5,7 +5,7 @@ import { Platform, StyleSheet, View } from 'react-native';
 
 import { Avatar, ListRow, type ListRowProps, Text, icons } from '@/components/ui';
 import { compactMoney, formatMoney } from '@/lib/money';
-import { colors, layout, spacing } from '@/theme/tokens';
+import { balanceColor, colors, layout, spacing } from '@/theme/tokens';
 
 type FriendLike = { name?: string | null; email?: string | null; image?: string | null };
 
@@ -46,7 +46,7 @@ export const FriendBalanceRow: React.FC<FriendBalanceRowProps> = ({
   showChevron,
 }) => {
   const { t } = useTranslation();
-  const color = 0 < amount ? 'positive' : 'negative';
+  const color = balanceColor(amount);
   const name = friend.name ?? friend.email ?? '';
 
   const row = (
@@ -65,6 +65,7 @@ export const FriendBalanceRow: React.FC<FriendBalanceRowProps> = ({
         ) : context ? (
           <Text
             variant="headline"
+            color={color}
             tabular
             numberOfLines={1}
             adjustsFontSizeToFit
@@ -125,7 +126,7 @@ export const FriendBalanceRow: React.FC<FriendBalanceRowProps> = ({
                 : t('balances.you_owe')}
           </Text>
           {0 !== amount ? (
-            <Text variant="title2" tabular>
+            <Text variant="title2" color={color} tabular>
               {formatMoney(amount, currency)}
             </Text>
           ) : null}

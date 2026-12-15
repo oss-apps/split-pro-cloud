@@ -7,7 +7,7 @@ import { getGroupBalanceSummary } from '~/utils/balances';
 
 import { Avatar, ListRow, Text, icons } from '@/components/ui';
 import { compactMoney } from '@/lib/money';
-import { layout } from '@/theme/tokens';
+import { balanceColor, layout } from '@/theme/tokens';
 
 import { shareInviteLink } from './invite';
 
@@ -53,10 +53,22 @@ export const GroupBalanceRow: React.FC<GroupBalanceRowProps> = ({ group }) => {
       onPress={openGroup}
       right={
         0 === amount ? null : (
-          <Text variant="body" weight="semibold" align="right" tabular numberOfLines={1}>
+          <Text
+            color={balanceColor(amount)}
+            variant="body"
+            weight="semibold"
+            align="right"
+            tabular
+            numberOfLines={1}
+          >
             {compactMoney(amount, currency)}
             {multiCurrency ? (
-              <Text accessibilityLabel={t('groups.multi_currency_hint')}>{' *'}</Text>
+              <Text
+                color={balanceColor(amount)}
+                accessibilityLabel={t('groups.multi_currency_hint')}
+              >
+                {' *'}
+              </Text>
             ) : null}
           </Text>
         )

@@ -8,6 +8,7 @@ import {
 } from 'react-native';
 
 import {
+  ANDROID_NAVIGATION_BAR,
   BRAND,
   BRAND_CONTAINER,
   BRAND_FILL,
@@ -93,6 +94,10 @@ type ColorRole =
 export type ColorName = ColorRole;
 export type Colors = Record<ColorRole, ColorValue>;
 
+/** A net balance from the current user's side. Never use for totals or shares. */
+export const balanceColor = (net: number): ColorName =>
+  0 < net ? 'positive' : 0 > net ? 'negative' : 'secondaryLabel';
+
 const surfaces = 'android' === Platform.OS ? NATIVE_SURFACES.android : NATIVE_SURFACES.ios;
 
 /** Every role as a light/dark pair. */
@@ -169,13 +174,15 @@ export const useSchemeColor = (role: ColorRole): string => {
   return 'string' === typeof value ? value : dark ? value.dark : value.light;
 };
 
+const androidBar = ANDROID_NAVIGATION_BAR[isDark ? 'dark' : 'light'];
+
 /**
  * The Material navigation bar (the Android tab bar): a cell surface, the selected tab `tint` on a
  * wash of the signal orange, and a press is a 10% tint state layer.
  */
 export const navigationBarColors = {
-  background: surfaces.cell[isDark ? 'dark' : 'light'],
-  indicator: BRAND_CONTAINER[isDark ? 'dark' : 'light'],
+  background: androidBar.background,
+  indicator: androidBar.indicator,
   ripple: withOpacity(isDark ? BRAND.dark : BRAND.light, PRESSED_STATE_LAYER_OPACITY),
 } as const;
 

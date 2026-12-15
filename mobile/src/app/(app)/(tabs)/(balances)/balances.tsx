@@ -41,7 +41,12 @@ const Balances = () => {
   const details = api.useQueries((trpc) =>
     multiple.map(({ friendId }) => trpc.user.getBalancesWithFriend({ friendId })),
   );
-  const expanded = new Map(multiple.map(({ friendId }, index) => [friendId, details[index]?.data]));
+  const expanded = new Map(
+    multiple.map(({ friendId }, index) => {
+      const detail = details[index];
+      return [friendId, detail?.isSuccess ? detail.data : undefined];
+    }),
+  );
   const allRows = balances.flatMap((row) => {
     const entries = expanded.get(row.friendId);
     return entries?.length ? entries.map((entry) => ({ ...row, ...entry, hasMore: false })) : [row];

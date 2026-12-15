@@ -75,7 +75,7 @@ export const icons = {
   groups: { ios: 'person.3', android: 'group' },
   groupsSelected: { ios: 'person.3.fill', android: 'group' },
   groupAdd: { ios: 'person.2.badge.plus', android: 'group_add' },
-  activity: { ios: 'clock.arrow.circlepath', android: 'history' },
+  activity: { ios: 'list.bullet', android: 'list' },
   account: { ios: 'person.crop.circle', android: 'account_circle' },
   accountSelected: { ios: 'person.crop.circle.fill', android: 'account_circle' },
   person: { ios: 'person', android: 'person' },

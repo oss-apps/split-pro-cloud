@@ -13,7 +13,7 @@ import { Avatar, Icon, type IconName, ListRow, Section, Text, icons } from '@/co
 import { type RouterOutputs } from '@/lib/api';
 import { formatDate } from '@/lib/dates';
 import { compactMoney, compactSignedMoney } from '@/lib/money';
-import { colors, radii, spacing } from '@/theme/tokens';
+import { balanceColor, colors, radii, spacing } from '@/theme/tokens';
 
 import { type ParticipantLine, getParticipantLines } from './expenseDetail';
 import { ReceiptRow } from './ReceiptImage';
@@ -226,11 +226,13 @@ export const ExpenseDetails: React.FC<{ expense: Expense; userId: number }> = ({
           style={styles.summary}
         >
           <Text variant="footnote" tabular style={styles.summaryText}>
-            {net
-              ? t(0 < net ? 'activity.you_lent' : 'activity.you_owe', {
-                  amount: compactMoney(net, expense.currency),
-                })
-              : t('tabs.balances')}
+            <Text variant="footnote" weight="semibold" color={balanceColor(net ?? 0)} tabular>
+              {net
+                ? t(0 < net ? 'activity.you_lent' : 'activity.you_owe', {
+                    amount: compactMoney(net, expense.currency),
+                  })
+                : t('tabs.balances')}
+            </Text>
             {' · '}
             {yourDebts
               .map((flow) => {
@@ -269,7 +271,12 @@ export const ExpenseDetails: React.FC<{ expense: Expense; userId: number }> = ({
                     : t('groups.you_owe_member', { name: nameOf(other) })
                 }
                 right={
-                  <Text weight="semibold" tabular numberOfLines={1}>
+                  <Text
+                    color={owesYou ? 'positive' : 'negative'}
+                    weight="semibold"
+                    tabular
+                    numberOfLines={1}
+                  >
                     {compactMoney(flow.amount, expense.currency)}
                   </Text>
                 }

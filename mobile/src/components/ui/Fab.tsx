@@ -25,8 +25,8 @@ export const Fab: React.FC<FabProps> = ({ icon, label, onPress }) => (
     android_ripple={{ color: colors.highlight, foreground: true }}
     style={styles.fab}
   >
-    <Icon name={icon} size={22} color={colors.label} />
-    <Text variant="subheadline" weight="medium">
+    <Icon name={icon} size={24} color={colors.onTint} />
+    <Text variant="headline" style={{ color: colors.onTint }}>
       {label}
     </Text>
   </Pressable>
@@ -44,7 +44,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing[4],
     borderRadius: 16,
     overflow: 'hidden',
-    backgroundColor: colors.tintContainer,
+    backgroundColor: colors.tintFill,
     elevation: 3,
     shadowColor: colors.black,
     shadowOpacity: 0.2,

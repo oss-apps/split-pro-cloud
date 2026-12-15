@@ -32,7 +32,6 @@ export const tabBarOptions: Partial<NativeTabsProps> = {
   },
   ...Platform.select<Partial<NativeTabsProps>>({
     android: {
-      iconColor: { default: colors.secondaryLabel, selected: colors.label },
       backgroundColor: navigationBarColors.background,
       indicatorColor: navigationBarColors.indicator,
       rippleColor: navigationBarColors.ripple,
@@ -47,7 +46,7 @@ export const tabBarOptions: Partial<NativeTabsProps> = {
  * (Liquid Glass) by default, so scroll views need `contentInsetAdjustmentBehavior="automatic"`.
  */
 export const stackScreenOptions: NativeStackNavigationOptions = {
-  headerTintColor: colors.label,
+  headerTintColor: colors.tint,
   // A chevron only, like iOS 26 system apps; the previous title is often a route group name.
   headerBackButtonDisplayMode: 'minimal',
   // The tint colors the bar buttons; titles stay the label color, like system apps.

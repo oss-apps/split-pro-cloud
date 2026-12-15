@@ -5,7 +5,7 @@ import { StyleSheet, View } from 'react-native';
 import { Avatar, ListRow, Section, Text } from '@/components/ui';
 import { type RouterOutputs } from '@/lib/api';
 import { formatMoney } from '@/lib/money';
-import { type ColorName, spacing } from '@/theme/tokens';
+import { balanceColor, spacing } from '@/theme/tokens';
 
 import { joinAmounts } from './BalanceTotals';
 
@@ -68,9 +68,6 @@ const signedLabel = (
     : t('balances.settle.you_owe_amount', { amount: formatted });
 };
 
-const amountColor = (amount: number): ColorName =>
-  0 === amount ? 'secondaryLabel' : 0 < amount ? 'positive' : 'negative';
-
 /**
  * Where the balance with this friend comes from, each shared group and outside groups: one
  * inset-grouped section per currency.
@@ -127,7 +124,7 @@ const BreakdownRow: React.FC<{ label: string; amount: number; currency: string }
     <ListRow
       title={label}
       right={
-        <Text variant="subheadline" color={amountColor(amount)} tabular numberOfLines={1}>
+        <Text variant="subheadline" color={balanceColor(amount)} tabular numberOfLines={1}>
           {signedLabel(amount, currency, t)}
         </Text>
       }

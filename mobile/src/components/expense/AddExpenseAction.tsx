@@ -11,14 +11,28 @@ export interface AddExpenseActionProps {
 }
 
 /**
- * Android's extended FAB. On iOS the shared dock owns the expense action.
+ * "Add expense" on the tab roots, one tap away: the prominent "+" in the navigation bar on iOS,
+ * an extended FAB on Android (render this as the last child of the screen's root view). Takes the
+ * screen's other header buttons too, so a screen renders one `HeaderActions`.
  */
 export const AddExpenseAction: React.FC<AddExpenseActionProps> = ({ actions = [] }) => {
   const { t } = useTranslation();
   const addExpense = () => router.push('/add');
 
   if ('ios' === Platform.OS) {
-    return actions.length ? <HeaderActions actions={actions} /> : null;
+    return (
+      <HeaderActions
+        actions={[
+          ...actions,
+          {
+            label: t('balances.add_expense'),
+            icon: icons.add,
+            variant: 'prominent',
+            onPress: addExpense,
+          },
+        ]}
+      />
+    );
   }
 
   return (

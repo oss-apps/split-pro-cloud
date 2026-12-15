@@ -3,7 +3,7 @@ import { isSameDay, isToday, isYesterday } from 'date-fns';
 import { Stack, router, useIsPreview } from 'expo-router';
 import React, { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Platform, RefreshControl, SectionList, StyleSheet, View } from 'react-native';
+import { RefreshControl, SectionList, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { getNetForUser } from '~/utils/expenseLabels';
@@ -24,7 +24,7 @@ import {
   EmptyState,
   FullScreenSpinner,
   HeaderActions,
-  Fab,
+  QuickActions,
   SectionHeader,
   Screen,
   SectionCell,
@@ -32,7 +32,6 @@ import {
   icons,
 } from '@/components/ui';
 import { type RouterOutputs, api } from '@/lib/api';
-import { Dock } from '@/components/ui/Dock';
 import { formatDate } from '@/lib/dates';
 import { colors, layout, spacing } from '@/theme/tokens';
 
@@ -175,13 +174,32 @@ const GroupDetail = () => {
         groupBalances={group.groupBalances}
         members={members}
         onInfo={() => router.push({ pathname: '/groups/[groupId]/info', params })}
-        onSettle={
-          exit.isArchived ? undefined : () => router.push({ pathname: '/settle-up', params })
-        }
       />
       {exit.isArchived ? (
         <ArchivedNotice onUnarchive={exit.unarchive} loading={exit.unarchiving} />
-      ) : null}
+      ) : (
+        <View style={styles.actions}>
+          <QuickActions
+            actions={[
+              {
+                label: t('groups.add_expense'),
+                icon: icons.add,
+                onPress: () => router.push({ pathname: '/add', params }),
+              },
+              {
+                label: t('groups.settle_up'),
+                icon: icons.settle,
+                onPress: () => router.push({ pathname: '/settle-up', params }),
+              },
+              {
+                label: t('groups.invite'),
+                icon: icons.share,
+                onPress: () => void shareInviteLink(group, t),
+              },
+            ]}
+          />
+        </View>
+      )}
       <View style={styles.actions}>
         <SegmentedControl
           values={[t('balances.expenses'), t('tabs.balances')]}
@@ -290,22 +308,6 @@ const GroupDetail = () => {
           />
         }
       />
-      {isPreview ? null : 'ios' === Platform.OS ? (
-        <Dock
-          active="groups"
-          groupId={groupId}
-          archived={exit.isArchived}
-          onSelect={(tab) => router.dismissTo(`/${tab}`)}
-        />
-      ) : !exit.isArchived ? (
-        <View style={{ bottom: insets.bottom }}>
-          <Fab
-            label={t('groups.add_expense')}
-            icon={icons.add}
-            onPress={() => router.push({ pathname: '/add', params })}
-          />
-        </View>
-      ) : null}
       <SpendingSheet
         groupId={groupId}
         firstExpenseAt={expenses[expenses.length - 1]?.createdAt}
@@ -323,7 +325,7 @@ const styles = StyleSheet.create({
   },
   content: {
     flexGrow: 1,
-    paddingBottom: 'android' === Platform.OS ? 120 : spacing[3],
+    paddingBottom: spacing[12],
   },
   header: {
     gap: spacing[4],

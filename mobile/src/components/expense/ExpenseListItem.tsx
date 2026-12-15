@@ -7,7 +7,7 @@ import { type ShareTone, getNetShareLabel } from '~/utils/expenseLabels';
 import { type PayerRow } from '~/utils/payerText';
 
 import { Icon, ListRow, Text, icons } from '@/components/ui';
-import { compactSignedMoney, formatMoney, formatSignedMoney } from '@/lib/money';
+import { compactMoney, compactSignedMoney, formatMoney, formatSignedMoney } from '@/lib/money';
 import { type ColorName, colors, radii, spacing } from '@/theme/tokens';
 
 import { CategoryIcon } from './categoryIcons';
@@ -98,7 +98,9 @@ export const ExpenseListItem: React.FC<ExpenseListItemProps> = ({
   const { t } = useTranslation();
   const isSettlement = 'SETTLEMENT' === expense.splitType;
   const youPaid = paidBy.id === currentUserId;
-  const amount = formatSignedMoney(expense.amount, expense.currency);
+  const amount = groupedByDay
+    ? compactSignedMoney(expense.amount, expense.currency)
+    : formatSignedMoney(expense.amount, expense.currency);
 
   const share = getNetShareLabel(net);
   const shareLabel = {
@@ -178,7 +180,7 @@ export const ExpenseListItem: React.FC<ExpenseListItemProps> = ({
       subtitle={
         groupedByDay && !isSettlement ? (
           <Text variant="footnote" numberOfLines={1}>
-            {payment.replace(amount, '').trim()}
+            {payment}
           </Text>
         ) : isSettlement ? (
           <Text variant="subheadline" color="secondaryLabel" numberOfLines={1}>
@@ -202,17 +204,7 @@ export const ExpenseListItem: React.FC<ExpenseListItemProps> = ({
         )
       }
       right={
-        isSettlement ? null : groupedByDay ? (
-          <Text
-            variant="headline"
-            tabular
-            numberOfLines={1}
-            adjustsFontSizeToFit
-            style={styles.share}
-          >
-            {compactSignedMoney(expense.amount, expense.currency)}
-          </Text>
-        ) : (
+        isSettlement ? null : (
           <View style={styles.share}>
             <Text variant="footnote" color={TONE_COLORS[share.tone]} align="right">
               {shareLabel}
@@ -223,8 +215,11 @@ export const ExpenseListItem: React.FC<ExpenseListItemProps> = ({
               align="right"
               tabular
               numberOfLines={1}
+              adjustsFontSizeToFit
             >
-              {formatMoney(share.amount, expense.currency)}
+              {groupedByDay
+                ? compactMoney(share.amount, expense.currency)
+                : formatMoney(share.amount, expense.currency)}
             </Text>
           </View>
         )

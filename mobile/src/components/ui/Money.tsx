@@ -1,6 +1,7 @@
 import React from 'react';
 
 import { formatMoney, formatSignedMoney } from '@/lib/money';
+import { balanceColor } from '@/theme/tokens';
 
 import { Text, type TextProps } from './Text';
 
@@ -9,7 +10,7 @@ export interface MoneyProps extends Omit<TextProps, 'children'> {
   amount: number;
   currency: string;
   /**
-   * `balance` colors by sign (green when you get money, orange when you owe) and drops the sign.
+   * `balance` colors by sign (green when you get money, red when you owe) and drops the sign.
    * `signed` keeps the minus sign. `plain` is unsigned and uncolored.
    */
   mode?: 'balance' | 'signed' | 'plain';
@@ -25,10 +26,8 @@ export const Money: React.FC<MoneyProps> = ({ amount, currency, mode = 'plain', 
     );
   }
 
-  const color = 'balance' !== mode ? props.color : 0 > amount ? 'negative' : 'positive';
-
   return (
-    <Text tabular {...props} color={0 === amount && 'balance' === mode ? 'secondaryLabel' : color}>
+    <Text tabular {...props} color={'balance' === mode ? balanceColor(amount) : props.color}>
       {formatMoney(amount, currency)}
     </Text>
   );

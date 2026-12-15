@@ -96,7 +96,7 @@ export const ActivityItem: React.FC<ActivityItemProps> = ({ entry, currentUserId
 
     if (isSettlement) {
       return (
-        <Text variant="subheadline" color={paidByYou ? 'positive' : 'negative'}>
+        <Text variant="subheadline" color="secondaryLabel">
           {t(paidByYou ? 'activity.you_paid' : 'activity.you_received', {
             amount: formatMoney(expense.amount, expense.currency),
           })}

@@ -4,7 +4,7 @@ import { Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native'
 import { Text } from '@/components/ui';
 import { type RouterOutputs } from '@/lib/api';
 import { compactMoney, formatMoney } from '@/lib/money';
-import { colors, layout, radii, spacing } from '@/theme/tokens';
+import { balanceColor, colors, layout, radii, spacing } from '@/theme/tokens';
 
 export const joinAmounts = (totals: { currency: string; amount: number }[]) =>
   totals.map((total) => formatMoney(total.amount, total.currency)).join(' · ');
@@ -45,6 +45,7 @@ export const BalanceTotals = ({
             </Text>
             <Text
               variant="headline"
+              color={balanceColor(amount)}
               adjustsFontSizeToFit
               numberOfLines={1}
               tabular

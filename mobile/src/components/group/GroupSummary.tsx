@@ -6,7 +6,7 @@ import { getPersonName } from '@/components/expense';
 import { Avatar, Icon, ListRow, Section, Text, icons } from '@/components/ui';
 import { FaceStack } from '@/components/ui/FaceStack';
 import { compactMoney } from '@/lib/money';
-import { colors, layout, radii, spacing } from '@/theme/tokens';
+import { balanceColor, colors, layout, radii, spacing } from '@/theme/tokens';
 
 type Member = { id: number; name: string | null; email: string | null; image: string | null };
 type Balance = { userId: number; firendId: number; currency: string; amount: number };
@@ -26,8 +26,7 @@ export const GroupSummary: React.FC<{
   groupBalances: Balance[];
   members: Member[];
   onInfo: () => void;
-  onSettle?: () => void;
-}> = ({ name, userId, groupBalances, members, onInfo, onSettle }) => {
+}> = ({ name, userId, groupBalances, members, onInfo }) => {
   const { t } = useTranslation();
   const totals = Object.entries(
     getMyBalances(groupBalances, userId).reduce<Record<string, number>>((acc, balance) => {
@@ -78,6 +77,7 @@ export const GroupSummary: React.FC<{
                 </Text>
                 <Text
                   variant="title1"
+                  color={balanceColor(amount)}
                   weight="semibold"
                   numberOfLines={1}
                   adjustsFontSizeToFit
@@ -91,18 +91,6 @@ export const GroupSummary: React.FC<{
             <Text color="secondaryLabel">{t('groups.balance_settled')}</Text>
           )}
         </View>
-        {onSettle && totals.length ? (
-          <Pressable
-            accessibilityRole="button"
-            hitSlop={5}
-            onPress={onSettle}
-            style={styles.settle}
-          >
-            <Text variant="callout" weight="semibold" color="tintStrong">
-              {t('groups.settle_up')}
-            </Text>
-          </Pressable>
-        ) : null}
       </View>
     </>
   );
@@ -148,7 +136,12 @@ export const GroupBalances: React.FC<{
               isOwed ? t('groups.member_owes_you', { name }) : t('groups.you_owe_member', { name })
             }
             right={
-              <Text weight="semibold" tabular numberOfLines={1}>
+              <Text
+                color={balanceColor(balance.amount)}
+                weight="semibold"
+                tabular
+                numberOfLines={1}
+              >
                 {compactMoney(balance.amount, balance.currency)}
               </Text>
             }
@@ -203,12 +196,6 @@ const styles = StyleSheet.create({
     paddingTop: 144,
   },
   name: { flex: 1, gap: spacing[2] },
-  settle: {
-    backgroundColor: colors.tertiaryFill,
-    borderRadius: radii.full,
-    paddingHorizontal: spacing[4],
-    paddingVertical: spacing[2],
-  },
   empty: { padding: spacing[6] },
   summary: {
     flexDirection: 'row',
