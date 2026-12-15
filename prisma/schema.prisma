@@ -79,6 +79,14 @@ model User {
     feedback            Feedback[]
 }
 
+/// One App Attest key per installation, before we know which user is signing in.
+model AppAttestKey {
+    id          String  @id
+    publicKey   String
+    signCount   Int
+    development Boolean
+}
+
 model VerificationToken {
     identifier String
     token      String   @unique

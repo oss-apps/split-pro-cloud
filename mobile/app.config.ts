@@ -88,6 +88,12 @@ const appConfig = ({ config }: ConfigContext): ExpoConfig => ({
     },
     supportsTablet: true,
     usesAppleSignIn: true,
+    entitlements: {
+      'com.apple.developer.devicecheck.appattest-environment':
+        'development' === process.env.NODE_ENV && !process.env.EAS_BUILD_PROFILE
+          ? 'development'
+          : 'production',
+    },
     // Only standard HTTPS, which is exempt from export compliance paperwork.
     infoPlist: { ITSAppUsesNonExemptEncryption: false },
     associatedDomains: ['applinks:splitpro.app'],

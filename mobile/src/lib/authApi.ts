@@ -6,6 +6,7 @@
 import type { MobileSignInResult } from '~/server/mobileAuth';
 
 import { API_URL } from './config';
+import { emailProof, forgetAttestKey } from './emailAttestation';
 
 export type SignInResult = MobileSignInResult;
 export type SessionUser = MobileSignInResult['user'];
@@ -27,6 +28,7 @@ const parseRetryAfter = (header: string | null) => {
 };
 
 const AUTH_PATHS = {
+  emailChallenge: '/api/mobile/auth/email/challenge',
   sendEmailCode: '/api/mobile/auth/email',
   verifyEmailCode: '/api/mobile/auth/email/verify',
   apple: '/api/mobile/auth/apple',
@@ -80,8 +82,17 @@ const post = async <T>(path: string, body?: unknown, token?: string): Promise<T>
 };
 
 /** Emails a one-time sign-in code. */
-export const sendEmailCode = (email: string) =>
-  post<{ ok: true }>(AUTH_PATHS.sendEmailCode, { email });
+export const sendEmailCode = async (email: string) => {
+  const proof = await emailProof(() => post(AUTH_PATHS.emailChallenge, { email }));
+  try {
+    return await post<{ ok: true }>(AUTH_PATHS.sendEmailCode, { email, proof });
+  } catch (error) {
+    if ('IOS' === proof?.platform && error instanceof AuthApiError && 401 === error.status) {
+      await forgetAttestKey();
+    }
+    throw error;
+  }
+};
 
 /** Exchanges the emailed code for a session token. */
 export const verifyEmailCode = (email: string, code: string) =>

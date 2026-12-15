@@ -211,6 +211,86 @@ void test(
 );
 
 void test(
+  'native email accepts a fresh Play verdict, but rejects forged and replayed proofs before issuing a code',
+  { skip: !databaseUrl },
+  async (t) => {
+    const { db, env } = await setup();
+    const { JWT } = await import('google-auth-library');
+    const { default: challengeRoute } = await import('~/pages/api/mobile/auth/email/challenge');
+    const { default: sendRoute } = await import('~/pages/api/mobile/auth/email');
+    const original = { ...env };
+    const email = `integrity-${Date.now()}@example.com`;
+    const request = {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'user-agent': 'okhttp/4.12' },
+    };
+    const issue = async () => {
+      const response = await callRoute(challengeRoute, { ...request, body: { email } });
+      assert.equal(response.status, 200);
+      return (response.body as { challenge: string }).challenge;
+    };
+    const send = (challenge: string, token: string) =>
+      callRoute(sendRoute, {
+        ...request,
+        body: { email, proof: { platform: 'ANDROID', challenge, token } },
+      });
+    const codes = { where: { identifier: email } };
+    try {
+      env.NODE_ENV = 'development'; // No outbound SMTP.
+      env.PLAY_INTEGRITY_SERVICE_ACCOUNT = JSON.stringify({
+        client_email: 'test',
+        private_key: 'test',
+      });
+      t.mock.method(JWT.prototype, 'getAccessToken', async () => ({ token: 'access' }));
+      const challenge = await issue();
+      t.mock.method(globalThis, 'fetch', async (url: string, init: RequestInit) => {
+        assert.equal(
+          url,
+          'https://playintegrity.googleapis.com/v1/app.splitpro:decodeIntegrityToken',
+        );
+        if (init.body !== JSON.stringify({ integrity_token: 'genuine' })) {
+          return new Response(null, { status: 400 });
+        }
+        return Response.json({
+          tokenPayloadExternal: {
+            requestDetails: {
+              requestPackageName: 'app.splitpro',
+              requestHash: challenge,
+              timestampMillis: String(Date.now()),
+            },
+            appIntegrity: { packageName: 'app.splitpro', appRecognitionVerdict: 'PLAY_RECOGNIZED' },
+            deviceIntegrity: { deviceRecognitionVerdict: ['MEETS_DEVICE_INTEGRITY'] },
+          },
+        });
+      });
+      assert.equal((await send(await issue(), 'forged')).status, 401);
+      assert.equal((await send(await issue(), 'genuine')).status, 401);
+      assert.equal(await db.verificationToken.count(codes), 0);
+      assert.equal((await send(challenge, 'genuine')).status, 200);
+      assert.equal((await send(challenge, 'genuine')).status, 401);
+      assert.equal(await db.verificationToken.count(codes), 1);
+      assert.equal(
+        await db.rateLimit.count({ where: { key: { startsWith: 'email-send:native:' } } }),
+        0,
+      );
+      assert.ok(await db.rateLimit.findUnique({ where: { key: 'email-send:new:1h:global' } }));
+    } finally {
+      Object.assign(env, original);
+      await db.verificationToken.deleteMany(codes);
+      await db.rateLimit.deleteMany({
+        where: {
+          OR: [
+            { key: { startsWith: 'email-send:' } },
+            { key: { startsWith: 'mobile-email-challenge:' } },
+          ],
+        },
+      });
+      await db.$disconnect();
+    }
+  },
+);
+
+void test(
   'mobile auth: email code attempts, bearer sessions and the browser handoff',
   { skip: !databaseUrl },
   async () => {
