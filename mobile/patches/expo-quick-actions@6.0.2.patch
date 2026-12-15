@@ -1,29 +1,3 @@
-diff --git a/android/src/main/java/expo/modules.quickactions/ExpoQuickActionsModule.kt b/android/src/main/java/expo/modules.quickactions/ExpoQuickActionsModule.kt
-index 66dc4a06c7fe4b91bfefb7a300449e463af5f745..9f0b48e9bb621256816fae095f2edbbee12da3cf 100644
---- a/android/src/main/java/expo/modules.quickactions/ExpoQuickActionsModule.kt
-+++ b/android/src/main/java/expo/modules.quickactions/ExpoQuickActionsModule.kt
-@@ -231,3 +231,21 @@ class ExpoQuickActionsModule : Module() {
-+        // Replacing dynamic shortcuts alone leaves pinned copies (and their labels) intact.
-+        // The app publishes just the generic add action on logout, including session expiry.
-+        val generic = items.singleOrNull()?.takeIf { it.id == "add" }
-+        if (generic != null) {
-+            val pinned = shortcutManager.pinnedShortcuts.filter { it.id.startsWith("add-") }
-+            if (pinned.isNotEmpty()) {
-+                try {
-+                    shortcutManager.updateShortcuts(pinned.map {
-+                        ShortcutInfo.Builder(context, it.id)
-+                            .setIntent(Intent(Intent.ACTION_MAIN).setComponent(it.activity))
-+                            .setShortLabel(generic.title).setLongLabel(generic.title).build()
-+                    })
-+                } finally {
-+                    shortcutManager.disableShortcuts(pinned.map { it.id }, "Open SplitPro to add an expense.")
-+                }
-+            }
-+        }
-+
-         val shortcuts = items.mapNotNull {
-             val intent = Intent(context, currentActivity!!::class.java)
-             intent.action = UNIQ_ACTION_ID
 diff --git a/ios/AppDelegate.swift b/ios/AppDelegate.swift
 index 37558e006b606eae26e2e5be6e44afee93590547..c31f9db0a87bd824e0c158c5f32bcfd9b63f13aa 100644
 --- a/ios/AppDelegate.swift

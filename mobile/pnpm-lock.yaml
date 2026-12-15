@@ -6,7 +6,7 @@ settings:
 
 patchedDependencies:
   expo-quick-actions@6.0.2:
-    hash: 9bf5c70bb2299861d35151bc2b19d7f9c67ad7acdab72b1bc9187748c70dc6f9
+    hash: 71e9aef13a5b111b373260478a60ccfd6de12e658797104ff4ce64a8211bf17f
     path: patches/expo-quick-actions@6.0.2.patch
 
 importers:
@@ -81,7 +81,7 @@ importers:
         version: 58.1.5(expo@58.0.16)(react-native@0.88.0(@babel/core@7.29.7)(@react-native/metro-config@0.88.0(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)(typescript@6.0.3)
       expo-quick-actions:
         specifier: ^6.0.2
-        version: 6.0.2(patch_hash=9bf5c70bb2299861d35151bc2b19d7f9c67ad7acdab72b1bc9187748c70dc6f9)(expo@58.0.16)(typescript@6.0.3)
+        version: 6.0.2(patch_hash=71e9aef13a5b111b373260478a60ccfd6de12e658797104ff4ce64a8211bf17f)(expo@58.0.16)(typescript@6.0.3)
       expo-router:
         specifier: ~58.0.24
         version: 58.0.24(128dea09177de0be5e43cb7aba297f1e)
@@ -6743,7 +6743,7 @@ snapshots:
       - supports-color
       - typescript
 
-  expo-quick-actions@6.0.2(patch_hash=9bf5c70bb2299861d35151bc2b19d7f9c67ad7acdab72b1bc9187748c70dc6f9)(expo@58.0.16)(typescript@6.0.3):
+  expo-quick-actions@6.0.2(patch_hash=71e9aef13a5b111b373260478a60ccfd6de12e658797104ff4ce64a8211bf17f)(expo@58.0.16)(typescript@6.0.3):
     dependencies:
       '@expo/image-utils': 0.8.17(typescript@6.0.3)
       expo: 58.0.16(@babel/core@7.29.7)(@expo/dom-webview@58.0.2)(@expo/metro-runtime@58.0.14)(expo-router@58.0.24)(react-dom@19.3.0(react@19.3.0))(react-native-web@0.21.4(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react-native-worklets@0.13.0(@babel/core@7.29.7)(@react-native/metro-config@0.88.0(@babel/core@7.29.7))(react-native@0.88.0(@babel/core@7.29.7)(@react-native/metro-config@0.88.0(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native@0.88.0(@babel/core@7.29.7)(@react-native/metro-config@0.88.0(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)(typescript@6.0.3)
