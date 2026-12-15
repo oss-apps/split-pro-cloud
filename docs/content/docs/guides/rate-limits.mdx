@@ -1,11 +1,11 @@
 ---
 title: Rate limits
-description: How many calls you can make.
+description: The API and MCP share these limits.
 ---
 
-| Limit                   | Applies to                    |
-| ----------------------- | ----------------------------- |
-| 120 calls a minute      | Each API key or connected app |
-| 30 changes a minute     | Each account, across all keys and apps |
+| Applies to | Calls | Writes |
+| --- | --- | --- |
+| Each key or connected app | 120 a minute | — |
+| Account total across all keys and apps | 300 a minute, 20,000 a day | 30 a minute, 500 an hour, 2,000 a day |
 
-Over a limit, you get `rate_limited` (HTTP `429`). The error has `retry_after_seconds`, and REST responses also have a `Retry-After` header. Wait that long, then retry with the same idempotency key.
+Writes also count as calls. A `rate_limited` error names the limit you hit. Wait `retry_after_seconds` before retrying with the same idempotency key. REST returns HTTP `429` with the same wait in `Retry-After`.

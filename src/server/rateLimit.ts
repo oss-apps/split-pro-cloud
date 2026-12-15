@@ -9,6 +9,7 @@ export type RateLimitRule = {
 
 export type RateLimitResult = {
   allowed: boolean;
+  count: number;
   retryAfterSeconds: number;
 };
 
@@ -43,29 +44,29 @@ export async function consumeRateLimit(rule: RateLimitRule, key: string): Promis
 
   const row = rows[0];
   if (!row) {
-    return { allowed: true, retryAfterSeconds: 0 };
+    return { allowed: true, count: 0, retryAfterSeconds: 0 };
   }
 
   return {
     allowed: row.count <= rule.limit,
+    count: row.count,
     retryAfterSeconds: Math.max(0, Math.ceil((row.expiresAt.getTime() - Date.now()) / 1000)),
   };
 }
 
 /**
- * Consumes every rule and returns the longest wait among the ones that were exceeded.
+ * Consumes every rule and returns each result and the longest wait for any exceeded rule.
  */
-export async function consumeRateLimits(checks: [RateLimitRule, string][]) {
-  const results = await Promise.all(checks.map(([rule, key]) => consumeRateLimit(rule, key)));
+export async function consumeRateLimits<T extends RateLimitRule>(checks: [T, string][]) {
+  const results = await Promise.all(
+    checks.map(async ([rule, key]) => ({ rule, ...(await consumeRateLimit(rule, key)) })),
+  );
   const blocked = results.filter((r) => !r.allowed);
 
-  if (blocked.length === 0) {
-    return { allowed: true, retryAfterSeconds: 0 };
-  }
-
   return {
-    allowed: false,
-    retryAfterSeconds: Math.max(...blocked.map((r) => r.retryAfterSeconds)),
+    allowed: blocked.length === 0,
+    results,
+    retryAfterSeconds: Math.max(0, ...blocked.map((r) => r.retryAfterSeconds)),
   };
 }
 
