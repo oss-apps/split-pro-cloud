@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { groupArt, nextLandscape, type PaperGroup, scenes } from '~/utils/paperArt';
+import { groupArt, nextLandscape, PAPER_ASPECT, type PaperGroup, scenes } from '~/utils/paperArt';
 import { Avatar, Button, Icon, Input, Sheet, SheetHeader, icons, toast } from '@/components/ui';
 import { api } from '@/lib/api';
 import { colors, radii, spacing } from '@/theme/tokens';
@@ -122,7 +122,10 @@ const styles = StyleSheet.create({
   actions: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: spacing[2] },
   list: { flex: 1 },
   preview: {
-    height: 184,
+    width: '100%',
+    maxWidth: 402,
+    alignSelf: 'center',
+    aspectRatio: PAPER_ASPECT,
     borderRadius: radii.section,
     overflow: 'hidden',
     backgroundColor: colors.cover,

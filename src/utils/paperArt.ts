@@ -1,6 +1,16 @@
 import catalog from '~/lib/paperScenes.json';
+import backgrounds from '~/lib/paperHeaders.json';
 
 export const PAPER_ROOT = '/paper/v3';
+export const PAPER_ASPECT = 402 / 300;
+
+// Dominant paper under the title, sampled separately from each day/night header.
+const headerColors: Record<string, { light: string; dark: string }> = backgrounds;
+export const paperHeader = (key: string, theme: 'light' | 'dark') => ({
+  backgroundColor: headerColors[key]?.[theme],
+  src: (scale: 2 | 3) => `${PAPER_ROOT}/headers/${key}/${theme}@${scale}x.webp`,
+});
+
 export const scenes = catalog.map(({ id, title }) => ({ id, title, key: `scenes/${id}` }));
 const sceneKeys = new Set(scenes.map(({ key }) => key));
 const defaults = 64;
