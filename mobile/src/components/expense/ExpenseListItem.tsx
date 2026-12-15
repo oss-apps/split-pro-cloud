@@ -35,7 +35,7 @@ export interface ExpenseListItemProps {
   currentUserId: number;
   /** Who paid. Only `id` is needed when it's the current user. */
   paidBy: Person;
-  /** The other side of a settlement, shown as "Alice paid Bob". Leave out in a friend's list. */
+  /** The other side of a settlement, shown as "Alice paid Bob" or "Alice paid you". */
   receiver?: Person | null;
   /** Who paid what, when several people paid: "Alice and Bob paid …" instead of `paidBy`. */
   payers?: PayerRow[] | null;
@@ -158,7 +158,11 @@ export const ExpenseListItem: React.FC<ExpenseListItemProps> = ({
       }
       title={
         isSettlement ? (
-          <Text variant="subheadline" color="secondaryLabel" numberOfLines={2}>
+          <Text
+            variant="subheadline"
+            color={receiver?.id === currentUserId ? 'positive' : 'secondaryLabel'}
+            numberOfLines={2}
+          >
             {description}
           </Text>
         ) : (

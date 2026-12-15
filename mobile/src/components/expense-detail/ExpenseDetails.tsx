@@ -61,7 +61,7 @@ const PersonRow: React.FC<{
   );
 };
 
-/** One person's share: a plain amount, not good or bad for anyone (see "Balances" below). */
+/** Shares stay neutral. A settlement received by the current user is money back. */
 const ShareRow: React.FC<{ line: ParticipantLine; expense: Expense }> = ({ line, expense }) => {
   const { t } = useTranslation();
   const amount = 'share' === line.kind ? line.share : line.amount;
@@ -79,7 +79,14 @@ const ShareRow: React.FC<{ line: ParticipantLine; expense: Expense }> = ({ line,
       isYou={line.isYou}
       subtitle={subtitle}
       right={
-        <Text weight="semibold" tabular numberOfLines={1}>
+        <Text
+          weight="semibold"
+          color={
+            line.isYou && 'received' === line.kind && !expense.deletedBy ? 'positive' : 'label'
+          }
+          tabular
+          numberOfLines={1}
+        >
           {compactMoney(amount, expense.currency)}
         </Text>
       }
