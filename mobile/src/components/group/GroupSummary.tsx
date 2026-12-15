@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { groupArt, PAPER_ASPECT, type PaperGroup } from '~/utils/paperArt';
+import { groupArt, type PaperGroup } from '~/utils/paperArt';
 import { getPersonName } from '@/components/expense';
 import { Avatar, Icon, ListRow, Section, Text, icons } from '@/components/ui';
 import { FaceStack } from '@/components/ui/FaceStack';
@@ -157,8 +157,7 @@ export const GroupBalances: React.FC<{
 
 const styles = StyleSheet.create({
   cover: {
-    width: '100%',
-    aspectRatio: PAPER_ASPECT,
+    minHeight: 300,
     backgroundColor: colors.cover,
     overflow: 'hidden',
   },

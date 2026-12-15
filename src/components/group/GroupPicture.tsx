@@ -1,4 +1,5 @@
 import { Check, ImageIcon, Pencil, Shuffle } from 'lucide-react';
+import Image from 'next/image';
 import { useTheme } from 'next-themes';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -9,39 +10,41 @@ import { Button } from '~/components/ui/button';
 import { AppDrawer } from '~/components/ui/drawer';
 import { Input } from '~/components/ui/input';
 import { api, type RouterOutputs } from '~/utils/api';
-import { groupArt, nextLandscape, PAPER_ASPECT, paperHeader, scenes } from '~/utils/paperArt';
+import { groupArt, headerColors, nextLandscape, PAPER_ROOT, scenes } from '~/utils/paperArt';
 
 type Group = NonNullable<RouterOutputs['group']['getGroupDetails']>;
 
 const Cover = ({ artKey }: { artKey: string }) => {
   const { resolvedTheme } = useTheme();
   const theme = resolvedTheme === 'dark' ? 'dark' : 'light';
-  const { backgroundColor, src } = paperHeader(artKey, theme);
+  const url = `${PAPER_ROOT}/headers/${artKey}/${theme}`;
+  const [loaded, setLoaded] = useState('');
   return (
-    <picture key={src(2)} className="absolute inset-0" style={{ backgroundColor }} aria-hidden>
-      <source media="(min-resolution: 3dppx)" srcSet={src(3)} />
-      <img
+    <div
+      className="absolute inset-0"
+      style={{ backgroundColor: headerColors[artKey]?.[theme] }}
+      aria-hidden
+    >
+      <Image
+        key={url}
+        unoptimized
+        fill
         alt=""
-        className="h-full w-full object-contain opacity-0 transition-opacity duration-200 motion-reduce:transition-none"
-        src={src(2)}
-        onLoad={({ currentTarget }) => {
-          currentTarget.style.opacity = '1';
-        }}
-        onError={({ currentTarget }) => {
-          currentTarget.style.opacity = '0';
-        }}
+        loading="eager"
+        className="object-cover transition-opacity duration-200 motion-reduce:transition-none"
+        style={{ opacity: loaded === url ? 1 : 0 }}
+        src={`${url}@2x.webp`}
+        onLoad={({ currentTarget }) => setLoaded(currentTarget.naturalWidth ? url : '')}
+        onError={() => setLoaded('')}
       />
-    </picture>
+    </div>
   );
 };
 
 export const GroupCover = ({ group }: { group: Group }) => (
-  <div
-    className="relative mx-4 mb-5 overflow-hidden rounded-2xl bg-muted"
-    style={{ aspectRatio: PAPER_ASPECT }}
-  >
+  <div className="relative mx-4 mb-5 aspect-[402/260] max-h-96 w-[calc(100%-2rem)] overflow-hidden rounded-2xl bg-muted">
     <Cover artKey={groupArt(group)} />
-    <div className="absolute left-5 top-1/3 max-w-[80%]">
+    <div className="absolute left-5 top-1/4 max-w-[80%]">
       <h1 className="line-clamp-2 break-words text-2xl font-bold tracking-tight [text-shadow:0_0_4px_hsl(var(--background))]">
         {group.name}
       </h1>
@@ -103,10 +106,7 @@ export const GroupAppearance = ({ group }: { group: Group }) => {
         actionDisabled={picture.isLoading}
         actionOnClick={() => picture.mutate({ groupId: group.id, artKey: selected })}
       >
-        <div
-          className="relative mx-auto w-full max-w-[402px] overflow-hidden rounded-xl"
-          style={{ aspectRatio: PAPER_ASPECT }}
-        >
+        <div className="relative h-44 overflow-hidden rounded-xl">
           <Cover artKey={selected} />
         </div>
         <Button
