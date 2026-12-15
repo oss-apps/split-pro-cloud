@@ -130,6 +130,9 @@
     "delete_group_archived": "Will be archived"
   },
   "balances": {
+    "owed_to_you": "Owed to you",
+    "you_are_owed": "You’re owed",
+    "expenses": "Expenses",
     "search_friends": "Search friends",
     "no_results": "No friends found",
     "view_balance": "View balance",
@@ -256,6 +259,8 @@
     "balance_you_lent": "You lent",
     "balance_you_owe": "You owe",
     "balance_settled": "You're all settled up in this group",
+    "net_balance": "Net balance",
+    "open_balances": "Outstanding balances",
     "member_owes_you": "{{name}} owes you",
     "you_owe_member": "You owe {{name}}",
     "left_member": "Someone who left the group",
@@ -413,6 +418,7 @@
     "ok": "OK"
   },
   "expense": {
+    "each": "{{amount}} each",
     "add_title": "Add expense",
     "edit_title": "Edit expense",
     "save": "Save",
@@ -424,6 +430,8 @@
     "search_placeholder": "Search friends, groups or add email",
     "add_more_friends": "Add more friends",
     "remove_group_hint": "Remove the group to change",
+    "change_group": "Change group?",
+    "change_group_hint": "Choose a new group or friends. This resets who paid and how the expense is split.",
     "cannot_change_group": "Cannot change group while editing",
     "remove_named": "Remove {{name}}",
     "one_group_only": "You can have only one group at a time",
@@ -570,6 +578,7 @@
       "not_found": "This expense could not be found.",
       "load_failed": "This expense could not be loaded.",
       "edit": "Edit expense",
+      "edit_short": "Edit",
       "delete": "Delete expense",
       "delete_title": "Delete this expense?",
       "delete_message": "This action cannot be undone. This will permanently delete your expense.",

@@ -21,6 +21,21 @@ export const formatMoney = (cents: number, currency: string) =>
 export const formatSignedMoney = (cents: number, currency: string) =>
   `${currency.toUpperCase()} ${toSignedUIString(cents)}`;
 
+/** Compact display only. Keep the region for ambiguous dollars outside a labelled total. */
+export const currencyMark = (currency: string, labelled = false) => {
+  const unit = getCurrency(currency);
+  if (!unit) return `${currency} `;
+  if (labelled && '$' === unit.symbolNative) return '$';
+  if (!labelled && 'Br' === unit.symbol) return `${unit.code} `;
+  return 'USD' === unit.code ? 'US$' : unit.symbol;
+};
+
+export const compactMoney = (cents: number, currency: string, labelled = false) =>
+  `${currencyMark(currency, labelled)}${toUIString(cents)}`;
+
+export const compactSignedMoney = (cents: number, currency: string) =>
+  `${0 > cents ? '−' : ''}${compactMoney(cents, currency)}`;
+
 /**
  * Parses what the user typed (e.g. `12.5` or `12,50`) into cents. Returns `null` for anything that
  * isn't a positive amount the server can store.

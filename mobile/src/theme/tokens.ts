@@ -8,15 +8,17 @@ import {
 } from 'react-native';
 
 import {
-  ANDROID_NAVIGATION_BAR,
   BRAND,
   BRAND_CONTAINER,
   BRAND_FILL,
   BRAND_PROMINENT,
   BRAND_STRONG,
+  COVER,
+  COVER_INK,
   DESTRUCTIVE,
   FILLS,
   NEGATIVE,
+  NATIVE_SURFACES,
   ON_TINT,
   POSITIVE,
   PRESSED_STATE_LAYER_OPACITY,
@@ -35,6 +37,8 @@ import {
  * Never use raw hex values in screens: pick the role (`label`, `secondaryLabel`, `separator`, …).
  */
 type ColorRole =
+  | 'cover'
+  | 'coverInk'
   /** Plain lists and full-screen content. */
   | 'background'
   /** Tiles and cards on a plain `background`. */
@@ -89,18 +93,22 @@ type ColorRole =
 export type ColorName = ColorRole;
 export type Colors = Record<ColorRole, ColorValue>;
 
+const surfaces = 'android' === Platform.OS ? NATIVE_SURFACES.android : NATIVE_SURFACES.ios;
+
 /** Every role as a light/dark pair. */
 const BRAND_COLORS: Record<ColorRole, SchemeColor | string> = {
-  background: SURFACES.background,
-  secondaryBackground: SURFACES.cell,
-  groupedBackground: SURFACES.background,
-  secondaryGroupedBackground: SURFACES.cell,
+  cover: COVER,
+  coverInk: COVER_INK,
+  background: surfaces.background,
+  secondaryBackground: surfaces.cell,
+  groupedBackground: surfaces.background,
+  secondaryGroupedBackground: surfaces.cell,
   tertiaryGroupedBackground: SURFACES.inset,
   label: TEXT.label,
   secondaryLabel: TEXT.secondaryLabel,
   tertiaryLabel: TEXT.tertiaryLabel,
   placeholder: TEXT.placeholder,
-  separator: SURFACES.separator,
+  separator: surfaces.separator,
   fill: FILLS.fill,
   secondaryFill: FILLS.secondaryFill,
   tertiaryFill: FILLS.tertiaryFill,
@@ -161,15 +169,13 @@ export const useSchemeColor = (role: ColorRole): string => {
   return 'string' === typeof value ? value : dark ? value.dark : value.light;
 };
 
-const androidBar = ANDROID_NAVIGATION_BAR[isDark ? 'dark' : 'light'];
-
 /**
  * The Material navigation bar (the Android tab bar): a cell surface, the selected tab `tint` on a
  * wash of the signal orange, and a press is a 10% tint state layer.
  */
 export const navigationBarColors = {
-  background: androidBar.background,
-  indicator: androidBar.indicator,
+  background: surfaces.cell[isDark ? 'dark' : 'light'],
+  indicator: BRAND_CONTAINER[isDark ? 'dark' : 'light'],
   ripple: withOpacity(isDark ? BRAND.dark : BRAND.light, PRESSED_STATE_LAYER_OPACITY),
 } as const;
 
@@ -196,14 +202,14 @@ export const radii = {
   md: 10,
   lg: 14,
   /** Inset-grouped sections and cards. */
-  section: Platform.select({ ios: isLiquidGlassEra ? 26 : 10, default: 16 }),
+  section: Platform.select({ ios: 22, default: 20 }),
   full: 9999,
 } as const;
 
 /** Layout constants shared by rows and sections. */
 export const layout = {
   /** Space between the screen edge and an inset-grouped section. */
-  sectionMargin: spacing[4],
+  sectionMargin: 'ios' === Platform.OS ? spacing[5] : spacing[4],
   /** Leading/trailing padding inside rows. */
   rowPadding: spacing[4],
   /** Minimum row height: 44pt on iOS, 56dp on Android. */
@@ -232,7 +238,7 @@ const style = (ios: TypeStyle, android: TypeStyle): TypeStyle =>
 export const typography = {
   largeTitle: style(
     { fontSize: 34, lineHeight: 41, fontWeight: '700' },
-    { fontSize: 32, lineHeight: 40, fontWeight: '700' },
+    { fontSize: 32, lineHeight: 40, fontWeight: '400' },
   ),
   title1: style(
     { fontSize: 28, lineHeight: 34, fontWeight: '700' },

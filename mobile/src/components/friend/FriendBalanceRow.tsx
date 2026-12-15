@@ -4,13 +4,14 @@ import { useTranslation } from 'react-i18next';
 import { Platform, StyleSheet, View } from 'react-native';
 
 import { Avatar, ListRow, type ListRowProps, Text, icons } from '@/components/ui';
-import { formatMoney } from '@/lib/money';
-import { layout, spacing } from '@/theme/tokens';
+import { compactMoney, formatMoney } from '@/lib/money';
+import { colors, layout, spacing } from '@/theme/tokens';
 
 type FriendLike = { name?: string | null; email?: string | null; image?: string | null };
 
 export interface FriendBalanceRowProps {
   friend: FriendLike;
+  context?: string;
   /** Integer cents, from the current user's side: positive means the friend owes them. */
   amount: number;
   currency: string;
@@ -33,6 +34,7 @@ export interface FriendBalanceRowProps {
 /** A friend with "you get"/"you owe" and the amount, in the balances list and settle-up. */
 export const FriendBalanceRow: React.FC<FriendBalanceRowProps> = ({
   friend,
+  context,
   amount,
   currency,
   hasMore,
@@ -50,6 +52,8 @@ export const FriendBalanceRow: React.FC<FriendBalanceRowProps> = ({
   const row = (
     <ListRow
       title={name}
+      subtitle={context}
+      compact={!!context}
       left={
         <Avatar name={friend.name} email={friend.email} image={friend.image} size={avatarSize} />
       }
@@ -57,6 +61,17 @@ export const FriendBalanceRow: React.FC<FriendBalanceRowProps> = ({
         0 === amount ? (
           <Text variant="subheadline" color="secondaryLabel">
             {zeroLabel ?? t('balances.settled_up')}
+          </Text>
+        ) : context ? (
+          <Text
+            variant="headline"
+            tabular
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            style={styles.total}
+          >
+            {compactMoney(amount, currency)}
+            {hasMore ? ' *' : ''}
           </Text>
         ) : (
           <View style={styles.amount}>
@@ -96,8 +111,32 @@ export const FriendBalanceRow: React.FC<FriendBalanceRowProps> = ({
   return (
     <Link href={{ pathname: '/balances/[friendId]', params }} asChild>
       <Link.Trigger>{row}</Link.Trigger>
-      <Link.Preview />
+      <Link.Preview style={{ height: 190 }}>
+        <View style={styles.preview}>
+          <Avatar name={friend.name} email={friend.email} image={friend.image} size={54} />
+          <Text variant="headline" numberOfLines={1}>
+            {name}
+          </Text>
+          <Text variant="subheadline" color="secondaryLabel">
+            {0 === amount
+              ? t('balances.settled_up')
+              : 0 < amount
+                ? t('balances.you_are_owed')
+                : t('balances.you_owe')}
+          </Text>
+          {0 !== amount ? (
+            <Text variant="title2" tabular>
+              {formatMoney(amount, currency)}
+            </Text>
+          ) : null}
+        </View>
+      </Link.Preview>
       <Link.Menu>
+        <Link.MenuAction
+          title={t('balances.view_balance')}
+          icon={icons.account.ios}
+          onPress={() => router.push({ pathname: '/balances/[friendId]', params })}
+        />
         <Link.MenuAction
           title={t('balances.friend.add_expense')}
           icon={icons.add.ios}
@@ -115,6 +154,15 @@ export const FriendBalanceRow: React.FC<FriendBalanceRowProps> = ({
 };
 
 const styles = StyleSheet.create({
+  preview: {
+    flex: 1,
+    backgroundColor: colors.secondaryBackground,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing[2],
+    paddingHorizontal: layout.sectionMargin,
+  },
+  total: { maxWidth: '45%' },
   amount: {
     alignItems: 'flex-end',
     paddingLeft: spacing[2],

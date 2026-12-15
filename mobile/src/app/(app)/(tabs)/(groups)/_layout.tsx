@@ -1,6 +1,7 @@
 import { Stack } from 'expo-router';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
+import { Platform } from 'react-native';
 
 import { stackScreenOptions, tabRootOptions } from '@/theme/navigation';
 
@@ -9,7 +10,10 @@ const GroupsLayout = () => {
 
   return (
     <Stack screenOptions={stackScreenOptions}>
-      <Stack.Screen name="groups" options={{ ...tabRootOptions, title: t('tabs.groups') }} />
+      <Stack.Screen
+        name="groups"
+        options={{ ...tabRootOptions, title: 'android' === Platform.OS ? '' : t('tabs.groups') }}
+      />
     </Stack>
   );
 };

@@ -3,7 +3,7 @@ import { type RecurringFrequency } from '@prisma/client';
 import { startOfDay } from 'date-fns';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Platform } from 'react-native';
+import { Platform, Pressable, StyleSheet, View } from 'react-native';
 
 import {
   type LocalDate,
@@ -13,7 +13,16 @@ import {
 } from '~/utils/recurrence';
 
 import { CategoryIcon, getCategoryIcon } from '@/components/expense';
-import { Avatar, Icon, ListRow, type PopUpAction, PopUpButton, icons } from '@/components/ui';
+import {
+  Avatar,
+  Icon,
+  ListRow,
+  type PopUpAction,
+  PopUpButton,
+  Sheet,
+  Text,
+  icons,
+} from '@/components/ui';
 import { formatDate } from '@/lib/dates';
 import { haptics } from '@/lib/haptics';
 import { useAppConfig } from '@/lib/appConfig';
@@ -22,7 +31,7 @@ import {
   isPendingInvite,
   useAddExpenseStore,
 } from '@/store/addExpenseStore';
-import { colors } from '@/theme/tokens';
+import { colors, spacing } from '@/theme/tokens';
 
 import { isTodayOrUnset } from './calendar';
 import { CATEGORY_SECTIONS, type CategoryKey, toCategory } from './categories';
@@ -59,7 +68,6 @@ export const PaidByRow: React.FC = () => {
 
   return (
     <ListRow
-      left={<RowIcon name={icons.payer} />}
       title={t('expense.paid_by')}
       right={
         <PopUpButton
@@ -121,7 +129,6 @@ export const SplitRow: React.FC = () => {
 
   return (
     <ListRow
-      left={<RowIcon name={icons.split} />}
       title={t('expense.split')}
       detail={t(`expense.split_value.${splitType}`)}
       accessory="chevron"
@@ -161,21 +168,26 @@ export const CategoryRow: React.FC = () => {
   });
 
   return (
-    <ListRow
-      left={<CategoryIcon category={category} color={colors.tint} size={DETAIL_ICON_SIZE} />}
-      subtitle={!touched && 'general' !== category ? t('expense.suggested') : undefined}
-      title={t('expense.category')}
-      right={
-        <PopUpButton
-          title={t('expense.choose_category')}
-          value={t(`expense.categories.${category as CategoryKey}`, {
-            defaultValue: t('expense.categories.general'),
-          })}
-          actions={actions}
-          onSelect={setCategory}
-        />
-      }
-    />
+    <View
+      accessible
+      accessibilityLabel={`${t('expense.choose_category')}, ${t(`expense.categories.${category as CategoryKey}`, { defaultValue: t('expense.categories.general') })}`}
+    >
+      <PopUpButton
+        title={t('expense.choose_category')}
+        value={
+          <View style={styles.category}>
+            <CategoryIcon category={category} color={colors.tint} size={DETAIL_ICON_SIZE} />
+            {!touched && 'general' !== category ? (
+              <Text variant="caption2" color="tint">
+                {t('expense.suggested')}
+              </Text>
+            ) : null}
+          </View>
+        }
+        actions={actions}
+        onSelect={setCategory}
+      />
+    </View>
   );
 };
 
@@ -193,37 +205,35 @@ export const DateRow: React.FC = () => {
     setExpenseDate(startOfDay(date));
   };
 
-  if ('ios' === Platform.OS) {
-    return (
-      <ListRow
-        left={<RowIcon name={icons.calendar} />}
-        title={t('expense.date')}
-        right={
+  return (
+    <>
+      <Pressable style={styles.date} onPress={() => setDialogOpen(true)} accessibilityRole="button">
+        <RowIcon name={icons.calendar} />
+        <Text variant="callout" color="tint">
+          {isTodayOrUnset(expenseDate, today)
+            ? t('expense.today')
+            : formatDate(expenseDate ?? today)}
+        </Text>
+      </Pressable>
+      {'ios' === Platform.OS ? (
+        <Sheet
+          title={t('expense.date_title')}
+          visible={dialogOpen}
+          onClose={() => setDialogOpen(false)}
+        >
           <DateTimePicker
             value={expenseDate ?? today}
             mode="date"
-            display="compact"
+            display="inline"
             // Typed as a string, but the SwiftUI tint takes any color, like the system tint here.
             accentColor={colors.tint as string}
-            onValueChange={(_event, date) => onPick(date)}
+            onValueChange={(_event, date) => {
+              onPick(date);
+              setDialogOpen(false);
+            }}
           />
-        }
-      />
-    );
-  }
-
-  return (
-    <>
-      <ListRow
-        left={<RowIcon name={icons.calendar} />}
-        title={t('expense.date')}
-        detail={
-          isTodayOrUnset(expenseDate, today) ? t('expense.today') : formatDate(expenseDate ?? today)
-        }
-        onPress={() => setDialogOpen(true)}
-        accessibilityLabel={t('expense.date_title')}
-      />
-      {dialogOpen ? (
+        </Sheet>
+      ) : dialogOpen ? (
         <DateTimePicker
           value={expenseDate ?? today}
           mode="date"
@@ -239,6 +249,17 @@ export const DateRow: React.FC = () => {
     </>
   );
 };
+
+const styles = StyleSheet.create({
+  date: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing[2],
+    minHeight: 48,
+    paddingLeft: spacing[4],
+  },
+  category: { alignItems: 'center', justifyContent: 'center', minHeight: 44 },
+});
 
 /** The calendar date in the time zone, or the device's own if the engine lacks zoned `Intl`. */
 const toLocalDate = (date: Date, timeZone: string): LocalDate => {

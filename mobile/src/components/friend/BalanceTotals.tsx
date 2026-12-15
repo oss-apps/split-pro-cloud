@@ -1,86 +1,90 @@
 import React from 'react';
-import { useTranslation } from 'react-i18next';
-import { StyleSheet, View } from 'react-native';
+import { Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { Text } from '@/components/ui';
-import { formatMoney } from '@/lib/money';
-import { type ColorName, colors, radii, spacing } from '@/theme/tokens';
+import { type RouterOutputs } from '@/lib/api';
+import { compactMoney, formatMoney } from '@/lib/money';
+import { colors, layout, radii, spacing } from '@/theme/tokens';
 
-type Total = { currency: string; amount: number };
+export const joinAmounts = (totals: { currency: string; amount: number }[]) =>
+  totals.map((total) => formatMoney(total.amount, total.currency)).join(' · ');
 
-/** "USD 12.00 + EUR 3.00", without signs. */
-export const joinAmounts = (totals: Total[]) =>
-  totals.map((total) => formatMoney(total.amount, total.currency)).join(' + ');
-
-const TotalTile: React.FC<{ title: string; totals: Total[]; color: ColorName }> = ({
-  title,
-  totals: unsorted,
-  color,
+export const BalanceTotals = ({
+  totals,
+  openCurrencies,
+  onLens,
+}: {
+  totals: RouterOutputs['user']['getBalances']['cumulatedBalances'];
+  openCurrencies: Set<string>;
+  onLens: (code: string | undefined) => void;
 }) => {
-  // The server returns currencies in no fixed order; sort so the lines don't swap between loads.
-  const totals = [...unsorted].sort((a, b) => a.currency.localeCompare(b.currency));
-
+  const items = totals
+    .filter(({ currency, _sum }) => !!_sum.amount || openCurrencies.has(currency))
+    .sort((a, b) => a.currency.localeCompare(b.currency));
+  if (!items.length) return null;
   return (
-    <View style={styles.tile} accessible accessibilityLabel={`${title}: ${joinAmounts(totals)}`}>
-      <Text variant="subheadline" weight="medium" color="secondaryLabel">
-        {title}
-      </Text>
-      {totals.map((total) => (
-        <Text
-          key={total.currency}
-          variant="title3"
-          color={color}
-          tabular
-          numberOfLines={1}
-          adjustsFontSizeToFit
-        >
-          {formatMoney(total.amount, total.currency)}
-        </Text>
-      ))}
-    </View>
-  );
-};
-
-/**
- * The "You owe" and "You get" totals at the top of the balances tab, one line per currency, as
- * summary tiles (like Health or Wallet).
- */
-export const BalanceTotals: React.FC<{ youOwe: Total[]; youGet: Total[] }> = ({
-  youOwe,
-  youGet,
-}) => {
-  const { t } = useTranslation();
-
-  if (!youOwe.length && !youGet.length) {
-    return null;
-  }
-
-  return (
-    <View style={styles.row}>
-      {youOwe.length ? (
-        <TotalTile title={t('balances.you_owe')} totals={youOwe} color="negative" />
-      ) : null}
-      {youGet.length ? (
-        <TotalTile title={t('balances.you_get')} totals={youGet} color="positive" />
-      ) : null}
-    </View>
+    <ScrollView
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      style={styles.strip}
+      contentContainerStyle={styles.content}
+    >
+      {items.map(({ currency, _sum }, index) => {
+        const amount = _sum.amount ?? 0;
+        return (
+          <Pressable
+            key={currency}
+            accessibilityRole="button"
+            onPressIn={() => onLens(currency)}
+            onPressOut={() => onLens(undefined)}
+            style={({ pressed }) => [styles.total, pressed && styles.active]}
+          >
+            {index ? <View style={styles.divider} /> : null}
+            <Text variant="footnote" weight="medium">
+              {currency}
+            </Text>
+            <Text
+              variant="headline"
+              adjustsFontSizeToFit
+              numberOfLines={1}
+              tabular
+              style={styles.amount}
+            >
+              {0 < amount ? '+' : 0 > amount ? '−' : ''}
+              {compactMoney(amount, currency, true)}
+            </Text>
+          </Pressable>
+        );
+      })}
+    </ScrollView>
   );
 };
 
 const styles = StyleSheet.create({
-  row: {
-    flexDirection: 'row',
-    gap: spacing[3],
-    paddingHorizontal: spacing[4],
-    paddingTop: spacing[2],
-    paddingBottom: spacing[4],
-  },
-  tile: {
-    flex: 1,
-    gap: spacing[1],
-    padding: spacing[4],
-    borderRadius: radii.lg,
-    borderCurve: 'continuous',
+  strip: {
+    marginHorizontal: layout.sectionMargin,
+    marginTop: spacing[2],
+    marginBottom: 'ios' === Platform.OS ? spacing[5] : 0,
     backgroundColor: colors.secondaryBackground,
+    borderRadius: radii.section,
+  },
+  content: { flexGrow: 1 },
+  total: {
+    flexGrow: 1,
+    minWidth: 96,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: spacing[3],
+    paddingVertical: spacing[4],
+    gap: 2,
+  },
+  active: { backgroundColor: colors.highlight },
+  amount: { fontSize: 18 },
+  divider: {
+    position: 'absolute',
+    left: 0,
+    width: StyleSheet.hairlineWidth,
+    height: '65%',
+    backgroundColor: colors.separator,
   },
 });

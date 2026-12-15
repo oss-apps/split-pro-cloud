@@ -1,12 +1,14 @@
+import { SegmentedControl } from '@expo/ui/community/segmented-control';
+import { isSameDay, isToday, isYesterday } from 'date-fns';
 import { Stack, router, useIsPreview } from 'expo-router';
 import React, { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { RefreshControl, SectionList, StyleSheet, View } from 'react-native';
+import { Platform, RefreshControl, SectionList, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { isNewMonth } from '~/utils/dates';
 import { getNetForUser } from '~/utils/expenseLabels';
 
-import { ExpenseListItem, MonthHeader, useCurrentUser } from '@/components/expense';
+import { ExpenseListItem, useCurrentUser } from '@/components/expense';
 import { ArchivedNotice } from '@/components/group/ArchivedNotice';
 import { SpendingSheet } from '@/components/expense/SpendingSheet';
 import { GroupBalances, GroupSummary } from '@/components/group/GroupSummary';
@@ -22,14 +24,17 @@ import {
   EmptyState,
   FullScreenSpinner,
   HeaderActions,
-  QuickActions,
+  Fab,
+  SectionHeader,
   Screen,
   SectionCell,
   Spinner,
   icons,
 } from '@/components/ui';
 import { type RouterOutputs, api } from '@/lib/api';
-import { colors, spacing } from '@/theme/tokens';
+import { Dock } from '@/components/ui/Dock';
+import { formatDate } from '@/lib/dates';
+import { colors, layout, spacing } from '@/theme/tokens';
 
 type Expense = RouterOutputs['group']['getExpenses'][number];
 
@@ -39,6 +44,8 @@ const GroupDetail = () => {
   const groupId = useGroupIdParam();
   const user = useCurrentUser();
   const [statsOpen, setStatsOpen] = useState(false);
+  const [segment, setSegment] = useState(0);
+  const insets = useSafeAreaInsets();
   const [refreshing, setRefreshing] = useState(false);
 
   const { query: groupQuery, group, notFound } = useGroupDetails(groupId);
@@ -51,14 +58,14 @@ const GroupDetail = () => {
   const isPreview = useIsPreview();
 
   const expenses = useMemo(() => expensesQuery.data ?? [], [expensesQuery.data]);
-  // One inset-grouped section per month, like a statement.
+  // The server returns expenses newest first.
   const sections = useMemo(
     () =>
       expenses.reduce<{ key: string; date: Date; data: Expense[] }[]>((result, expense, index) => {
         const previous = expenses[index - 1];
         const last = result[result.length - 1];
 
-        if (!last || isNewMonth(expense.expenseDate, previous?.expenseDate)) {
+        if (!last || !previous || !isSameDay(expense.expenseDate, previous.expenseDate)) {
           result.push({ key: expense.id, date: expense.expenseDate, data: [expense] });
         } else {
           last.data.push(expense);
@@ -80,7 +87,7 @@ const GroupDetail = () => {
 
   const header = isPreview ? null : (
     <>
-      <Stack.Screen options={{ title: group?.name ?? t('screens.group') }} />
+      <Stack.Screen options={{ title: '', headerTransparent: true, headerShadowVisible: false }} />
       {group ? (
         <HeaderActions
           actions={[
@@ -162,37 +169,31 @@ const GroupDetail = () => {
 
   const listHeader = (
     <View style={styles.header}>
-      <GroupSummary name={group.name} userId={user.id} groupBalances={group.groupBalances} />
+      <GroupSummary
+        name={group.name}
+        userId={user.id}
+        groupBalances={group.groupBalances}
+        members={members}
+        onInfo={() => router.push({ pathname: '/groups/[groupId]/info', params })}
+        onSettle={
+          exit.isArchived ? undefined : () => router.push({ pathname: '/settle-up', params })
+        }
+      />
       {exit.isArchived ? (
         <ArchivedNotice onUnarchive={exit.unarchive} loading={exit.unarchiving} />
-      ) : (
-        <View style={styles.actions}>
-          <QuickActions
-            actions={[
-              {
-                label: t('groups.add_expense'),
-                icon: icons.add,
-                onPress: () => router.push({ pathname: '/add', params }),
-              },
-              {
-                label: t('groups.settle_up'),
-                icon: icons.settle,
-                onPress: () => router.push({ pathname: '/settle-up', params }),
-              },
-              {
-                label: t('groups.invite'),
-                icon: icons.share,
-                onPress: () => void shareInviteLink(group, t),
-              },
-            ]}
-          />
-        </View>
-      )}
-      {/* One child each, so the header's `gap` doesn't add to the sections' own spacing */}
-      <View>
-        {hasNoMembers ? <NoMembers group={group} /> : null}
-        <GroupBalances userId={user.id} groupBalances={group.groupBalances} members={members} />
+      ) : null}
+      <View style={styles.actions}>
+        <SegmentedControl
+          values={[t('balances.expenses'), t('tabs.balances')]}
+          selectedIndex={segment}
+          tintColor={colors.tintContainer as string}
+          onChange={({ nativeEvent }) => setSegment(nativeEvent.selectedSegmentIndex)}
+        />
       </View>
+      {hasNoMembers ? <NoMembers group={group} /> : null}
+      {1 === segment ? (
+        <GroupBalances userId={user.id} groupBalances={group.groupBalances} members={members} />
+      ) : null}
     </View>
   );
 
@@ -237,15 +238,32 @@ const GroupDetail = () => {
       {header}
       <SectionList
         style={styles.list}
-        sections={sections}
+        sections={0 === segment ? sections : []}
         keyExtractor={(expense) => expense.id}
         // Scrolls under the transparent header.
-        contentInsetAdjustmentBehavior="automatic"
+        contentInsetAdjustmentBehavior="never"
         stickySectionHeadersEnabled={false}
-        renderSectionHeader={({ section }) => <MonthHeader date={section.date} />}
+        renderSectionHeader={({ section: { date } }) => (
+          <SectionHeader
+            large
+            title={
+              isToday(date)
+                ? t('activity.today')
+                : isYesterday(date)
+                  ? t('activity.yesterday')
+                  : formatDate(date)
+            }
+          />
+        )}
         renderItem={({ item, index, section }) => (
-          <SectionCell first={0 === index} last={index === section.data.length - 1}>
+          <SectionCell
+            list
+            dividerInset={58}
+            first={0 === index}
+            last={index === section.data.length - 1}
+          >
             <ExpenseListItem
+              groupedByDay
               expense={item}
               currentUserId={user.id}
               paidBy={item.paidByUser}
@@ -262,10 +280,32 @@ const GroupDetail = () => {
           </SectionCell>
         )}
         ListHeaderComponent={listHeader}
-        ListEmptyComponent={empty ?? undefined}
+        ListEmptyComponent={0 === segment ? (empty ?? undefined) : undefined}
         contentContainerStyle={styles.content}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+            progressViewOffset={insets.top}
+          />
+        }
       />
+      {isPreview ? null : 'ios' === Platform.OS ? (
+        <Dock
+          active="groups"
+          groupId={groupId}
+          archived={exit.isArchived}
+          onSelect={(tab) => router.dismissTo(`/${tab}`)}
+        />
+      ) : !exit.isArchived ? (
+        <View style={{ bottom: insets.bottom }}>
+          <Fab
+            label={t('groups.add_expense')}
+            icon={icons.add}
+            onPress={() => router.push({ pathname: '/add', params })}
+          />
+        </View>
+      ) : null}
       <SpendingSheet
         groupId={groupId}
         firstExpenseAt={expenses[expenses.length - 1]?.createdAt}
@@ -283,15 +323,14 @@ const styles = StyleSheet.create({
   },
   content: {
     flexGrow: 1,
-    paddingBottom: spacing[12],
+    paddingBottom: 'android' === Platform.OS ? 120 : spacing[3],
   },
   header: {
-    gap: spacing[5],
-    paddingTop: spacing[2],
+    gap: spacing[4],
     paddingBottom: spacing[2],
   },
   actions: {
-    paddingHorizontal: spacing[4],
+    paddingHorizontal: layout.sectionMargin,
   },
   loading: {
     paddingVertical: spacing[8],

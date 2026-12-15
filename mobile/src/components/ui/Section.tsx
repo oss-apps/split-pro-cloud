@@ -1,5 +1,5 @@
 import React from 'react';
-import { StyleSheet, View, type ViewStyle } from 'react-native';
+import { Platform, StyleSheet, View, type ViewStyle } from 'react-native';
 
 import { colors, layout, radii, spacing } from '@/theme/tokens';
 
@@ -8,6 +8,8 @@ import { Text } from './Text';
 export interface SectionProps {
   /** Short heading above the section, e.g. "Balance by group". */
   header?: string;
+  prominent?: boolean;
+  dividerInset?: number;
   /** Explanation below the section. */
   footer?: string;
   children: React.ReactNode;
@@ -30,11 +32,27 @@ export const SectionHeader: React.FC<{ title: string; large?: boolean }> = ({ ti
  * An inset-grouped section (Settings, a Contacts card, a Form): rows on a rounded background. Put it on a `groupedBackground` screen. Children are usually
  * `ListRow`s; any view works. For long lists use a SectionList with `SectionCell` instead.
  */
-export const Section: React.FC<SectionProps> = ({ header, footer, children, style }) => {
+export const Section: React.FC<SectionProps> = ({
+  header,
+  footer,
+  children,
+  style,
+  prominent,
+  dividerInset,
+}) => {
   return (
     <View style={[styles.container, style]}>
-      {header ? <SectionHeader title={header} /> : null}
-      <View style={styles.card}>{children}</View>
+      {header ? <SectionHeader title={header} large={prominent} /> : null}
+      <View style={styles.card}>
+        {undefined === dividerInset
+          ? children
+          : React.Children.toArray(children).map((child, index) => (
+              <React.Fragment key={React.isValidElement(child) ? child.key : index}>
+                {index ? <View style={[styles.divider, { marginLeft: dividerInset }]} /> : null}
+                {child}
+              </React.Fragment>
+            ))}
+      </View>
       {footer ? (
         <Text variant="footnote" color="secondaryLabel" style={styles.footer}>
           {footer}
@@ -49,6 +67,8 @@ export interface SectionCellProps {
   first?: boolean;
   /** Last row of its section: rounds the bottom corners. */
   last?: boolean;
+  list?: boolean;
+  dividerInset?: number;
   children: React.ReactNode;
 }
 
@@ -63,13 +83,31 @@ export interface SectionCellProps {
  *   </SectionCell>
  * )}
  */
-export const SectionCell: React.FC<SectionCellProps> = ({ first, last, children }) => (
-  <View style={[styles.cell, first ? styles.first : null, last ? styles.last : null]}>
+export const SectionCell: React.FC<SectionCellProps> = ({
+  first,
+  last,
+  children,
+  list,
+  dividerInset,
+}) => (
+  <View
+    style={[
+      styles.cell,
+      first ? styles.first : null,
+      last ? styles.last : null,
+      list && 'android' === Platform.OS ? styles.plain : null,
+    ]}
+  >
+    {!first && undefined !== dividerInset && 'ios' === Platform.OS ? (
+      <View style={[styles.divider, { marginLeft: dividerInset }]} />
+    ) : null}
     {children}
   </View>
 );
 
 const styles = StyleSheet.create({
+  plain: { backgroundColor: 'transparent', marginHorizontal: spacing[1], marginBottom: 0 },
+  divider: { height: StyleSheet.hairlineWidth, backgroundColor: colors.separator },
   container: {
     marginBottom: spacing[6],
   },

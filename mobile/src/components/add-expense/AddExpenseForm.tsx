@@ -1,15 +1,17 @@
 import { SplitType } from '@prisma/client';
 import React, { type RefObject, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { type TextInputInstance } from 'react-native';
+import { StyleSheet, type TextInputInstance, View } from 'react-native';
 
 import { useCategorySuggestion } from '~/hooks/useCategorySuggestion';
 import { toInteger, toUIString } from '~/utils/numbers';
 import { getPayersDifference } from '~/utils/payerDraft';
 
-import { CurrencySheet, Input, Section } from '@/components/ui';
+import { Avatar, CurrencySheet, Input, ListRow, Section, Text } from '@/components/ui';
+import { layout, spacing } from '@/theme/tokens';
 import { api } from '@/lib/api';
 import { useAppConfig } from '@/lib/appConfig';
+import { confirmAction } from '@/lib/dialogs';
 import { hasNoPayer, isSplitWaitingForInvite, useAddExpenseStore } from '@/store/addExpenseStore';
 import { useRecentCurrencies } from '@/store/recentCurrencies';
 
@@ -47,6 +49,7 @@ export const AddExpenseForm: React.FC<{
   const showFriends = useAddExpenseStore((s) => s.showFriends);
   const participants = useAddExpenseStore((s) => s.participants);
   const group = useAddExpenseStore((s) => s.group);
+  const currentUser = useAddExpenseStore((s) => s.currentUser);
   const currency = useAddExpenseStore((s) => s.currency);
   const description = useAddExpenseStore((s) => s.description);
   const defaultSplitHint = useAddExpenseStore((s) => s.defaultSplitHint);
@@ -61,9 +64,8 @@ export const AddExpenseForm: React.FC<{
   const payers = useAddExpenseStore((s) => s.payers);
   const amount = useAddExpenseStore((s) => s.amount);
   const noPayer = useAddExpenseStore(hasNoPayer);
-  const { setCurrency, setPreferredCurrency, setDescription } = useAddExpenseStore(
-    (s) => s.actions,
-  );
+  const { setCurrency, setPreferredCurrency, setDescription, setGroup, setParticipants } =
+    useAddExpenseStore((s) => s.actions);
   const recentCurrencies = useRecentCurrencies((s) => s.recent);
   const rememberCurrency = useRecentCurrencies((s) => s.remember);
   const updateProfile = api.user.updateUserDetail.useMutation();
@@ -103,7 +105,7 @@ export const AddExpenseForm: React.FC<{
 
   return (
     <>
-      <ParticipantsInput isEditing={!!expenseId} />
+      {!group || showSelector ? <ParticipantsInput isEditing={!!expenseId} /> : null}
       {showSelector ? (
         <SelectUserOrGroup />
       ) : (
@@ -114,34 +116,74 @@ export const AddExpenseForm: React.FC<{
             autoFocus={!expenseId}
             onPressCurrency={() => setCurrencyOpen(true)}
           />
-          <Section>
-            <Input
-              ref={descriptionRef}
-              inline
-              value={description}
-              onChangeText={setDescription}
-              placeholder={t('expense.description_placeholder')}
-              returnKeyType="done"
-              submitBehavior="blurAndSubmit"
-              autoCapitalize="sentences"
-              accessibilityLabel={t('expense.description_placeholder')}
-            />
+          <Section style={styles.block}>
+            <View style={styles.description}>
+              <CategoryRow />
+              <View style={styles.grow}>
+                <Input
+                  ref={descriptionRef}
+                  inline
+                  style={styles.field}
+                  value={description}
+                  onChangeText={setDescription}
+                  placeholder={t('expense.description_placeholder')}
+                  returnKeyType="done"
+                  submitBehavior="blurAndSubmit"
+                  autoCapitalize="sentences"
+                  accessibilityLabel={t('expense.description_placeholder')}
+                />
+              </View>
+            </View>
           </Section>
           <Section
+            style={styles.rows}
+            dividerInset={layout.rowPadding}
             footer={
               payersNote ?? (isWaitingForInvite ? t('expense.split_waiting') : defaultSplitNote)
             }
           >
+            {group ? (
+              <ListRow
+                title={t('expense.detail.group')}
+                right={
+                  <View style={styles.group}>
+                    <Avatar name={group.name} group size={24} />
+                    <Text color="secondaryLabel" numberOfLines={1} style={styles.groupName}>
+                      {group.name}
+                    </Text>
+                  </View>
+                }
+                accessory={expenseId ? undefined : 'chevron'}
+                onPress={
+                  expenseId
+                    ? undefined
+                    : () =>
+                        confirmAction({
+                          title: t('expense.change_group'),
+                          message: t('expense.change_group_hint'),
+                          confirmLabel: t('common.continue'),
+                          cancelLabel: t('common.cancel'),
+                          onConfirm: () => {
+                            setGroup(undefined);
+                            if (currentUser) setParticipants([currentUser]);
+                          },
+                        })
+                }
+              />
+            ) : null}
             <PaidByRow />
             <SplitRow />
           </Section>
-          <Section header={t('expense.details')} footer={repeatFooter}>
-            <CategoryRow />
+          <View style={styles.tools}>
             <DateRow />
-            {/* Payments don't repeat, and expenses several people paid don't yet. */}
-            {SplitType.SETTLEMENT === splitType || payers?.length ? null : <RepeatRow />}
             <ReceiptRow isEditing={!!expenseId} />
-          </Section>
+          </View>
+          {/* Payments don't repeat, and expenses several people paid don't yet. */}
+          {SplitType.SETTLEMENT === splitType || payers?.length ? null : (
+            <Section footer={repeatFooter}>
+              <RepeatRow />
+            </Section>
+          )}
         </>
       )}
 
@@ -157,3 +199,26 @@ export const AddExpenseForm: React.FC<{
     </>
   );
 };
+
+const styles = StyleSheet.create({
+  block: { marginBottom: spacing[4] },
+  rows: { marginBottom: spacing[2] },
+  description: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingLeft: spacing[4],
+    minHeight: 54,
+  },
+  field: { paddingLeft: spacing[2] },
+  grow: { flex: 1 },
+  group: { flexDirection: 'row', alignItems: 'center', gap: spacing[2], maxWidth: '65%' },
+  groupName: { flexShrink: 1 },
+  tools: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    marginHorizontal: layout.sectionMargin,
+    marginBottom: spacing[3],
+  },
+});

@@ -9,6 +9,7 @@ import { Text } from './Text';
 export interface ListRowProps {
   title: React.ReactNode;
   subtitle?: React.ReactNode;
+  compact?: boolean;
   /** Leading content: an `Avatar`, or an `Icon` (29pt tile or plain). */
   left?: React.ReactNode;
   /** Trailing content, e.g. a `Money` amount, a `Switch`. */
@@ -40,6 +41,7 @@ export interface ListRowProps {
 export const ListRow: React.FC<ListRowProps> = ({
   title,
   subtitle,
+  compact,
   left,
   right,
   detail,
@@ -69,6 +71,7 @@ export const ListRow: React.FC<ListRowProps> = ({
       android_ripple={pressable ? { color: colors.highlight } : undefined}
       style={({ pressed }) => [
         styles.row,
+        compact && 'android' === Platform.OS && styles.compact,
         pressed && 'ios' === Platform.OS ? { backgroundColor: colors.highlight } : null,
         disabled ? styles.disabled : null,
       ]}
@@ -107,6 +110,7 @@ export const ListRow: React.FC<ListRowProps> = ({
 };
 
 const styles = StyleSheet.create({
+  compact: { paddingVertical: 9, gap: spacing[4] },
   row: {
     flexDirection: 'row',
     alignItems: 'center',

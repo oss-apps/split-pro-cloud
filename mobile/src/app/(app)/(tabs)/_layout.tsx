@@ -1,17 +1,43 @@
+import { Tabs } from 'expo-router';
 import { NativeTabs } from 'expo-router/native-tabs';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
+import { Platform } from 'react-native';
 
 import { icons, tabIcon } from '@/components/ui';
+import { Dock, destinations } from '@/components/ui/Dock';
 import { tabBarOptions } from '@/theme/navigation';
 
-/**
- * The system tab bar: UITabBar on iOS (Liquid Glass on iOS 26), Material navigation bar on
- * Android. Each tab is a group with its own native stack, for the large-title header. "Add expense"
- * isn't a tab: it's the "+" in each tab's navigation bar (a FAB on Android), see AddExpenseAction.
- */
 const TabsLayout = () => {
   const { t } = useTranslation();
+
+  if ('ios' === Platform.OS) {
+    return (
+      <Tabs
+        screenOptions={{ headerShown: false }}
+        tabBar={({ state, navigateToTab, emitter }) => (
+          <Dock
+            active={state.routes[state.index]?.name.slice(1, -1) ?? ''}
+            onSelect={(name) => {
+              const route = state.routes.find((item) => item.name === `(${name})`);
+              if (!route) return;
+              const event = emitter.emit({
+                type: 'tabPress',
+                target: route.key,
+                canPreventDefault: true,
+              });
+              if (route !== state.routes[state.index] && !event.defaultPrevented)
+                navigateToTab(route.key);
+            }}
+          />
+        )}
+      >
+        {destinations.map(([name]) => (
+          <Tabs.Screen key={name} name={`(${name})`} />
+        ))}
+      </Tabs>
+    );
+  }
 
   return (
     <NativeTabs {...tabBarOptions}>

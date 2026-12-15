@@ -22,7 +22,7 @@ export const INK = '#202221';
 /** Off-white: text in dark mode. */
 export const PAPER = '#f6f7f5';
 
-/** Surfaces, from the brand mocks (round2/final). */
+/** Launch surfaces are also embedded in the installed native splash screen. */
 export const SURFACES = {
   /** The page: plain and inset-grouped screens alike. */
   background: { light: '#e9ebea', dark: '#242626' },
@@ -36,9 +36,26 @@ export const SURFACES = {
   separator: { light: '#d2d4d3', dark: '#535755' },
 } satisfies Record<string, SchemeColor>;
 
+/** System-grouped pages on iOS; warm Material surfaces on Android. */
+export const NATIVE_SURFACES = {
+  ios: {
+    background: { light: '#f2f2f7', dark: '#000000' },
+    cell: { light: '#ffffff', dark: '#1c1c1e' },
+    separator: { light: '#c6c6c8', dark: '#38383a' },
+  },
+  android: {
+    background: { light: '#fff9f6', dark: '#151311' },
+    cell: { light: '#f6f0ec', dark: '#25221f' },
+    separator: { light: '#ded6d0', dark: '#49433f' },
+  },
+};
+
+export const COVER = { light: '#f2ded2', dark: '#412d25' };
+export const COVER_INK = { light: '#6d381e', dark: '#ffdac6' };
+
 /** Text, from the mocks. */
 export const TEXT = {
-  label: { light: INK, dark: PAPER },
+  label: { light: '#111113', dark: '#ffffff' },
   secondaryLabel: {
     light: '#5c615e',
     dark: '#b7bbb8',
