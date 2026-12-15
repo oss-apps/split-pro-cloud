@@ -74,6 +74,7 @@ const PayersSheetContent: React.FC<{ open: boolean }> = ({ open }) => {
               <ListRow
                 left={
                   <Avatar
+                    id={participant.id}
                     name={participant.name}
                     email={participant.email}
                     image={participant.image}

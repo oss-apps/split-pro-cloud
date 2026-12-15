@@ -117,6 +117,7 @@ const SplitInputs: React.FC<{ splitType: EditableSplitType; disabled: boolean }>
         const name = participant.name ?? participant.email ?? '';
         const avatar = (
           <Avatar
+            id={participant.id}
             name={participant.name}
             email={participant.email}
             image={participant.image}

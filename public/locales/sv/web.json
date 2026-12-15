@@ -342,12 +342,15 @@
   },
   "groups": {
     "archived_groups": "Arkiverade grupper",
+    "change_picture": "Byt bild",
     "create_group": "Skapa en grupp",
     "create_title": "Skapa en grupp",
     "currency": "Valuta",
     "currency_hint": "Nya utgifter i den här gruppen använder den som standard.",
     "name_placeholder": "Gruppnamn",
+    "rename": "Byt gruppnamn",
     "settled_up": "Kvitt",
+    "surprise": "Överraska mig",
     "you_lent": "Du lånade ut",
     "you_owe": "Du är skyldig"
   },

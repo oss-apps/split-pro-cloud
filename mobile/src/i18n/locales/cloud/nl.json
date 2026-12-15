@@ -313,6 +313,9 @@
     "suggested": "Voorgesteld"
   },
   "groups": {
+    "change_picture": "Afbeelding wijzigen",
+    "surprise": "Verras me",
+    "rename": "Groep hernoemen",
     "add_to_splitpro": "{{email}} toevoegen aan SplitPro",
     "balance_settled": "Alles is vereffend in deze groep",
     "change_default_split": "Standaardsplitsing wijzigen",

@@ -4,6 +4,8 @@ import { getGroupTotalsWhere } from '~/utils/balances';
 import { getSpending, spendingInput } from '../services/spending';
 import { createTRPCRouter, groupProcedure, protectedProcedure } from '~/server/api/trpc';
 import { db } from '~/server/db';
+import { createGroupWithArt, liveLookup, matchArt, seededArt } from '~/server/groupArt';
+import { isArtKey } from '~/utils/paperArt';
 import { withSignedReceipt } from '~/server/storage';
 import { runBalanceTransaction } from '../services/balanceTransaction';
 import {
@@ -44,21 +46,58 @@ export const groupRouter = createTRPCRouter({
       }),
     )
     .mutation(async ({ ctx, input }) => {
-      const group = await ctx.db.group.create({
-        data: {
-          name: input.name,
-          publicId: nanoid(),
-          userId: ctx.session.user.id,
-          defaultCurrency: input.currency ?? 'USD',
-          groupUsers: {
-            create: {
-              userId: ctx.session.user.id,
+      const art = await matchArt(input.name, liveLookup(ctx.session.user.id));
+      return ctx.db.$transaction((tx) =>
+        createGroupWithArt(
+          tx,
+          {
+            name: input.name,
+            publicId: nanoid(),
+            userId: ctx.session.user.id,
+            defaultCurrency: input.currency ?? 'USD',
+            groupUsers: {
+              create: {
+                userId: ctx.session.user.id,
+              },
             },
           },
-        },
-      });
+          art,
+        ),
+      );
+    }),
 
-      return group;
+  setPicture: groupProcedure
+    .input(z.object({ artKey: z.string().refine(isArtKey) }))
+    .mutation(({ ctx, input: { groupId, artKey } }) =>
+      ctx.db.$transaction(async (tx) => {
+        await assertGroupNotArchived(tx, groupId);
+        return tx.group.update({
+          where: { id: groupId },
+          data: { artKey, artSource: 'user' },
+        });
+      }),
+    ),
+
+  rename: groupProcedure
+    .input(z.object({ name: z.string().trim().min(1).max(500) }))
+    .mutation(async ({ ctx, input: { groupId, name } }) => {
+      const group = await ctx.db.group.findUniqueOrThrow({ where: { id: groupId } });
+      if (group.name === name) return group;
+      const art =
+        group.artSource === 'user' || group.archivedAt
+          ? null
+          : await matchArt(name, liveLookup(ctx.session.user.id));
+
+      return ctx.db.$transaction(async (tx) => {
+        // A manual picture may have been saved while Jev was answering.
+        const [current] = await tx.$queryRaw<{ artSource: string | null }[]>`
+          SELECT "artSource" FROM "Group" WHERE id = ${groupId} FOR UPDATE`;
+        await assertGroupNotArchived(tx, groupId);
+        return tx.group.update({
+          where: { id: groupId },
+          data: current?.artSource === 'user' ? { name } : { name, ...(art ?? seededArt(groupId)) },
+        });
+      });
     }),
 
   /** The groups an expense can be added to: archived ones are left out. */

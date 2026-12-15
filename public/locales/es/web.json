@@ -342,12 +342,15 @@
   },
   "groups": {
     "archived_groups": "Grupos archivados",
+    "change_picture": "Cambiar imagen",
     "create_group": "Crear un grupo",
     "create_title": "Crear un grupo",
     "currency": "Moneda",
     "currency_hint": "Los gastos nuevos de este grupo la usan de forma predeterminada.",
     "name_placeholder": "Nombre del grupo",
+    "rename": "Cambiar nombre del grupo",
     "settled_up": "Deuda liquidada",
+    "surprise": "Sorpréndeme",
     "you_lent": "Prestaste",
     "you_owe": "Debes"
   },

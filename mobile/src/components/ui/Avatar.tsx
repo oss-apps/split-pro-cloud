@@ -1,31 +1,41 @@
 import { Image } from 'expo-image';
 import React, { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, useColorScheme } from 'react-native';
 
-import { colors } from '@/theme/tokens';
+import { groupArt, paperFace } from '~/utils/paperArt';
+import { thumbnails } from '@/lib/paperAssets';
+import { colors, radii } from '@/theme/tokens';
 
 import { shouldShowImage } from './avatarImage';
-import { GeneratedAvatar } from './GeneratedAvatar';
 
 export interface AvatarProps {
+  id: number;
   name?: string | null;
-  /** Seeds the generated avatar when there is no name, like the web. */
   email?: string | null;
   image?: string | null;
   size?: number;
-  /** A group: the web draws groups without an image with a different pattern. */
   group?: boolean;
+  artKey?: string | null;
 }
 
-/**
- * User or group avatar: the image if there is one, otherwise the same generated picture as the
- * web (boring-avatars, seeded with `name ?? email ?? ''` for people and the name for groups).
- */
-export const Avatar: React.FC<AvatarProps> = ({ name, email, image, size = 40, group = false }) => {
+export const Avatar: React.FC<AvatarProps> = ({
+  id,
+  name,
+  email,
+  image,
+  size = 40,
+  group,
+  artKey,
+}) => {
   // The URL that failed, not a flag: a new photo URL gets its own try.
   const [failedImage, setFailedImage] = useState<string | null>(null);
   const label = name?.trim() || email?.trim() || '';
-  const shape = { width: size, height: size, borderRadius: size / 2 };
+  const theme = 'dark' === useColorScheme() ? 'dark' : 'light';
+  const shape = {
+    width: size,
+    height: size,
+    borderRadius: group ? Math.min(radii.md, size / 4) : size / 2,
+  };
 
   if (shouldShowImage(image, failedImage)) {
     return (
@@ -38,14 +48,13 @@ export const Avatar: React.FC<AvatarProps> = ({ name, email, image, size = 40, g
     );
   }
 
+  const key = group ? groupArt({ id, name: name ?? '', artKey }) : paperFace(id);
   return (
-    <View style={[styles.base, shape]} accessibilityLabel={label}>
-      <GeneratedAvatar
-        seed={group ? (name ?? undefined) : (name ?? email ?? '')}
-        variant={group ? 'bauhaus' : 'beam'}
-        size={size}
-      />
-    </View>
+    <Image
+      source={thumbnails[key]![theme]}
+      style={[styles.base, shape]}
+      accessibilityLabel={label}
+    />
   );
 };
 

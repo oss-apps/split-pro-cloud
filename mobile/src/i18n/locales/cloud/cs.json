@@ -330,6 +330,9 @@
     "suggested": "Navrženo"
   },
   "groups": {
+    "change_picture": "Změnit obrázek",
+    "surprise": "Překvap mě",
+    "rename": "Přejmenovat skupinu",
     "add_to_splitpro": "Přidat {{email}} do SplitPro",
     "balance_settled": "V této skupině je vše vyrovnáno",
     "change_default_split": "Změnit výchozí rozdělení",

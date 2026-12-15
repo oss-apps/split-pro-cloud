@@ -138,7 +138,13 @@ const Account = () => {
   const profile = user ? (
     <ListRow
       left={
-        <Avatar name={user.name} email={user.email} image={user.image} size={PROFILE_AVATAR_SIZE} />
+        <Avatar
+          id={user.id}
+          name={user.name}
+          email={user.email}
+          image={user.image}
+          size={PROFILE_AVATAR_SIZE}
+        />
       }
       title={
         <Text variant="title3" weight="regular" numberOfLines={1}>

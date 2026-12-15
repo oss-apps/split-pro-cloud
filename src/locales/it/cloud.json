@@ -125,6 +125,9 @@
     "unarchive_group": "Estrai gruppo dall'archivio"
   },
   "groups": {
+    "change_picture": "Cambia immagine",
+    "surprise": "Sorprendimi",
+    "rename": "Rinomina gruppo",
     "archived_groups": "Gruppi archiviati",
     "currency": "Valuta",
     "currency_hint": "Le nuove spese di questo gruppo la usano come predefinita."

@@ -22,7 +22,7 @@ export const FaceStack = ({
     <View style={styles.row}>
       {visible.map(({ id, name, email, image, splitShare }, index) => {
         const excluded = !!toggle && 0 === splitShare;
-        const face = <Avatar name={name} email={email} image={image} size={size} />;
+        const face = <Avatar id={id} name={name} email={email} image={image} size={size} />;
         const style = [
           styles.face,
           { marginLeft: index ? -size / 4 : 0 },

@@ -11,6 +11,8 @@ import { useInviteFriend } from './useInviteFriend';
 
 /** A selected person or group, like a recipient token in Mail's "To:" field. */
 const Token: React.FC<{
+  id: number;
+  artKey?: string | null;
   name: string;
   email?: string | null;
   image?: string | null;
@@ -18,9 +20,17 @@ const Token: React.FC<{
   group?: boolean;
   onRemove?: () => void;
   removeLabel: string;
-}> = ({ name, email, image, pending, group, onRemove, removeLabel }) => (
+}> = ({ id, artKey, name, email, image, pending, group, onRemove, removeLabel }) => (
   <View style={[styles.token, pending ? styles.pending : null]}>
-    <Avatar name={name} email={email} image={image} group={group} size={24} />
+    <Avatar
+      id={id}
+      artKey={artKey}
+      name={name}
+      email={email}
+      image={image}
+      group={group}
+      size={24}
+    />
     <Text variant="subheadline" numberOfLines={1} style={styles.tokenLabel}>
       {name}
     </Text>
@@ -98,6 +108,8 @@ export const ParticipantsInput: React.FC<{ isEditing: boolean }> = ({ isEditing 
         {group ? (
           <Token
             group
+            id={group.id}
+            artKey={group.artKey}
             name={group.name}
             onRemove={isGroupLocked ? undefined : removeGroup}
             removeLabel={t('expense.remove_named', { name: group.name })}
@@ -110,6 +122,7 @@ export const ParticipantsInput: React.FC<{ isEditing: boolean }> = ({ isEditing 
               return (
                 <Token
                   key={participant.id}
+                  id={participant.id}
                   name={name}
                   email={participant.email}
                   image={participant.image}

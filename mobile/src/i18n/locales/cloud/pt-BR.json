@@ -320,6 +320,9 @@
     "suggested": "Sugestão"
   },
   "groups": {
+    "change_picture": "Alterar imagem",
+    "surprise": "Surpreenda-me",
+    "rename": "Renomear grupo",
     "add_to_splitpro": "Adicionar {{email}} ao SplitPro",
     "balance_settled": "Está tudo quitado neste grupo",
     "change_default_split": "Alterar divisão padrão",

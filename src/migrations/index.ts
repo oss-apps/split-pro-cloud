@@ -1,6 +1,7 @@
 import { type PrismaClient } from '@prisma/client';
 
 import { backfillUserCreatedAt } from './backfillUserCreatedAt';
+import { backfillGroupArt } from './backfillGroupArt';
 import { moveMultiPayerBalances } from './directDebts';
 
 /**
@@ -39,6 +40,11 @@ export const DATA_MIGRATIONS: DataMigration[] = [
     version: DIRECT_DEBTS_VERSION,
     name: 'Multi-payer expenses: debts straight to the people owed',
     run: (db) => moveMultiPayerBalances(db),
+  },
+  {
+    version: '1.2.0',
+    name: 'Assign paper pictures to existing groups',
+    run: backfillGroupArt,
   },
 ];
 

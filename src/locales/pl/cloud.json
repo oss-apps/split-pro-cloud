@@ -126,6 +126,9 @@
     "unarchive_group": "Przywróć grupę z archiwum"
   },
   "groups": {
+    "change_picture": "Zmień zdjęcie",
+    "surprise": "Zaskocz mnie",
+    "rename": "Zmień nazwę grupy",
     "archived_groups": "Zarchiwizowane grupy",
     "currency": "Waluta",
     "currency_hint": "Nowe wydatki w tej grupie domyślnie używają tej waluty.",

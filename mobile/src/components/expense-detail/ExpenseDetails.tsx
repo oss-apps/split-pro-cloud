@@ -44,7 +44,7 @@ const StatusNotice: React.FC<{ icon: IconName; title: string; description: strin
 );
 
 const PersonRow: React.FC<{
-  user: { name: string | null; email: string | null; image: string | null };
+  user: { id: number; name: string | null; email: string | null; image: string | null };
   isYou: boolean;
   subtitle?: string;
   right: React.ReactNode;
@@ -53,7 +53,15 @@ const PersonRow: React.FC<{
 
   return (
     <ListRow
-      left={<Avatar name={user.name} email={user.email} image={user.image} size={AVATAR_SIZE} />}
+      left={
+        <Avatar
+          id={user.id}
+          name={user.name}
+          email={user.email}
+          image={user.image}
+          size={AVATAR_SIZE}
+        />
+      }
       title={isYou ? t('expense.payer_you') : nameOf(user)}
       subtitle={subtitle}
       right={right}
@@ -266,6 +274,7 @@ export const ExpenseDetails: React.FC<{ expense: Expense; userId: number }> = ({
                 key={`${flow.from}-${flow.to}`}
                 left={
                   <Avatar
+                    id={other.id}
                     name={other.name}
                     email={other.email}
                     image={other.image}

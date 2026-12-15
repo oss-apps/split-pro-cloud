@@ -241,6 +241,9 @@
     }
   },
   "groups": {
+    "change_picture": "Change picture",
+    "surprise": "Surprise me",
+    "rename": "Rename group",
     "create_group": "Create group",
     "create_title": "Create a group",
     "name_placeholder": "Group name",

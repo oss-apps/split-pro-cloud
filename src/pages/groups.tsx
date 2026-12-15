@@ -5,7 +5,7 @@ import clsx from 'clsx';
 import { Button } from '~/components/ui/button';
 import { PlusIcon } from '@heroicons/react/24/solid';
 import { getServerAuthSessionForSSG } from '~/server/auth';
-import { type User } from '@prisma/client';
+import { type PaperGroup } from '~/utils/paperArt';
 import { api } from '~/utils/api';
 import { CreateGroup } from '~/components/group/CreateGroup';
 import Link from 'next/link';
@@ -65,8 +65,7 @@ const BalancePage: NextPageWithUser = () => {
                 return (
                   <Fragment key={g.id}>
                     <GroupBalance
-                      groupId={g.id}
-                      name={g.name}
+                      group={g}
                       amount={amount}
                       isPositive={amount >= 0 ? true : false}
                       currency={currency}
@@ -87,7 +86,7 @@ const BalancePage: NextPageWithUser = () => {
                 {archivedGroups.map((g) => (
                   <Link key={g.id} href={`/groups/${g.id}`} className="opacity-70">
                     <div className="flex items-center gap-3">
-                      <GroupAvatar name={g.name} size={40} />
+                      <GroupAvatar group={g} />
                       <div className="text-foreground">{g.name}</div>
                     </div>
                   </Link>
@@ -102,20 +101,19 @@ const BalancePage: NextPageWithUser = () => {
 };
 
 const GroupBalance: React.FC<{
-  groupId: number;
-  name: string;
+  group: PaperGroup;
   amount: number;
   isPositive: boolean;
   currency: string;
   multiCurrency: boolean;
-}> = ({ name, amount, isPositive, currency, groupId, multiCurrency }) => {
+}> = ({ group, amount, isPositive, currency, multiCurrency }) => {
   const { t } = useTranslation();
   return (
-    <Link href={`/groups/${groupId}`}>
+    <Link href={`/groups/${group.id}`}>
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
-          <GroupAvatar name={name} size={40} />
-          <div className=" text-foreground">{name}</div>
+          <GroupAvatar group={group} />
+          <div className=" text-foreground">{group.name}</div>
         </div>
         <div>
           {amount === 0 ? (

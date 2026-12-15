@@ -73,7 +73,13 @@ const EditProfile = () => {
         keyboardDismissMode="interactive"
       >
         <View style={styles.profile}>
-          <Avatar name={user?.name} email={user?.email} image={user?.image} size={96} />
+          <Avatar
+            id={user?.id ?? 0}
+            name={user?.name}
+            email={user?.email}
+            image={user?.image}
+            size={96}
+          />
           {user?.email ? (
             <Text variant="subheadline" color="secondaryLabel" align="center">
               {user.email}

@@ -342,12 +342,15 @@
   },
   "groups": {
     "archived_groups": "Gearchiveerde groepen",
+    "change_picture": "Afbeelding wijzigen",
     "create_group": "Groep aanmaken",
     "create_title": "Groep aanmaken",
     "currency": "Valuta",
     "currency_hint": "Nieuwe uitgaven in deze groep gebruiken deze standaard.",
     "name_placeholder": "Groepsnaam",
+    "rename": "Groep hernoemen",
     "settled_up": "Vereffend",
+    "surprise": "Verras me",
     "you_lent": "Je hebt uitgeleend",
     "you_owe": "Je bent verschuldigd"
   },

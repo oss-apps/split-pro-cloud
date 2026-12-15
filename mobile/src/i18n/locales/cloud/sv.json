@@ -313,6 +313,9 @@
     "suggested": "Förslag"
   },
   "groups": {
+    "change_picture": "Byt bild",
+    "surprise": "Överraska mig",
+    "rename": "Byt gruppnamn",
     "add_to_splitpro": "Lägg till {{email}} i SplitPro",
     "balance_settled": "Allt är kvitt i den här gruppen",
     "change_default_split": "Ändra standarddelning",

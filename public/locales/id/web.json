@@ -342,12 +342,15 @@
   },
   "groups": {
     "archived_groups": "Kelompok yang diarsipkan",
+    "change_picture": "Ubah gambar",
     "create_group": "Buat kelompok",
     "create_title": "Buat kelompok",
     "currency": "Mata uang",
     "currency_hint": "Pengeluaran baru di kelompok ini memakainya secara bawaan.",
     "name_placeholder": "Nama kelompok",
+    "rename": "Ubah nama grup",
     "settled_up": "Sudah dilunasi",
+    "surprise": "Kejutkan saya",
     "you_lent": "Anda meminjamkan",
     "you_owe": "Anda berutang"
   },

@@ -74,18 +74,27 @@ export const categoryAnswer = (response) => {
 };
 
 /**
- * @param {string} description
+ * @param {object} request
  * @param {string} apiKey
  * @param {AbortSignal} signal
+ * @returns {Promise<unknown>}
  */
-export const classifyExpense = async (description, apiKey, signal) => {
+export const askJev = async (request, apiKey, signal) => {
   const response = await fetch('https://api.typesafe.ai/v1/systemone', {
     method: 'POST',
     cache: 'no-store',
     headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify(categoryRequest(description)),
+    body: JSON.stringify(request),
     signal,
   });
   if (!response.ok) throw new Error(`TypeSafe HTTP ${response.status}`);
-  return categoryAnswer(await response.json());
+  return response.json();
 };
+
+/**
+ * @param {string} description
+ * @param {string} apiKey
+ * @param {AbortSignal} signal
+ */
+export const classifyExpense = async (description, apiKey, signal) =>
+  categoryAnswer(await askJev(categoryRequest(description), apiKey, signal));

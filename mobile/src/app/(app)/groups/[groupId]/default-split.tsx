@@ -146,6 +146,7 @@ const DefaultSplitEditor: React.FC<{ group: GroupDetails }> = ({ group }) => {
           const value = values[splitType][member.id];
           const avatar = (
             <Avatar
+              id={member.id}
               name={member.name}
               email={member.email}
               image={member.image}

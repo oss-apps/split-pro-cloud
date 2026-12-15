@@ -4,6 +4,7 @@ import { nanoid } from 'nanoid';
 import { DATA_VERSION_KEY, DIRECT_DEBTS_VERSION } from '~/migrations';
 import { addToDoneList, lockDoneList } from '~/migrations/directDebts';
 import { db } from '~/server/db';
+import { createGroupWithArt, liveLookup, matchArt } from '~/server/groupArt';
 import { receiptForSave } from '~/server/storage';
 import { type SplitwiseGroup, type SplitwiseUser } from '~/types';
 import {
@@ -953,7 +954,7 @@ export async function importGroupFromSplitwise(
     {} as Record<string, User>,
   );
 
-  const operations = [];
+  const operations: Array<(tx: Prisma.TransactionClient) => Promise<unknown>> = [];
 
   for (const group of splitWiseGroups) {
     const dbGroup = await db.group.findUnique({
@@ -970,9 +971,11 @@ export async function importGroupFromSplitwise(
       userId: userMap[member.email.toString()]!.id,
     }));
 
-    operations.push(
-      db.group.create({
-        data: {
+    const art = await matchArt(group.name, liveLookup(currentUserId));
+    operations.push((tx: Prisma.TransactionClient) =>
+      createGroupWithArt(
+        tx,
+        {
           name: group.name,
           splitwiseGroupId: group.id.toString(),
           publicId: nanoid(),
@@ -981,9 +984,12 @@ export async function importGroupFromSplitwise(
             create: groupmembers,
           },
         },
-      }),
+        art,
+      ),
     );
   }
 
-  await db.$transaction(operations);
+  await db.$transaction(async (tx) => {
+    for (const create of operations) await create(tx);
+  });
 }

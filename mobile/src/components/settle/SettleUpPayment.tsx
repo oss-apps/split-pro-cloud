@@ -7,7 +7,12 @@ import { colors, fontWeights, spacing, typography } from '@/theme/tokens';
 
 import { PaymentDate } from './PaymentDate';
 
-type PaymentUser = { name?: string | null; email?: string | null; image?: string | null };
+type PaymentUser = {
+  id: number;
+  name?: string | null;
+  email?: string | null;
+  image?: string | null;
+};
 
 export interface SettleUpPaymentProps {
   currentUser: PaymentUser;
@@ -52,9 +57,21 @@ export const SettleUpPayment: React.FC<SettleUpPaymentProps> = ({
     <View>
       <View style={styles.hero}>
         <View style={styles.avatars}>
-          <Avatar name={payer.name} email={payer.email} image={payer.image} size={56} />
+          <Avatar
+            id={payer.id}
+            name={payer.name}
+            email={payer.email}
+            image={payer.image}
+            size={56}
+          />
           <Icon name={icons.arrowRight} size={20} color={colors.tertiaryLabel} weight="semibold" />
-          <Avatar name={receiver.name} email={receiver.email} image={receiver.image} size={56} />
+          <Avatar
+            id={receiver.id}
+            name={receiver.name}
+            email={receiver.email}
+            image={receiver.image}
+            size={56}
+          />
         </View>
         <Text variant="subheadline" color="secondaryLabel" align="center">
           {isCurrentUserPaying

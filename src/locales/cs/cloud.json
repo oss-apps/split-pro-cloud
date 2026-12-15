@@ -126,6 +126,9 @@
     "unarchive_group": "Zrušit archivaci skupiny"
   },
   "groups": {
+    "change_picture": "Změnit obrázek",
+    "surprise": "Překvap mě",
+    "rename": "Přejmenovat skupinu",
     "archived_groups": "Archivované skupiny",
     "currency": "Měna",
     "currency_hint": "Nové výdaje v této skupině ji používají jako výchozí.",

@@ -254,6 +254,7 @@ const AddMembers = () => {
             <ListRow
               left={
                 <Avatar
+                  id={item.id}
                   name={item.name}
                   email={item.email}
                   image={item.image}

@@ -316,6 +316,9 @@
     "suggested": "Javaslat"
   },
   "groups": {
+    "change_picture": "Kép módosítása",
+    "surprise": "Lepj meg",
+    "rename": "Csoport átnevezése",
     "add_to_splitpro": "{{email}} hozzáadása a SplitPróhoz",
     "balance_settled": "Ebben a csoportban minden ki van egyenlítve",
     "change_default_split": "Alapértelmezett felosztás módosítása",

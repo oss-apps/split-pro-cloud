@@ -1,0 +1,55 @@
+import catalog from '~/lib/paperScenes.json';
+
+export const PAPER_ROOT = '/paper/v3';
+export const scenes = catalog.map(({ id, title }) => ({ id, title, key: `scenes/${id}` }));
+const sceneKeys = new Set(scenes.map(({ key }) => key));
+const defaults = 64;
+
+// Keep these seeds in sync with the paper-cut generator (src/catalog.mjs).
+const hashId = (id: number) => {
+  let h = 2166136261;
+  for (const ch of String(id)) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
+  h = Math.imul(h ^ (h >>> 16), 0x7feb352d);
+  h = Math.imul(h ^ (h >>> 15), 0x846ca68b);
+  return (h ^ (h >>> 16)) >>> 0;
+};
+
+const padded = (n: number) => String(n).padStart(2, '0');
+export const paperFace = (id: number) => `avatars/${padded(hashId(id) % 36)}`;
+export const defaultArt = (id: number) => `defaults/${padded(hashId(id) % defaults)}`;
+export const isArtKey = (key: string) =>
+  sceneKeys.has(key) || /^defaults\/(?:[0-5]\d|6[0-3])$/.test(key);
+export const nextLandscape = (id: number, current: string) =>
+  current.startsWith('defaults/')
+    ? `defaults/${padded((Number(current.slice(-2)) + 1) % defaults)}`
+    : defaultArt(id);
+
+const normalize = (text: string) =>
+  text
+    .normalize('NFKD')
+    .toLowerCase()
+    .replace(/[\u0300-\u036f\ufe0f\u20e3]+/gu, '')
+    .replace(/[^\p{L}\p{M}]+/gu, ' ')
+    .trim();
+
+// Stable sort preserves manifest order for ties. Han phrases don't require word breaks.
+const rules = [...catalog]
+  .sort((a, b) => b.priority - a.priority)
+  .map(({ id, keywords }) => ({
+    key: `scenes/${id}`,
+    words: keywords
+      .map(normalize)
+      .filter(Boolean)
+      .map((word) => (/\p{Script=Han}/u.test(word) ? word : ` ${word} `)),
+  }));
+
+export const keywordArt = (name: string) => {
+  const text = ` ${normalize(name)} `;
+  return rules.find(({ words }) => words.some((word) => text.includes(word)))?.key;
+};
+
+export type PaperGroup = { id: number; name: string; artKey?: string | null };
+
+/** Older servers and rows waiting for the background migration have no stored picture yet. */
+export const groupArt = ({ id, name, artKey }: PaperGroup) =>
+  artKey && isArtKey(artKey) ? artKey : keywordArt(name) ?? defaultArt(id);

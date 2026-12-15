@@ -7,7 +7,12 @@ import { Avatar, ListRow, type ListRowProps, Text, icons } from '@/components/ui
 import { compactMoney, formatMoney } from '@/lib/money';
 import { balanceColor, colors, layout, spacing } from '@/theme/tokens';
 
-type FriendLike = { name?: string | null; email?: string | null; image?: string | null };
+type FriendLike = {
+  id: number;
+  name?: string | null;
+  email?: string | null;
+  image?: string | null;
+};
 
 export interface FriendBalanceRowProps {
   friend: FriendLike;
@@ -55,7 +60,13 @@ export const FriendBalanceRow: React.FC<FriendBalanceRowProps> = ({
       subtitle={context}
       compact={!!context}
       left={
-        <Avatar name={friend.name} email={friend.email} image={friend.image} size={avatarSize} />
+        <Avatar
+          id={friend.id}
+          name={friend.name}
+          email={friend.email}
+          image={friend.image}
+          size={avatarSize}
+        />
       }
       right={
         0 === amount ? (
@@ -114,7 +125,13 @@ export const FriendBalanceRow: React.FC<FriendBalanceRowProps> = ({
       <Link.Trigger>{row}</Link.Trigger>
       <Link.Preview style={{ height: 190 }}>
         <View style={styles.preview}>
-          <Avatar name={friend.name} email={friend.email} image={friend.image} size={54} />
+          <Avatar
+            id={friend.id}
+            name={friend.name}
+            email={friend.email}
+            image={friend.image}
+            size={54}
+          />
           <Text variant="headline" numberOfLines={1}>
             {name}
           </Text>

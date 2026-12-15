@@ -97,9 +97,6 @@ dependencies:
   babel-loader:
     specifier: ^9
     version: 9.2.1(@babel/core@7.23.9)(webpack@5.90.1)
-  boring-avatars:
-    specifier: ^1.10.1
-    version: 1.10.1
   class-variance-authority:
     specifier: ^0.7.0
     version: 0.7.0
@@ -4518,10 +4515,6 @@ packages:
 
   /bn.js@4.12.0:
     resolution: {integrity: sha512-c98Bf3tPniI+scsdk237ku1Dc3ujXQTSgyiPUDEOe7tRkhrqridvh8klBv0HCEso1OLOYcHuCv/cS6DNxKH+ZA==}
-    dev: false
-
-  /boring-avatars@1.10.1:
-    resolution: {integrity: sha512-WcgHDeLrazCR03CDPEvCchLsUecZAZvs4F6FnMiGlTEjyQQf15Q5TRl4EUaAQ1dacvhPq7lC9EOTWkCojQ6few==}
     dev: false
 
   /bowser@2.11.0:

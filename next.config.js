@@ -27,7 +27,7 @@ const withPwa = pwa({
   // Next 15 emits this build-only manifest; it isn't served, so precaching it breaks SW install
   buildExcludes: [/dynamic-css-manifest\.json$/],
   // Translations are fetched on demand, so most users never download them
-  publicExcludes: ['!noprecache/**/*', '!locales/**/*', '!docs/**/*'],
+  publicExcludes: ['!noprecache/**/*', '!locales/**/*', '!docs/**/*', '!paper/**/*'],
   // disable: process.env.NODE_ENV === 'development',
 });
 
@@ -72,6 +72,14 @@ const mcpRootRewrites = [
 
 const config = {
   reactStrictMode: true,
+  async headers() {
+    return [
+      {
+        source: '/paper/v3/:path*',
+        headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }],
+      },
+    ];
+  },
   output: process.env.DOCKER_OUTPUT ? 'standalone' : undefined,
   /**
    * If you are using `appDir` then you must comment the below `i18n` config out.

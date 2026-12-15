@@ -322,6 +322,9 @@
     "suggested": "Suggerimento"
   },
   "groups": {
+    "change_picture": "Cambia immagine",
+    "surprise": "Sorprendimi",
+    "rename": "Rinomina gruppo",
     "add_to_splitpro": "Aggiungi {{email}} a SplitPro",
     "balance_settled": "È tutto regolato in questo gruppo",
     "change_default_split": "Cambia divisione predefinita",

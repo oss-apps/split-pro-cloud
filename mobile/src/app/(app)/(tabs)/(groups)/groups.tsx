@@ -51,7 +51,9 @@ const Groups = () => {
         >
           <View style={styles.archivedRow}>
             <ListRow
-              left={<Avatar group name={group.name} size={layout.rowAvatar} />}
+              left={
+                <Avatar group id={group.id} artKey={group.artKey} name={group.name} size={44} />
+              }
               title={group.name}
               showChevron
               onPress={() =>

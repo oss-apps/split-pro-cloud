@@ -83,7 +83,13 @@ export const PaidByRow: React.FC = () => {
           }
           leading={
             paidBy && !payers ? (
-              <Avatar name={paidBy.name} email={paidBy.email} image={paidBy.image} size={22} />
+              <Avatar
+                id={paidBy.id}
+                name={paidBy.name}
+                email={paidBy.email}
+                image={paidBy.image}
+                size={22}
+              />
             ) : null
           }
           actions={[

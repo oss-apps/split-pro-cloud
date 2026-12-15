@@ -1,6 +1,6 @@
 import Head from 'next/head';
 import MainLayout from '~/components/Layout/MainLayout';
-import Avatar from 'boring-avatars';
+import { GroupAppearance, GroupCover } from '~/components/group/GroupPicture';
 import clsx from 'clsx';
 import { Button } from '~/components/ui/button';
 import { SplitType } from '@prisma/client';
@@ -182,7 +182,7 @@ const BalancePage: NextPageWithUser<{
             >
               <ChevronLeft className="h-6 w-6" />
             </Button>
-            <p className="text-lg">{groupDetailQuery.data?.name}</p>
+            <p className="text-lg">{t('nav.groups')}</p>
           </div>
         }
         actions={
@@ -196,7 +196,10 @@ const BalancePage: NextPageWithUser<{
               trigger={<Info className="h-6 w-6" />}
               className="h-[85vh]"
             >
-              <div className="">
+              {groupDetailQuery.data && !isArchived && (
+                <GroupAppearance group={groupDetailQuery.data} />
+              )}
+              <div>
                 <p className="font-semibold">{t('group.members')}</p>
                 <RowList className="mt-2 gap-2">
                   {groupDetailQuery.data?.groupUsers.map((groupUser) => (
@@ -323,27 +326,8 @@ const BalancePage: NextPageWithUser<{
             </AppDrawer>
           </div>
         }
-        header={
-          <div className="flex items-center gap-2">
-            <Button
-              variant="ghost"
-              onClick={async () => {
-                await router.replace(`/groups`);
-              }}
-              className="mr-2 p-0"
-            >
-              <ChevronLeft className="h-6 w-6" />
-            </Button>
-            <Avatar
-              size={30}
-              name={groupDetailQuery.data?.name}
-              variant="bauhaus"
-              colors={['#80C7B7', '#D9C27E', '#F4B088', '#FFA5AA', '#9D9DD3']}
-            />
-            <p className="text-lg">{groupDetailQuery.data?.name}</p>
-          </div>
-        }
       >
+        {groupDetailQuery.data && <GroupCover key={groupId} group={groupDetailQuery.data} />}
         {groupDetailQuery.isLoading ? null : isArchived ? (
           <div className="mb-4 flex flex-col items-center gap-3 px-4 pb-4 text-center">
             <p className="text-sm text-muted-foreground">{t('group.archived_notice')}</p>

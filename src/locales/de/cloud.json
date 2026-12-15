@@ -125,6 +125,9 @@
     "unarchive_group": "Archivierung der Gruppe aufheben"
   },
   "groups": {
+    "change_picture": "Bild ändern",
+    "surprise": "Überrasch mich",
+    "rename": "Gruppe umbenennen",
     "archived_groups": "Archivierte Gruppen",
     "currency": "Währung",
     "currency_hint": "Neue Ausgaben in dieser Gruppe verwenden sie standardmäßig."

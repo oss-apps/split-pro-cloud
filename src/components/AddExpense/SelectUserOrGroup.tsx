@@ -139,7 +139,7 @@ export const SelectUserOrGroup: React.FC<{
               {filteredGroups.map((g) => (
                 <button key={g.groupId} className="py-4" onClick={() => onGroupSelect(g.group)}>
                   <div className="flex items-center gap-4">
-                    <GroupAvatar name={g.group.name} size={35} />
+                    <GroupAvatar group={g.group} size={35} />
                     <p>{g.group.name}</p>
                   </div>
                 </button>

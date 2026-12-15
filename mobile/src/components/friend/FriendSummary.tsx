@@ -24,7 +24,13 @@ export const FriendSummary: React.FC<{ friend: Friend; balances: Balance[] }> = 
 
   return (
     <View style={styles.summary}>
-      <Avatar name={friend.name} email={friend.email} image={friend.image} size={88} />
+      <Avatar
+        id={friend.id}
+        name={friend.name}
+        email={friend.email}
+        image={friend.image}
+        size={88}
+      />
       <Text variant="title1" align="center" numberOfLines={2} accessibilityRole="header">
         {friend.name ?? friend.email}
       </Text>

@@ -169,7 +169,7 @@ const GroupDetail = () => {
   const listHeader = (
     <View style={styles.header}>
       <GroupSummary
-        name={group.name}
+        group={group}
         userId={user.id}
         groupBalances={group.groupBalances}
         members={members}

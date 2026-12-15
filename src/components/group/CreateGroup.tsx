@@ -1,4 +1,4 @@
-import Avatar from 'boring-avatars';
+import { GroupAvatar } from '~/components/ui/avatar';
 import React, { useState } from 'react';
 import { AppDrawer } from '~/components/ui/drawer';
 import { Input } from '~/components/ui/input';
@@ -80,12 +80,7 @@ export const CreateGroup: React.FC<{ children: React.ReactNode }> = ({ children 
               onSubmit={groupForm.handleSubmit(onGroupSubmit)}
               className="mt-4 flex w-full items-start gap-4"
             >
-              <Avatar
-                size={50}
-                name={groupForm.watch('name')}
-                variant="bauhaus"
-                colors={['#80C7B7', '#D9C27E', '#F4B088', '#FFA5AA', '#9D9DD3']}
-              />
+              <GroupAvatar size={50} group={{ id: 0, name: groupForm.watch('name') ?? '' }} />
               <FormField
                 control={groupForm.control}
                 name="name"

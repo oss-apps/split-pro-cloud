@@ -63,6 +63,9 @@
     "no_balance": "No balance"
   },
   "groups": {
+    "change_picture": "Change picture",
+    "surprise": "Surprise me",
+    "rename": "Rename group",
     "create_group": "Create Group",
     "settled_up": "Settled up",
     "you_lent": "you lent",

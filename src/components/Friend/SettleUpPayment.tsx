@@ -5,7 +5,12 @@ import { Input } from '../ui/input';
 import { toDateInputValue } from '~/utils/dates';
 import { useTranslation } from 'react-i18next';
 
-type PaymentUser = { name?: string | null; email?: string | null; image?: string | null };
+type PaymentUser = {
+  id: number;
+  name?: string | null;
+  email?: string | null;
+  image?: string | null;
+};
 
 /**
  * Who pays whom, an editable amount and the day it was paid (empty for today). Shared by the

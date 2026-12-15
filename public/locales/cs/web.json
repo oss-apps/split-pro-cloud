@@ -342,12 +342,15 @@
   },
   "groups": {
     "archived_groups": "Archivované skupiny",
+    "change_picture": "Změnit obrázek",
     "create_group": "Vytvořit skupinu",
     "create_title": "Vytvořit skupinu",
     "currency": "Měna",
     "currency_hint": "Nové výdaje v této skupině ji používají jako výchozí.",
     "name_placeholder": "Název skupiny",
+    "rename": "Přejmenovat skupinu",
     "settled_up": "Vyrovnáno",
+    "surprise": "Překvap mě",
     "you_lent": "půjčili jste",
     "you_owe": "Dlužíte"
   },

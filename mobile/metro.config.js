@@ -10,9 +10,8 @@ const prismaShim = path.join(projectRoot, 'src/shims/prisma-client.ts');
 /** @type {import('expo/metro-config').MetroConfig} */
 const config = getDefaultConfig(projectRoot);
 
-// The app reuses pure logic from the web app (../src/utils, ../src/lib). Only watch that folder:
-// the rest of the repo (the web's node_modules, .next, prisma) must never end up in the bundle.
-config.watchFolders = [sharedRoot];
+// Shared logic and thumbnail densities only. Full-size headers live outside Metro's roots.
+config.watchFolders = [sharedRoot, path.join(repoRoot, 'public/paper/v3/thumbs')];
 
 // Fail loudly instead of silently bundling a package from the web's node_modules.
 const escapeRegExp = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -34,7 +33,10 @@ config.resolver.resolveRequest = (context, moduleName, platform) => {
 
   // Packages imported by shared files (zod, date-fns, ...) resolve from mobile/node_modules as if
   // they were imported by the app, so the bundle never picks up the web's copies in ../node_modules.
-  if (context.originModulePath.startsWith(sharedRoot + path.sep) && isBareSpecifier(moduleName)) {
+  if (
+    config.watchFolders.some((root) => context.originModulePath.startsWith(root + path.sep)) &&
+    isBareSpecifier(moduleName)
+  ) {
     return context.resolveRequest(
       { ...context, originModulePath: path.join(projectRoot, 'package.json') },
       moduleName,

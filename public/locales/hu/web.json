@@ -342,12 +342,15 @@
   },
   "groups": {
     "archived_groups": "Archivált csoportok",
+    "change_picture": "Kép módosítása",
     "create_group": "Csoport létrehozása",
     "create_title": "Csoport létrehozása",
     "currency": "Pénznem",
     "currency_hint": "A csoport új költségei alapértelmezetten ezt használják.",
     "name_placeholder": "Csoport neve",
+    "rename": "Csoport átnevezése",
     "settled_up": "Kiegyenlítve",
+    "surprise": "Lepj meg",
     "you_lent": "kölcsönadtál",
     "you_owe": "Tartozol"
   },

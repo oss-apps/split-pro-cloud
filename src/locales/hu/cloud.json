@@ -126,6 +126,9 @@
     "unarchive_group": "Csoport archiválásának visszavonása"
   },
   "groups": {
+    "change_picture": "Kép módosítása",
+    "surprise": "Lepj meg",
+    "rename": "Csoport átnevezése",
     "archived_groups": "Archivált csoportok",
     "currency": "Pénznem",
     "currency_hint": "A csoport új költségei alapértelmezetten ezt használják.",

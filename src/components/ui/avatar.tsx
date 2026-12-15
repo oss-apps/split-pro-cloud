@@ -1,9 +1,10 @@
 import * as React from 'react';
 import * as AvatarPrimitive from '@radix-ui/react-avatar';
-import BoringAvatar from 'boring-avatars';
+import Image from 'next/image';
+import { useTheme } from 'next-themes';
+import { groupArt, paperFace, PAPER_ROOT, type PaperGroup } from '~/utils/paperArt';
 
 import { cn } from '~/lib/utils';
-import { type User } from '@prisma/client';
 
 const Avatar = React.forwardRef<
   React.ElementRef<typeof AvatarPrimitive.Root>,
@@ -44,47 +45,39 @@ const AvatarFallback = React.forwardRef<
 ));
 AvatarFallback.displayName = AvatarPrimitive.Fallback.displayName;
 
+export const PaperThumbnail = ({ artKey, alt = '' }: { artKey: string; alt?: string }) => {
+  const { resolvedTheme } = useTheme();
+  const theme = resolvedTheme === 'dark' ? 'dark' : 'light';
+  return (
+    <Image
+      unoptimized
+      width={88}
+      height={88}
+      className="h-full w-full object-cover"
+      src={`${PAPER_ROOT}/thumbs/${artKey}/${theme}@2x.webp`}
+      alt={alt}
+    />
+  );
+};
+
 const UserAvatar: React.FC<{
-  user?: { name?: string | null; image?: string | null; email?: string | null } | null;
+  user?: { id: number; name?: string | null; image?: string | null; email?: string | null } | null;
   size?: number;
 }> = ({ user, size }) => {
   return (
     <Avatar style={{ width: size ?? 40, height: size ?? 40 }}>
       <AvatarImage src={user?.image ?? undefined} alt={user?.name ?? user?.email ?? ''} />
       <AvatarFallback>
-        <BoringAvatar
-          size={size}
-          name={user?.name ?? user?.email ?? ''}
-          variant="beam"
-          // colors={['#ADDFD3', '#EAE3D0', '#DBC4B6', '#FFA5AA', '#EFD5C4']}
-          // colors={['#565175', '#538A95', '#67B79E', '#FFB727', '#E4491C']}
-          colors={['#80C7B7', '#D9C27E', '#F4B088', '#FFA5AA', '#9D9DD3']}
-        />
+        <PaperThumbnail artKey={paperFace(user?.id ?? 0)} alt={user?.name ?? user?.email ?? ''} />
       </AvatarFallback>
     </Avatar>
   );
 };
 
-const GroupAvatar: React.FC<{ name: string; image?: string | null; size?: number }> = ({
-  name,
-  image,
-  size,
-}) => {
-  return (
-    <Avatar style={{ width: size ?? 40, height: size ?? 40 }}>
-      <AvatarImage src={image ?? undefined} alt={name} />
-      <AvatarFallback>
-        <BoringAvatar
-          size={size}
-          name={name}
-          variant="bauhaus"
-          // colors={['#ADDFD3', '#EAE3D0', '#DBC4B6', '#FFA5AA', '#EFD5C4']}
-          // colors={['#565175', '#538A95', '#67B79E', '#FFB727', '#E4491C']}
-          colors={['#80C7B7', '#D9C27E', '#F4B088', '#FFA5AA', '#9D9DD3']}
-        />
-      </AvatarFallback>
-    </Avatar>
-  );
-};
+const GroupAvatar: React.FC<{ group: PaperGroup; size?: number }> = ({ group, size = 44 }) => (
+  <span className="block shrink-0 overflow-hidden rounded-xl" style={{ width: size, height: size }}>
+    <PaperThumbnail artKey={groupArt(group)} alt={group.name} />
+  </span>
+);
 
 export { Avatar, AvatarImage, AvatarFallback, UserAvatar, GroupAvatar };

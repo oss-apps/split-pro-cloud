@@ -306,6 +306,9 @@
     "suggested": "Saran"
   },
   "groups": {
+    "change_picture": "Ubah gambar",
+    "surprise": "Kejutkan saya",
+    "rename": "Ubah nama grup",
     "add_to_splitpro": "Tambahkan {{email}} ke SplitPro",
     "balance_settled": "Semua sudah lunas di kelompok ini",
     "change_default_split": "Ubah pembagian bawaan",

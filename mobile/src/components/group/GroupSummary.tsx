@@ -1,12 +1,15 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { groupArt, type PaperGroup } from '~/utils/paperArt';
 import { getPersonName } from '@/components/expense';
 import { Avatar, Icon, ListRow, Section, Text, icons } from '@/components/ui';
 import { FaceStack } from '@/components/ui/FaceStack';
 import { compactMoney } from '@/lib/money';
 import { balanceColor, colors, layout, radii, spacing } from '@/theme/tokens';
+import { PaperCover } from './PaperCover';
 
 type Member = { id: number; name: string | null; email: string | null; image: string | null };
 type Balance = { userId: number; firendId: number; currency: string; amount: number };
@@ -19,15 +22,16 @@ const getMyBalances = (groupBalances: Balance[], userId: number) =>
     .filter((balance) => balance.userId === userId && 0 !== balance.amount)
     .sort((a, b) => Math.abs(b.amount) - Math.abs(a.amount));
 
-/** A tonal monogram until groups have cover photos. */
 export const GroupSummary: React.FC<{
-  name: string;
+  group: PaperGroup;
   userId: number;
   groupBalances: Balance[];
   members: Member[];
   onInfo: () => void;
-}> = ({ name, userId, groupBalances, members, onInfo }) => {
+}> = ({ group, userId, groupBalances, members, onInfo }) => {
   const { t } = useTranslation();
+  const { name } = group;
+  const insets = useSafeAreaInsets();
   const totals = Object.entries(
     getMyBalances(groupBalances, userId).reduce<Record<string, number>>((acc, balance) => {
       acc[balance.currency] = (acc[balance.currency] ?? 0) + balance.amount;
@@ -43,24 +47,22 @@ export const GroupSummary: React.FC<{
         accessibilityLabel={`${name}, ${t('groups.info')}`}
         onPress={onInfo}
       >
-        <View style={styles.sun} />
-        <View style={styles.hill} />
-        <Text allowFontScaling={false} style={styles.monogram} color="coverInk">
-          {Array.from(name.trim())[0]?.toUpperCase()}
-        </Text>
-        <View style={styles.caption}>
+        <PaperCover artKey={groupArt(group)} />
+        <View style={[styles.caption, { marginTop: insets.top + 58 }]}>
           <Text
-            variant="largeTitle"
-            color="coverInk"
-            numberOfLines={1}
+            variant="title1"
+            weight="bold"
+            style={styles.title}
+            numberOfLines={2}
             minimumFontScale={0.7}
             adjustsFontSizeToFit
-            style={styles.name}
           >
             {name}
           </Text>
-          <FaceStack people={members} />
-          <Icon name={icons.chevronRight} size={16} color={colors.coverInk} />
+          <View style={styles.faces}>
+            <FaceStack people={members} size={28} />
+            <Icon name={icons.chevronRight} size={14} color={colors.label} />
+          </View>
         </View>
       </Pressable>
       <View style={styles.summary}>
@@ -126,6 +128,7 @@ export const GroupBalances: React.FC<{
             key={`${balance.firendId}-${balance.currency}`}
             left={
               <Avatar
+                id={balance.firendId}
                 name={member?.name}
                 email={member?.email}
                 image={member?.image}
@@ -154,46 +157,26 @@ export const GroupBalances: React.FC<{
 
 const styles = StyleSheet.create({
   cover: {
-    minHeight: 244,
+    minHeight: 300,
     backgroundColor: colors.cover,
-    justifyContent: 'flex-end',
     overflow: 'hidden',
   },
-  sun: {
-    position: 'absolute',
-    height: 262,
-    width: 262,
-    right: -20,
-    top: -48,
-    borderRadius: radii.full,
-    backgroundColor: colors.coverInk,
-    opacity: 0.075,
-  },
-  hill: {
-    position: 'absolute',
-    height: 430,
-    width: 560,
-    borderRadius: radii.full,
-    top: 124,
-    left: -200,
-    backgroundColor: colors.coverInk,
-    opacity: 0.06,
-  },
-  monogram: {
-    position: 'absolute',
-    top: 25,
-    right: 62,
-    fontSize: 148,
-    lineHeight: 168,
-    fontWeight: '700',
-    opacity: 0.14,
-  },
   caption: {
+    alignSelf: 'flex-start',
+    maxWidth: '80%',
+    marginHorizontal: layout.sectionMargin,
+    marginBottom: spacing[6],
+    gap: spacing[1],
+  },
+  title: {
+    textShadowColor: colors.background,
+    textShadowRadius: spacing[1],
+    textShadowOffset: { width: 0, height: 0 },
+  },
+  faces: {
     flexDirection: 'row',
     gap: spacing[1],
     alignItems: 'center',
-    padding: layout.sectionMargin,
-    paddingTop: 144,
   },
   name: { flex: 1, gap: spacing[2] },
   empty: { padding: spacing[6] },

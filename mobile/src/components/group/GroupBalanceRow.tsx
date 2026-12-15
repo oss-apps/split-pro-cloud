@@ -7,7 +7,7 @@ import { getGroupBalanceSummary } from '~/utils/balances';
 
 import { Avatar, ListRow, Text, icons } from '@/components/ui';
 import { compactMoney } from '@/lib/money';
-import { balanceColor, layout } from '@/theme/tokens';
+import { balanceColor } from '@/theme/tokens';
 
 import { shareInviteLink } from './invite';
 
@@ -15,6 +15,7 @@ export interface GroupBalanceRowProps {
   group: {
     id: number;
     name: string;
+    artKey: string | null;
     publicId: string;
     defaultCurrency: string;
     balances: Record<string, number>;
@@ -38,7 +39,7 @@ export const GroupBalanceRow: React.FC<GroupBalanceRowProps> = ({ group }) => {
 
   const row = (
     <ListRow
-      left={<Avatar group name={group.name} size={layout.rowAvatar} />}
+      left={<Avatar group id={group.id} artKey={group.artKey} name={group.name} size={44} />}
       title={group.name}
       subtitle={
         settled
