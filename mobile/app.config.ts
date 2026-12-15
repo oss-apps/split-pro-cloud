@@ -90,8 +90,7 @@ const appConfig = ({ config }: ConfigContext): ExpoConfig => ({
     usesAppleSignIn: true,
     // Only standard HTTPS, which is exempt from export compliance paperwork.
     infoPlist: { ITSAppUsesNonExemptEncryption: false },
-    // TODO: enable universal links once https://splitpro.app/.well-known/apple-app-site-association
-    // is served: associatedDomains: ['applinks:splitpro.app'],
+    associatedDomains: ['applinks:splitpro.app'],
   },
   android: {
     package: 'app.splitpro',
@@ -101,9 +100,14 @@ const appConfig = ({ config }: ConfigContext): ExpoConfig => ({
       monochromeImage: './assets/adaptive-icon-monochrome.png',
       backgroundColor: ICON_BACKGROUND,
     },
-    // TODO: add App Links once https://splitpro.app/.well-known/assetlinks.json is served:
-    // intentFilters: [{ action: 'VIEW', autoVerify: true, category: ['BROWSABLE', 'DEFAULT'],
-    //   data: [{ scheme: 'https', host: 'splitpro.app' }] }],
+    intentFilters: [
+      {
+        action: 'VIEW',
+        autoVerify: true,
+        category: ['BROWSABLE', 'DEFAULT'],
+        data: [{ scheme: 'https', host: 'splitpro.app', pathPrefix: '/join-group' }],
+      },
+    ],
   },
   plugins: [
     'expo-router',

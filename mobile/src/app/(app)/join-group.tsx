@@ -30,22 +30,17 @@ const JoinGroup = () => {
     const openGroups = () => router.dismissTo('/groups');
 
     const join = async () => {
-      if (!publicId) {
+      if ('string' !== typeof publicId || !publicId) {
+        toast.error(t('groups.join_failed'));
         openGroups();
         return;
       }
 
       try {
-        const memberships = await utils.group.getAllGroups.fetch();
-        const existing = memberships.find((membership) => publicId === membership.group.publicId);
-
-        if (existing) {
-          openGroup(existing.groupId);
-          return;
-        }
-
         const group = await joinGroupMutation.mutateAsync({ groupId: publicId });
-        toast.success(t('groups.joined', { name: group.name }));
+        if (group.joined) {
+          toast.success(t('groups.joined', { name: group.name }));
+        }
         void utils.group.getAllGroupsWithBalances.invalidate();
         void utils.group.getAllGroups.invalidate();
         openGroup(group.id);

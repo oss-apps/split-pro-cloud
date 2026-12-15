@@ -9,6 +9,7 @@ import {
   deleteExpense,
   editExpense,
   getMultiPayerOptions,
+  joinGroup,
 } from '../services/splitService';
 import { assertCanSaveGroupExpense, assertKnownUsers } from '../services/accessControl';
 import { archiveGroup, assertGroupNotArchived, unarchiveGroup } from '../services/groupArchive';
@@ -132,24 +133,7 @@ export const groupRouter = createTRPCRouter({
 
   joinGroup: protectedProcedure
     .input(z.object({ groupId: z.string() }))
-    .mutation(async ({ ctx, input }) => {
-      const group = await ctx.db.group.findFirst({
-        where: {
-          publicId: input.groupId,
-        },
-      });
-
-      if (!group) {
-        throw new Error('Group not found');
-      }
-
-      await ctx.db.$transaction(async (tx) => {
-        await assertGroupNotArchived(tx, group.id);
-        await tx.groupUser.create({ data: { groupId: group.id, userId: ctx.session.user.id } });
-      });
-
-      return group;
-    }),
+    .mutation(({ ctx, input }) => joinGroup(ctx.session.user.id, input.groupId)),
 
   addOrEditExpense: groupProcedure
     .input(

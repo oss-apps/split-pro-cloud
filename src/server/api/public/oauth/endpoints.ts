@@ -97,10 +97,36 @@ export const getProtectedResourceMetadata = (resource: string) => ({
   resource_documentation: `${getAppUrl()}/docs/connect`,
 });
 
+// Play app-signing certificate from the Play Developer API (generatedApks).
+const PLAY_APP_SIGNING_SHA256 =
+  '5D:35:BB:AC:74:4C:2A:D2:F9:39:A1:10:DB:ED:28:0E:0A:1B:D7:04:04:ED:62:8B:74:D8:6C:F4:79:B0:4D:24';
+
 /** /.well-known/<path> */
 export const handleWellKnown = async (request: Request, path: string): Promise<Response> => {
   if ('OPTIONS' === request.method) {
     return new Response(null, { status: 204, headers: CORS });
+  }
+  if ('GET' === request.method || 'HEAD' === request.method) {
+    if ('apple-app-site-association' === path) {
+      return json(200, {
+        applinks: {
+          apps: [],
+          details: [{ appID: 'G5MR932BV5.app.splitpro', paths: ['/join-group*'] }],
+        },
+      });
+    }
+    if ('assetlinks.json' === path) {
+      return json(200, [
+        {
+          relation: ['delegate_permission/common.handle_all_urls'],
+          target: {
+            namespace: 'android_app',
+            package_name: 'app.splitpro',
+            sha256_cert_fingerprints: [PLAY_APP_SIGNING_SHA256],
+          },
+        },
+      ]);
+    }
   }
   if ('GET' !== request.method) {
     return new Response('Method not allowed', { status: 405, headers: { allow: 'GET', ...CORS } });

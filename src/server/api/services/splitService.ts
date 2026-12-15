@@ -301,15 +301,18 @@ export async function joinGroup(userId: number, publicGroupId: string) {
   });
 
   if (!group) {
-    throw new Error('Group not found');
+    throw new TRPCError({ code: 'NOT_FOUND', message: 'Group not found' });
   }
 
-  await db.$transaction(async (tx) => {
+  const { count } = await db.$transaction(async (tx) => {
     await assertGroupNotArchived(tx, group.id);
-    await tx.groupUser.create({ data: { groupId: group.id, userId } });
+    return tx.groupUser.createMany({
+      data: [{ groupId: group.id, userId }],
+      skipDuplicates: true,
+    });
   });
 
-  return group;
+  return { ...group, joined: 0 < count };
 }
 
 /**
