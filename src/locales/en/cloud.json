@@ -42,8 +42,8 @@
   },
   "activity": {
     "your_share": "Your share",
-    "previous_month": "Previous month with spending",
-    "next_month": "Next month with spending",
+    "previous_month": "Previous month",
+    "next_month": "Next month",
     "no_spending": "No spending yet",
     "by_category": "Spending by category",
     "you_paid": "You paid {amount}",

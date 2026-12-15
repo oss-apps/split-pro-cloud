@@ -52,7 +52,7 @@ const Spending = ({ groupId, firstExpenseAt }: SpendingProps) => {
   );
   const personal = api.user.getSpending.useQuery({ timeZone }, { enabled: !groupId });
   const { data, isError } = groupId ? group : personal;
-  if (isError) return <Text align="center">{t('activity.load_failed')}</Text>;
+  if (isError) return <Text align="center">{t('common.something_went_wrong')}</Text>;
   if (!data) return <Spinner />;
   const month = spendingMonth(data, selected, locale);
   if (!month)
