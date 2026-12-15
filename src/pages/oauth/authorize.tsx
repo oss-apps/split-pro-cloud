@@ -134,7 +134,7 @@ const AuthorizePage: React.FC<Props> = (props) => {
               onSelect={() => setAccess('read')}
               icon={<Eye className="h-4 w-4" />}
               title="Read only"
-              hint="See your balances, friends, groups and expenses"
+              hint="See your profile, friends, groups, balances and expenses, including names and email addresses"
             />
             {props.wantsWrite ? (
               <AccessOption
@@ -148,8 +148,8 @@ const AuthorizePage: React.FC<Props> = (props) => {
           </div>
         </fieldset>
         <p className="mt-4 text-xs text-muted-foreground">
-          SplitPro only keeps track of who owes whom: it never moves money. You can disconnect the
-          app any time in Account &gt; API &amp; AI.
+          The app handles results under its own privacy policy. SplitPro never moves money. You can
+          disconnect the app any time in Account &gt; API &amp; AI.
         </p>
         <div className="mt-6 flex gap-3">
           <Button type="submit" name="decision" value="deny" variant="secondary" className="flex-1">

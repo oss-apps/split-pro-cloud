@@ -43,16 +43,21 @@ const DeleteAccount: NextPage<{ feedbackEmail: string }> = ({ feedbackEmail }) =
 
       <h2 className="mt-12 text-xl font-semibold text-ink">What gets deleted</h2>
       <p className="mt-3 text-lg text-ink-soft">
-        Your name, email address, profile photo, sign-in methods (Google, Apple, email), sessions,
-        notification settings, your friends list and feedback you sent us are deleted straight away.
+        We remove your name, email address, profile photo, sign-in methods, sessions, push
+        registrations, friends list, feedback records, platform activity, API keys and connected
+        apps.
       </p>
 
       <h2 className="mt-10 text-xl font-semibold text-ink">What is kept</h2>
       <p className="mt-3 text-lg text-ink-soft">
-        Expenses you shared with other people stay, so their balances remain correct. They show you
-        as &quot;Deleted user&quot;, with no name or email. Groups you created pass to another
-        member, or are deleted if nobody else is in them. Deleted data can stay in our encrypted
-        backups for a limited time until those backups expire.
+        Expenses, balances and notes stay under &quot;Deleted user&quot; so others can still settle
+        up. Deleting your account doesn&apos;t erase uploaded receipts. Anyone with a direct file
+        link can still open it.
+      </p>
+      <p className="mt-3 text-lg text-ink-soft">
+        Groups you own pass to another member. If nobody else is left and the group is settled, we
+        archive it. You stay in groups where you still have a balance as &quot;Deleted user&quot;.
+        Deleted data can remain in backups until they expire.
       </p>
 
       {feedbackEmail ? (
