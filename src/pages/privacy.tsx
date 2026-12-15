@@ -71,10 +71,7 @@ const Privacy: NextPage<{ feedbackEmail: string; adsEnabled: boolean }> = ({
         <li>Expo for push notifications and app updates</li>
         <li>Google and Apple for sign-in and mobile notifications</li>
         <li>Umami for website analytics</li>
-        <li>
-          TypeSafe for category suggestions. We send only the expense description as you type,
-          without adding names, amounts or IDs.
-        </li>
+        <li>TypeSafe for category suggestions (only the expense description as you type)</li>
       </ul>
       {adsEnabled ? (
         <>
@@ -98,9 +95,11 @@ const Privacy: NextPage<{ feedbackEmail: string; adsEnabled: boolean }> = ({
         balances. To export expenses with a friend, open their page on the web and choose Export.
       </p>
       <p>
-        Choose <Link href="/delete-account">Delete account</Link> and enter the code we email you.
-        We remove your profile. Shared expenses and balances stay under &quot;Deleted user&quot; so
-        others can still settle up. Deleted data may remain in backups until they expire.
+        We keep your data until you delete your account. Choose{' '}
+        <Link href="/delete-account">Delete account</Link> and enter the code we email you. We
+        delete your profile and feedback and revoke your API keys and connected apps. Shared
+        expenses and balances stay under &quot;Deleted user&quot; so others can still settle up.
+        Deleted data may remain in backups until they expire.
       </p>
 
       <h2>Contact us</h2>

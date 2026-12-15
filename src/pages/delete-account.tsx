@@ -57,5 +57,5 @@ const DeleteAccount: NextPage<{ feedbackEmail: string }> = ({ feedbackEmail }) =
 export default DeleteAccount;
 
 export const getServerSideProps = () => ({
-  props: { feedbackEmail: env.FEEDBACK_EMAIL ?? '' },
+  props: { feedbackEmail: env.FEEDBACK_EMAIL ?? 'hello@ossapps.dev' },
 });
