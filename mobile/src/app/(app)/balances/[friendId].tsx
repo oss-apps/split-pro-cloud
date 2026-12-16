@@ -4,6 +4,7 @@ import { useHeaderHeight } from 'expo-router/react-navigation';
 import React, { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
+  I18nManager,
   Platform,
   Pressable,
   RefreshControl,
@@ -13,7 +14,7 @@ import {
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
+import Svg, { Defs, LinearGradient, RadialGradient, Rect, Stop } from 'react-native-svg';
 
 import { isNewMonth } from '~/utils/dates';
 import { getNetWithFriend, hasShareWithFriend } from '~/utils/expenseLabels';
@@ -37,7 +38,31 @@ import {
 import { api } from '@/lib/api';
 import { confirmAction, showMessage } from '@/lib/dialogs';
 import { goBackOr } from '@/lib/navigation';
-import { androidHeaderPill, colors, spacing } from '@/theme/tokens';
+import { androidHeaderPill, colors, spacing, useSchemeColor } from '@/theme/tokens';
+
+const BUTTON_SIZE = 'android' === Platform.OS ? 48 : 44;
+
+/** Expense tiles can visually bridge the two glass shapes. Center the fade on
+ * the gap (on iOS: 16pt inset + 44pt Back + half the 12pt gap), outside the list. */
+const BackGapFade = ({ headerHeight }: { headerHeight: number }) => {
+  const { top, left, right } = useSafeAreaInsets();
+  const background = useSchemeColor('groupedBackground');
+  const start = I18nManager.isRTL ? right : left;
+  const centerY = 'android' === Platform.OS ? (top + headerHeight) / 2 : top + BUTTON_SIZE / 2;
+  return (
+    <View pointerEvents="none" style={{ position: 'absolute', top: centerY - BUTTON_SIZE, start }}>
+      <Svg width={3 * BUTTON_SIZE} height={2 * BUTTON_SIZE} accessible={false}>
+        <Defs>
+          <RadialGradient id="gap" cx="50%" cy="50%" rx="50%" ry="50%">
+            <Stop offset="40%" stopColor={background} stopOpacity={0.98} />
+            <Stop offset="100%" stopColor={background} stopOpacity={0} />
+          </RadialGradient>
+        </Defs>
+        <Rect width="100%" height="100%" fill="url(#gap)" />
+      </Svg>
+    </View>
+  );
+};
 
 /** Port of the web's src/pages/balances/[friendId].tsx. */
 const FriendBalance = () => {
@@ -342,6 +367,7 @@ const FriendBalance = () => {
           />
         }
       />
+      <BackGapFade headerHeight={headerHeight} />
       {/* UIKit supplies its own scroll-edge effect. On Android, fade only under the status icons. */}
       {'android' === Platform.OS && insets.top > 0 ? (
         <View pointerEvents="none" style={styles.statusEdge}>
@@ -372,8 +398,8 @@ const styles = StyleSheet.create({
   },
   back: {
     ...androidHeaderPill,
-    width: 48,
-    height: 48,
+    width: BUTTON_SIZE,
+    height: BUTTON_SIZE,
     alignItems: 'center',
     justifyContent: 'center',
     marginHorizontal: spacing[2],
@@ -382,7 +408,7 @@ const styles = StyleSheet.create({
     ...('android' === Platform.OS && androidHeaderPill),
     flexDirection: 'row',
     alignItems: 'center',
-    height: 'android' === Platform.OS ? 48 : 44,
+    height: BUTTON_SIZE,
     gap: spacing[2],
     paddingStart: 'android' === Platform.OS ? spacing[2] : 6,
     paddingEnd: spacing[4],
