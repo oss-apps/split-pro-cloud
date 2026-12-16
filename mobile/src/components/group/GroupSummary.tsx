@@ -46,6 +46,7 @@ export const GroupSummary: React.FC<{
         onPress={onInfo}
       >
         <PaperCover artKey={groupArt(group)} />
+        <View style={styles.scrim} pointerEvents="none" />
         <View style={styles.caption}>
           <Text
             variant="title1"
@@ -160,19 +161,26 @@ const styles = StyleSheet.create({
     backgroundColor: colors.cover,
     overflow: 'hidden',
   },
-  caption: {
+  scrim: {
+    position: 'absolute',
+    bottom: 0,
+    width: '100%',
+    height: '45%',
     backgroundImage: paperScrim,
-    minHeight: 120,
+  },
+  caption: {
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: layout.sectionMargin,
     paddingBottom: spacing[4],
-    paddingTop: 68,
     gap: spacing[3],
   },
   title: {
     flex: 1,
     minWidth: 0,
+    textShadowColor: colors.overlay,
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: spacing[1],
   },
   faces: {
     flexDirection: 'row',

@@ -54,12 +54,12 @@ export const GroupCover = ({ group, onInfo }: { group: Group; onInfo: () => void
     <div className="relative mx-4 mb-5 aspect-[402/260] max-h-96 w-[calc(100%-2rem)] overflow-hidden rounded-2xl bg-muted">
       <Cover artKey={groupArt(group)} />
       <div
-        className="absolute inset-x-0 bottom-0 flex h-2/5 min-h-[120px] items-end px-4 pb-3 text-white sm:px-5 sm:pb-4"
+        className="absolute inset-x-0 bottom-0 flex h-[45%] min-h-[104px] items-end px-4 pb-3 text-white sm:px-5 sm:pb-4"
         style={{ backgroundImage: paperScrim }}
       >
         <div className="flex w-full items-center gap-3">
           <h1
-            className="min-w-0 flex-1 truncate text-2xl font-bold tracking-tight"
+            className="min-w-0 flex-1 truncate text-2xl font-bold tracking-tight [text-shadow:0_1px_4px_rgb(0_0_0/0.4)]"
             title={group.name}
           >
             {group.name}
