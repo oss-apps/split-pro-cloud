@@ -82,6 +82,7 @@ const BalancePage: NextPageWithUser<{
   const expenseSearch = useExpenseSearch(expensesQuery.data, getExpensePeople);
 
   const [isInviteCopied, setIsInviteCopied] = useState(false);
+  const [infoOpen, setInfoOpen] = useState(false);
   const [showArchiveTrigger, setShowArchiveTrigger] = useState(false);
   const [showLeaveTrigger, setShowLeaveTrigger] = useState(false);
 
@@ -193,6 +194,8 @@ const BalancePage: NextPageWithUser<{
             />
             <AppDrawer
               title={t('group.info')}
+              open={infoOpen}
+              onOpenChange={setInfoOpen}
               trigger={<Info className="h-6 w-6" />}
               className="h-[85vh]"
             >
@@ -327,7 +330,13 @@ const BalancePage: NextPageWithUser<{
           </div>
         }
       >
-        {groupDetailQuery.data && <GroupCover key={groupId} group={groupDetailQuery.data} />}
+        {groupDetailQuery.data && (
+          <GroupCover
+            key={groupId}
+            group={groupDetailQuery.data}
+            onInfo={() => setInfoOpen(true)}
+          />
+        )}
         {groupDetailQuery.isLoading ? null : isArchived ? (
           <div className="mb-4 flex flex-col items-center gap-3 px-4 pb-4 text-center">
             <p className="text-sm text-muted-foreground">{t('group.archived_notice')}</p>

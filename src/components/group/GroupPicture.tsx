@@ -1,4 +1,4 @@
-import { Check, ImageIcon, Pencil, Shuffle } from 'lucide-react';
+import { Check, ChevronRight, ImageIcon, Pencil, Shuffle } from 'lucide-react';
 import Image from 'next/image';
 import { useTheme } from 'next-themes';
 import { useState } from 'react';
@@ -10,7 +10,14 @@ import { Button } from '~/components/ui/button';
 import { AppDrawer } from '~/components/ui/drawer';
 import { Input } from '~/components/ui/input';
 import { api, type RouterOutputs } from '~/utils/api';
-import { groupArt, headerColors, nextLandscape, PAPER_ROOT, scenes } from '~/utils/paperArt';
+import {
+  groupArt,
+  headerColors,
+  nextLandscape,
+  PAPER_ROOT,
+  paperScrim,
+  scenes,
+} from '~/utils/paperArt';
 
 type Group = NonNullable<RouterOutputs['group']['getGroupDetails']>;
 
@@ -41,28 +48,45 @@ const Cover = ({ artKey }: { artKey: string }) => {
   );
 };
 
-export const GroupCover = ({ group }: { group: Group }) => (
-  <div className="relative mx-4 mb-5 aspect-[402/260] max-h-96 w-[calc(100%-2rem)] overflow-hidden rounded-2xl bg-muted">
-    <Cover artKey={groupArt(group)} />
-    <div className="absolute left-5 top-1/4 max-w-[80%]">
-      <h1 className="line-clamp-2 break-words text-2xl font-bold tracking-tight [text-shadow:0_0_4px_hsl(var(--background))]">
-        {group.name}
-      </h1>
-      <div className="mt-2 flex items-center -space-x-2">
-        {group.groupUsers.slice(0, 5).map(({ user }) => (
-          <span className="rounded-full ring-2 ring-background" key={user.id}>
-            <UserAvatar user={user} size={28} />
-          </span>
-        ))}
-        {group.groupUsers.length > 5 && (
-          <span className="rounded-full bg-background px-2 py-1 text-sm">
-            +{group.groupUsers.length - 5}
-          </span>
-        )}
+export const GroupCover = ({ group, onInfo }: { group: Group; onInfo: () => void }) => {
+  const { t } = useTranslation();
+  return (
+    <div className="relative mx-4 mb-5 aspect-[402/260] max-h-96 w-[calc(100%-2rem)] overflow-hidden rounded-2xl bg-muted">
+      <Cover artKey={groupArt(group)} />
+      <div
+        className="absolute inset-x-0 bottom-0 flex h-2/5 min-h-[120px] items-end px-4 pb-3 text-white sm:px-5 sm:pb-4"
+        style={{ backgroundImage: paperScrim }}
+      >
+        <div className="flex w-full items-center gap-3">
+          <h1
+            className="min-w-0 flex-1 truncate text-2xl font-bold tracking-tight"
+            title={group.name}
+          >
+            {group.name}
+          </h1>
+          <button
+            type="button"
+            onClick={onInfo}
+            aria-label={t('group.info')}
+            className="flex h-11 shrink-0 items-center gap-1 rounded-lg focus-visible:ring-2 focus-visible:ring-white"
+          >
+            <span className="flex items-center -space-x-2">
+              {group.groupUsers.slice(0, 5).map(({ user }) => (
+                <span className="rounded-full ring-2 ring-white" key={user.id}>
+                  <UserAvatar user={user} size={28} />
+                </span>
+              ))}
+            </span>
+            {group.groupUsers.length > 5 && (
+              <span className="ml-1 text-sm font-medium">+{group.groupUsers.length - 5}</span>
+            )}
+            <ChevronRight className="h-5 w-5" aria-hidden />
+          </button>
+        </div>
       </div>
     </div>
-  </div>
-);
+  );
+};
 
 export const GroupAppearance = ({ group }: { group: Group }) => {
   const { t } = useTranslation();

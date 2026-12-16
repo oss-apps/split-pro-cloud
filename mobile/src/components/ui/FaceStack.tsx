@@ -12,10 +12,12 @@ export const FaceStack = ({
   people,
   size = 32,
   toggle,
+  onImage = false,
 }: {
   people: Face[];
   size?: number;
   toggle?: (id: number) => void;
+  onImage?: boolean;
 }) => {
   const visible = people.slice(0, 5);
   return (
@@ -25,6 +27,7 @@ export const FaceStack = ({
         const face = <Avatar id={id} name={name} email={email} image={image} size={size} />;
         const style = [
           styles.face,
+          onImage && styles.onImage,
           { marginLeft: index ? -size / 4 : 0 },
           excluded && styles.excluded,
         ];
@@ -47,7 +50,10 @@ export const FaceStack = ({
         );
       })}
       {people.length > visible.length ? (
-        <Text variant="footnote"> +{people.length - visible.length}</Text>
+        <Text variant="footnote" color={onImage ? 'white' : undefined}>
+          {' +'}
+          {people.length - visible.length}
+        </Text>
       ) : null}
     </View>
   );
@@ -56,5 +62,6 @@ export const FaceStack = ({
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center' },
   face: { borderWidth: 1.5, borderRadius: radii.full, borderColor: colors.background },
+  onImage: { borderColor: colors.white },
   excluded: { opacity: 0.35 },
 });

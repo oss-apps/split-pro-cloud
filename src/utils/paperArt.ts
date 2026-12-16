@@ -2,6 +2,10 @@ import catalog from '~/lib/paperScenes.json';
 import backgrounds from '~/lib/paperHeaders.json';
 
 export const PAPER_ROOT = '/paper/v3';
+// Reach 56% black by the top of the caption, even when the paper beneath it is white.
+export const paperScrim =
+  'linear-gradient(to bottom, rgba(0,0,0,0) 0%, rgba(0,0,0,0.1) 18%, rgba(0,0,0,0.56) 55%, rgba(0,0,0,0.65) 100%)';
+
 // Dominant paper under the title, sampled separately from each day/night header.
 export const headerColors: Record<string, { light: string; dark: string }> = backgrounds;
 export const scenes = catalog.map(({ id, title }) => ({ id, title, key: `scenes/${id}` }));

@@ -1,9 +1,8 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { groupArt, type PaperGroup } from '~/utils/paperArt';
+import { groupArt, paperScrim, type PaperGroup } from '~/utils/paperArt';
 import { getPersonName } from '@/components/expense';
 import { Avatar, Icon, ListRow, Section, Text, icons } from '@/components/ui';
 import { FaceStack } from '@/components/ui/FaceStack';
@@ -31,7 +30,6 @@ export const GroupSummary: React.FC<{
 }> = ({ group, userId, groupBalances, members, onInfo }) => {
   const { t } = useTranslation();
   const { name } = group;
-  const insets = useSafeAreaInsets();
   const totals = Object.entries(
     getMyBalances(groupBalances, userId).reduce<Record<string, number>>((acc, balance) => {
       acc[balance.currency] = (acc[balance.currency] ?? 0) + balance.amount;
@@ -48,20 +46,20 @@ export const GroupSummary: React.FC<{
         onPress={onInfo}
       >
         <PaperCover artKey={groupArt(group)} />
-        <View style={[styles.caption, { marginTop: insets.top + 58 }]}>
+        <View style={styles.caption}>
           <Text
             variant="title1"
             weight="bold"
+            color="white"
             style={styles.title}
-            numberOfLines={2}
-            minimumFontScale={0.7}
-            adjustsFontSizeToFit
+            numberOfLines={1}
+            ellipsizeMode="tail"
           >
             {name}
           </Text>
           <View style={styles.faces}>
-            <FaceStack people={members} size={28} />
-            <Icon name={icons.chevronRight} size={14} color={colors.label} />
+            <FaceStack people={members} size={28} onImage />
+            <Icon name={icons.chevronRight} size={16} color={colors.white} />
           </View>
         </View>
       </Pressable>
@@ -158,20 +156,23 @@ export const GroupBalances: React.FC<{
 const styles = StyleSheet.create({
   cover: {
     minHeight: 300,
+    justifyContent: 'flex-end',
     backgroundColor: colors.cover,
     overflow: 'hidden',
   },
   caption: {
-    alignSelf: 'flex-start',
-    maxWidth: '80%',
-    marginHorizontal: layout.sectionMargin,
-    marginBottom: spacing[6],
-    gap: spacing[1],
+    backgroundImage: paperScrim,
+    minHeight: 120,
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: layout.sectionMargin,
+    paddingBottom: spacing[4],
+    paddingTop: 68,
+    gap: spacing[3],
   },
   title: {
-    textShadowColor: colors.background,
-    textShadowRadius: spacing[1],
-    textShadowOffset: { width: 0, height: 0 },
+    flex: 1,
+    minWidth: 0,
   },
   faces: {
     flexDirection: 'row',
