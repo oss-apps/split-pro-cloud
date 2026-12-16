@@ -99,6 +99,21 @@ const AppLayout = () => {
         }}
       />
       <Stack.Screen
+        name="how-it-adds-up"
+        options={({ route }) => ({
+          ...groupedScreenOptions,
+          ...opaqueHeaderOptions,
+          ...Platform.select<NativeStackNavigationOptions>({
+            ios: {
+              presentation: 'formSheet',
+              sheetAllowedDetents: [route.params && 'friendId' in route.params ? 0.66 : 0.84, 1],
+              sheetGrabberVisible: true,
+            },
+            default: { presentation: 'modal' },
+          }),
+        })}
+      />
+      <Stack.Screen
         name="settle-up"
         options={{
           // Android's form sheet is a bare bottom sheet without the native header that holds

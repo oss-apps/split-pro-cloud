@@ -432,5 +432,25 @@
     "page": "{{page}} dari {{total}}",
     "load_failed": "Tidak dapat memuat pembaruan.",
     "row_more_other": "{{title}}, dan {{count}} lainnya"
+  },
+  "explanation": {
+    "title": "Rincian saldo",
+    "covered_you": "{{name}} membayar untuk Anda",
+    "you_covered": "Anda membayar untuk {{name}}",
+    "you_repaid": "Anda membayar kembali ke {{name}}",
+    "repaid_you": "{{name}} membayar kembali ke Anda",
+    "conversion": "Konversi mata uang",
+    "allocation": "Dari pelunasan",
+    "imported": "Saldo awal dari impor",
+    "adjustment": "Penyesuaian sebelumnya",
+    "owe": "Jadi Anda berutang kepada {{name}}",
+    "owed": "Jadi {{name}} berutang kepada Anda",
+    "group_owe": "Total utang Anda",
+    "group_owed": "Total piutang Anda",
+    "simplified": "Saldo ini disederhanakan. Berikut jumlah aslinya.",
+    "deleted": "Pengguna dihapus",
+    "paid": "Anda membayar {{name}}",
+    "received": "{{name}} membayar Anda",
+    "recorded": "Pembayaran dicatat"
   }
 }

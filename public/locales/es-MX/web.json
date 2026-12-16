@@ -274,6 +274,26 @@
     "settlements": "Liquidaciones",
     "you": "Tú"
   },
+  "explanation": {
+    "adjustment": "Ajuste anterior",
+    "allocation": "Aplicado de una liquidación",
+    "conversion": "Conversión de moneda",
+    "covered_you": "{name} pagó por ti",
+    "deleted": "Usuario eliminado",
+    "group_owe": "En total debes",
+    "group_owed": "En total te deben",
+    "imported": "Saldo inicial importado",
+    "owe": "Así que le debes a {name}",
+    "owed": "Así que {name} te debe",
+    "paid": "Le pagaste a {name}",
+    "received": "{name} te pagó",
+    "recorded": "Pago registrado",
+    "repaid_you": "{name} te devolvió",
+    "simplified": "Se simplificó este saldo. Estos son los importes originales.",
+    "title": "Cómo se calcula",
+    "you_covered": "Pagaste por {name}",
+    "you_repaid": "Le devolviste a {name}"
+  },
   "feedback": {
     "drawer_title": "Enviar comentarios",
     "failed": "No se pudieron enviar los comentarios",

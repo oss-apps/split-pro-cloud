@@ -267,5 +267,25 @@
     "tag_fixed": "Corrigé",
     "also_new": "Également nouveau",
     "see_all": "Voir toutes les nouveautés"
+  },
+  "explanation": {
+    "title": "Détail du solde",
+    "covered_you": "{name} a payé pour vous",
+    "you_covered": "Vous avez payé pour {name}",
+    "you_repaid": "Vous avez remboursé {name}",
+    "repaid_you": "{name} vous a remboursé",
+    "conversion": "Conversion de devise",
+    "allocation": "Déduit d’un règlement",
+    "imported": "Solde initial importé",
+    "adjustment": "Ajustement antérieur",
+    "owe": "Vous devez donc à {name}",
+    "owed": "{name} vous doit donc",
+    "group_owe": "Vous devez donc",
+    "group_owed": "On vous doit donc",
+    "simplified": "Ce solde a été simplifié. Voici les montants d’origine.",
+    "deleted": "Compte supprimé",
+    "paid": "Vous avez payé {name}",
+    "received": "{name} vous a payé",
+    "recorded": "Paiement enregistré"
   }
 }

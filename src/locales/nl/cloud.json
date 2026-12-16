@@ -267,5 +267,25 @@
     "tag_fixed": "Opgelost",
     "also_new": "Ook nieuw",
     "see_all": "Alle updates bekijken"
+  },
+  "explanation": {
+    "title": "Zo is het berekend",
+    "covered_you": "{name} betaalde voor jou",
+    "you_covered": "Je betaalde voor {name}",
+    "you_repaid": "Je betaalde {name} terug",
+    "repaid_you": "{name} betaalde je terug",
+    "conversion": "Valutaomrekening",
+    "allocation": "Verrekend bij het afrekenen",
+    "imported": "Geïmporteerd beginsaldo",
+    "adjustment": "Eerdere correctie",
+    "owe": "Je bent {name} dus verschuldigd",
+    "owed": "Je krijgt dus van {name}",
+    "group_owe": "Je moet dus betalen",
+    "group_owed": "Je krijgt dus terug",
+    "simplified": "Dit saldo is vereenvoudigd. Hier staan de oorspronkelijke bedragen.",
+    "deleted": "Verwijderde gebruiker",
+    "paid": "Je betaalde {name}",
+    "received": "{name} betaalde je",
+    "recorded": "Betaling vastgelegd"
   }
 }

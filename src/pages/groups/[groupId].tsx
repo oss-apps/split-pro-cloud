@@ -357,6 +357,7 @@ const BalancePage: NextPageWithUser<{
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
             <div className="mb-4 px-4">
               <GroupMyBalance
+                groupId={groupId}
                 userId={user.id}
                 groupBalances={groupDetailQuery.data?.groupBalances ?? []}
                 users={groupDetailQuery.data?.groupUsers.map((gu) => gu.user) ?? []}

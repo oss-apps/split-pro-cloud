@@ -274,6 +274,26 @@
     "settlements": "Rozliczenia",
     "you": "Ty"
   },
+  "explanation": {
+    "adjustment": "Wcześniejsza korekta",
+    "allocation": "Uwzględniono w rozliczeniu",
+    "conversion": "Przeliczenie waluty",
+    "covered_you": "{name} płaci za Ciebie",
+    "deleted": "Usunięty użytkownik",
+    "group_owe": "Łącznie do oddania",
+    "group_owed": "Łącznie do odebrania",
+    "imported": "Saldo początkowe z importu",
+    "owe": "Do oddania dla {name}",
+    "owed": "Do odebrania od {name}",
+    "paid": "Twoja płatność dla {name}",
+    "received": "Płatność od {name}",
+    "recorded": "Zapisano płatność",
+    "repaid_you": "Zwrot od {name}",
+    "simplified": "Saldo zostało uproszczone. Oto pierwotne kwoty.",
+    "title": "Jak obliczono saldo",
+    "you_covered": "Płacisz za {name}",
+    "you_repaid": "Twój zwrot dla {name}"
+  },
   "feedback": {
     "drawer_title": "Prześlij opinię",
     "failed": "Nie udało się wysłać opinii",

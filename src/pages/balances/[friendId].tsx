@@ -1,3 +1,5 @@
+import { ChevronRight } from 'lucide-react';
+import { BalanceExplanation } from '~/components/Friend/BalanceExplanation';
 import { RowList } from '~/components/ui/row-list';
 import Head from 'next/head';
 import MainLayout from '~/components/Layout/MainLayout';
@@ -69,9 +71,6 @@ const FriendPage: NextPageWithUser = ({ user }) => {
   );
   const expenseSearch = useExpenseSearch(listedExpenses, getExpenseOtherText);
 
-  const youLent = balances.data?.filter((b) => b.amount > 0);
-  const youOwe = balances.data?.filter((b) => b.amount < 0);
-
   return (
     <>
       <Head>
@@ -87,12 +86,7 @@ const FriendPage: NextPageWithUser = ({ user }) => {
             <p className="text-lg font-normal">{friendQuery.data?.name}</p>
           </div>
         }
-        actions={
-          <DeleteFriend
-            friendId={_friendId}
-            disabled={!(youLent?.length === 0 && youOwe?.length === 0)}
-          />
-        }
+        actions={<DeleteFriend friendId={_friendId} disabled={balances.data?.length !== 0} />}
         header={
           <div className="flex w-full items-center justify-between">
             <div className="flex items-center gap-2">
@@ -111,37 +105,20 @@ const FriendPage: NextPageWithUser = ({ user }) => {
         !friendQuery.data ? null : (
           <motion.div className="mb-28" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
             <div className="mx-4 flex flex-wrap gap-2">
-              <div className=" text-negative">
-                {(youOwe?.length ?? 0) > 0 && (
-                  <>
-                    {t('balances.you_owe')}{' '}
-                    {youOwe?.map((b, index) => (
-                      <span key={b.currency}>
-                        <span className=" font-semibold tracking-wide">
-                          {b.currency} {toUIString(b.amount)}
-                        </span>
-                        {youOwe.length - 1 === index ? '' : ' + '}
-                      </span>
-                    ))}
-                  </>
-                )}
-              </div>
-              <div>{(youOwe?.length ?? 0) > 0 && (youLent?.length ?? 0) > 0 ? '+' : null}</div>
-              <div className=" text-positive">
-                {(youLent?.length ?? 0) > 0 && (
-                  <>
-                    {t('friend.you_lent')}{' '}
-                    {youLent?.map((b, index) => (
-                      <span key={b.currency}>
-                        <span className=" font-semibold tracking-wide">
-                          {b.currency} {toUIString(b.amount)}
-                        </span>
-                        {youLent.length - 1 === index ? '' : ' + '}
-                      </span>
-                    ))}
-                  </>
-                )}
-              </div>
+              {balances.data?.map(({ currency, amount }) => (
+                <BalanceExplanation
+                  key={currency}
+                  friendId={_friendId}
+                  currency={currency}
+                  className={amount < 0 ? 'text-negative' : 'text-positive'}
+                >
+                  {t(amount < 0 ? 'balances.you_owe' : 'friend.you_lent')}{' '}
+                  <span className="font-semibold">
+                    {currency} {toUIString(amount)}
+                  </span>
+                  <ChevronRight className="h-4 w-4" />
+                </BalanceExplanation>
+              ))}
             </div>
             <div className="mb-4 mt-6 flex justify-center gap-2 px-2 ">
               {friendQuery.data ? (

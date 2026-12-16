@@ -277,7 +277,9 @@ const FriendBalance = () => {
                 ]}
               />
             </View>
-            {breakdownQuery.data ? <BalanceBreakdown breakdown={breakdownQuery.data} /> : null}
+            {breakdownQuery.data ? (
+              <BalanceBreakdown friendId={friendId} breakdown={breakdownQuery.data} />
+            ) : null}
           </View>
         }
         ListEmptyComponent={

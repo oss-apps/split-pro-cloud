@@ -443,5 +443,25 @@
     "load_failed": "Die Neuigkeiten konnten nicht geladen werden.",
     "row_more_one": "{{title}} und {{count}} weitere",
     "row_more_other": "{{title}} und {{count}} weitere"
+  },
+  "explanation": {
+    "title": "So setzt sich der Saldo zusammen",
+    "covered_you": "{{name}} hat für dich bezahlt",
+    "you_covered": "Du hast für {{name}} bezahlt",
+    "you_repaid": "Du hast {{name}} Geld zurückgezahlt",
+    "repaid_you": "{{name}} hat dir Geld zurückgezahlt",
+    "conversion": "Währungsumrechnung",
+    "allocation": "Aus einem Ausgleich angerechnet",
+    "imported": "Importierter Anfangssaldo",
+    "adjustment": "Frühere Korrektur",
+    "owe": "Du schuldest {{name}} also",
+    "owed": "{{name}} schuldet dir also",
+    "group_owe": "Du schuldest also",
+    "group_owed": "Du bekommst also",
+    "simplified": "Dieser Saldo wurde vereinfacht. Hier sind die ursprünglichen Beträge.",
+    "deleted": "Gelöschter Nutzer",
+    "paid": "Du hast {{name}} bezahlt",
+    "received": "{{name}} hat dich bezahlt",
+    "recorded": "Zahlung erfasst"
   }
 }

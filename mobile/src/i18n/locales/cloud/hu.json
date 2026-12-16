@@ -449,5 +449,25 @@
     "load_failed": "Nem sikerült betölteni az újdonságokat.",
     "row_more_one": "{{title}} és még {{count}}",
     "row_more_other": "{{title}} és még {{count}}"
+  },
+  "explanation": {
+    "title": "Így jön ki az egyenleg",
+    "covered_you": "{{name}} fizetett helyetted",
+    "you_covered": "Te fizettél {{name}} helyett",
+    "you_repaid": "Visszafizetted neki: {{name}}",
+    "repaid_you": "{{name}} visszafizette neked",
+    "conversion": "Pénznemváltás",
+    "allocation": "Elszámolásból jóváírva",
+    "imported": "Importált nyitóegyenleg",
+    "adjustment": "Korábbi korrekció",
+    "owe": "Ennyivel tartozol neki: {{name}}",
+    "owed": "{{name}} ennyivel tartozik neked",
+    "group_owe": "Összesen ennyivel tartozol",
+    "group_owed": "Összesen ennyivel tartoznak neked",
+    "simplified": "Az egyenleg egyszerűsítve lett. Itt az eredeti összegek láthatók.",
+    "deleted": "Törölt felhasználó",
+    "paid": "Fizettél neki: {{name}}",
+    "received": "{{name}} fizetett neked",
+    "recorded": "Fizetés rögzítve"
   }
 }

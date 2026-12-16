@@ -267,5 +267,25 @@
     "tag_fixed": "Åtgärdat",
     "also_new": "Också nytt",
     "see_all": "Se alla uppdateringar"
+  },
+  "explanation": {
+    "title": "Så räknas det ut",
+    "covered_you": "{name} betalade för dig",
+    "you_covered": "Du betalade för {name}",
+    "you_repaid": "Du betalade tillbaka till {name}",
+    "repaid_you": "{name} betalade tillbaka till dig",
+    "conversion": "Valutaomräkning",
+    "allocation": "Avräknat vid betalning",
+    "imported": "Importerat ingående saldo",
+    "adjustment": "Tidigare justering",
+    "owe": "Du är alltså skyldig {name}",
+    "owed": "{name} är alltså skyldig dig",
+    "group_owe": "Totalt är du skyldig",
+    "group_owed": "Totalt ska du få",
+    "simplified": "Saldot förenklades. Här är de ursprungliga beloppen.",
+    "deleted": "Raderad användare",
+    "paid": "Du betalade {name}",
+    "received": "{name} betalade dig",
+    "recorded": "Betalning registrerad"
   }
 }

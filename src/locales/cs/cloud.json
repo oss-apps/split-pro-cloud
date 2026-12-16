@@ -270,5 +270,25 @@
     "tag_fixed": "Opraveno",
     "also_new": "Další novinky",
     "see_all": "Zobrazit všechny novinky"
+  },
+  "explanation": {
+    "title": "Jak se počítá zůstatek",
+    "covered_you": "{name} platí za vás",
+    "you_covered": "Platíte za {name}",
+    "you_repaid": "Vaše splátka pro {name}",
+    "repaid_you": "Splátka od {name}",
+    "conversion": "Převod měny",
+    "allocation": "Započteno z vyrovnání",
+    "imported": "Počáteční zůstatek z importu",
+    "adjustment": "Dřívější úprava",
+    "owe": "Dlužíte tedy uživateli {name}",
+    "owed": "{name} vám tedy dluží",
+    "group_owe": "Celkem dlužíte",
+    "group_owed": "Celkem vám dluží",
+    "simplified": "Zůstatek byl zjednodušen. Zde jsou původní částky.",
+    "deleted": "Smazaný uživatel",
+    "paid": "Vaše platba pro {name}",
+    "received": "Platba od {name}",
+    "recorded": "Platba zaznamenána"
   }
 }

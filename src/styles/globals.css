@@ -2,6 +2,30 @@
 @tailwind components;
 @tailwind utilities;
 
+@media (prefers-reduced-motion: no-preference) {
+  .paid-stamp {
+    animation: stamp-press 405ms ease-in-out;
+  }
+  @keyframes stamp-press {
+    0% {
+      transform: scale(1.55);
+      animation-timing-function: ease-in;
+    }
+    40% {
+      transform: scale(0.9);
+    }
+    65% {
+      transform: scale(1.045);
+    }
+    84% {
+      transform: scale(0.99);
+    }
+    100% {
+      transform: scale(1);
+    }
+  }
+}
+
 /*
  * The app palette (the brand's "Counter" look): cool grey, near-black and signal orange, light or
  * dark following the system (next-themes puts `.dark` on <html>). Every screen and the shadcn

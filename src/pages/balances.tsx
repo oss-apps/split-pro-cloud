@@ -1,3 +1,4 @@
+import { BalanceExplanation } from '~/components/Friend/BalanceExplanation';
 import { RowList } from '~/components/ui/row-list';
 import Head from 'next/head';
 import MainLayout from '~/components/Layout/MainLayout';
@@ -162,17 +163,17 @@ const FriendBalance: React.FC<{
 }> = ({ friend, amount, isPositive, currency, id, hasMore }) => {
   const { t } = useTranslation();
   return (
-    <Link className="flex items-center justify-between" href={`/balances/${id}`}>
-      <div className="flex items-center gap-3">
+    <div className="flex items-center justify-between">
+      <Link href={`/balances/${id}`} className="flex flex-1 items-center gap-3">
         <UserAvatar user={friend} />
         <div className=" text-foreground">{friend.name ?? friend.email}</div>
-      </div>
+      </Link>
       {amount === 0 ? (
         <div>
           <p className="text-xs">{t('balances.settled_up')}</p>
         </div>
       ) : (
-        <div>
+        <BalanceExplanation friendId={id} className="min-h-11 flex-col !items-end !gap-0">
           <div
             className={clsx('text-right text-xs', isPositive ? 'text-positive' : 'text-negative')}
           >
@@ -182,9 +183,9 @@ const FriendBalance: React.FC<{
             {currency} {toUIString(amount)}
             <span className="mt-0.5 text-xs">{hasMore ? '*' : ''}</span>
           </div>
-        </div>
+        </BalanceExplanation>
       )}
-    </Link>
+    </div>
   );
 };
 

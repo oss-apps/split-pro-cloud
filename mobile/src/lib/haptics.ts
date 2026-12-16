@@ -24,4 +24,5 @@ export const haptics = {
   selection: () => run(() => Haptics.selectionAsync()),
   /** A light tap, e.g. a long press opening a menu. */
   light: () => run(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)),
+  medium: () => run(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium)),
 };

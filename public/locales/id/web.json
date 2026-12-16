@@ -274,6 +274,26 @@
     "settlements": "Pelunasan",
     "you": "Anda"
   },
+  "explanation": {
+    "adjustment": "Penyesuaian sebelumnya",
+    "allocation": "Dari pelunasan",
+    "conversion": "Konversi mata uang",
+    "covered_you": "{name} membayar untuk Anda",
+    "deleted": "Pengguna dihapus",
+    "group_owe": "Total utang Anda",
+    "group_owed": "Total piutang Anda",
+    "imported": "Saldo awal dari impor",
+    "owe": "Jadi Anda berutang kepada {name}",
+    "owed": "Jadi {name} berutang kepada Anda",
+    "paid": "Anda membayar {name}",
+    "received": "{name} membayar Anda",
+    "recorded": "Pembayaran dicatat",
+    "repaid_you": "{name} membayar kembali ke Anda",
+    "simplified": "Saldo ini disederhanakan. Berikut jumlah aslinya.",
+    "title": "Rincian saldo",
+    "you_covered": "Anda membayar untuk {name}",
+    "you_repaid": "Anda membayar kembali ke {name}"
+  },
   "feedback": {
     "drawer_title": "Kirim masukan",
     "failed": "Gagal mengirim masukan",

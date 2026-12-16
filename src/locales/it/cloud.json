@@ -269,5 +269,25 @@
     "tag_fixed": "Corretto",
     "also_new": "Altre novità",
     "see_all": "Vedi tutte le novità"
+  },
+  "explanation": {
+    "title": "Come si calcola",
+    "covered_you": "{name} ha pagato per te",
+    "you_covered": "Hai pagato per {name}",
+    "you_repaid": "Hai rimborsato {name}",
+    "repaid_you": "{name} ti ha rimborsato",
+    "conversion": "Conversione di valuta",
+    "allocation": "Da un saldo precedente",
+    "imported": "Saldo iniziale importato",
+    "adjustment": "Rettifica precedente",
+    "owe": "Quindi devi a {name}",
+    "owed": "Quindi {name} ti deve",
+    "group_owe": "In totale devi",
+    "group_owed": "In totale ti devono",
+    "simplified": "Il saldo è stato semplificato. Ecco gli importi originali.",
+    "deleted": "Utente eliminato",
+    "paid": "Hai pagato {name}",
+    "received": "{name} ti ha pagato",
+    "recorded": "Pagamento registrato"
   }
 }

@@ -1,7 +1,7 @@
 import { Link, router } from 'expo-router';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { Platform, StyleSheet, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, View } from 'react-native';
 
 import { Avatar, ListRow, type ListRowProps, Text, icons } from '@/components/ui';
 import { compactMoney, formatMoney } from '@/lib/money';
@@ -54,6 +54,45 @@ export const FriendBalanceRow: React.FC<FriendBalanceRowProps> = ({
   const color = balanceColor(amount);
   const name = friend.name ?? friend.email ?? '';
 
+  const money =
+    0 === amount ? (
+      <Text variant="subheadline" color="secondaryLabel">
+        {zeroLabel ?? t('balances.settled_up')}
+      </Text>
+    ) : context ? (
+      <Text
+        variant="headline"
+        color={color}
+        tabular
+        numberOfLines={1}
+        adjustsFontSizeToFit
+        style={friendId ? undefined : styles.total}
+      >
+        {compactMoney(amount, currency)}
+        {hasMore ? ' *' : ''}
+      </Text>
+    ) : (
+      <View style={styles.amount}>
+        <Text variant="footnote" color="secondaryLabel" align="right">
+          {0 < amount ? t('balances.you_get_short') : t('balances.you_owe_short')}
+        </Text>
+        <Text
+          variant="body"
+          weight="semibold"
+          color={color}
+          align="right"
+          tabular
+          numberOfLines={1}
+        >
+          {formatMoney(amount, currency)}
+          {hasMore ? (
+            <Text color={color} accessibilityLabel={t('balances.more_currencies')}>
+              {' *'}
+            </Text>
+          ) : null}
+        </Text>
+      </View>
+    );
   const row = (
     <ListRow
       title={name}
@@ -69,43 +108,23 @@ export const FriendBalanceRow: React.FC<FriendBalanceRowProps> = ({
         />
       }
       right={
-        0 === amount ? (
-          <Text variant="subheadline" color="secondaryLabel">
-            {zeroLabel ?? t('balances.settled_up')}
-          </Text>
-        ) : context ? (
-          <Text
-            variant="headline"
-            color={color}
-            tabular
-            numberOfLines={1}
-            adjustsFontSizeToFit
-            style={styles.total}
+        friendId && amount ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityHint={t('explanation.title')}
+            hitSlop={8}
+            style={styles.explain}
+            onPress={() =>
+              router.push({
+                pathname: '/how-it-adds-up',
+                params: { friendId: String(friendId), currency },
+              })
+            }
           >
-            {compactMoney(amount, currency)}
-            {hasMore ? ' *' : ''}
-          </Text>
+            {money}
+          </Pressable>
         ) : (
-          <View style={styles.amount}>
-            <Text variant="footnote" color="secondaryLabel" align="right">
-              {0 < amount ? t('balances.you_get_short') : t('balances.you_owe_short')}
-            </Text>
-            <Text
-              variant="body"
-              weight="semibold"
-              color={color}
-              align="right"
-              tabular
-              numberOfLines={1}
-            >
-              {formatMoney(amount, currency)}
-              {hasMore ? (
-                <Text color={color} accessibilityLabel={t('balances.more_currencies')}>
-                  {' *'}
-                </Text>
-              ) : null}
-            </Text>
-          </View>
+          money
         )
       }
       onPress={onPress}
@@ -180,6 +199,7 @@ const styles = StyleSheet.create({
     gap: spacing[2],
     paddingHorizontal: layout.sectionMargin,
   },
+  explain: { maxWidth: '45%' },
   total: { maxWidth: '45%' },
   amount: {
     alignItems: 'flex-end',

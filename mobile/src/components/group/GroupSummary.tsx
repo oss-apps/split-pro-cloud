@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, View } from 'react-native';
@@ -81,7 +82,15 @@ export const GroupSummary: React.FC<{
           </View>
         </View>
       </Pressable>
-      <View style={styles.summary}>
+      <Pressable
+        style={styles.summary}
+        disabled={!totals.length}
+        accessibilityHint={t('explanation.title')}
+        accessibilityRole="button"
+        onPress={() =>
+          router.push({ pathname: '/how-it-adds-up', params: { groupId: String(group.id) } })
+        }
+      >
         <View style={styles.name}>
           {totals.length ? (
             totals.map(([currency, amount]) => (
@@ -109,17 +118,21 @@ export const GroupSummary: React.FC<{
             <Text color="secondaryLabel">{t('groups.balance_settled')}</Text>
           )}
         </View>
-      </View>
+        {!!totals.length && (
+          <Icon name={icons.chevronRight} color={colors.tertiaryLabel} size={16} />
+        )}
+      </Pressable>
     </>
   );
 };
 
 /** Who owes you and whom you owe in the group, one row per member and currency. */
 export const GroupBalances: React.FC<{
+  groupId: number;
   userId: number;
   groupBalances: Balance[];
   members: Member[];
-}> = ({ userId, groupBalances, members }) => {
+}> = ({ groupId, userId, groupBalances, members }) => {
   const { t } = useTranslation();
   const membersById = new Map(members.map((member) => [member.id, member]));
   const myBalances = getMyBalances(groupBalances, userId);
@@ -142,6 +155,17 @@ export const GroupBalances: React.FC<{
         return (
           <ListRow
             key={`${balance.firendId}-${balance.currency}`}
+            onPress={() =>
+              router.push({
+                pathname: '/how-it-adds-up',
+                params: {
+                  groupId: String(groupId),
+                  friendId: String(balance.firendId),
+                  currency: balance.currency,
+                },
+              })
+            }
+            accessory="chevron"
             left={
               <Avatar
                 id={balance.firendId}

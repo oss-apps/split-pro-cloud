@@ -1,3 +1,5 @@
+import { PaidStamp } from '../Friend/PaidStamp';
+import { type PaidReceipt } from '~/utils/explanation';
 import React from 'react';
 import { type GroupBalance, type User, SplitType } from '@prisma/client';
 import { type User as NextUser } from 'next-auth';
@@ -7,7 +9,7 @@ import { AppDrawer, DrawerClose } from '../ui/drawer';
 import { FriendBalance } from '../Friend/FirendBalance';
 import { SettleUpPayment } from '../Friend/SettleUpPayment';
 import { api } from '~/utils/api';
-import { toFixedNumber } from '~/utils/numbers';
+import { toInteger, toFixedNumber } from '~/utils/numbers';
 import { parseDateInput } from '~/utils/dates';
 import { useTranslation } from 'react-i18next';
 
@@ -32,6 +34,8 @@ export const GroupSettleUp: React.FC<{
     Pick<GroupBalance, 'firendId' | 'currency' | 'amount'> | undefined
   >();
   const [amount, setAmount] = React.useState('');
+  const [open, setOpen] = React.useState(false);
+  const [receipt, setReceipt] = React.useState<PaidReceipt>();
   const [date, setDate] = React.useState('');
   const [selectionChanged, setSelectionChanged] = React.useState(false);
 
@@ -66,6 +70,7 @@ export const GroupSettleUp: React.FC<{
 
   // With a single balance there is nothing to choose, so open straight on the payment.
   function onOpen() {
+    setReceipt(undefined);
     setDate('');
     if (1 === balances.length && firstBalance && membersById.has(firstBalance.firendId)) {
       onSelectBalance(firstBalance);
@@ -78,7 +83,13 @@ export const GroupSettleUp: React.FC<{
   const utils = api.useUtils();
 
   function saveExpense() {
-    if (!balanceToSettle || !friend || !amount || !parseFloat(amount)) {
+    if (
+      !balanceToSettle ||
+      !friend ||
+      !amount ||
+      !(parseFloat(amount) > 0) ||
+      addGroupExpenseMutation.isLoading
+    ) {
       return;
     }
 
@@ -100,6 +111,12 @@ export const GroupSettleUp: React.FC<{
       },
       {
         onSuccess: () => {
+          setReceipt({
+            name: friend.name ?? friend.email ?? t('explanation.deleted'),
+            cents: toInteger(value),
+            paying: isCurrentUserPaying,
+            currency: balanceToSettle.currency,
+          });
           utils.group.invalidate().catch(console.error);
           utils.user.invalidate().catch(console.error);
         },
@@ -130,6 +147,8 @@ export const GroupSettleUp: React.FC<{
 
   return (
     <AppDrawer
+      open={open}
+      onOpenChange={setOpen}
       trigger={
         <Button size="sm" className="gap-1 text-sm lg:w-[180px]" variant="secondary">
           {t('settle.settle_up')}
@@ -142,82 +161,90 @@ export const GroupSettleUp: React.FC<{
       actionTitle=""
       shouldCloseOnAction
     >
-      <div>
-        <div className="flex items-center justify-between px-2">
-          <div>
-            {balanceToSettle && friend ? backButton('text-brand lg:hidden', 'ghost') : null}
-          </div>
-          <div className="mb-2 mt-4 text-center">
-            {balanceToSettle ? t('settle.settle_up') : t('settle.group_title')}
-          </div>
-          {balanceToSettle && friend ? (
-            <DrawerClose>
+      {receipt ? (
+        <PaidStamp receipt={receipt} done={() => setOpen(false)} />
+      ) : (
+        <div>
+          <div className="flex items-center justify-between px-2">
+            <div>
+              {balanceToSettle && friend ? backButton('text-brand lg:hidden', 'ghost') : null}
+            </div>
+            <div className="mb-2 mt-4 text-center">
+              {balanceToSettle ? t('settle.settle_up') : t('settle.group_title')}
+            </div>
+            {balanceToSettle && friend ? (
               <Button
                 size="sm"
                 variant="ghost"
                 className=" mx-auto text-brand lg:hidden"
-                onClick={() => saveExpense()}
+                disabled={addGroupExpenseMutation.isLoading}
+                onClick={saveExpense}
               >
                 {t('common.save')}
               </Button>
-            </DrawerClose>
-          ) : (
-            <div></div>
-          )}
-        </div>
-        {!balanceToSettle || !friend ? (
-          balances.length ? (
-            <div>
-              {selectionChanged ? (
-                <p className="px-4 py-2 text-sm text-negative">{t('settle.changed_member')}</p>
-              ) : null}
-              {balances.map((b) => {
-                const member = membersById.get(b.firendId);
-
-                return member ? (
-                  <div
-                    key={`${b.firendId}-${b.currency}`}
-                    onClick={() => onSelectBalance(b)}
-                    className="cursor-pointer px-4 py-2"
-                  >
-                    <FriendBalance user={member} balance={b} />
-                  </div>
-                ) : (
-                  <div key={`${b.firendId}-${b.currency}`} className="px-4 py-2 opacity-50">
-                    <p className="text-sm">{t('settle.left_member')}</p>
-                    <p className="text-xs text-muted-foreground">{t('settle.left_member_hint')}</p>
-                  </div>
-                );
-              })}
-            </div>
-          ) : (
-            <p className="mt-10 text-center text-muted-foreground">{t('settle.group_settled')}</p>
-          )
-        ) : (
-          <div className="mt-10">
-            <SettleUpPayment
-              currentUser={currentUser}
-              friend={friend}
-              isCurrentUserPaying={isCurrentUserPaying}
-              currency={balanceToSettle.currency}
-              amount={amount}
-              onAmountChange={setAmount}
-              date={date}
-              onDateChange={setDate}
-            />
+            ) : (
+              <div></div>
+            )}
           </div>
-        )}
-        <div className="mt-8 hidden items-center justify-center gap-4 px-2 lg:flex">
-          <div>{balanceToSettle && friend ? backButton('', 'secondary') : null}</div>
-          {balanceToSettle && friend ? (
-            <DrawerClose>
-              <Button size="sm" className=" mx-auto " onClick={() => saveExpense()}>
+          {!balanceToSettle || !friend ? (
+            balances.length ? (
+              <div>
+                {selectionChanged ? (
+                  <p className="px-4 py-2 text-sm text-negative">{t('settle.changed_member')}</p>
+                ) : null}
+                {balances.map((b) => {
+                  const member = membersById.get(b.firendId);
+
+                  return member ? (
+                    <div
+                      key={`${b.firendId}-${b.currency}`}
+                      onClick={() => onSelectBalance(b)}
+                      className="cursor-pointer px-4 py-2"
+                    >
+                      <FriendBalance user={member} balance={b} />
+                    </div>
+                  ) : (
+                    <div key={`${b.firendId}-${b.currency}`} className="px-4 py-2 opacity-50">
+                      <p className="text-sm">{t('settle.left_member')}</p>
+                      <p className="text-xs text-muted-foreground">
+                        {t('settle.left_member_hint')}
+                      </p>
+                    </div>
+                  );
+                })}
+              </div>
+            ) : (
+              <p className="mt-10 text-center text-muted-foreground">{t('settle.group_settled')}</p>
+            )
+          ) : (
+            <div className="mt-10">
+              <SettleUpPayment
+                currentUser={currentUser}
+                friend={friend}
+                isCurrentUserPaying={isCurrentUserPaying}
+                currency={balanceToSettle.currency}
+                amount={amount}
+                onAmountChange={setAmount}
+                date={date}
+                onDateChange={setDate}
+              />
+            </div>
+          )}
+          <div className="mt-8 hidden items-center justify-center gap-4 px-2 lg:flex">
+            <div>{balanceToSettle && friend ? backButton('', 'secondary') : null}</div>
+            {balanceToSettle && friend ? (
+              <Button
+                size="sm"
+                className=" mx-auto "
+                disabled={addGroupExpenseMutation.isLoading}
+                onClick={saveExpense}
+              >
                 {t('common.save')}
               </Button>
-            </DrawerClose>
-          ) : null}
+            ) : null}
+          </div>
         </div>
-      </div>
+      )}
     </AppDrawer>
   );
 };

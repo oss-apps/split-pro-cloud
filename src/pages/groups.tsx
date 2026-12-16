@@ -1,3 +1,4 @@
+import { BalanceExplanation } from '~/components/Friend/BalanceExplanation';
 import { RowList } from '~/components/ui/row-list';
 import Head from 'next/head';
 import MainLayout from '~/components/Layout/MainLayout';
@@ -109,34 +110,29 @@ const GroupBalance: React.FC<{
 }> = ({ group, amount, isPositive, currency, multiCurrency }) => {
   const { t } = useTranslation();
   return (
-    <Link href={`/groups/${group.id}`}>
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <GroupAvatar group={group} />
-          <div className=" text-foreground">{group.name}</div>
-        </div>
-        <div>
-          {amount === 0 ? (
-            <div className="text-sm text-muted-foreground">{t('groups.settled_up')}</div>
-          ) : (
-            <>
-              <div
-                className={clsx(
-                  'text-right text-xs',
-                  isPositive ? 'text-positive' : 'text-negative',
-                )}
-              >
-                {isPositive ? t('groups.you_lent') : t('groups.you_owe')}
-              </div>
-              <div className={`${isPositive ? 'text-positive' : 'text-negative'} text-right`}>
-                {currency} {toUIString(amount)}
-                {multiCurrency ? '*' : ''}
-              </div>
-            </>
-          )}
-        </div>
+    <div className="flex items-center justify-between">
+      <Link href={`/groups/${group.id}`} className="flex flex-1 items-center gap-3">
+        <GroupAvatar group={group} />
+        <div className=" text-foreground">{group.name}</div>
+      </Link>
+      <div>
+        {amount === 0 ? (
+          <div className="text-sm text-muted-foreground">{t('groups.settled_up')}</div>
+        ) : (
+          <BalanceExplanation groupId={group.id} className="min-h-11 flex-col !items-end !gap-0">
+            <div
+              className={clsx('text-right text-xs', isPositive ? 'text-positive' : 'text-negative')}
+            >
+              {isPositive ? t('groups.you_lent') : t('groups.you_owe')}
+            </div>
+            <div className={`${isPositive ? 'text-positive' : 'text-negative'} text-right`}>
+              {currency} {toUIString(amount)}
+              {multiCurrency ? '*' : ''}
+            </div>
+          </BalanceExplanation>
+        )}
       </div>
-    </Link>
+    </div>
   );
 };
 

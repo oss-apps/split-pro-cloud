@@ -1,9 +1,11 @@
 import { type Href } from 'expo-router';
-import React from 'react';
+import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet } from 'react-native';
 
 import { toFixedNumber } from '~/utils/numbers';
+import { type PaidReceipt } from '~/utils/explanation';
+import { PaidStamp } from './PaidStamp';
 
 import { ModalHeader, Text, toast } from '@/components/ui';
 import { api } from '@/lib/api';
@@ -60,34 +62,35 @@ export const Notice: React.FC<{ children: string }> = ({ children }) => (
 );
 
 /**
- * Runs a settle-up save: `save` validates and records the payment, returning `false` when it
- * didn't (e.g. after an alert). Then balances refresh and the sheet closes. Guarded so a second
- * tap before the next render is ignored; any failure, from preparing the payment to closing,
- * shows the error and makes Save work again. `fallback` is shown instead when the sheet was opened
- * without anything to go back to (e.g. from a link).
+ * Keep the saved payment independent of live balances, which may disappear on refresh.
+ * The submit guard stays held through confirmation.
  */
 export const useSettleUpSave = (fallback: Href) => {
   const { t } = useTranslation();
   const utils = api.useUtils();
   const submitGuard = useSubmitGuard();
 
-  return (save: () => Promise<boolean>) =>
+  const [receipt, setReceipt] = useState<PaidReceipt>();
+  const runSave = (save: () => Promise<PaidReceipt | false>) =>
     void runGuarded(
       submitGuard,
       async () => {
-        if (!(await save())) {
+        const payment = await save();
+        if (!payment) {
           return false;
         }
 
+        setReceipt(payment);
         utils.user.invalidate().catch(console.error);
         utils.group.invalidate().catch(console.error);
-        // Plays the success haptic.
-        toast.success(t('balances.settle.saved'));
-        goBackOr(fallback);
         return true;
       },
       (error) => toast.error(getErrorMessage(error, t('balances.settle.save_failed'))),
     );
+  return {
+    runSave,
+    confirmation: receipt && <PaidStamp receipt={receipt} done={() => goBackOr(fallback)} />,
+  };
 };
 
 const styles = StyleSheet.create({

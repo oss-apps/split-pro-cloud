@@ -271,5 +271,25 @@
     "tag_fixed": "Corrigido",
     "also_new": "Também novo",
     "see_all": "Ver todas as novidades"
+  },
+  "explanation": {
+    "title": "Como se calcula o saldo",
+    "covered_you": "{name} pagou por ti",
+    "you_covered": "Pagaste por {name}",
+    "you_repaid": "Reembolsaste {name}",
+    "repaid_you": "{name} reembolsou-te",
+    "conversion": "Conversão de moeda",
+    "allocation": "Aplicado de um acerto",
+    "imported": "Saldo inicial importado",
+    "adjustment": "Ajuste anterior",
+    "owe": "Assim, deves a {name}",
+    "owed": "Assim, {name} deve-te",
+    "group_owe": "No total, deves",
+    "group_owed": "No total, tens a receber",
+    "simplified": "Este saldo foi simplificado. Aqui estão os valores originais.",
+    "deleted": "Utilizador eliminado",
+    "paid": "Pagaste a {name}",
+    "received": "{name} pagou-te",
+    "recorded": "Pagamento registado"
   }
 }

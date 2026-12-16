@@ -274,6 +274,26 @@
     "settlements": "Ausgleichszahlungen",
     "you": "Du"
   },
+  "explanation": {
+    "adjustment": "Frühere Korrektur",
+    "allocation": "Aus einem Ausgleich angerechnet",
+    "conversion": "Währungsumrechnung",
+    "covered_you": "{name} hat für dich bezahlt",
+    "deleted": "Gelöschter Nutzer",
+    "group_owe": "Du schuldest also",
+    "group_owed": "Du bekommst also",
+    "imported": "Importierter Anfangssaldo",
+    "owe": "Du schuldest {name} also",
+    "owed": "{name} schuldet dir also",
+    "paid": "Du hast {name} bezahlt",
+    "received": "{name} hat dich bezahlt",
+    "recorded": "Zahlung erfasst",
+    "repaid_you": "{name} hat dir Geld zurückgezahlt",
+    "simplified": "Dieser Saldo wurde vereinfacht. Hier sind die ursprünglichen Beträge.",
+    "title": "So setzt sich der Saldo zusammen",
+    "you_covered": "Du hast für {name} bezahlt",
+    "you_repaid": "Du hast {name} Geld zurückgezahlt"
+  },
   "feedback": {
     "drawer_title": "Feedback senden",
     "failed": "Feedback konnte nicht gesendet werden",

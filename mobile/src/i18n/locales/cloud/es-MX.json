@@ -454,5 +454,25 @@
     "row_more_one": "{{title}} y {{count}} más",
     "row_more_many": "{{title}} y {{count}} más",
     "row_more_other": "{{title}} y {{count}} más"
+  },
+  "explanation": {
+    "title": "Cómo se calcula",
+    "covered_you": "{{name}} pagó por ti",
+    "you_covered": "Pagaste por {{name}}",
+    "you_repaid": "Le devolviste a {{name}}",
+    "repaid_you": "{{name}} te devolvió",
+    "conversion": "Conversión de moneda",
+    "allocation": "Aplicado de una liquidación",
+    "imported": "Saldo inicial importado",
+    "adjustment": "Ajuste anterior",
+    "owe": "Así que le debes a {{name}}",
+    "owed": "Así que {{name}} te debe",
+    "group_owe": "En total debes",
+    "group_owed": "En total te deben",
+    "simplified": "Se simplificó este saldo. Estos son los importes originales.",
+    "deleted": "Usuario eliminado",
+    "paid": "Le pagaste a {{name}}",
+    "received": "{{name}} te pagó",
+    "recorded": "Pago registrado"
   }
 }

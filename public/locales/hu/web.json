@@ -274,6 +274,26 @@
     "settlements": "Kiegyenlítések",
     "you": "Te"
   },
+  "explanation": {
+    "adjustment": "Korábbi korrekció",
+    "allocation": "Elszámolásból jóváírva",
+    "conversion": "Pénznemváltás",
+    "covered_you": "{name} fizetett helyetted",
+    "deleted": "Törölt felhasználó",
+    "group_owe": "Összesen ennyivel tartozol",
+    "group_owed": "Összesen ennyivel tartoznak neked",
+    "imported": "Importált nyitóegyenleg",
+    "owe": "Ennyivel tartozol neki: {name}",
+    "owed": "{name} ennyivel tartozik neked",
+    "paid": "Fizettél neki: {name}",
+    "received": "{name} fizetett neked",
+    "recorded": "Fizetés rögzítve",
+    "repaid_you": "{name} visszafizette neked",
+    "simplified": "Az egyenleg egyszerűsítve lett. Itt az eredeti összegek láthatók.",
+    "title": "Így jön ki az egyenleg",
+    "you_covered": "Te fizettél {name} helyett",
+    "you_repaid": "Visszafizetted neki: {name}"
+  },
   "feedback": {
     "drawer_title": "Visszajelzés küldése",
     "failed": "A visszajelzés elküldése sikertelen",

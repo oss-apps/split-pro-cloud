@@ -33,6 +33,7 @@ import { env } from '~/env';
 import { runBalanceTransaction } from '../services/balanceTransaction';
 import { submitFeedback, submitFeedbackInput } from '../services/feedbackService';
 import { getBalanceBreakdownWithFriend } from '../services/balanceBreakdown';
+import { explanationInput, getBalanceExplanation } from '../services/balanceExplanation';
 import { getSpending, spendingInput } from '../services/spending';
 import { suggestCategory } from '~/server/categorySuggestion';
 import { sendRecurringStatusPushNotification } from '../services/notificationService';
@@ -326,6 +327,10 @@ export const userRouter = createTRPCRouter({
 
       return balances;
     }),
+
+  getBalanceExplanation: protectedProcedure
+    .input(explanationInput)
+    .query(({ input, ctx }) => getBalanceExplanation(ctx.session.user.id, input)),
 
   getBalanceBreakdownWithFriend: protectedProcedure
     .input(z.object({ friendId: z.number() }))

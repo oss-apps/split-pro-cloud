@@ -1,7 +1,7 @@
 import { Link, router } from 'expo-router';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { Platform } from 'react-native';
+import { Platform, Pressable } from 'react-native';
 
 import { getGroupBalanceSummary } from '~/utils/balances';
 
@@ -54,24 +54,33 @@ export const GroupBalanceRow: React.FC<GroupBalanceRowProps> = ({ group }) => {
       onPress={openGroup}
       right={
         0 === amount ? null : (
-          <Text
-            color={balanceColor(amount)}
-            variant="body"
-            weight="semibold"
-            align="right"
-            tabular
-            numberOfLines={1}
+          <Pressable
+            accessibilityRole="button"
+            accessibilityHint={t('explanation.title')}
+            hitSlop={8}
+            onPress={() =>
+              router.push({ pathname: '/how-it-adds-up', params: { ...params, currency } })
+            }
           >
-            {compactMoney(amount, currency)}
-            {multiCurrency ? (
-              <Text
-                color={balanceColor(amount)}
-                accessibilityLabel={t('groups.multi_currency_hint')}
-              >
-                {' *'}
-              </Text>
-            ) : null}
-          </Text>
+            <Text
+              color={balanceColor(amount)}
+              variant="body"
+              weight="semibold"
+              align="right"
+              tabular
+              numberOfLines={1}
+            >
+              {compactMoney(amount, currency)}
+              {multiCurrency ? (
+                <Text
+                  color={balanceColor(amount)}
+                  accessibilityLabel={t('groups.multi_currency_hint')}
+                >
+                  {' *'}
+                </Text>
+              ) : null}
+            </Text>
+          </Pressable>
         )
       }
     />

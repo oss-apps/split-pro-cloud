@@ -1,3 +1,5 @@
+import { PaidStamp } from '../Friend/PaidStamp';
+import { type PaidReceipt } from '~/utils/explanation';
 import React from 'react';
 import clsx from 'clsx';
 import { Button } from '../ui/button';
@@ -8,7 +10,7 @@ import { FriendBalance } from './FirendBalance';
 import { SettleUpPayment } from './SettleUpPayment';
 import { api } from '~/utils/api';
 import { toast } from 'sonner';
-import { toFixedNumber, toUIString } from '~/utils/numbers';
+import { toInteger, toFixedNumber, toUIString } from '~/utils/numbers';
 import {
   type SettleUpDestination,
   type SettleUpSelection,
@@ -42,6 +44,8 @@ export const SettleUp: React.FC<{
   const [currency, setCurrency] = React.useState<string | undefined>();
   const [selection, setSelection] = React.useState<SettleUpSelection | undefined>();
   const [amount, setAmount] = React.useState('');
+  const [open, setOpen] = React.useState(false);
+  const [receipt, setReceipt] = React.useState<PaidReceipt>();
   const [date, setDate] = React.useState('');
   const [selectionChanged, setSelectionChanged] = React.useState(false);
 
@@ -82,6 +86,7 @@ export const SettleUp: React.FC<{
 
   // The drawer stays mounted, so start every visit from the latest balances.
   function onOpen() {
+    setReceipt(undefined);
     setDate('');
     const [onlyCurrency] = currencies;
     if (1 === currencies.length && onlyCurrency) {
@@ -102,6 +107,12 @@ export const SettleUp: React.FC<{
 
     const callbacks = {
       onSuccess: () => {
+        setReceipt({
+          name: friend.name ?? friend.email ?? t('explanation.deleted'),
+          cents: toInteger(value),
+          paying: 0 > selectedDestination.amount,
+          currency: breakdown.currency,
+        });
         utils.user.invalidate().catch(console.error);
         utils.group.invalidate().catch(console.error);
       },
@@ -140,22 +151,23 @@ export const SettleUp: React.FC<{
       </DrawerClose>
     );
 
-  const saveButton = (className: string, variant?: 'ghost') =>
-    canSave ? (
-      <DrawerClose>
-        <Button size="sm" variant={variant} className={className} onClick={() => saveExpense()}>
-          {t('common.save')}
-        </Button>
-      </DrawerClose>
-    ) : (
-      <Button size="sm" variant={variant} className={className} disabled>
-        {t('common.save')}
-      </Button>
-    );
+  const saveButton = (className: string, variant?: 'ghost') => (
+    <Button
+      size="sm"
+      variant={variant}
+      className={className}
+      disabled={!canSave || addExpenseMutation.isLoading || addGroupExpenseMutation.isLoading}
+      onClick={saveExpense}
+    >
+      {t('common.save')}
+    </Button>
+  );
 
   return (
     <>
       <AppDrawer
+        open={open}
+        onOpenChange={setOpen}
         trigger={
           <Button
             size="sm"
@@ -174,118 +186,124 @@ export const SettleUp: React.FC<{
         actionTitle=""
         shouldCloseOnAction
       >
-        <div>
-          <div className="flex items-center justify-between px-2">
-            <div>{breakdown ? backButton(' text-brand lg:hidden', 'ghost') : <div></div>}</div>
-            <div className="mb-2 mt-4 text-center">
-              {breakdown ? t('settle.settle_up') : t('add.select_currency')}
+        {receipt ? (
+          <PaidStamp receipt={receipt} done={() => setOpen(false)} />
+        ) : (
+          <div>
+            <div className="flex items-center justify-between px-2">
+              <div>{breakdown ? backButton(' text-brand lg:hidden', 'ghost') : <div></div>}</div>
+              <div className="mb-2 mt-4 text-center">
+                {breakdown ? t('settle.settle_up') : t('add.select_currency')}
+              </div>
+              {breakdown ? saveButton(' mx-auto text-brand lg:hidden', 'ghost') : <div></div>}
             </div>
-            {breakdown ? saveButton(' mx-auto text-brand lg:hidden', 'ghost') : <div></div>}
-          </div>
-          {!breakdown ? (
-            <div>
-              {selectionChanged ? (
-                <p className="px-4 py-2 text-sm text-negative">{t('settle.changed_currency')}</p>
-              ) : null}
-              {currencies.map((b) => (
-                <div
-                  key={b.currency}
-                  onClick={() => onSelectCurrency(b)}
-                  className="cursor-pointer px-4 py-2"
-                >
-                  {0 === b.total ? (
-                    <div className="flex items-center justify-between">
-                      <p className="text-foreground">{b.currency}</p>
-                      <p className="text-right text-xs text-muted-foreground">
-                        {t('settle.settled_in_groups')}
-                      </p>
-                    </div>
-                  ) : (
-                    <FriendBalance
-                      user={friend}
-                      balance={{ amount: b.total, currency: b.currency }}
-                    />
-                  )}
-                </div>
-              ))}
-            </div>
-          ) : (
-            <div
-              className={clsx(
-                'flex flex-col items-center gap-6',
-                showDestinations ? 'mt-6' : 'mt-10',
-              )}
-            >
-              {showDestinations ? (
-                <div className="w-full px-2">
-                  <p className="mb-2 text-sm text-muted-foreground">
-                    {t('settle.destination_title')}
-                  </p>
-                  <div className="flex flex-col gap-2">
-                    {destinations.map((d) => (
-                      <button
-                        key={d.id}
-                        type="button"
-                        disabled={d.disabled}
-                        onClick={() => selectDestination(d)}
-                        className={clsx(
-                          'flex items-center justify-between gap-3 rounded-md border px-3 py-2 text-left',
-                          selectedDestination?.id === d.id ? 'border-primary' : 'border-border',
-                          d.disabled && 'opacity-50',
-                        )}
-                      >
-                        <div className="min-w-0">
-                          <p className="truncate text-sm">
-                            {translateMessage(t, d.label, i18n.language)}
-                          </p>
-                          {d.hint ? (
-                            <p className="text-xs text-muted-foreground">
-                              {translateMessage(t, d.hint, i18n.language)}
-                            </p>
-                          ) : null}
-                        </div>
-                        <div
+            {!breakdown ? (
+              <div>
+                {selectionChanged ? (
+                  <p className="px-4 py-2 text-sm text-negative">{t('settle.changed_currency')}</p>
+                ) : null}
+                {currencies.map((b) => (
+                  <div
+                    key={b.currency}
+                    onClick={() => onSelectCurrency(b)}
+                    className="cursor-pointer px-4 py-2"
+                  >
+                    {0 === b.total ? (
+                      <div className="flex items-center justify-between">
+                        <p className="text-foreground">{b.currency}</p>
+                        <p className="text-right text-xs text-muted-foreground">
+                          {t('settle.settled_in_groups')}
+                        </p>
+                      </div>
+                    ) : (
+                      <FriendBalance
+                        user={friend}
+                        balance={{ amount: b.total, currency: b.currency }}
+                      />
+                    )}
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div
+                className={clsx(
+                  'flex flex-col items-center gap-6',
+                  showDestinations ? 'mt-6' : 'mt-10',
+                )}
+              >
+                {showDestinations ? (
+                  <div className="w-full px-2">
+                    <p className="mb-2 text-sm text-muted-foreground">
+                      {t('settle.destination_title')}
+                    </p>
+                    <div className="flex flex-col gap-2">
+                      {destinations.map((d) => (
+                        <button
+                          key={d.id}
+                          type="button"
+                          disabled={d.disabled}
+                          onClick={() => selectDestination(d)}
                           className={clsx(
-                            'shrink-0 text-right text-sm',
-                            0 < d.amount ? 'text-positive' : 'text-negative',
+                            'flex items-center justify-between gap-3 rounded-md border px-3 py-2 text-left',
+                            selectedDestination?.id === d.id ? 'border-primary' : 'border-border',
+                            d.disabled && 'opacity-50',
                           )}
                         >
-                          {describeAmount(t, d.amount, breakdown.currency)}
-                        </div>
-                      </button>
-                    ))}
+                          <div className="min-w-0">
+                            <p className="truncate text-sm">
+                              {translateMessage(t, d.label, i18n.language)}
+                            </p>
+                            {d.hint ? (
+                              <p className="text-xs text-muted-foreground">
+                                {translateMessage(t, d.hint, i18n.language)}
+                              </p>
+                            ) : null}
+                          </div>
+                          <div
+                            className={clsx(
+                              'shrink-0 text-right text-sm',
+                              0 < d.amount ? 'text-positive' : 'text-negative',
+                            )}
+                          >
+                            {describeAmount(t, d.amount, breakdown.currency)}
+                          </div>
+                        </button>
+                      ))}
+                    </div>
+                    {0 !== breakdown.nonGroup ? (
+                      <p className="mt-2 text-xs text-muted-foreground">
+                        {t('settle.outside_groups', {
+                          amount: describeAmount(t, breakdown.nonGroup, breakdown.currency),
+                        })}
+                      </p>
+                    ) : null}
+                    {selectionChanged ? (
+                      <p className="mt-2 text-sm text-negative">
+                        {t('settle.changed_destination')}
+                      </p>
+                    ) : null}
                   </div>
-                  {0 !== breakdown.nonGroup ? (
-                    <p className="mt-2 text-xs text-muted-foreground">
-                      {t('settle.outside_groups', {
-                        amount: describeAmount(t, breakdown.nonGroup, breakdown.currency),
-                      })}
-                    </p>
-                  ) : null}
-                  {selectionChanged ? (
-                    <p className="mt-2 text-sm text-negative">{t('settle.changed_destination')}</p>
-                  ) : null}
-                </div>
-              ) : null}
-              {selectedDestination ? (
-                <SettleUpPayment
-                  currentUser={currentUser}
-                  friend={friend}
-                  isCurrentUserPaying={0 > selectedDestination.amount}
-                  currency={breakdown.currency}
-                  amount={amount}
-                  onAmountChange={setAmount}
-                  date={date}
-                  onDateChange={setDate}
-                />
-              ) : null}
+                ) : null}
+                {selectedDestination ? (
+                  <SettleUpPayment
+                    currentUser={currentUser}
+                    friend={friend}
+                    isCurrentUserPaying={0 > selectedDestination.amount}
+                    currency={breakdown.currency}
+                    amount={amount}
+                    onAmountChange={setAmount}
+                    date={date}
+                    onDateChange={setDate}
+                  />
+                ) : null}
+              </div>
+            )}
+            <div className="mt-8 hidden items-center justify-center gap-4 px-2 lg:flex">
+              <div>{breakdown ? backButton('', 'secondary') : <div></div>}</div>
+              {breakdown ? saveButton(' mx-auto ') : <div></div>}
             </div>
-          )}
-          <div className="mt-8 hidden items-center justify-center gap-4 px-2 lg:flex">
-            <div>{breakdown ? backButton('', 'secondary') : <div></div>}</div>
-            {breakdown ? saveButton(' mx-auto ') : <div></div>}
           </div>
-        </div>
+        )}
       </AppDrawer>
     </>
   );

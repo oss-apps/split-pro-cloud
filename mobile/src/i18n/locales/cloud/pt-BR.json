@@ -454,5 +454,25 @@
     "row_more_one": "{{title}} e mais {{count}}",
     "row_more_many": "{{title}} e mais {{count}}",
     "row_more_other": "{{title}} e mais {{count}}"
+  },
+  "explanation": {
+    "title": "Como chegamos ao saldo",
+    "covered_you": "{{name}} pagou por você",
+    "you_covered": "Você pagou por {{name}}",
+    "you_repaid": "Você reembolsou {{name}}",
+    "repaid_you": "{{name}} reembolsou você",
+    "conversion": "Conversão de moeda",
+    "allocation": "Aplicado de um acerto",
+    "imported": "Saldo inicial importado",
+    "adjustment": "Ajuste anterior",
+    "owe": "Então você deve a {{name}}",
+    "owed": "Então {{name}} deve a você",
+    "group_owe": "No total, você deve",
+    "group_owed": "No total, você recebe",
+    "simplified": "Este saldo foi simplificado. Aqui estão os valores originais.",
+    "deleted": "Usuário excluído",
+    "paid": "Você pagou a {{name}}",
+    "received": "{{name}} pagou a você",
+    "recorded": "Pagamento registrado"
   }
 }

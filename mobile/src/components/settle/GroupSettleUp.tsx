@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { type TextInputInstance } from 'react-native';
 
 import { parseDateInput } from '~/utils/dates';
+import { toInteger } from '~/utils/numbers';
 
 import { useCurrentUser } from '@/components/expense';
 import { FriendBalanceRow } from '@/components/friend/FriendBalanceRow';
@@ -29,7 +30,7 @@ export const GroupSettleUp: React.FC<{ groupId: number; friendId?: number }> = (
   const currentUser = useCurrentUser();
   const groupQuery = api.group.getGroupDetails.useQuery({ groupId });
   const addGroupExpenseMutation = api.group.addOrEditExpense.useMutation();
-  const runSave = useSettleUpSave({
+  const { runSave, confirmation } = useSettleUpSave({
     pathname: '/groups/[groupId]',
     params: { groupId: String(groupId) },
   });
@@ -113,9 +114,15 @@ export const GroupSettleUp: React.FC<{ groupId: number; friendId?: number }> = (
         category: 'general',
         expenseDate: parseDateInput(date),
       });
-      return true;
+      return {
+        name: friend.name ?? friend.email ?? t('explanation.deleted'),
+        paying: isCurrentUserPaying,
+        currency: balanceToSettle.currency,
+        cents: toInteger(value),
+      };
     });
 
+  if (confirmation) return confirmation;
   const title = t('screens.settle_up');
 
   if (groupQuery.isLoading || !currentUser) {

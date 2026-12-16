@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { StyleSheet, type TextInputInstance, View } from 'react-native';
 
 import { parseDateInput } from '~/utils/dates';
+import { toInteger } from '~/utils/numbers';
 import {
   type SettleUpDestination,
   type SettleUpSelection,
@@ -33,7 +34,7 @@ export const FriendSettleUp: React.FC<{ friendId: number }> = ({ friendId }) => 
   const breakdownQuery = api.user.getBalanceBreakdownWithFriend.useQuery({ friendId });
   const addExpenseMutation = api.user.addOrEditExpense.useMutation();
   const addGroupExpenseMutation = api.group.addOrEditExpense.useMutation();
-  const runSave = useSettleUpSave({
+  const { runSave, confirmation } = useSettleUpSave({
     pathname: '/balances/[friendId]',
     params: { friendId: String(friendId) },
   });
@@ -136,9 +137,15 @@ export const FriendSettleUp: React.FC<{ friendId: number }> = ({ friendId }) => 
       } else {
         await addExpenseMutation.mutateAsync(settlement.payment);
       }
-      return true;
+      return {
+        name: friendName,
+        paying: 0 > selectedDestination.amount,
+        currency: breakdown.currency,
+        cents: toInteger(value),
+      };
     });
 
+  if (confirmation) return confirmation;
   const title = t('screens.settle_up');
 
   if (breakdownQuery.isLoading || friendQuery.isLoading || !currentUser) {

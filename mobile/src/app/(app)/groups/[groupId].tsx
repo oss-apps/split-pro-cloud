@@ -210,7 +210,12 @@ const GroupDetail = () => {
       </View>
       {hasNoMembers ? <NoMembers group={group} /> : null}
       {1 === segment ? (
-        <GroupBalances userId={user.id} groupBalances={group.groupBalances} members={members} />
+        <GroupBalances
+          groupId={group.id}
+          userId={user.id}
+          groupBalances={group.groupBalances}
+          members={members}
+        />
       ) : null}
     </View>
   );

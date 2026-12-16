@@ -676,5 +676,25 @@
     "load_failed": "Couldn't load the updates.",
     "row_more_one": "{{title}}, and {{count}} more",
     "row_more_other": "{{title}}, and {{count}} more"
+  },
+  "explanation": {
+    "title": "How it adds up",
+    "covered_you": "{{name}} paid for you",
+    "you_covered": "You paid for {{name}}",
+    "you_repaid": "You paid {{name}} back",
+    "repaid_you": "{{name}} paid you back",
+    "conversion": "Currency conversion",
+    "allocation": "Applied from a settlement",
+    "imported": "Starting balance from import",
+    "adjustment": "Earlier adjustment",
+    "owe": "So you owe {{name}}",
+    "owed": "So {{name}} owes you",
+    "group_owe": "So you owe",
+    "group_owed": "So you’re owed",
+    "simplified": "This balance was simplified. Here are the original amounts.",
+    "deleted": "Deleted user",
+    "paid": "You paid {{name}}",
+    "received": "{{name}} paid you",
+    "recorded": "Payment recorded"
   }
 }

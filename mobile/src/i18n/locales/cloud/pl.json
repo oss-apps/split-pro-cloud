@@ -471,5 +471,25 @@
     "row_more_few": "{{title}} i {{count}} inne",
     "row_more_many": "{{title}} i {{count}} innych",
     "row_more_other": "{{title}} i {{count}} innych"
+  },
+  "explanation": {
+    "title": "Jak obliczono saldo",
+    "covered_you": "{{name}} płaci za Ciebie",
+    "you_covered": "Płacisz za {{name}}",
+    "you_repaid": "Twój zwrot dla {{name}}",
+    "repaid_you": "Zwrot od {{name}}",
+    "conversion": "Przeliczenie waluty",
+    "allocation": "Uwzględniono w rozliczeniu",
+    "imported": "Saldo początkowe z importu",
+    "adjustment": "Wcześniejsza korekta",
+    "owe": "Do oddania dla {{name}}",
+    "owed": "Do odebrania od {{name}}",
+    "group_owe": "Łącznie do oddania",
+    "group_owed": "Łącznie do odebrania",
+    "simplified": "Saldo zostało uproszczone. Oto pierwotne kwoty.",
+    "deleted": "Usunięty użytkownik",
+    "paid": "Twoja płatność dla {{name}}",
+    "received": "Płatność od {{name}}",
+    "recorded": "Zapisano płatność"
   }
 }

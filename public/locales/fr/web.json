@@ -274,6 +274,26 @@
     "settlements": "Remboursements",
     "you": "Tu"
   },
+  "explanation": {
+    "adjustment": "Ajustement antérieur",
+    "allocation": "Déduit d’un règlement",
+    "conversion": "Conversion de devise",
+    "covered_you": "{name} a payé pour vous",
+    "deleted": "Compte supprimé",
+    "group_owe": "Vous devez donc",
+    "group_owed": "On vous doit donc",
+    "imported": "Solde initial importé",
+    "owe": "Vous devez donc à {name}",
+    "owed": "{name} vous doit donc",
+    "paid": "Vous avez payé {name}",
+    "received": "{name} vous a payé",
+    "recorded": "Paiement enregistré",
+    "repaid_you": "{name} vous a remboursé",
+    "simplified": "Ce solde a été simplifié. Voici les montants d’origine.",
+    "title": "Détail du solde",
+    "you_covered": "Vous avez payé pour {name}",
+    "you_repaid": "Vous avez remboursé {name}"
+  },
   "feedback": {
     "drawer_title": "Faire un feedback",
     "failed": "Impossible d'envoyer le feedback",

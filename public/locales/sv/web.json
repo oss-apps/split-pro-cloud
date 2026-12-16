@@ -274,6 +274,26 @@
     "settlements": "Kvittningar",
     "you": "Du"
   },
+  "explanation": {
+    "adjustment": "Tidigare justering",
+    "allocation": "Avräknat vid betalning",
+    "conversion": "Valutaomräkning",
+    "covered_you": "{name} betalade för dig",
+    "deleted": "Raderad användare",
+    "group_owe": "Totalt är du skyldig",
+    "group_owed": "Totalt ska du få",
+    "imported": "Importerat ingående saldo",
+    "owe": "Du är alltså skyldig {name}",
+    "owed": "{name} är alltså skyldig dig",
+    "paid": "Du betalade {name}",
+    "received": "{name} betalade dig",
+    "recorded": "Betalning registrerad",
+    "repaid_you": "{name} betalade tillbaka till dig",
+    "simplified": "Saldot förenklades. Här är de ursprungliga beloppen.",
+    "title": "Så räknas det ut",
+    "you_covered": "Du betalade för {name}",
+    "you_repaid": "Du betalade tillbaka till {name}"
+  },
   "feedback": {
     "drawer_title": "Skicka feedback",
     "failed": "Det gick inte att skicka feedback",

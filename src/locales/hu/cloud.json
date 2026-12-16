@@ -270,5 +270,25 @@
     "tag_fixed": "Javítva",
     "also_new": "Szintén új",
     "see_all": "Összes újdonság"
+  },
+  "explanation": {
+    "title": "Így jön ki az egyenleg",
+    "covered_you": "{name} fizetett helyetted",
+    "you_covered": "Te fizettél {name} helyett",
+    "you_repaid": "Visszafizetted neki: {name}",
+    "repaid_you": "{name} visszafizette neked",
+    "conversion": "Pénznemváltás",
+    "allocation": "Elszámolásból jóváírva",
+    "imported": "Importált nyitóegyenleg",
+    "adjustment": "Korábbi korrekció",
+    "owe": "Ennyivel tartozol neki: {name}",
+    "owed": "{name} ennyivel tartozik neked",
+    "group_owe": "Összesen ennyivel tartozol",
+    "group_owed": "Összesen ennyivel tartoznak neked",
+    "simplified": "Az egyenleg egyszerűsítve lett. Itt az eredeti összegek láthatók.",
+    "deleted": "Törölt felhasználó",
+    "paid": "Fizettél neki: {name}",
+    "received": "{name} fizetett neked",
+    "recorded": "Fizetés rögzítve"
   }
 }

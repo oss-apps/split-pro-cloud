@@ -274,6 +274,26 @@
     "settlements": "Acertos de contas",
     "you": "Tu"
   },
+  "explanation": {
+    "adjustment": "Ajuste anterior",
+    "allocation": "Aplicado de um acerto",
+    "conversion": "Conversão de moeda",
+    "covered_you": "{name} pagou por ti",
+    "deleted": "Utilizador eliminado",
+    "group_owe": "No total, deves",
+    "group_owed": "No total, tens a receber",
+    "imported": "Saldo inicial importado",
+    "owe": "Assim, deves a {name}",
+    "owed": "Assim, {name} deve-te",
+    "paid": "Pagaste a {name}",
+    "received": "{name} pagou-te",
+    "recorded": "Pagamento registado",
+    "repaid_you": "{name} reembolsou-te",
+    "simplified": "Este saldo foi simplificado. Aqui estão os valores originais.",
+    "title": "Como se calcula o saldo",
+    "you_covered": "Pagaste por {name}",
+    "you_repaid": "Reembolsaste {name}"
+  },
   "feedback": {
     "drawer_title": "Submeter feedback",
     "failed": "Não foi possível enviar reposta",

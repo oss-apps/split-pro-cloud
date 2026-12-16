@@ -113,6 +113,197 @@ const setup = async () => {
 };
 
 void test(
+  'explains direct debts, repayments and the imported remainder in exact cents',
+  {
+    skip: !databaseUrl,
+  },
+  async () => {
+    const {
+      createUser,
+      createGroup,
+      createGroupExpense,
+      addUserExpense,
+      SplitType,
+      callerFor,
+      db,
+      cleanUp,
+    } = await setup();
+    const [me, maya, finn, leo] = await Promise.all([
+      createUser('Me'),
+      createUser('Maya'),
+      createUser('Finn'),
+      createUser('Leo'),
+    ]);
+    const ids = [me.id, maya.id, finn.id, leo.id];
+    const trip = await createGroup('Trip', me.id, ids);
+    try {
+      await createGroupExpense(
+        trip.id,
+        finn.id,
+        'Boat',
+        'travel',
+        120,
+        SplitType.EQUAL,
+        'EUR',
+        [
+          { userId: finn.id, amount: 50 },
+          { userId: maya.id, amount: 10 },
+          { userId: me.id, amount: -30 },
+          { userId: leo.id, amount: -30 },
+        ],
+        me.id,
+        new Date(),
+        undefined,
+        undefined,
+        {
+          supportsMultiPayer: true,
+          payers: [
+            { userId: finn.id, amount: 80 },
+            { userId: maya.id, amount: 40 },
+          ],
+        },
+      );
+      await addUserExpense(
+        me.id,
+        'Payment',
+        'general',
+        2.01,
+        SplitType.SETTLEMENT,
+        'EUR',
+        [
+          { userId: me.id, amount: 2.01 },
+          { userId: maya.id, amount: -2.01 },
+        ],
+        me.id,
+        new Date(),
+      );
+      const stored = await db.balance.update({
+        where: { userId_currency_friendId: { userId: me.id, friendId: maya.id, currency: 'EUR' } },
+        data: { amount: { increment: 123 }, importedFromSplitwise: true },
+      });
+      const caller = callerFor(me);
+      const result = await caller.user.getBalanceExplanation({ friendId: maya.id });
+      const lines = result.totals[0]!.pairs[0]!.lines;
+      assert.deepEqual(
+        lines.map((line) => [line.kind, line.amount, line.entries.length]),
+        [
+          ['imported', 123n, 0],
+          ['covered_you', -500n, 1],
+          ['you_repaid', 201n, 1],
+        ],
+      );
+      assert.equal(
+        lines.reduce((n, line) => n + line.amount, 0n),
+        BigInt(stored.amount),
+      );
+      const group = await caller.user.getBalanceExplanation({
+        groupId: trip.id,
+        friendId: maya.id,
+      });
+      assert.equal(group.totals[0]?.amount, -500n);
+      assert.deepEqual(
+        group.totals[0]?.pairs[0]?.lines.map((line) => line.kind),
+        ['covered_you'],
+      );
+    } finally {
+      await cleanUp([trip.id], ids);
+    }
+  },
+);
+
+void test(
+  'only applies the group’s part of a personal settlement and isolates historical adjustments',
+  { skip: !databaseUrl },
+  async () => {
+    const {
+      createUser,
+      createGroup,
+      createGroupExpense,
+      addUserExpense,
+      SplitType,
+      callerFor,
+      db,
+      cleanUp,
+    } = await setup();
+    const [me, friend, outsider] = await Promise.all([
+      createUser('Me'),
+      createUser('Maya'),
+      createUser('Other'),
+    ]);
+    const trip = await createGroup('Lisbon', me.id, [me.id, friend.id]);
+    const rows = (amount: number) => [
+      { userId: me.id, amount },
+      { userId: friend.id, amount: -amount },
+    ];
+    const add = (amount: number) =>
+      createGroupExpense(
+        trip.id,
+        me.id,
+        'Train',
+        'travel',
+        amount,
+        SplitType.EXACT,
+        'EUR',
+        rows(amount),
+        me.id,
+        new Date(),
+      );
+    try {
+      await add(8);
+      await addUserExpense(
+        me.id,
+        'Coffee',
+        'food',
+        2,
+        SplitType.EXACT,
+        'EUR',
+        rows(2),
+        me.id,
+        new Date(),
+      );
+      await addUserExpense(
+        friend.id,
+        'Payment',
+        'general',
+        10,
+        SplitType.SETTLEMENT,
+        'EUR',
+        rows(-10),
+        me.id,
+        new Date(),
+      );
+      await add(3);
+      await db.balance.create({
+        data: { userId: me.id, friendId: friend.id, currency: 'USD', amount: -99 },
+      });
+      await db.user.update({ where: { id: friend.id }, data: { deletedAt: new Date() } });
+      const caller = callerFor(me);
+      const group = await caller.user.getBalanceExplanation({ groupId: trip.id });
+      assert.equal(group.totals[0]?.amount, 300n);
+      const pair = group.totals[0].pairs[0]!;
+      assert.equal(pair.name, null);
+      assert.deepEqual(
+        pair.lines.map((line) => [line.kind, line.amount]),
+        [
+          ['you_covered', 1100n],
+          ['allocation', -800n],
+        ],
+      );
+      const result = await caller.user.getBalanceExplanation({ friendId: friend.id });
+      assert.deepEqual(result.totals.find((t) => t.currency === 'USD')?.pairs[0]?.lines, [
+        { kind: 'adjustment', amount: -99n, entries: [] },
+      ]);
+      assert.equal(result.totals.find((t) => t.currency === 'EUR')?.amount, 300n);
+      await assert.rejects(callerFor(outsider).user.getBalanceExplanation({ groupId: trip.id }), {
+        code: 'FORBIDDEN',
+      });
+    } finally {
+      await cleanUp([trip.id], [me.id, friend.id, outsider.id]);
+    }
+  },
+);
+
+void test(
   'rejects group settlements that are not a payment between two members',
   {
     skip: !databaseUrl,
