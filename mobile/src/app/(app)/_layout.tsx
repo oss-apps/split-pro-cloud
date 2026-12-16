@@ -21,10 +21,7 @@ const AppLayout = () => {
   return (
     <Stack screenOptions={stackScreenOptions}>
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-      <Stack.Screen
-        name="balances/[friendId]"
-        options={{ title: t('screens.friend_balance'), ...groupedScreenOptions }}
-      />
+      <Stack.Screen name="balances/[friendId]" options={{ title: '', ...groupedScreenOptions }} />
       <Stack.Screen
         name="groups/[groupId]"
         options={{ title: t('screens.group'), ...groupedScreenOptions }}

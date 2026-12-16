@@ -1,6 +1,7 @@
 import { EmptyState } from '~/components/EmptyState';
 import { emptyCopy, emptyNotice } from '~/utils/emptyStates';
 import React from 'react';
+import { ArrowLeftRight } from 'lucide-react';
 import clsx from 'clsx';
 import { Button } from '../ui/button';
 import { AppDrawer, DrawerClose } from '../ui/drawer';
@@ -160,11 +161,14 @@ export const SettleUp: React.FC<{
       <AppDrawer
         trigger={
           <Button
-            size="sm"
-            className="flex w-[150px] items-center gap-2 rounded-md border bg-primary px-3  text-sm font-normal text-primary-foreground focus:bg-primary/90 focus:ring-0 focus-visible:outline-none lg:w-[180px] "
+            size="icon"
+            variant="ghost"
+            className="h-11 w-11 rounded-full hover:bg-accent"
+            aria-label={t('settle.settle_up')}
+            title={t('settle.settle_up')}
             disabled={!currencies.length}
           >
-            {t('settle.settle_up')}
+            <ArrowLeftRight size={20} />
           </Button>
         }
         disableTrigger={!currencies.length}

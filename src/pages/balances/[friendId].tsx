@@ -7,9 +7,9 @@ import { SplitType } from '@prisma/client';
 import { api } from '~/utils/api';
 import { UserAvatar } from '~/components/ui/avatar';
 import Link from 'next/link';
-import { ChevronLeftIcon, PlusIcon, Trash, Trash2 } from 'lucide-react';
+import { ChevronLeftIcon, PlusIcon } from 'lucide-react';
 import { Fragment, useCallback, useMemo } from 'react';
-import { Button } from '~/components/ui/button';
+import { Popover, PopoverContent, PopoverTrigger } from '~/components/ui/popover';
 import { SettleUp } from '~/components/Friend/Settleup';
 import { translatePayersPaid } from '~/utils/payerText';
 import { toSignedUIString, toUIString } from '~/utils/numbers';
@@ -91,32 +91,53 @@ const FriendPage: NextPageWithUser = ({ user }) => {
         <title>{t('balances.page_title')}</title>
         <link rel="icon" href="/favicon.ico" />
       </Head>
-      <MainLayout
-        title={
-          <div className="flex items-center gap-2">
-            <Link href="/balances">
-              <ChevronLeftIcon className="mr-1 h-6 w-6" />
-            </Link>
-            {friendQuery.data && <UserAvatar user={friendQuery.data} size={56} />}
-            <div className="min-w-0">
-              <p className="break-words text-lg font-semibold">
-                {friendName ?? friendQuery.data?.email}
-              </p>
-              {settled && (
-                <p className="text-sm font-normal text-muted-foreground">
-                  {emptyCopy(t, 'friend-clear', { name: friendName ?? '' }).title}
-                </p>
-              )}
-            </div>
-          </div>
-        }
-        actions={
-          <DeleteFriend
-            friendId={_friendId}
-            disabled={!(youLent?.length === 0 && youOwe?.length === 0)}
-          />
-        }
-      >
+      <MainLayout>
+        <header className="sticky top-0 z-10 flex items-center gap-2 bg-background/95 px-4 py-3 backdrop-blur">
+          <Link
+            href="/balances"
+            aria-label={t('common.back')}
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-secondary hover:bg-accent"
+          >
+            <ChevronLeftIcon size={22} />
+          </Link>
+          {friendQuery.data && (
+            <>
+              <Popover>
+                <PopoverTrigger className="flex h-11 min-w-0 items-center gap-2 rounded-full bg-secondary pl-1.5 pr-4 font-semibold hover:bg-accent">
+                  <span aria-hidden>
+                    <UserAvatar user={friendQuery.data} size={32} />
+                  </span>
+                  <span className="truncate">{friendName ?? friendQuery.data.email}</span>
+                </PopoverTrigger>
+                <PopoverContent align="start" className="w-52 rounded-xl p-1">
+                  <Export
+                    expenses={expenses.data ?? []}
+                    fileName={`expenses_with_${friendName ?? friendQuery.data.id}`}
+                    currentUserId={user.id}
+                    friendName={friendName ?? ''}
+                    friendId={friendQuery.data.id}
+                    disabled={!expenses.data?.length}
+                  />
+                  <DeleteFriend
+                    friendId={_friendId}
+                    disabled={!(youLent?.length === 0 && youOwe?.length === 0)}
+                  />
+                </PopoverContent>
+              </Popover>
+              <div className="ml-auto flex shrink-0 items-center rounded-full bg-secondary">
+                <SettleUp key={friendQuery.data.id} friend={friendQuery.data} currentUser={user} />
+                <Link
+                  href={`/add?friendId=${friendQuery.data.id}`}
+                  aria-label={t('nav.add_expense')}
+                  title={t('nav.add_expense')}
+                  className="flex h-11 w-11 items-center justify-center rounded-full hover:bg-accent hover:text-primary"
+                >
+                  <PlusIcon size={22} />
+                </Link>
+              </div>
+            </>
+          )}
+        </header>
         {!friendQuery.data &&
         (friendQuery.isSuccess || friendQuery.error?.data?.code === 'NOT_FOUND') ? (
           <EmptyState id="friend-missing" onAction={() => void router.push('/balances')} />
@@ -136,8 +157,13 @@ const FriendPage: NextPageWithUser = ({ user }) => {
           friendQuery.isLoading ||
           !friendQuery.data ? null : (
           <motion.div className="mb-28" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
-            <div className="mx-4 flex flex-wrap gap-2">
-              <div className=" text-negative">
+            <div className="mx-5 flex flex-wrap gap-x-4 gap-y-1">
+              {settled && (
+                <p className="text-sm text-muted-foreground">
+                  {emptyCopy(t, 'friend-clear', { name: friendName ?? '' }).title}
+                </p>
+              )}
+              <div className="text-negative empty:hidden">
                 {(youOwe?.length ?? 0) > 0 && (
                   <>
                     {t('balances.you_owe')}{' '}
@@ -152,8 +178,7 @@ const FriendPage: NextPageWithUser = ({ user }) => {
                   </>
                 )}
               </div>
-              <div>{(youOwe?.length ?? 0) > 0 && (youLent?.length ?? 0) > 0 ? '+' : null}</div>
-              <div className=" text-positive">
+              <div className="text-positive empty:hidden">
                 {(youLent?.length ?? 0) > 0 && (
                   <>
                     {t('friend.you_lent')}{' '}
@@ -168,42 +193,6 @@ const FriendPage: NextPageWithUser = ({ user }) => {
                   </>
                 )}
               </div>
-            </div>
-            <div className="my-3 flex justify-center gap-2 px-2">
-              {friendQuery.data ? (
-                <SettleUp key={friendQuery.data.id} friend={friendQuery.data} currentUser={user} />
-              ) : (
-                <Button
-                  size="sm"
-                  variant="outline"
-                  className="w-[150px] gap-1 text-sm lg:w-[180px]"
-                  disabled
-                >
-                  {t('settle.settle_up')}
-                </Button>
-              )}
-
-              <Link href={`/add?friendId=${friendQuery.data.id}`}>
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  className="w-[150px] gap-1 text-sm lg:w-[180px]"
-                >
-                  <PlusIcon className="h-4 w-4 text-muted-foreground" /> {t('nav.add_expense')}
-                </Button>
-              </Link>
-              <Export
-                expenses={expenses.data ?? []}
-                fileName={`expenses_with_${friendQuery.data?.name}`}
-                currentUserId={user.id}
-                friendName={friendQuery.data?.name ?? ''}
-                friendId={friendQuery.data?.id ?? ''}
-                disabled={!expenses.data || expenses.data.length === 0}
-              />
-              {/* <Button size="sm" className="gap-1 text-sm lg:w-[180px]" variant="secondary">
-                <Bell className="h-4 w-4 text-muted-foreground" />
-                Remind
-              </Button> */}
             </div>
             <RowList className="mx-4 mt-4 gap-3">
               {!expenseSearch.isFiltering && listedExpenses?.length === 0 && (

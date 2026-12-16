@@ -1,7 +1,15 @@
+import { MenuView } from '@expo/ui/community/menu';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import React, { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { RefreshControl, SectionList, StyleSheet, View } from 'react-native';
+import {
+  Platform,
+  RefreshControl,
+  SectionList,
+  StyleSheet,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 
 import { isNewMonth } from '~/utils/dates';
 import { getNetWithFriend, hasShareWithFriend } from '~/utils/expenseLabels';
@@ -9,14 +17,15 @@ import { getSettleableCurrencies } from '~/utils/settleUp';
 
 import { ExpenseListItem, MonthHeader, useCurrentUser } from '@/components/expense';
 import { buildFriendExpensesCsv, shareCsv } from '@/components/friend/exportCsv';
-import { BalanceBreakdown, FriendSummary } from '@/components/friend/FriendSummary';
+import { FriendSummary } from '@/components/friend/FriendSummary';
 import {
+  Avatar,
   EmptyState,
   FullScreenSpinner,
   HeaderActions,
-  QuickActions,
   Screen,
   SectionCell,
+  Text,
   icons,
   toast,
 } from '@/components/ui';
@@ -30,6 +39,7 @@ const FriendBalance = () => {
   const { t } = useTranslation();
   const params = useLocalSearchParams<{ friendId: string }>();
   const friendId = Number(params.friendId);
+  const { width } = useWindowDimensions();
   const enabled = Number.isInteger(friendId) && 0 < friendId;
   const currentUser = useCurrentUser();
   const utils = api.useUtils();
@@ -150,38 +160,12 @@ const FriendBalance = () => {
     }
   }, [currentUser, expenses, friendId, friendName, t]);
 
-  const header = (
-    <>
-      <Stack.Screen options={{ title: t('screens.friend_balance') }} />
-      {friend ? (
-        <HeaderActions
-          actions={[
-            {
-              label: t('common.more'),
-              icon: icons.more,
-              loading: deleteFriendMutation.isLoading,
-              menu: [
-                {
-                  label: t('balances.friend.remove'),
-                  icon: icons.trash,
-                  destructive: true,
-                  onPress: confirmRemove,
-                },
-              ],
-            },
-          ]}
-        />
-      ) : null}
-    </>
-  );
-
   const isLoading =
     friendQuery.isLoading || expensesQuery.isLoading || balancesQuery.isLoading || !currentUser;
 
   if (!enabled || (!isLoading && !friendQuery.isError && !friend)) {
     return (
       <Screen edges={[]} background="grouped">
-        {header}
         <EmptyState id="friend-missing" />
       </Screen>
     );
@@ -190,7 +174,6 @@ const FriendBalance = () => {
   if (friendQuery.isError || expensesQuery.isError || balancesQuery.isError) {
     return (
       <Screen edges={[]} background="grouped">
-        {header}
         <EmptyState
           id="friend-error"
           error={friendQuery.error ?? expensesQuery.error ?? balancesQuery.error}
@@ -201,17 +184,77 @@ const FriendBalance = () => {
   }
 
   if (isLoading || !friend || !currentUser) {
-    return (
-      <>
-        {header}
-        <FullScreenSpinner grouped />
-      </>
-    );
+    return <FullScreenSpinner grouped />;
   }
+
+  const addExpense = () =>
+    router.push({ pathname: '/add', params: { friendId: String(friendId) } });
+  // UIKit collapses the trailing buttons into an overflow menu if the glass groups get too close.
+  const reservedWidth = 'ios' === Platform.OS ? 236 : 208;
+  const contactWidth = Math.min(320, Math.max(64, width - reservedWidth));
+  const contact = () => (
+    <MenuView
+      title={friendName}
+      actions={[
+        {
+          id: 'export',
+          title: t('balances.friend.export'),
+          image: icons.export.ios,
+          attributes: { disabled: exporting || !expenses.length },
+        },
+        {
+          id: 'remove',
+          title: t('balances.friend.remove'),
+          image: icons.trash.ios,
+          attributes: { destructive: true, disabled: deleteFriendMutation.isLoading },
+        },
+      ]}
+      onPressAction={({ nativeEvent }) => {
+        if ('export' === nativeEvent.event) void exportExpenses();
+        if ('remove' === nativeEvent.event) confirmRemove();
+      }}
+    >
+      <View
+        accessible
+        accessibilityRole="button"
+        accessibilityLabel={`${friendName}, ${t('common.more')}`}
+        style={[styles.contact, { maxWidth: contactWidth }]}
+      >
+        <Avatar
+          id={friend.id}
+          name={friend.name}
+          email={friend.email}
+          image={friend.image}
+          size={32}
+        />
+        <Text variant="headline" numberOfLines={1} style={styles.name}>
+          {friendName}
+        </Text>
+      </View>
+    </MenuView>
+  );
 
   return (
     <>
-      {header}
+      <Stack.Screen
+        options={{
+          headerBackVisible: true,
+          ...('ios' === Platform.OS ? { headerLeft: contact } : { headerTitle: contact }),
+        }}
+      />
+      <HeaderActions
+        grouped
+        actions={[
+          {
+            label: t('balances.friend.settle_up'),
+            icon: icons.settle,
+            disabled: !canSettle,
+            onPress: () =>
+              router.push({ pathname: '/settle-up', params: { friendId: String(friendId) } }),
+          },
+          { label: t('balances.friend.add_expense'), icon: icons.add, onPress: addExpense },
+        ]}
+      />
       <SectionList
         style={styles.list}
         sections={sections}
@@ -240,58 +283,20 @@ const FriendBalance = () => {
           </SectionCell>
         )}
         ListHeaderComponent={
-          <View style={styles.header}>
-            <FriendSummary
-              friend={friend}
-              balances={balances}
-              settled={
-                !!sections.length &&
-                !balances.some((b) => b.amount) &&
-                !!breakdownQuery.data?.every(
-                  (b) => !b.total && !b.nonGroup && b.groups.every((g) => !g.amount),
-                )
-              }
-            />
-            <View style={styles.actions}>
-              <QuickActions
-                actions={[
-                  {
-                    label: t('balances.friend.settle_up'),
-                    icon: icons.settle,
-                    disabled: !canSettle,
-                    onPress: () =>
-                      router.push({
-                        pathname: '/settle-up',
-                        params: { friendId: String(friendId) },
-                      }),
-                  },
-                  {
-                    label: t('balances.friend.add_expense'),
-                    icon: icons.add,
-                    onPress: () =>
-                      router.push({ pathname: '/add', params: { friendId: String(friendId) } }),
-                  },
-                  {
-                    label: t('balances.friend.export'),
-                    icon: icons.export,
-                    disabled: !expenses.length,
-                    loading: exporting,
-                    onPress: () => void exportExpenses(),
-                  },
-                ]}
-              />
-            </View>
-            {breakdownQuery.data ? <BalanceBreakdown breakdown={breakdownQuery.data} /> : null}
-          </View>
-        }
-        ListEmptyComponent={
-          <EmptyState
-            id="friend-new"
-            values={{ name: friendName }}
-            onAction={() =>
-              router.push({ pathname: '/add', params: { friendId: String(friendId) } })
+          <FriendSummary
+            balances={balances}
+            breakdown={breakdownQuery.data}
+            settled={
+              !!sections.length &&
+              !balances.some((b) => b.amount) &&
+              !!breakdownQuery.data?.every(
+                (b) => !b.total && !b.nonGroup && b.groups.every((g) => !g.amount),
+              )
             }
           />
+        }
+        ListEmptyComponent={
+          <EmptyState id="friend-new" values={{ name: friendName }} onAction={addExpense} />
         }
         contentContainerStyle={styles.content}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
@@ -308,14 +313,17 @@ const styles = StyleSheet.create({
   content: {
     paddingBottom: spacing[12],
   },
-  header: {
-    gap: spacing[3],
-    paddingTop: spacing[2],
-    paddingBottom: spacing[2],
+  contact: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    height: 'android' === Platform.OS ? 48 : 44,
+    gap: spacing[2],
+    paddingStart: 'android' === Platform.OS ? spacing[2] : 6,
+    paddingEnd: spacing[4],
+    borderRadius: 24,
+    backgroundColor: 'android' === Platform.OS ? colors.tertiaryFill : undefined,
   },
-  actions: {
-    paddingHorizontal: spacing[4],
-  },
+  name: { flexShrink: 1 },
 });
 
 export default FriendBalance;

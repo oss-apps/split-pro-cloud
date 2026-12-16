@@ -5,7 +5,6 @@ import { api } from '~/utils/api';
 import { useRouter } from 'next/router';
 import {
   AlertDialog,
-  AlertDialogAction,
   AlertDialogCancel,
   AlertDialogContent,
   AlertDialogDescription,
@@ -48,8 +47,12 @@ export const DeleteFriend: React.FC<{
         onOpenChange={(status) => (status !== showTrigger ? setShowTrigger(status) : null)}
       >
         <AlertDialogTrigger asChild>
-          <Button variant="ghost" className="px-0">
-            <Trash2 className="text-destructive" size={20} />
+          <Button
+            variant="ghost"
+            className="h-11 w-full justify-start gap-3 px-3 text-destructive hover:bg-accent hover:text-destructive"
+          >
+            <Trash2 size={18} />
+            {t('common.delete')}
           </Button>
         </AlertDialogTrigger>
         <AlertDialogContent className="max-w-xs rounded-lg">

@@ -1,64 +1,81 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
-import { Avatar, ListRow, Section, Text } from '@/components/ui';
+import { Icon, ListRow, Section, Text } from '@/components/ui';
 import { type RouterOutputs } from '@/lib/api';
 import { formatMoney } from '@/lib/money';
-import { balanceColor, spacing } from '@/theme/tokens';
+import { balanceColor, colors, layout, spacing } from '@/theme/tokens';
 
 import { joinAmounts } from './BalanceTotals';
 
-type Friend = NonNullable<RouterOutputs['user']['getFriend']>;
 type Balance = RouterOutputs['user']['getBalancesWithFriend'][number];
 type Breakdown = RouterOutputs['user']['getBalanceBreakdownWithFriend'];
 
 export const FriendSummary: React.FC<{
-  friend: Friend;
+  breakdown?: Breakdown;
   balances: Balance[];
   settled: boolean;
-}> = ({ friend, balances, settled }) => {
+}> = ({ breakdown, balances, settled }) => {
   const { t } = useTranslation();
+  const [expanded, setExpanded] = useState(false);
   const youLent = balances.filter((balance) => 0 < balance.amount);
   const youOwe = balances.filter((balance) => 0 > balance.amount);
+  const hasGroups = !settled && breakdown?.some((currency) => currency.groups.length);
+  const hasTotals = !!(youLent.length || youOwe.length);
+
+  if (!hasTotals && !settled && !hasGroups) return null;
 
   return (
-    <View style={styles.summary}>
-      <Avatar
-        id={friend.id}
-        name={friend.name}
-        email={friend.email}
-        image={friend.image}
-        size={56}
-      />
-      <View style={styles.details}>
-        <Text variant="title3" numberOfLines={2} accessibilityRole="header">
-          {friend.name ?? friend.email}
-        </Text>
-        {settled ? (
-          <Text variant="subheadline" color="secondaryLabel">
-            {t('empty.settled')}
-          </Text>
-        ) : null}
-        {youOwe.length ? (
-          <Text variant="callout" color="negative">
-            {t('balances.you_owe')}{' '}
-            <Text variant="callout" weight="semibold" color="negative" tabular>
-              {joinAmounts(youOwe)}
+    <>
+      <Pressable
+        disabled={!hasGroups}
+        accessibilityRole={hasGroups ? 'button' : 'text'}
+        accessibilityHint={hasGroups ? t('balances.friend.breakdown') : undefined}
+        accessibilityState={hasGroups ? { expanded } : undefined}
+        onPress={() => setExpanded((open) => !open)}
+        style={styles.summary}
+      >
+        <View style={styles.details}>
+          {!hasTotals && hasGroups ? <Text>{t('balances.friend.breakdown')}</Text> : null}
+          {settled ? (
+            <Text variant="subheadline" color="secondaryLabel">
+              {t('empty.settled')}
             </Text>
-          </Text>
-        ) : null}
-        {youLent.length ? (
-          <Text variant="callout" color="positive">
-            {t('balances.you_lent')}{' '}
-            <Text variant="callout" weight="semibold" color="positive" tabular>
-              {joinAmounts(youLent)}
+          ) : null}
+          {youOwe.length ? (
+            <Text variant="callout" color="negative">
+              {t('balances.you_owe')}{' '}
+              <Text variant="callout" weight="semibold" color="negative" tabular>
+                {joinAmounts(youOwe)}
+              </Text>
             </Text>
-          </Text>
+          ) : null}
+          {youLent.length ? (
+            <Text variant="callout" color="positive">
+              {t('balances.you_lent')}{' '}
+              <Text variant="callout" weight="semibold" color="positive" tabular>
+                {joinAmounts(youLent)}
+              </Text>
+            </Text>
+          ) : null}
+        </View>
+        {hasGroups ? (
+          <Icon
+            name={
+              expanded
+                ? { ios: 'chevron.up', android: 'expand_less' }
+                : { ios: 'chevron.down', android: 'expand_more' }
+            }
+            size={16}
+            weight="semibold"
+            color={colors.secondaryLabel}
+          />
         ) : null}
-      </View>
-    </View>
+      </Pressable>
+      {expanded && breakdown ? <BalanceBreakdown breakdown={breakdown} /> : null}
+    </>
   );
 };
 
@@ -77,7 +94,7 @@ const signedLabel = (amount: number, currency: string, t: TFunction) => {
  * Where the balance with this friend comes from, each shared group and outside groups: one
  * inset-grouped section per currency.
  */
-export const BalanceBreakdown: React.FC<{ breakdown: Breakdown }> = ({ breakdown }) => {
+const BalanceBreakdown: React.FC<{ breakdown: Breakdown }> = ({ breakdown }) => {
   const { t } = useTranslation();
   const withGroups = breakdown.filter((currency) => currency.groups.length);
 
@@ -141,8 +158,16 @@ const styles = StyleSheet.create({
   summary: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing[3],
-    paddingHorizontal: spacing[4],
+    minHeight: 44,
+    gap: spacing[2],
+    paddingVertical: spacing[2],
+    marginHorizontal: layout.sectionMargin,
   },
-  details: { flex: 1, gap: spacing[1] },
+  details: {
+    flex: 1,
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    rowGap: spacing[1],
+    columnGap: spacing[4],
+  },
 });

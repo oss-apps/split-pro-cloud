@@ -1,6 +1,6 @@
 import React from 'react';
 import { Button } from '~/components/ui/button';
-import { SplitType } from '@prisma/client';
+import type { SplitType } from '@prisma/client';
 import { Download } from 'lucide-react';
 import { FRIEND_CSV_HEADERS, toFriendCsvRow } from '~/utils/friendExport';
 import { useTranslation } from 'react-i18next';
@@ -82,13 +82,12 @@ export const Export: React.FC<ExportCSVProps> = ({
 
   return (
     <Button
-      size="sm"
-      variant="secondary"
-      className="w-[150px] gap-1 text-sm lg:w-[180px]"
+      variant="ghost"
+      className="h-11 w-full justify-start gap-3 px-3 hover:bg-accent"
       onClick={exportToCSV}
       disabled={disabled}
     >
-      <Download className="h-4 w-4" size={20} /> {t('friend.export')}
+      <Download size={18} /> {t('friend.export')}
     </Button>
   );
 };
