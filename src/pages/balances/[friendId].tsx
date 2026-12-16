@@ -91,6 +91,7 @@ const FriendPage: NextPageWithUser = ({ user }) => {
             <Link href="/balances">
               <ChevronLeftIcon className="mr-1 h-6 w-6" />
             </Link>
+            {friendQuery.data && <UserAvatar user={friendQuery.data} size={25} />}
             <p className="text-lg font-normal">{friendQuery.data?.name}</p>
           </div>
         }
@@ -99,17 +100,6 @@ const FriendPage: NextPageWithUser = ({ user }) => {
             friendId={_friendId}
             disabled={!(youLent?.length === 0 && youOwe?.length === 0)}
           />
-        }
-        header={
-          <div className="flex w-full items-center justify-between">
-            <div className="flex items-center gap-2">
-              <Link href="/balances">
-                <ChevronLeftIcon className="mr-1 h-6 w-6" />
-              </Link>
-              <UserAvatar user={friendQuery.data} size={25} />
-              {friendQuery.data?.name}
-            </div>
-          </div>
         }
       >
         {!friendQuery.data &&

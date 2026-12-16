@@ -35,11 +35,15 @@ const MainLayout: React.FC<MainLayoutProps> = ({ children, actions, title }) => 
     <div className="h-full w-full bg-background lg:bg-popover dark:lg:bg-background">
       <Head>
         {/* Fetch the offline illustration while the connection is still available. */}
-        <link
-          rel="prefetch"
-          as="image"
-          href={`/paper/v3/thumbs/empty/kite/${resolvedTheme === 'dark' ? 'dark' : 'light'}-2x.webp`}
-        />
+        {[2, 3].map((scale) => (
+          <link
+            key={scale}
+            rel="preload"
+            as="image"
+            media={scale === 3 ? '(resolution > 2dppx)' : '(resolution <= 2dppx)'}
+            href={`/paper/v3/thumbs/empty-v2/kite/${resolvedTheme === 'dark' ? 'dark' : 'light'}-${scale}x.webp`}
+          />
+        ))}
       </Head>
       <div
         vaul-drawer-wrapper=""

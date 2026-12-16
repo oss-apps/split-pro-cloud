@@ -1,14 +1,17 @@
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
-import React from 'react';
+import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Platform, StyleSheet, useColorScheme, View } from 'react-native';
+import { PixelRatio, Platform, StyleSheet, useColorScheme, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { PAPER_ROOT } from '~/utils/paperArt';
 import { emptyCopy, type EmptyStateId } from '@/i18n/empty';
+import { API_URL } from '@/lib/config';
 import { emptyArt } from '@/lib/emptyArt';
-import { spacing } from '@/theme/tokens';
+import { colors, spacing } from '@/theme/tokens';
 import { Button } from './Button';
+import { Icon, icons } from './Icon';
 import { Text } from './Text';
 
 export interface EmptyStateProps {
@@ -31,6 +34,33 @@ const navigation: Partial<Record<EmptyStateId, () => void>> = {
   'not-found': () => router.replace('/balances'),
 };
 
+function Illustration({ art, small }: { art: string; small: boolean }) {
+  const theme = 'dark' === useColorScheme() ? 'dark' : 'light';
+  const local = emptyArt[art]?.[theme];
+  const scale = PixelRatio.get() > 2 ? 3 : 2;
+  const uri = `${API_URL}${PAPER_ROOT}/thumbs/empty-v2/${art}/${theme}-${scale}x.webp`;
+  const [failed, setFailed] = useState<string>();
+  const style = small ? styles.small : styles.image;
+  if (!local && failed === uri) {
+    return (
+      <View style={[style, styles.fallback]}>
+        <Icon name={icons.sparkles} color={colors.tint} size={small ? 32 : 56} />
+      </View>
+    );
+  }
+  return (
+    <Image
+      key={uri}
+      accessible={false}
+      source={local ?? { uri }}
+      cachePolicy="memory-disk"
+      onError={() => setFailed(uri)}
+      contentFit="contain"
+      style={style}
+    />
+  );
+}
+
 export function EmptyState({ id, values, compact, error, loading, onAction }: EmptyStateProps) {
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
@@ -41,22 +71,21 @@ export function EmptyState({ id, values, compact, error, loading, onAction }: Em
     tab && 'ios' === Platform.OS
       ? { paddingBottom: insets.top + insets.bottom + 100 + 56 + spacing[6] }
       : undefined;
-  const theme = 'dark' === useColorScheme() ? 'dark' : 'light';
   // Expo's fetch prefixes the OS reason (which may be localized) with
   // "fetch failed:"; React Native's other implementation uses a fixed message.
   const offline =
     error instanceof Error &&
-    /^(?:network request failed|fetch failed(?:$|:))|internet connection appears to be offline/i.test(error.message);
+    /^(?:network request failed|fetch failed(?:$|:))|internet connection appears to be offline/i.test(
+      error.message,
+    );
   const { art, title, line, button } = emptyCopy(t, offline ? 'offline' : id, values);
   const action = onAction ?? navigation[id];
   return (
     <View style={[styles.container, compact && styles.compact, tabPadding]}>
       {art ? (
-        <Image
-          accessible={false}
-          source={emptyArt[art][theme]}
-          contentFit="contain"
-          style={compact ? styles.small : styles.image}
+        <Illustration
+          art={art}
+          small={!!compact && id !== 'friend-clear' && id !== 'group-clear'}
         />
       ) : null}
       <Text variant={compact ? 'headline' : 'title2'} align="center">
@@ -95,6 +124,7 @@ const styles = StyleSheet.create({
   compact: { flexGrow: 0, paddingVertical: spacing[3], gap: spacing[1] },
   image: { width: 240, maxWidth: '100%', aspectRatio: 4 / 3, marginBottom: spacing[2] },
   small: { width: 112, height: 84 },
+  fallback: { alignItems: 'center', justifyContent: 'center' },
   line: { maxWidth: 320 },
   action: { marginTop: spacing[3] },
 });

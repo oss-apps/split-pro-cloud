@@ -61,11 +61,13 @@ const portraitEdition = (id: number) => {
   return [...column].sort((a, b) => rank(a) - rank(b))[Math.floor(index / 4) % 3]!;
 };
 
-export const paperFace = (id: number, theme: 'light' | 'dark', size: number) => {
-  const edition = padded(portraitEdition(id));
-  const cut = size <= 28 ? 28 : size <= 40 ? 40 : 80;
-  return `avatars-v2/${edition}/${theme}-${cut}.webp`;
-};
+// Physical pixels. The largest portrait is 96 pt in Edit Profile (up to 4x).
+export const portraitCuts = [32, 48, 96, 128, 192, 288, 384] as const;
+export const portraitCut = (size: number, scale: number) =>
+  portraitCuts.find((cut) => cut >= size * scale) ?? 384;
+
+export const paperFace = (id: number, theme: 'light' | 'dark') =>
+  `avatars-v2/${padded(portraitEdition(id))}/${theme}`;
 export const defaultArt = (id: number) => `defaults/${padded(hashId(id) % defaults)}`;
 export const isArtKey = (key: string) =>
   sceneKeys.has(key) || /^defaults\/(?:[0-5]\d|6[0-3])$/.test(key);

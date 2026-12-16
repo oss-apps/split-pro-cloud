@@ -17,7 +17,8 @@ export function EmptyState({ id, values, compact, onAction, disabled, children }
   const { resolvedTheme } = useTheme();
   const offline = id.endsWith('-error') && typeof navigator !== 'undefined' && !navigator.onLine;
   const { art, title, line, button } = emptyCopy(t, offline ? 'offline' : id, values);
-  const base = `/paper/v3/thumbs/empty/${art}/${resolvedTheme === 'dark' ? 'dark' : 'light'}`;
+  const base = `/paper/v3/thumbs/empty-v2/${art}/${resolvedTheme === 'dark' ? 'dark' : 'light'}`;
+  const small = compact && id !== 'friend-clear' && id !== 'group-clear';
   const layout = compact
     ? 'py-4'
     : id === 'group-new' || id === 'group-archived-empty'
@@ -28,12 +29,9 @@ export function EmptyState({ id, values, compact, onAction, disabled, children }
       {art && (
         <span
           aria-hidden
-          className={`aspect-[4/3] max-w-full bg-contain bg-center bg-no-repeat ${compact ? 'w-28' : 'mb-2 w-60'}`}
+          className={`aspect-[4/3] w-full shrink-0 bg-contain bg-center bg-no-repeat ${small ? 'max-w-28' : 'mb-2 max-w-60'}`}
           style={{
-            backgroundImage:
-              art === 'kite'
-                ? `url("${base}-2x.webp")`
-                : `image-set(url("${base}-2x.webp") 2x, url("${base}-3x.webp") 3x)`,
+            backgroundImage: `image-set(url("${base}-2x.webp") 2x, url("${base}-3x.webp") 3x)`,
           }}
         />
       )}

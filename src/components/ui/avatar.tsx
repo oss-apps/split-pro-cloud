@@ -2,7 +2,7 @@ import * as React from 'react';
 import * as AvatarPrimitive from '@radix-ui/react-avatar';
 import Image from 'next/image';
 import { useTheme } from 'next-themes';
-import { groupArt, paperFace, PAPER_ROOT, type PaperGroup } from '~/utils/paperArt';
+import { groupArt, paperFace, PAPER_ROOT, portraitCuts, type PaperGroup } from '~/utils/paperArt';
 
 import { cn } from '~/lib/utils';
 
@@ -67,17 +67,18 @@ const UserAvatar: React.FC<{
   const { resolvedTheme } = useTheme();
   const theme = resolvedTheme === 'dark' ? 'dark' : 'light';
   const alt = user?.name ?? user?.email ?? '';
+  const base = `${PAPER_ROOT}/thumbs/${paperFace(user?.id ?? 0, theme)}`;
   return (
     <Avatar style={{ width: size, height: size }}>
       <AvatarImage src={user?.image ?? undefined} alt={alt} />
       <AvatarFallback>
-        <Image
-          unoptimized
-          width={size}
-          height={size}
-          src={`${PAPER_ROOT}/thumbs/${paperFace(user?.id ?? 0, theme, size)}`}
-          alt={alt}
-        />
+        <picture>
+          <source
+            sizes={`${size}px`}
+            srcSet={portraitCuts.map((px) => `${base}-${px}.webp ${px}w`).join(', ')}
+          />
+          <img width={size} height={size} src={`${base}-192.webp`} alt={alt} />
+        </picture>
       </AvatarFallback>
     </Avatar>
   );

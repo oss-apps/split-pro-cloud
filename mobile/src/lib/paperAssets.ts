@@ -479,292 +479,676 @@ export const thumbnails: Record<string, { light: number; dark: number }> = {
 };
 
 export const paperFaces: Record<string, number> = {
-  'avatars-v2/00/dark-28.webp':
-    require('../../../public/paper/v3/thumbs/avatars-v2/00/dark-28.webp') as number,
-  'avatars-v2/00/dark-40.webp':
-    require('../../../public/paper/v3/thumbs/avatars-v2/00/dark-40.webp') as number,
-  'avatars-v2/00/dark-80.webp':
-    require('../../../public/paper/v3/thumbs/avatars-v2/00/dark-80.webp') as number,
-  'avatars-v2/00/light-28.webp':
-    require('../../../public/paper/v3/thumbs/avatars-v2/00/light-28.webp') as number,
-  'avatars-v2/00/light-40.webp':
-    require('../../../public/paper/v3/thumbs/avatars-v2/00/light-40.webp') as number,
-  'avatars-v2/00/light-80.webp':
-    require('../../../public/paper/v3/thumbs/avatars-v2/00/light-80.webp') as number,
-  'avatars-v2/01/dark-28.webp':
-    require('../../../public/paper/v3/thumbs/avatars-v2/01/dark-28.webp') as number,
-  'avatars-v2/01/dark-40.webp':
-    require('../../../public/paper/v3/thumbs/avatars-v2/01/dark-40.webp') as number,
-  'avatars-v2/01/dark-80.webp':
-    require('../../../public/paper/v3/thumbs/avatars-v2/01/dark-80.webp') as number,
-  'avatars-v2/01/light-28.webp':
-    require('../../../public/paper/v3/thumbs/avatars-v2/01/light-28.webp') as number,
-  'avatars-v2/01/light-40.webp':
-    require('../../../public/paper/v3/thumbs/avatars-v2/01/light-40.webp') as number,
-  'avatars-v2/01/light-80.webp':
-    require('../../../public/paper/v3/thumbs/avatars-v2/01/light-80.webp') as number,
-  'avatars-v2/02/dark-28.webp':
-    require('../../../public/paper/v3/thumbs/avatars-v2/02/dark-28.webp') as number,
-  'avatars-v2/02/dark-40.webp':
-    require('../../../public/paper/v3/thumbs/avatars-v2/02/dark-40.webp') as number,
-  'avatars-v2/02/dark-80.webp':
-    require('../../../public/paper/v3/thumbs/avatars-v2/02/dark-80.webp') as number,
-  'avatars-v2/02/light-28.webp':
-    require('../../../public/paper/v3/thumbs/avatars-v2/02/light-28.webp') as number,
-  'avatars-v2/02/light-40.webp':
-    require('../../../public/paper/v3/thumbs/avatars-v2/02/light-40.webp') as number,
-  'avatars-v2/02/light-80.webp':
-    require('../../../public/paper/v3/thumbs/avatars-v2/02/light-80.webp') as number,
-  'avatars-v2/03/dark-28.webp':
-    require('../../../public/paper/v3/thumbs/avatars-v2/03/dark-28.webp') as number,
-  'avatars-v2/03/dark-40.webp':
-    require('../../../public/paper/v3/thumbs/avatars-v2/03/dark-40.webp') as number,
-  'avatars-v2/03/dark-80.webp':
-    require('../../../public/paper/v3/thumbs/avatars-v2/03/dark-80.webp') as number,
-  'avatars-v2/03/light-28.webp':
-    require('../../../public/paper/v3/thumbs/avatars-v2/03/light-28.webp') as number,
-  'avatars-v2/03/light-40.webp':
-    require('../../../public/paper/v3/thumbs/avatars-v2/03/light-40.webp') as number,
-  'avatars-v2/03/light-80.webp':
-    require('../../../public/paper/v3/thumbs/avatars-v2/03/light-80.webp') as number,
-  'avatars-v2/04/dark-28.webp':
-    require('../../../public/paper/v3/thumbs/avatars-v2/04/dark-28.webp') as number,
-  'avatars-v2/04/dark-40.webp':
-    require('../../../public/paper/v3/thumbs/avatars-v2/04/dark-40.webp') as number,
-  'avatars-v2/04/dark-80.webp':
-    require('../../../public/paper/v3/thumbs/avatars-v2/04/dark-80.webp') as number,
-  'avatars-v2/04/light-28.webp':
-    require('../../../public/paper/v3/thumbs/avatars-v2/04/light-28.webp') as number,
-  'avatars-v2/04/light-40.webp':
-    require('../../../public/paper/v3/thumbs/avatars-v2/04/light-40.webp') as number,
-  'avatars-v2/04/light-80.webp':
-    require('../../../public/paper/v3/thumbs/avatars-v2/04/light-80.webp') as number,
-  'avatars-v2/05/dark-28.webp':
-    require('../../../public/paper/v3/thumbs/avatars-v2/05/dark-28.webp') as number,
-  'avatars-v2/05/dark-40.webp':
-    require('../../../public/paper/v3/thumbs/avatars-v2/05/dark-40.webp') as number,
-  'avatars-v2/05/dark-80.webp':
-    require('../../../public/paper/v3/thumbs/avatars-v2/05/dark-80.webp') as number,
-  'avatars-v2/05/light-28.webp':
-    require('../../../public/paper/v3/thumbs/avatars-v2/05/light-28.webp') as number,
-  'avatars-v2/05/light-40.webp':
-    require('../../../public/paper/v3/thumbs/avatars-v2/05/light-40.webp') as number,
-  'avatars-v2/05/light-80.webp':
-    require('../../../public/paper/v3/thumbs/avatars-v2/05/light-80.webp') as number,
-  'avatars-v2/06/dark-28.webp':
-    require('../../../public/paper/v3/thumbs/avatars-v2/06/dark-28.webp') as number,
-  'avatars-v2/06/dark-40.webp':
-    require('../../../public/paper/v3/thumbs/avatars-v2/06/dark-40.webp') as number,
-  'avatars-v2/06/dark-80.webp':
-    require('../../../public/paper/v3/thumbs/avatars-v2/06/dark-80.webp') as number,
-  'avatars-v2/06/light-28.webp':
-    require('../../../public/paper/v3/thumbs/avatars-v2/06/light-28.webp') as number,
-  'avatars-v2/06/light-40.webp':
-    require('../../../public/paper/v3/thumbs/avatars-v2/06/light-40.webp') as number,
-  'avatars-v2/06/light-80.webp':
-    require('../../../public/paper/v3/thumbs/avatars-v2/06/light-80.webp') as number,
-  'avatars-v2/07/dark-28.webp':
-    require('../../../public/paper/v3/thumbs/avatars-v2/07/dark-28.webp') as number,
-  'avatars-v2/07/dark-40.webp':
-    require('../../../public/paper/v3/thumbs/avatars-v2/07/dark-40.webp') as number,
-  'avatars-v2/07/dark-80.webp':
-    require('../../../public/paper/v3/thumbs/avatars-v2/07/dark-80.webp') as number,
-  'avatars-v2/07/light-28.webp':
-    require('../../../public/paper/v3/thumbs/avatars-v2/07/light-28.webp') as number,
-  'avatars-v2/07/light-40.webp':
-    require('../../../public/paper/v3/thumbs/avatars-v2/07/light-40.webp') as number,
-  'avatars-v2/07/light-80.webp':
-    require('../../../public/paper/v3/thumbs/avatars-v2/07/light-80.webp') as number,
-  'avatars-v2/08/dark-28.webp':
-    require('../../../public/paper/v3/thumbs/avatars-v2/08/dark-28.webp') as number,
-  'avatars-v2/08/dark-40.webp':
-    require('../../../public/paper/v3/thumbs/avatars-v2/08/dark-40.webp') as number,
-  'avatars-v2/08/dark-80.webp':
-    require('../../../public/paper/v3/thumbs/avatars-v2/08/dark-80.webp') as number,
-  'avatars-v2/08/light-28.webp':
-    require('../../../public/paper/v3/thumbs/avatars-v2/08/light-28.webp') as number,
-  'avatars-v2/08/light-40.webp':
-    require('../../../public/paper/v3/thumbs/avatars-v2/08/light-40.webp') as number,
-  'avatars-v2/08/light-80.webp':
-    require('../../../public/paper/v3/thumbs/avatars-v2/08/light-80.webp') as number,
-  'avatars-v2/09/dark-28.webp':
-    require('../../../public/paper/v3/thumbs/avatars-v2/09/dark-28.webp') as number,
-  'avatars-v2/09/dark-40.webp':
-    require('../../../public/paper/v3/thumbs/avatars-v2/09/dark-40.webp') as number,
-  'avatars-v2/09/dark-80.webp':
-    require('../../../public/paper/v3/thumbs/avatars-v2/09/dark-80.webp') as number,
-  'avatars-v2/09/light-28.webp':
-    require('../../../public/paper/v3/thumbs/avatars-v2/09/light-28.webp') as number,
-  'avatars-v2/09/light-40.webp':
-    require('../../../public/paper/v3/thumbs/avatars-v2/09/light-40.webp') as number,
-  'avatars-v2/09/light-80.webp':
-    require('../../../public/paper/v3/thumbs/avatars-v2/09/light-80.webp') as number,
-  'avatars-v2/10/dark-28.webp':
-    require('../../../public/paper/v3/thumbs/avatars-v2/10/dark-28.webp') as number,
-  'avatars-v2/10/dark-40.webp':
-    require('../../../public/paper/v3/thumbs/avatars-v2/10/dark-40.webp') as number,
-  'avatars-v2/10/dark-80.webp':
-    require('../../../public/paper/v3/thumbs/avatars-v2/10/dark-80.webp') as number,
-  'avatars-v2/10/light-28.webp':
-    require('../../../public/paper/v3/thumbs/avatars-v2/10/light-28.webp') as number,
-  'avatars-v2/10/light-40.webp':
-    require('../../../public/paper/v3/thumbs/avatars-v2/10/light-40.webp') as number,
-  'avatars-v2/10/light-80.webp':
-    require('../../../public/paper/v3/thumbs/avatars-v2/10/light-80.webp') as number,
-  'avatars-v2/11/dark-28.webp':
-    require('../../../public/paper/v3/thumbs/avatars-v2/11/dark-28.webp') as number,
-  'avatars-v2/11/dark-40.webp':
-    require('../../../public/paper/v3/thumbs/avatars-v2/11/dark-40.webp') as number,
-  'avatars-v2/11/dark-80.webp':
-    require('../../../public/paper/v3/thumbs/avatars-v2/11/dark-80.webp') as number,
-  'avatars-v2/11/light-28.webp':
-    require('../../../public/paper/v3/thumbs/avatars-v2/11/light-28.webp') as number,
-  'avatars-v2/11/light-40.webp':
-    require('../../../public/paper/v3/thumbs/avatars-v2/11/light-40.webp') as number,
-  'avatars-v2/11/light-80.webp':
-    require('../../../public/paper/v3/thumbs/avatars-v2/11/light-80.webp') as number,
-  'avatars-v2/12/dark-28.webp':
-    require('../../../public/paper/v3/thumbs/avatars-v2/12/dark-28.webp') as number,
-  'avatars-v2/12/dark-40.webp':
-    require('../../../public/paper/v3/thumbs/avatars-v2/12/dark-40.webp') as number,
-  'avatars-v2/12/dark-80.webp':
-    require('../../../public/paper/v3/thumbs/avatars-v2/12/dark-80.webp') as number,
-  'avatars-v2/12/light-28.webp':
-    require('../../../public/paper/v3/thumbs/avatars-v2/12/light-28.webp') as number,
-  'avatars-v2/12/light-40.webp':
-    require('../../../public/paper/v3/thumbs/avatars-v2/12/light-40.webp') as number,
-  'avatars-v2/12/light-80.webp':
-    require('../../../public/paper/v3/thumbs/avatars-v2/12/light-80.webp') as number,
-  'avatars-v2/13/dark-28.webp':
-    require('../../../public/paper/v3/thumbs/avatars-v2/13/dark-28.webp') as number,
-  'avatars-v2/13/dark-40.webp':
-    require('../../../public/paper/v3/thumbs/avatars-v2/13/dark-40.webp') as number,
-  'avatars-v2/13/dark-80.webp':
-    require('../../../public/paper/v3/thumbs/avatars-v2/13/dark-80.webp') as number,
-  'avatars-v2/13/light-28.webp':
-    require('../../../public/paper/v3/thumbs/avatars-v2/13/light-28.webp') as number,
-  'avatars-v2/13/light-40.webp':
-    require('../../../public/paper/v3/thumbs/avatars-v2/13/light-40.webp') as number,
-  'avatars-v2/13/light-80.webp':
-    require('../../../public/paper/v3/thumbs/avatars-v2/13/light-80.webp') as number,
-  'avatars-v2/14/dark-28.webp':
-    require('../../../public/paper/v3/thumbs/avatars-v2/14/dark-28.webp') as number,
-  'avatars-v2/14/dark-40.webp':
-    require('../../../public/paper/v3/thumbs/avatars-v2/14/dark-40.webp') as number,
-  'avatars-v2/14/dark-80.webp':
-    require('../../../public/paper/v3/thumbs/avatars-v2/14/dark-80.webp') as number,
-  'avatars-v2/14/light-28.webp':
-    require('../../../public/paper/v3/thumbs/avatars-v2/14/light-28.webp') as number,
-  'avatars-v2/14/light-40.webp':
-    require('../../../public/paper/v3/thumbs/avatars-v2/14/light-40.webp') as number,
-  'avatars-v2/14/light-80.webp':
-    require('../../../public/paper/v3/thumbs/avatars-v2/14/light-80.webp') as number,
-  'avatars-v2/15/dark-28.webp':
-    require('../../../public/paper/v3/thumbs/avatars-v2/15/dark-28.webp') as number,
-  'avatars-v2/15/dark-40.webp':
-    require('../../../public/paper/v3/thumbs/avatars-v2/15/dark-40.webp') as number,
-  'avatars-v2/15/dark-80.webp':
-    require('../../../public/paper/v3/thumbs/avatars-v2/15/dark-80.webp') as number,
-  'avatars-v2/15/light-28.webp':
-    require('../../../public/paper/v3/thumbs/avatars-v2/15/light-28.webp') as number,
-  'avatars-v2/15/light-40.webp':
-    require('../../../public/paper/v3/thumbs/avatars-v2/15/light-40.webp') as number,
-  'avatars-v2/15/light-80.webp':
-    require('../../../public/paper/v3/thumbs/avatars-v2/15/light-80.webp') as number,
-  'avatars-v2/16/dark-28.webp':
-    require('../../../public/paper/v3/thumbs/avatars-v2/16/dark-28.webp') as number,
-  'avatars-v2/16/dark-40.webp':
-    require('../../../public/paper/v3/thumbs/avatars-v2/16/dark-40.webp') as number,
-  'avatars-v2/16/dark-80.webp':
-    require('../../../public/paper/v3/thumbs/avatars-v2/16/dark-80.webp') as number,
-  'avatars-v2/16/light-28.webp':
-    require('../../../public/paper/v3/thumbs/avatars-v2/16/light-28.webp') as number,
-  'avatars-v2/16/light-40.webp':
-    require('../../../public/paper/v3/thumbs/avatars-v2/16/light-40.webp') as number,
-  'avatars-v2/16/light-80.webp':
-    require('../../../public/paper/v3/thumbs/avatars-v2/16/light-80.webp') as number,
-  'avatars-v2/17/dark-28.webp':
-    require('../../../public/paper/v3/thumbs/avatars-v2/17/dark-28.webp') as number,
-  'avatars-v2/17/dark-40.webp':
-    require('../../../public/paper/v3/thumbs/avatars-v2/17/dark-40.webp') as number,
-  'avatars-v2/17/dark-80.webp':
-    require('../../../public/paper/v3/thumbs/avatars-v2/17/dark-80.webp') as number,
-  'avatars-v2/17/light-28.webp':
-    require('../../../public/paper/v3/thumbs/avatars-v2/17/light-28.webp') as number,
-  'avatars-v2/17/light-40.webp':
-    require('../../../public/paper/v3/thumbs/avatars-v2/17/light-40.webp') as number,
-  'avatars-v2/17/light-80.webp':
-    require('../../../public/paper/v3/thumbs/avatars-v2/17/light-80.webp') as number,
-  'avatars-v2/18/dark-28.webp':
-    require('../../../public/paper/v3/thumbs/avatars-v2/18/dark-28.webp') as number,
-  'avatars-v2/18/dark-40.webp':
-    require('../../../public/paper/v3/thumbs/avatars-v2/18/dark-40.webp') as number,
-  'avatars-v2/18/dark-80.webp':
-    require('../../../public/paper/v3/thumbs/avatars-v2/18/dark-80.webp') as number,
-  'avatars-v2/18/light-28.webp':
-    require('../../../public/paper/v3/thumbs/avatars-v2/18/light-28.webp') as number,
-  'avatars-v2/18/light-40.webp':
-    require('../../../public/paper/v3/thumbs/avatars-v2/18/light-40.webp') as number,
-  'avatars-v2/18/light-80.webp':
-    require('../../../public/paper/v3/thumbs/avatars-v2/18/light-80.webp') as number,
-  'avatars-v2/19/dark-28.webp':
-    require('../../../public/paper/v3/thumbs/avatars-v2/19/dark-28.webp') as number,
-  'avatars-v2/19/dark-40.webp':
-    require('../../../public/paper/v3/thumbs/avatars-v2/19/dark-40.webp') as number,
-  'avatars-v2/19/dark-80.webp':
-    require('../../../public/paper/v3/thumbs/avatars-v2/19/dark-80.webp') as number,
-  'avatars-v2/19/light-28.webp':
-    require('../../../public/paper/v3/thumbs/avatars-v2/19/light-28.webp') as number,
-  'avatars-v2/19/light-40.webp':
-    require('../../../public/paper/v3/thumbs/avatars-v2/19/light-40.webp') as number,
-  'avatars-v2/19/light-80.webp':
-    require('../../../public/paper/v3/thumbs/avatars-v2/19/light-80.webp') as number,
-  'avatars-v2/20/dark-28.webp':
-    require('../../../public/paper/v3/thumbs/avatars-v2/20/dark-28.webp') as number,
-  'avatars-v2/20/dark-40.webp':
-    require('../../../public/paper/v3/thumbs/avatars-v2/20/dark-40.webp') as number,
-  'avatars-v2/20/dark-80.webp':
-    require('../../../public/paper/v3/thumbs/avatars-v2/20/dark-80.webp') as number,
-  'avatars-v2/20/light-28.webp':
-    require('../../../public/paper/v3/thumbs/avatars-v2/20/light-28.webp') as number,
-  'avatars-v2/20/light-40.webp':
-    require('../../../public/paper/v3/thumbs/avatars-v2/20/light-40.webp') as number,
-  'avatars-v2/20/light-80.webp':
-    require('../../../public/paper/v3/thumbs/avatars-v2/20/light-80.webp') as number,
-  'avatars-v2/21/dark-28.webp':
-    require('../../../public/paper/v3/thumbs/avatars-v2/21/dark-28.webp') as number,
-  'avatars-v2/21/dark-40.webp':
-    require('../../../public/paper/v3/thumbs/avatars-v2/21/dark-40.webp') as number,
-  'avatars-v2/21/dark-80.webp':
-    require('../../../public/paper/v3/thumbs/avatars-v2/21/dark-80.webp') as number,
-  'avatars-v2/21/light-28.webp':
-    require('../../../public/paper/v3/thumbs/avatars-v2/21/light-28.webp') as number,
-  'avatars-v2/21/light-40.webp':
-    require('../../../public/paper/v3/thumbs/avatars-v2/21/light-40.webp') as number,
-  'avatars-v2/21/light-80.webp':
-    require('../../../public/paper/v3/thumbs/avatars-v2/21/light-80.webp') as number,
-  'avatars-v2/22/dark-28.webp':
-    require('../../../public/paper/v3/thumbs/avatars-v2/22/dark-28.webp') as number,
-  'avatars-v2/22/dark-40.webp':
-    require('../../../public/paper/v3/thumbs/avatars-v2/22/dark-40.webp') as number,
-  'avatars-v2/22/dark-80.webp':
-    require('../../../public/paper/v3/thumbs/avatars-v2/22/dark-80.webp') as number,
-  'avatars-v2/22/light-28.webp':
-    require('../../../public/paper/v3/thumbs/avatars-v2/22/light-28.webp') as number,
-  'avatars-v2/22/light-40.webp':
-    require('../../../public/paper/v3/thumbs/avatars-v2/22/light-40.webp') as number,
-  'avatars-v2/22/light-80.webp':
-    require('../../../public/paper/v3/thumbs/avatars-v2/22/light-80.webp') as number,
-  'avatars-v2/23/dark-28.webp':
-    require('../../../public/paper/v3/thumbs/avatars-v2/23/dark-28.webp') as number,
-  'avatars-v2/23/dark-40.webp':
-    require('../../../public/paper/v3/thumbs/avatars-v2/23/dark-40.webp') as number,
-  'avatars-v2/23/dark-80.webp':
-    require('../../../public/paper/v3/thumbs/avatars-v2/23/dark-80.webp') as number,
-  'avatars-v2/23/light-28.webp':
-    require('../../../public/paper/v3/thumbs/avatars-v2/23/light-28.webp') as number,
-  'avatars-v2/23/light-40.webp':
-    require('../../../public/paper/v3/thumbs/avatars-v2/23/light-40.webp') as number,
-  'avatars-v2/23/light-80.webp':
-    require('../../../public/paper/v3/thumbs/avatars-v2/23/light-80.webp') as number,
+  'avatars-v2/00/dark-128.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/00/dark-128.webp') as number,
+  'avatars-v2/00/dark-192.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/00/dark-192.webp') as number,
+  'avatars-v2/00/dark-288.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/00/dark-288.webp') as number,
+  'avatars-v2/00/dark-32.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/00/dark-32.webp') as number,
+  'avatars-v2/00/dark-384.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/00/dark-384.webp') as number,
+  'avatars-v2/00/dark-48.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/00/dark-48.webp') as number,
+  'avatars-v2/00/dark-96.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/00/dark-96.webp') as number,
+  'avatars-v2/00/light-128.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/00/light-128.webp') as number,
+  'avatars-v2/00/light-192.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/00/light-192.webp') as number,
+  'avatars-v2/00/light-288.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/00/light-288.webp') as number,
+  'avatars-v2/00/light-32.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/00/light-32.webp') as number,
+  'avatars-v2/00/light-384.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/00/light-384.webp') as number,
+  'avatars-v2/00/light-48.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/00/light-48.webp') as number,
+  'avatars-v2/00/light-96.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/00/light-96.webp') as number,
+  'avatars-v2/01/dark-128.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/01/dark-128.webp') as number,
+  'avatars-v2/01/dark-192.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/01/dark-192.webp') as number,
+  'avatars-v2/01/dark-288.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/01/dark-288.webp') as number,
+  'avatars-v2/01/dark-32.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/01/dark-32.webp') as number,
+  'avatars-v2/01/dark-384.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/01/dark-384.webp') as number,
+  'avatars-v2/01/dark-48.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/01/dark-48.webp') as number,
+  'avatars-v2/01/dark-96.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/01/dark-96.webp') as number,
+  'avatars-v2/01/light-128.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/01/light-128.webp') as number,
+  'avatars-v2/01/light-192.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/01/light-192.webp') as number,
+  'avatars-v2/01/light-288.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/01/light-288.webp') as number,
+  'avatars-v2/01/light-32.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/01/light-32.webp') as number,
+  'avatars-v2/01/light-384.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/01/light-384.webp') as number,
+  'avatars-v2/01/light-48.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/01/light-48.webp') as number,
+  'avatars-v2/01/light-96.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/01/light-96.webp') as number,
+  'avatars-v2/02/dark-128.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/02/dark-128.webp') as number,
+  'avatars-v2/02/dark-192.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/02/dark-192.webp') as number,
+  'avatars-v2/02/dark-288.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/02/dark-288.webp') as number,
+  'avatars-v2/02/dark-32.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/02/dark-32.webp') as number,
+  'avatars-v2/02/dark-384.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/02/dark-384.webp') as number,
+  'avatars-v2/02/dark-48.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/02/dark-48.webp') as number,
+  'avatars-v2/02/dark-96.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/02/dark-96.webp') as number,
+  'avatars-v2/02/light-128.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/02/light-128.webp') as number,
+  'avatars-v2/02/light-192.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/02/light-192.webp') as number,
+  'avatars-v2/02/light-288.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/02/light-288.webp') as number,
+  'avatars-v2/02/light-32.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/02/light-32.webp') as number,
+  'avatars-v2/02/light-384.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/02/light-384.webp') as number,
+  'avatars-v2/02/light-48.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/02/light-48.webp') as number,
+  'avatars-v2/02/light-96.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/02/light-96.webp') as number,
+  'avatars-v2/03/dark-128.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/03/dark-128.webp') as number,
+  'avatars-v2/03/dark-192.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/03/dark-192.webp') as number,
+  'avatars-v2/03/dark-288.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/03/dark-288.webp') as number,
+  'avatars-v2/03/dark-32.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/03/dark-32.webp') as number,
+  'avatars-v2/03/dark-384.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/03/dark-384.webp') as number,
+  'avatars-v2/03/dark-48.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/03/dark-48.webp') as number,
+  'avatars-v2/03/dark-96.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/03/dark-96.webp') as number,
+  'avatars-v2/03/light-128.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/03/light-128.webp') as number,
+  'avatars-v2/03/light-192.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/03/light-192.webp') as number,
+  'avatars-v2/03/light-288.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/03/light-288.webp') as number,
+  'avatars-v2/03/light-32.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/03/light-32.webp') as number,
+  'avatars-v2/03/light-384.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/03/light-384.webp') as number,
+  'avatars-v2/03/light-48.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/03/light-48.webp') as number,
+  'avatars-v2/03/light-96.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/03/light-96.webp') as number,
+  'avatars-v2/04/dark-128.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/04/dark-128.webp') as number,
+  'avatars-v2/04/dark-192.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/04/dark-192.webp') as number,
+  'avatars-v2/04/dark-288.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/04/dark-288.webp') as number,
+  'avatars-v2/04/dark-32.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/04/dark-32.webp') as number,
+  'avatars-v2/04/dark-384.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/04/dark-384.webp') as number,
+  'avatars-v2/04/dark-48.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/04/dark-48.webp') as number,
+  'avatars-v2/04/dark-96.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/04/dark-96.webp') as number,
+  'avatars-v2/04/light-128.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/04/light-128.webp') as number,
+  'avatars-v2/04/light-192.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/04/light-192.webp') as number,
+  'avatars-v2/04/light-288.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/04/light-288.webp') as number,
+  'avatars-v2/04/light-32.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/04/light-32.webp') as number,
+  'avatars-v2/04/light-384.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/04/light-384.webp') as number,
+  'avatars-v2/04/light-48.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/04/light-48.webp') as number,
+  'avatars-v2/04/light-96.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/04/light-96.webp') as number,
+  'avatars-v2/05/dark-128.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/05/dark-128.webp') as number,
+  'avatars-v2/05/dark-192.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/05/dark-192.webp') as number,
+  'avatars-v2/05/dark-288.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/05/dark-288.webp') as number,
+  'avatars-v2/05/dark-32.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/05/dark-32.webp') as number,
+  'avatars-v2/05/dark-384.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/05/dark-384.webp') as number,
+  'avatars-v2/05/dark-48.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/05/dark-48.webp') as number,
+  'avatars-v2/05/dark-96.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/05/dark-96.webp') as number,
+  'avatars-v2/05/light-128.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/05/light-128.webp') as number,
+  'avatars-v2/05/light-192.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/05/light-192.webp') as number,
+  'avatars-v2/05/light-288.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/05/light-288.webp') as number,
+  'avatars-v2/05/light-32.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/05/light-32.webp') as number,
+  'avatars-v2/05/light-384.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/05/light-384.webp') as number,
+  'avatars-v2/05/light-48.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/05/light-48.webp') as number,
+  'avatars-v2/05/light-96.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/05/light-96.webp') as number,
+  'avatars-v2/06/dark-128.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/06/dark-128.webp') as number,
+  'avatars-v2/06/dark-192.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/06/dark-192.webp') as number,
+  'avatars-v2/06/dark-288.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/06/dark-288.webp') as number,
+  'avatars-v2/06/dark-32.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/06/dark-32.webp') as number,
+  'avatars-v2/06/dark-384.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/06/dark-384.webp') as number,
+  'avatars-v2/06/dark-48.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/06/dark-48.webp') as number,
+  'avatars-v2/06/dark-96.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/06/dark-96.webp') as number,
+  'avatars-v2/06/light-128.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/06/light-128.webp') as number,
+  'avatars-v2/06/light-192.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/06/light-192.webp') as number,
+  'avatars-v2/06/light-288.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/06/light-288.webp') as number,
+  'avatars-v2/06/light-32.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/06/light-32.webp') as number,
+  'avatars-v2/06/light-384.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/06/light-384.webp') as number,
+  'avatars-v2/06/light-48.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/06/light-48.webp') as number,
+  'avatars-v2/06/light-96.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/06/light-96.webp') as number,
+  'avatars-v2/07/dark-128.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/07/dark-128.webp') as number,
+  'avatars-v2/07/dark-192.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/07/dark-192.webp') as number,
+  'avatars-v2/07/dark-288.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/07/dark-288.webp') as number,
+  'avatars-v2/07/dark-32.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/07/dark-32.webp') as number,
+  'avatars-v2/07/dark-384.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/07/dark-384.webp') as number,
+  'avatars-v2/07/dark-48.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/07/dark-48.webp') as number,
+  'avatars-v2/07/dark-96.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/07/dark-96.webp') as number,
+  'avatars-v2/07/light-128.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/07/light-128.webp') as number,
+  'avatars-v2/07/light-192.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/07/light-192.webp') as number,
+  'avatars-v2/07/light-288.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/07/light-288.webp') as number,
+  'avatars-v2/07/light-32.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/07/light-32.webp') as number,
+  'avatars-v2/07/light-384.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/07/light-384.webp') as number,
+  'avatars-v2/07/light-48.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/07/light-48.webp') as number,
+  'avatars-v2/07/light-96.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/07/light-96.webp') as number,
+  'avatars-v2/08/dark-128.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/08/dark-128.webp') as number,
+  'avatars-v2/08/dark-192.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/08/dark-192.webp') as number,
+  'avatars-v2/08/dark-288.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/08/dark-288.webp') as number,
+  'avatars-v2/08/dark-32.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/08/dark-32.webp') as number,
+  'avatars-v2/08/dark-384.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/08/dark-384.webp') as number,
+  'avatars-v2/08/dark-48.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/08/dark-48.webp') as number,
+  'avatars-v2/08/dark-96.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/08/dark-96.webp') as number,
+  'avatars-v2/08/light-128.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/08/light-128.webp') as number,
+  'avatars-v2/08/light-192.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/08/light-192.webp') as number,
+  'avatars-v2/08/light-288.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/08/light-288.webp') as number,
+  'avatars-v2/08/light-32.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/08/light-32.webp') as number,
+  'avatars-v2/08/light-384.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/08/light-384.webp') as number,
+  'avatars-v2/08/light-48.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/08/light-48.webp') as number,
+  'avatars-v2/08/light-96.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/08/light-96.webp') as number,
+  'avatars-v2/09/dark-128.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/09/dark-128.webp') as number,
+  'avatars-v2/09/dark-192.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/09/dark-192.webp') as number,
+  'avatars-v2/09/dark-288.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/09/dark-288.webp') as number,
+  'avatars-v2/09/dark-32.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/09/dark-32.webp') as number,
+  'avatars-v2/09/dark-384.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/09/dark-384.webp') as number,
+  'avatars-v2/09/dark-48.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/09/dark-48.webp') as number,
+  'avatars-v2/09/dark-96.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/09/dark-96.webp') as number,
+  'avatars-v2/09/light-128.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/09/light-128.webp') as number,
+  'avatars-v2/09/light-192.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/09/light-192.webp') as number,
+  'avatars-v2/09/light-288.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/09/light-288.webp') as number,
+  'avatars-v2/09/light-32.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/09/light-32.webp') as number,
+  'avatars-v2/09/light-384.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/09/light-384.webp') as number,
+  'avatars-v2/09/light-48.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/09/light-48.webp') as number,
+  'avatars-v2/09/light-96.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/09/light-96.webp') as number,
+  'avatars-v2/10/dark-128.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/10/dark-128.webp') as number,
+  'avatars-v2/10/dark-192.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/10/dark-192.webp') as number,
+  'avatars-v2/10/dark-288.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/10/dark-288.webp') as number,
+  'avatars-v2/10/dark-32.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/10/dark-32.webp') as number,
+  'avatars-v2/10/dark-384.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/10/dark-384.webp') as number,
+  'avatars-v2/10/dark-48.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/10/dark-48.webp') as number,
+  'avatars-v2/10/dark-96.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/10/dark-96.webp') as number,
+  'avatars-v2/10/light-128.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/10/light-128.webp') as number,
+  'avatars-v2/10/light-192.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/10/light-192.webp') as number,
+  'avatars-v2/10/light-288.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/10/light-288.webp') as number,
+  'avatars-v2/10/light-32.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/10/light-32.webp') as number,
+  'avatars-v2/10/light-384.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/10/light-384.webp') as number,
+  'avatars-v2/10/light-48.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/10/light-48.webp') as number,
+  'avatars-v2/10/light-96.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/10/light-96.webp') as number,
+  'avatars-v2/11/dark-128.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/11/dark-128.webp') as number,
+  'avatars-v2/11/dark-192.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/11/dark-192.webp') as number,
+  'avatars-v2/11/dark-288.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/11/dark-288.webp') as number,
+  'avatars-v2/11/dark-32.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/11/dark-32.webp') as number,
+  'avatars-v2/11/dark-384.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/11/dark-384.webp') as number,
+  'avatars-v2/11/dark-48.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/11/dark-48.webp') as number,
+  'avatars-v2/11/dark-96.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/11/dark-96.webp') as number,
+  'avatars-v2/11/light-128.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/11/light-128.webp') as number,
+  'avatars-v2/11/light-192.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/11/light-192.webp') as number,
+  'avatars-v2/11/light-288.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/11/light-288.webp') as number,
+  'avatars-v2/11/light-32.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/11/light-32.webp') as number,
+  'avatars-v2/11/light-384.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/11/light-384.webp') as number,
+  'avatars-v2/11/light-48.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/11/light-48.webp') as number,
+  'avatars-v2/11/light-96.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/11/light-96.webp') as number,
+  'avatars-v2/12/dark-128.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/12/dark-128.webp') as number,
+  'avatars-v2/12/dark-192.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/12/dark-192.webp') as number,
+  'avatars-v2/12/dark-288.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/12/dark-288.webp') as number,
+  'avatars-v2/12/dark-32.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/12/dark-32.webp') as number,
+  'avatars-v2/12/dark-384.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/12/dark-384.webp') as number,
+  'avatars-v2/12/dark-48.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/12/dark-48.webp') as number,
+  'avatars-v2/12/dark-96.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/12/dark-96.webp') as number,
+  'avatars-v2/12/light-128.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/12/light-128.webp') as number,
+  'avatars-v2/12/light-192.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/12/light-192.webp') as number,
+  'avatars-v2/12/light-288.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/12/light-288.webp') as number,
+  'avatars-v2/12/light-32.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/12/light-32.webp') as number,
+  'avatars-v2/12/light-384.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/12/light-384.webp') as number,
+  'avatars-v2/12/light-48.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/12/light-48.webp') as number,
+  'avatars-v2/12/light-96.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/12/light-96.webp') as number,
+  'avatars-v2/13/dark-128.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/13/dark-128.webp') as number,
+  'avatars-v2/13/dark-192.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/13/dark-192.webp') as number,
+  'avatars-v2/13/dark-288.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/13/dark-288.webp') as number,
+  'avatars-v2/13/dark-32.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/13/dark-32.webp') as number,
+  'avatars-v2/13/dark-384.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/13/dark-384.webp') as number,
+  'avatars-v2/13/dark-48.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/13/dark-48.webp') as number,
+  'avatars-v2/13/dark-96.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/13/dark-96.webp') as number,
+  'avatars-v2/13/light-128.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/13/light-128.webp') as number,
+  'avatars-v2/13/light-192.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/13/light-192.webp') as number,
+  'avatars-v2/13/light-288.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/13/light-288.webp') as number,
+  'avatars-v2/13/light-32.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/13/light-32.webp') as number,
+  'avatars-v2/13/light-384.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/13/light-384.webp') as number,
+  'avatars-v2/13/light-48.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/13/light-48.webp') as number,
+  'avatars-v2/13/light-96.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/13/light-96.webp') as number,
+  'avatars-v2/14/dark-128.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/14/dark-128.webp') as number,
+  'avatars-v2/14/dark-192.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/14/dark-192.webp') as number,
+  'avatars-v2/14/dark-288.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/14/dark-288.webp') as number,
+  'avatars-v2/14/dark-32.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/14/dark-32.webp') as number,
+  'avatars-v2/14/dark-384.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/14/dark-384.webp') as number,
+  'avatars-v2/14/dark-48.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/14/dark-48.webp') as number,
+  'avatars-v2/14/dark-96.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/14/dark-96.webp') as number,
+  'avatars-v2/14/light-128.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/14/light-128.webp') as number,
+  'avatars-v2/14/light-192.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/14/light-192.webp') as number,
+  'avatars-v2/14/light-288.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/14/light-288.webp') as number,
+  'avatars-v2/14/light-32.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/14/light-32.webp') as number,
+  'avatars-v2/14/light-384.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/14/light-384.webp') as number,
+  'avatars-v2/14/light-48.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/14/light-48.webp') as number,
+  'avatars-v2/14/light-96.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/14/light-96.webp') as number,
+  'avatars-v2/15/dark-128.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/15/dark-128.webp') as number,
+  'avatars-v2/15/dark-192.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/15/dark-192.webp') as number,
+  'avatars-v2/15/dark-288.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/15/dark-288.webp') as number,
+  'avatars-v2/15/dark-32.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/15/dark-32.webp') as number,
+  'avatars-v2/15/dark-384.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/15/dark-384.webp') as number,
+  'avatars-v2/15/dark-48.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/15/dark-48.webp') as number,
+  'avatars-v2/15/dark-96.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/15/dark-96.webp') as number,
+  'avatars-v2/15/light-128.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/15/light-128.webp') as number,
+  'avatars-v2/15/light-192.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/15/light-192.webp') as number,
+  'avatars-v2/15/light-288.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/15/light-288.webp') as number,
+  'avatars-v2/15/light-32.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/15/light-32.webp') as number,
+  'avatars-v2/15/light-384.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/15/light-384.webp') as number,
+  'avatars-v2/15/light-48.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/15/light-48.webp') as number,
+  'avatars-v2/15/light-96.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/15/light-96.webp') as number,
+  'avatars-v2/16/dark-128.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/16/dark-128.webp') as number,
+  'avatars-v2/16/dark-192.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/16/dark-192.webp') as number,
+  'avatars-v2/16/dark-288.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/16/dark-288.webp') as number,
+  'avatars-v2/16/dark-32.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/16/dark-32.webp') as number,
+  'avatars-v2/16/dark-384.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/16/dark-384.webp') as number,
+  'avatars-v2/16/dark-48.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/16/dark-48.webp') as number,
+  'avatars-v2/16/dark-96.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/16/dark-96.webp') as number,
+  'avatars-v2/16/light-128.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/16/light-128.webp') as number,
+  'avatars-v2/16/light-192.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/16/light-192.webp') as number,
+  'avatars-v2/16/light-288.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/16/light-288.webp') as number,
+  'avatars-v2/16/light-32.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/16/light-32.webp') as number,
+  'avatars-v2/16/light-384.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/16/light-384.webp') as number,
+  'avatars-v2/16/light-48.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/16/light-48.webp') as number,
+  'avatars-v2/16/light-96.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/16/light-96.webp') as number,
+  'avatars-v2/17/dark-128.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/17/dark-128.webp') as number,
+  'avatars-v2/17/dark-192.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/17/dark-192.webp') as number,
+  'avatars-v2/17/dark-288.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/17/dark-288.webp') as number,
+  'avatars-v2/17/dark-32.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/17/dark-32.webp') as number,
+  'avatars-v2/17/dark-384.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/17/dark-384.webp') as number,
+  'avatars-v2/17/dark-48.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/17/dark-48.webp') as number,
+  'avatars-v2/17/dark-96.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/17/dark-96.webp') as number,
+  'avatars-v2/17/light-128.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/17/light-128.webp') as number,
+  'avatars-v2/17/light-192.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/17/light-192.webp') as number,
+  'avatars-v2/17/light-288.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/17/light-288.webp') as number,
+  'avatars-v2/17/light-32.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/17/light-32.webp') as number,
+  'avatars-v2/17/light-384.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/17/light-384.webp') as number,
+  'avatars-v2/17/light-48.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/17/light-48.webp') as number,
+  'avatars-v2/17/light-96.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/17/light-96.webp') as number,
+  'avatars-v2/18/dark-128.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/18/dark-128.webp') as number,
+  'avatars-v2/18/dark-192.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/18/dark-192.webp') as number,
+  'avatars-v2/18/dark-288.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/18/dark-288.webp') as number,
+  'avatars-v2/18/dark-32.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/18/dark-32.webp') as number,
+  'avatars-v2/18/dark-384.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/18/dark-384.webp') as number,
+  'avatars-v2/18/dark-48.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/18/dark-48.webp') as number,
+  'avatars-v2/18/dark-96.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/18/dark-96.webp') as number,
+  'avatars-v2/18/light-128.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/18/light-128.webp') as number,
+  'avatars-v2/18/light-192.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/18/light-192.webp') as number,
+  'avatars-v2/18/light-288.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/18/light-288.webp') as number,
+  'avatars-v2/18/light-32.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/18/light-32.webp') as number,
+  'avatars-v2/18/light-384.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/18/light-384.webp') as number,
+  'avatars-v2/18/light-48.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/18/light-48.webp') as number,
+  'avatars-v2/18/light-96.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/18/light-96.webp') as number,
+  'avatars-v2/19/dark-128.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/19/dark-128.webp') as number,
+  'avatars-v2/19/dark-192.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/19/dark-192.webp') as number,
+  'avatars-v2/19/dark-288.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/19/dark-288.webp') as number,
+  'avatars-v2/19/dark-32.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/19/dark-32.webp') as number,
+  'avatars-v2/19/dark-384.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/19/dark-384.webp') as number,
+  'avatars-v2/19/dark-48.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/19/dark-48.webp') as number,
+  'avatars-v2/19/dark-96.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/19/dark-96.webp') as number,
+  'avatars-v2/19/light-128.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/19/light-128.webp') as number,
+  'avatars-v2/19/light-192.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/19/light-192.webp') as number,
+  'avatars-v2/19/light-288.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/19/light-288.webp') as number,
+  'avatars-v2/19/light-32.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/19/light-32.webp') as number,
+  'avatars-v2/19/light-384.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/19/light-384.webp') as number,
+  'avatars-v2/19/light-48.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/19/light-48.webp') as number,
+  'avatars-v2/19/light-96.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/19/light-96.webp') as number,
+  'avatars-v2/20/dark-128.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/20/dark-128.webp') as number,
+  'avatars-v2/20/dark-192.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/20/dark-192.webp') as number,
+  'avatars-v2/20/dark-288.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/20/dark-288.webp') as number,
+  'avatars-v2/20/dark-32.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/20/dark-32.webp') as number,
+  'avatars-v2/20/dark-384.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/20/dark-384.webp') as number,
+  'avatars-v2/20/dark-48.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/20/dark-48.webp') as number,
+  'avatars-v2/20/dark-96.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/20/dark-96.webp') as number,
+  'avatars-v2/20/light-128.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/20/light-128.webp') as number,
+  'avatars-v2/20/light-192.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/20/light-192.webp') as number,
+  'avatars-v2/20/light-288.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/20/light-288.webp') as number,
+  'avatars-v2/20/light-32.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/20/light-32.webp') as number,
+  'avatars-v2/20/light-384.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/20/light-384.webp') as number,
+  'avatars-v2/20/light-48.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/20/light-48.webp') as number,
+  'avatars-v2/20/light-96.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/20/light-96.webp') as number,
+  'avatars-v2/21/dark-128.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/21/dark-128.webp') as number,
+  'avatars-v2/21/dark-192.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/21/dark-192.webp') as number,
+  'avatars-v2/21/dark-288.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/21/dark-288.webp') as number,
+  'avatars-v2/21/dark-32.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/21/dark-32.webp') as number,
+  'avatars-v2/21/dark-384.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/21/dark-384.webp') as number,
+  'avatars-v2/21/dark-48.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/21/dark-48.webp') as number,
+  'avatars-v2/21/dark-96.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/21/dark-96.webp') as number,
+  'avatars-v2/21/light-128.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/21/light-128.webp') as number,
+  'avatars-v2/21/light-192.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/21/light-192.webp') as number,
+  'avatars-v2/21/light-288.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/21/light-288.webp') as number,
+  'avatars-v2/21/light-32.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/21/light-32.webp') as number,
+  'avatars-v2/21/light-384.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/21/light-384.webp') as number,
+  'avatars-v2/21/light-48.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/21/light-48.webp') as number,
+  'avatars-v2/21/light-96.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/21/light-96.webp') as number,
+  'avatars-v2/22/dark-128.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/22/dark-128.webp') as number,
+  'avatars-v2/22/dark-192.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/22/dark-192.webp') as number,
+  'avatars-v2/22/dark-288.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/22/dark-288.webp') as number,
+  'avatars-v2/22/dark-32.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/22/dark-32.webp') as number,
+  'avatars-v2/22/dark-384.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/22/dark-384.webp') as number,
+  'avatars-v2/22/dark-48.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/22/dark-48.webp') as number,
+  'avatars-v2/22/dark-96.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/22/dark-96.webp') as number,
+  'avatars-v2/22/light-128.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/22/light-128.webp') as number,
+  'avatars-v2/22/light-192.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/22/light-192.webp') as number,
+  'avatars-v2/22/light-288.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/22/light-288.webp') as number,
+  'avatars-v2/22/light-32.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/22/light-32.webp') as number,
+  'avatars-v2/22/light-384.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/22/light-384.webp') as number,
+  'avatars-v2/22/light-48.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/22/light-48.webp') as number,
+  'avatars-v2/22/light-96.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/22/light-96.webp') as number,
+  'avatars-v2/23/dark-128.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/23/dark-128.webp') as number,
+  'avatars-v2/23/dark-192.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/23/dark-192.webp') as number,
+  'avatars-v2/23/dark-288.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/23/dark-288.webp') as number,
+  'avatars-v2/23/dark-32.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/23/dark-32.webp') as number,
+  'avatars-v2/23/dark-384.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/23/dark-384.webp') as number,
+  'avatars-v2/23/dark-48.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/23/dark-48.webp') as number,
+  'avatars-v2/23/dark-96.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/23/dark-96.webp') as number,
+  'avatars-v2/23/light-128.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/23/light-128.webp') as number,
+  'avatars-v2/23/light-192.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/23/light-192.webp') as number,
+  'avatars-v2/23/light-288.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/23/light-288.webp') as number,
+  'avatars-v2/23/light-32.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/23/light-32.webp') as number,
+  'avatars-v2/23/light-384.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/23/light-384.webp') as number,
+  'avatars-v2/23/light-48.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/23/light-48.webp') as number,
+  'avatars-v2/23/light-96.webp':
+    require('../../../public/paper/v3/thumbs/avatars-v2/23/light-96.webp') as number,
 };

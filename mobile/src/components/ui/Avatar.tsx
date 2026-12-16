@@ -1,8 +1,8 @@
 import { Image } from 'expo-image';
 import React, { useState } from 'react';
-import { StyleSheet, useColorScheme } from 'react-native';
+import { StyleSheet, useColorScheme, useWindowDimensions } from 'react-native';
 
-import { groupArt, paperFace } from '~/utils/paperArt';
+import { groupArt, paperFace, portraitCut } from '~/utils/paperArt';
 import { paperFaces, thumbnails } from '@/lib/paperAssets';
 import { colors, radii } from '@/theme/tokens';
 
@@ -31,6 +31,7 @@ export const Avatar: React.FC<AvatarProps> = ({
   const [failedImage, setFailedImage] = useState<string | null>(null);
   const label = name?.trim() || email?.trim() || '';
   const theme = 'dark' === useColorScheme() ? 'dark' : 'light';
+  const { scale } = useWindowDimensions();
   const shape = {
     width: size,
     height: size,
@@ -50,7 +51,7 @@ export const Avatar: React.FC<AvatarProps> = ({
 
   const source = group
     ? thumbnails[groupArt({ id, name: name ?? '', artKey })]![theme]
-    : paperFaces[paperFace(id, theme, size)]!;
+    : paperFaces[`${paperFace(id, theme)}-${portraitCut(size, scale)}.webp`]!;
   return <Image source={source} style={[styles.base, shape]} accessibilityLabel={label} />;
 };
 
