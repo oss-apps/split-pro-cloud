@@ -99,6 +99,7 @@
     "too_long": "Il feedback deve avere al massimo 5000 caratteri"
   },
   "friend": {
+    "remove": "Rimuovi amico",
     "in_group": "in {group}"
   },
   "group": {

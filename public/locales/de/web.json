@@ -290,6 +290,7 @@
     "delete_failed": "Freund konnte nicht entfernt werden",
     "export": "Exportieren",
     "in_group": "in {group}",
+    "remove": "Freund entfernen",
     "you_lent": "Du hast verliehen"
   },
   "group": {

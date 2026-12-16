@@ -99,6 +99,7 @@
     "too_long": "Opinia może mieć maksymalnie 5000 znaków"
   },
   "friend": {
+    "remove": "Usuń znajomego",
     "in_group": "w grupie {group}",
     "you_lent": "Pożyczyłeś(-aś)"
   },

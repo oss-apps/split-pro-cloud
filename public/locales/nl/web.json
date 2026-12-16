@@ -290,6 +290,7 @@
     "delete_failed": "Vriend verwijderen mislukt",
     "export": "Exporteren",
     "in_group": "in {group}",
+    "remove": "Vriend verwijderen",
     "you_lent": "Je hebt uitgeleend"
   },
   "group": {

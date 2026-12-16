@@ -1,8 +1,10 @@
-import React, { forwardRef } from 'react';
+import React, { forwardRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
+  Platform,
   Pressable,
   StyleSheet,
+  Text as NativeText,
   TextInput,
   type TextInputInstance,
   useWindowDimensions,
@@ -16,9 +18,14 @@ import { FaceStack } from '@/components/ui/FaceStack';
 import { haptics } from '@/lib/haptics';
 import { compactSignedMoney, currencyMark } from '@/lib/money';
 import { isSplitWaitingForInvite, useAddExpenseStore } from '@/store/addExpenseStore';
-import { colors, layout, radii, spacing, typography } from '@/theme/tokens';
+import { colors, layout, radii, spacing } from '@/theme/tokens';
 
-import { parseAmountInput, sanitizeAmountInput, toggleAmountSign } from './amountInput';
+import {
+  groupAmountInput,
+  parseAmountInput,
+  sanitizeAmountInput,
+  toggleAmountSign,
+} from './amountInput';
 import { getSplitStatus } from './splitStatus';
 
 /**
@@ -51,13 +58,17 @@ export const AmountField = forwardRef<
   };
   const isRefund = amountStr.startsWith('-');
   const { width, fontScale } = useWindowDimensions();
-  const mark = currencyMark(currency, true);
+  const [focused, setFocused] = useState(false);
+  // Keep grouping out of the editable value so the caret never jumps across a separator.
+  const displayed = focused ? amountStr : groupAmountInput(amountStr);
+  const mark = currencyMark(currency, 'USD' === currency);
+  const placeholder = t('expense.amount_hero_placeholder');
   const fontSize = Math.min(
     52,
     Math.max(
       20,
       (width - 2 * layout.sectionMargin) /
-        ((amountStr.length + mark.length + 1) * 0.66 * fontScale),
+        ((displayed.length + mark.length + 1) * 0.66 * fontScale),
     ),
   );
   const digitStyle = [styles.amount, { fontSize }];
@@ -103,26 +114,41 @@ export const AmountField = forwardRef<
         </Pressable>
       </View>
       <View style={styles.digits}>
-        <Text style={[digitStyle, styles.symbol]}>{mark}</Text>
+        <NativeText numberOfLines={1} style={digitStyle}>
+          {mark}
+        </NativeText>
         <View style={styles.inputBox}>
-          {/* A single-line iOS TextInput scrolls internally instead of sizing to its value. */}
-          <Text accessible={false} numberOfLines={1} style={[digitStyle, styles.measure]}>
-            {amountStr || '0'}
-          </Text>
-          <TextInput
-            ref={ref}
-            value={amountStr}
-            onChangeText={onChangeAmount}
-            placeholder={t('expense.amount_hero_placeholder')}
-            placeholderTextColor={colors.placeholder}
-            selectionColor={colors.tint}
-            cursorColor={colors.tint}
-            keyboardType="decimal-pad"
-            autoFocus={autoFocus}
-            accessibilityLabel={t('expense.amount_placeholder')}
-            accessibilityHint={currency}
-            style={[digitStyle, styles.input, isAmountTooLarge ? styles.invalid : null]}
-          />
+          {/* Measure the line and paint the empty zero with exactly the prefix's font metrics. */}
+          <NativeText
+            accessible={false}
+            numberOfLines={1}
+            style={[digitStyle, styles.measure, amountStr ? styles.hidden : styles.placeholder]}
+          >
+            {displayed || placeholder}
+          </NativeText>
+          {/* Keep the native line box centered. Shortening Android's EditText itself shifts
+              the baseline up. Only trim the caret's extra leading while editing digits. */}
+          <View style={[styles.editor, focused && styles.focused]}>
+            <TextInput
+              ref={ref}
+              value={displayed}
+              onFocus={() => setFocused(true)}
+              onBlur={() => setFocused(false)}
+              onChangeText={onChangeAmount}
+              selectionColor={colors.tint}
+              cursorColor={colors.tint}
+              keyboardType="decimal-pad"
+              autoFocus={autoFocus}
+              accessibilityLabel={t('expense.amount_placeholder')}
+              accessibilityHint={currency}
+              style={[
+                digitStyle,
+                styles.input,
+                focused && 'android' === Platform.OS && styles.androidEditor,
+                isAmountTooLarge ? styles.invalid : null,
+              ]}
+            />
+          </View>
         </View>
       </View>
       <View style={styles.controls}>
@@ -172,10 +198,22 @@ const styles = StyleSheet.create({
   top: { alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center' },
   refund: { position: 'absolute', right: spacing[2], padding: spacing[1] },
   digits: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center' },
-  symbol: { lineHeight: 64 },
-  inputBox: { flexShrink: 1, minWidth: 34 },
-  measure: { opacity: 0, paddingRight: 5, lineHeight: 64 },
-  input: { position: 'absolute', inset: 0, padding: 0 },
+  inputBox: { flexShrink: 1, justifyContent: 'center' },
+  measure: { paddingRight: 6 },
+  hidden: { opacity: 0 },
+  placeholder: { color: colors.placeholder },
+  editor: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    height: '100%',
+    justifyContent: 'center',
+    overflow: 'hidden',
+  },
+  focused: { height: 'ios' === Platform.OS ? '72%' : '80%' },
+  // 125% of the focused viewport restores the original measured line height.
+  androidEditor: { height: '125%' },
+  input: { padding: 0, textAlignVertical: 'center' },
   currency: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -189,11 +227,8 @@ const styles = StyleSheet.create({
     opacity: 0.6,
   },
   amount: {
-    ...typography.largeTitle,
-    lineHeight: undefined,
-    fontSize: 52,
+    includeFontPadding: false,
     fontWeight: '600',
-    letterSpacing: -1.5,
     fontVariant: ['tabular-nums'],
     color: colors.label,
   },

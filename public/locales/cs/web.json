@@ -290,6 +290,7 @@
     "delete_failed": "Nepodařilo se odstranit přítele",
     "export": "Exportovat",
     "in_group": "ve skupině {group}",
+    "remove": "Odebrat přítele",
     "you_lent": "Půjčili jste"
   },
   "group": {

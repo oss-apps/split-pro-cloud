@@ -99,6 +99,7 @@
     "too_long": "Feedback får vara högst 5000 tecken"
   },
   "friend": {
+    "remove": "Ta bort vän",
     "in_group": "i {group}"
   },
   "group": {

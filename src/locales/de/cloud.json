@@ -99,6 +99,7 @@
     "too_long": "Feedback darf höchstens 5000 Zeichen lang sein"
   },
   "friend": {
+    "remove": "Freund entfernen",
     "in_group": "in {group}"
   },
   "group": {

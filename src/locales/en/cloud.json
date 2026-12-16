@@ -363,6 +363,7 @@
     "archived_group_hint": "This group is archived"
   },
   "friend": {
+    "remove": "Remove friend",
     "delete_failed": "Failed to delete user",
     "cannot_delete": "Can't remove friend with outstanding balances. Settle up first",
     "delete_confirm": "Do you really want to continue",

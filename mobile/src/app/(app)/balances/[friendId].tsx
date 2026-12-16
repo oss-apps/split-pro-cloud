@@ -189,6 +189,9 @@ const FriendBalance = () => {
 
   const addExpense = () =>
     router.push({ pathname: '/add', params: { friendId: String(friendId) } });
+  const settleUp = () => {
+    if (canSettle) router.push({ pathname: '/settle-up', params: { friendId: String(friendId) } });
+  };
   // UIKit collapses the trailing buttons into an overflow menu if the glass groups get too close.
   const reservedWidth = 'ios' === Platform.OS ? 236 : 208;
   const contactWidth = Math.min(320, Math.max(64, width - reservedWidth));
@@ -196,6 +199,12 @@ const FriendBalance = () => {
     <MenuView
       title={friendName}
       actions={[
+        {
+          id: 'settle',
+          title: t('balances.friend.settle_up'),
+          image: icons.settle.ios,
+          attributes: { disabled: !canSettle },
+        },
         {
           id: 'export',
           title: t('balances.friend.export'),
@@ -210,6 +219,7 @@ const FriendBalance = () => {
         },
       ]}
       onPressAction={({ nativeEvent }) => {
+        if ('settle' === nativeEvent.event) settleUp();
         if ('export' === nativeEvent.event) void exportExpenses();
         if ('remove' === nativeEvent.event) confirmRemove();
       }}
@@ -239,7 +249,15 @@ const FriendBalance = () => {
       <Stack.Screen
         options={{
           headerBackVisible: true,
-          ...('ios' === Platform.OS ? { headerLeft: contact } : { headerTitle: contact }),
+          headerLargeTitleEnabled: false,
+          ...('ios' === Platform.OS
+            ? {
+                headerLeft: contact,
+                headerTransparent: true,
+                headerBlurEffect: 'systemThickMaterial',
+                scrollEdgeEffects: { top: 'hidden' },
+              }
+            : { headerTitle: contact }),
         }}
       />
       <HeaderActions
@@ -249,8 +267,7 @@ const FriendBalance = () => {
             label: t('balances.friend.settle_up'),
             icon: icons.settle,
             disabled: !canSettle,
-            onPress: () =>
-              router.push({ pathname: '/settle-up', params: { friendId: String(friendId) } }),
+            onPress: settleUp,
           },
           { label: t('balances.friend.add_expense'), icon: icons.add, onPress: addExpense },
         ]}

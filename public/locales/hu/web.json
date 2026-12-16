@@ -290,6 +290,7 @@
     "delete_failed": "A barát törlése sikertelen",
     "export": "Exportálás",
     "in_group": "csoport: {group}",
+    "remove": "Barát eltávolítása",
     "you_lent": "Kölcsönadtál"
   },
   "group": {

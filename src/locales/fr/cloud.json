@@ -99,6 +99,7 @@
     "too_long": "Le feedback doit faire au maximum 5000 caractères"
   },
   "friend": {
+    "remove": "Retirer ce pote",
     "in_group": "dans {group}"
   },
   "group": {

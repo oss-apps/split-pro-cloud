@@ -7,8 +7,10 @@ import { SplitType } from '@prisma/client';
 import { api } from '~/utils/api';
 import { UserAvatar } from '~/components/ui/avatar';
 import Link from 'next/link';
-import { ChevronDown, ChevronLeftIcon, PlusIcon } from 'lucide-react';
-import { Fragment, useCallback, useMemo } from 'react';
+import { ArrowLeftRight, ChevronDown, ChevronLeftIcon, PlusIcon } from 'lucide-react';
+import { Fragment, useCallback, useMemo, useRef, useState } from 'react';
+import { Button } from '~/components/ui/button';
+import { getSettleableCurrencies } from '~/utils/settleUp';
 import { Popover, PopoverContent, PopoverTrigger } from '~/components/ui/popover';
 import { describeAmount, SettleUp } from '~/components/Friend/Settleup';
 import { translatePayersPaid } from '~/utils/payerText';
@@ -37,6 +39,8 @@ const FriendPage: NextPageWithUser = ({ user }) => {
   const { friendId } = router.query;
 
   const _friendId = parseInt(friendId as string);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const settleTrigger = useRef<HTMLButtonElement>(null);
 
   const friendQuery = api.user.getFriend.useQuery(
     { friendId: _friendId },
@@ -70,6 +74,7 @@ const FriendPage: NextPageWithUser = ({ user }) => {
     { enabled: !!_friendId },
   );
   const expenseSearch = useExpenseSearch(listedExpenses, getExpenseOtherText);
+  const canSettle = getSettleableCurrencies(breakdown.data ?? []).length > 0;
 
   const youLent = balances.data?.filter((b) => b.amount > 0);
   const youOwe = balances.data?.filter((b) => b.amount < 0);
@@ -110,7 +115,7 @@ const FriendPage: NextPageWithUser = ({ user }) => {
         <link rel="icon" href="/favicon.ico" />
       </Head>
       <MainLayout>
-        <header className="sticky top-0 z-10 flex items-center gap-2 bg-background/95 px-4 py-3 backdrop-blur">
+        <header className="sticky top-0 z-10 flex items-center gap-2 bg-background/95 px-4 py-3 backdrop-blur-xl">
           <Link
             href="/balances"
             aria-label={t('common.back')}
@@ -120,14 +125,25 @@ const FriendPage: NextPageWithUser = ({ user }) => {
           </Link>
           {friendQuery.data && (
             <>
-              <Popover>
+              <Popover open={menuOpen} onOpenChange={setMenuOpen}>
                 <PopoverTrigger className="flex h-11 min-w-0 items-center gap-2 rounded-full bg-secondary pl-1.5 pr-4 font-semibold hover:bg-accent">
-                  <span aria-hidden>
+                  <span aria-hidden className="shrink-0">
                     <UserAvatar user={friendQuery.data} size={32} />
                   </span>
                   <span className="truncate">{friendName ?? friendQuery.data.email}</span>
                 </PopoverTrigger>
                 <PopoverContent align="start" className="w-52 rounded-xl p-1">
+                  <Button
+                    variant="ghost"
+                    className="h-11 w-full justify-start gap-3 px-3 hover:bg-accent"
+                    disabled={!canSettle}
+                    onClick={() => {
+                      setMenuOpen(false);
+                      settleTrigger.current?.click();
+                    }}
+                  >
+                    <ArrowLeftRight size={18} /> {t('settle.settle_up')}
+                  </Button>
                   <Export
                     expenses={expenses.data ?? []}
                     fileName={`expenses_with_${friendName ?? friendQuery.data.id}`}
@@ -143,7 +159,12 @@ const FriendPage: NextPageWithUser = ({ user }) => {
                 </PopoverContent>
               </Popover>
               <div className="ml-auto flex shrink-0 items-center rounded-full bg-secondary">
-                <SettleUp key={friendQuery.data.id} friend={friendQuery.data} currentUser={user} />
+                <SettleUp
+                  key={friendQuery.data.id}
+                  friend={friendQuery.data}
+                  currentUser={user}
+                  triggerRef={settleTrigger}
+                />
                 <Link
                   href={`/add?friendId=${friendQuery.data.id}`}
                   aria-label={t('nav.add_expense')}

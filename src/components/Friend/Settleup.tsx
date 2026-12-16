@@ -36,7 +36,8 @@ export const describeAmount = (t: TFunction, amount: number, currency: string) =
 export const SettleUp: React.FC<{
   friend: User;
   currentUser: NextUser;
-}> = ({ friend, currentUser }) => {
+  triggerRef: React.Ref<HTMLButtonElement>;
+}> = ({ friend, currentUser, triggerRef }) => {
   const { t, i18n } = useTranslation();
   const breakdownQuery = api.user.getBalanceBreakdownWithFriend.useQuery({ friendId: friend.id });
   const currencies = getSettleableCurrencies(breakdownQuery.data ?? []);
@@ -161,6 +162,7 @@ export const SettleUp: React.FC<{
       <AppDrawer
         trigger={
           <Button
+            ref={triggerRef}
             size="icon"
             variant="ghost"
             className="h-11 w-11 rounded-full hover:bg-accent"

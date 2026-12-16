@@ -290,6 +290,7 @@
     "delete_failed": "Det gick inte att ta bort vännen",
     "export": "Exportera",
     "in_group": "i {group}",
+    "remove": "Ta bort vän",
     "you_lent": "Du lånade ut"
   },
   "group": {

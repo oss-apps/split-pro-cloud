@@ -195,12 +195,13 @@ const styles = StyleSheet.create({
     flexShrink: 1,
   },
   input: {
-    ...typography.body,
-    lineHeight: undefined,
+    fontSize: typography.body.fontSize,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
     flexGrow: 1,
     minWidth: 140,
-    minHeight: 30,
-    paddingVertical: 0,
+    minHeight: layout.rowMinHeight,
+    paddingVertical: spacing[2],
     color: colors.label,
   },
 });

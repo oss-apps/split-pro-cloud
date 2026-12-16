@@ -290,6 +290,7 @@
     "delete_failed": "Impossibile eliminare l'amico",
     "export": "Esporta",
     "in_group": "in {group}",
+    "remove": "Rimuovi amico",
     "you_lent": "Hai prestato"
   },
   "group": {

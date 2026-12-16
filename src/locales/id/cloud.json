@@ -99,6 +99,7 @@
     "too_long": "Masukan maksimal 5000 karakter"
   },
   "friend": {
+    "remove": "Hapus teman",
     "in_group": "di {group}"
   },
   "group": {

@@ -290,6 +290,7 @@
     "delete_failed": "No se pudo eliminar el contacto",
     "export": "Exportar",
     "in_group": "en {group}",
+    "remove": "Eliminar amigo",
     "you_lent": "Prestaste"
   },
   "group": {

@@ -290,6 +290,7 @@
     "delete_failed": "Nie udało się usunąć znajomego",
     "export": "Eksportuj",
     "in_group": "w grupie {group}",
+    "remove": "Usuń znajomego",
     "you_lent": "Pożyczyłeś(-aś)"
   },
   "group": {

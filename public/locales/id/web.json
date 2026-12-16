@@ -290,6 +290,7 @@
     "delete_failed": "Gagal menghapus teman",
     "export": "Ekspor",
     "in_group": "di {group}",
+    "remove": "Hapus teman",
     "you_lent": "Anda meminjamkan"
   },
   "group": {

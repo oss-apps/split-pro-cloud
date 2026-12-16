@@ -99,6 +99,7 @@
     "too_long": "Feedback mag maximaal 5000 tekens lang zijn"
   },
   "friend": {
+    "remove": "Vriend verwijderen",
     "in_group": "in {group}"
   },
   "group": {

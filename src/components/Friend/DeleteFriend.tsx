@@ -52,7 +52,7 @@ export const DeleteFriend: React.FC<{
             className="h-11 w-full justify-start gap-3 px-3 text-destructive hover:bg-accent hover:text-destructive"
           >
             <Trash2 size={18} />
-            {t('common.delete')}
+            {t('friend.remove')}
           </Button>
         </AlertDialogTrigger>
         <AlertDialogContent className="max-w-xs rounded-lg">

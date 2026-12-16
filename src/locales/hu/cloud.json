@@ -99,6 +99,7 @@
     "too_long": "A visszajelzés legfeljebb 5000 karakter lehet"
   },
   "friend": {
+    "remove": "Barát eltávolítása",
     "in_group": "csoport: {group}",
     "you_lent": "Kölcsönadtál"
   },

@@ -290,6 +290,7 @@
     "delete_failed": "Impossible de supprimer l'ami",
     "export": "Exporter",
     "in_group": "dans {group}",
+    "remove": "Retirer ce pote",
     "you_lent": "Tu as prêté"
   },
   "group": {

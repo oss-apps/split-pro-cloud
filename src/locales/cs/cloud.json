@@ -99,6 +99,7 @@
     "too_long": "Zpětná vazba může mít nejvýše 5000 znaků"
   },
   "friend": {
+    "remove": "Odebrat přítele",
     "in_group": "ve skupině {group}",
     "you_lent": "Půjčili jste"
   },

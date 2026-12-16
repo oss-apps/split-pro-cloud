@@ -99,6 +99,7 @@
     "too_long": "El comentario debe tener como máximo 5000 caracteres"
   },
   "friend": {
+    "remove": "Eliminar amigo",
     "in_group": "en {group}"
   },
   "group": {
