@@ -1,4 +1,5 @@
 import { EmptyState } from '~/components/EmptyState';
+import { emptyCopy } from '~/utils/emptyStates';
 import { RowList } from '~/components/ui/row-list';
 import Head from 'next/head';
 import MainLayout from '~/components/Layout/MainLayout';
@@ -78,6 +79,11 @@ const FriendPage: NextPageWithUser = ({ user }) => {
 
   const youLent = balances.data?.filter((b) => b.amount > 0);
   const youOwe = balances.data?.filter((b) => b.amount < 0);
+  const settled =
+    !!listedExpenses?.length &&
+    !expenseSearch.isFiltering &&
+    balances.data?.every((b) => !b.amount) &&
+    breakdown.data?.every((b) => !b.total && !b.nonGroup && b.groups.every((g) => !g.amount));
 
   return (
     <>
@@ -91,8 +97,17 @@ const FriendPage: NextPageWithUser = ({ user }) => {
             <Link href="/balances">
               <ChevronLeftIcon className="mr-1 h-6 w-6" />
             </Link>
-            {friendQuery.data && <UserAvatar user={friendQuery.data} size={25} />}
-            <p className="text-lg font-normal">{friendQuery.data?.name}</p>
+            {friendQuery.data && <UserAvatar user={friendQuery.data} size={56} />}
+            <div className="min-w-0">
+              <p className="break-words text-lg font-semibold">
+                {friendName ?? friendQuery.data?.email}
+              </p>
+              {settled && (
+                <p className="text-sm font-normal text-muted-foreground">
+                  {emptyCopy(t, 'friend-clear', { name: friendName ?? '' }).title}
+                </p>
+              )}
+            </div>
           </div>
         }
         actions={
@@ -154,7 +169,7 @@ const FriendPage: NextPageWithUser = ({ user }) => {
                 )}
               </div>
             </div>
-            <div className="mb-4 mt-6 flex justify-center gap-2 px-2 ">
+            <div className="my-3 flex justify-center gap-2 px-2">
               {friendQuery.data ? (
                 <SettleUp key={friendQuery.data.id} friend={friendQuery.data} currentUser={user} />
               ) : (
@@ -198,18 +213,6 @@ const FriendPage: NextPageWithUser = ({ user }) => {
                   onAction={() => void router.push(`/add?friendId=${_friendId}`)}
                 />
               )}
-              {!!listedExpenses?.length &&
-                !expenseSearch.isFiltering &&
-                balances.data?.every((b) => !b.amount) &&
-                breakdown.data?.every(
-                  (b) => !b.total && !b.nonGroup && b.groups.every((g) => !g.amount),
-                ) && (
-                  <EmptyState
-                    compact
-                    id="friend-clear"
-                    values={{ name: friendName ?? friendQuery.data.email ?? '' }}
-                  />
-                )}
               {listedExpenses?.length ? (
                 <ExpenseSearch
                   key={expenseSearch.resetKey}

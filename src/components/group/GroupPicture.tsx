@@ -63,7 +63,7 @@ export const GroupCover = ({ group, onInfo }: { group: Group; onInfo: () => void
       >
         <div className="flex w-full items-center gap-3">
           <h1
-            className="min-w-0 flex-1 truncate text-2xl font-bold tracking-tight [text-shadow:0_1px_4px_rgb(0_0_0/0.4)]"
+            className="min-w-0 flex-1 truncate text-xl font-semibold tracking-tight [text-shadow:0_1px_4px_rgb(0_0_0/0.4)]"
             title={group.name}
           >
             {group.name}

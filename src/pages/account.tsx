@@ -66,7 +66,7 @@ const AccountPage: NextPageWithUser = ({ user }) => {
             <div className="flex items-center gap-2">
               <UserAvatar user={user} size={50} />
               <div>
-                <div className="text-xl font-semibold">{userQuery.data?.name}</div>
+                <div className="text-lg font-semibold">{userQuery.data?.name}</div>
                 <div className="text-sm text-muted-foreground">{user.email}</div>
               </div>
             </div>

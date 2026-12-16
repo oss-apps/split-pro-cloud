@@ -34,17 +34,16 @@ const navigation: Partial<Record<EmptyStateId, () => void>> = {
   'not-found': () => router.replace('/balances'),
 };
 
-function Illustration({ art, small }: { art: string; small: boolean }) {
+function Illustration({ art }: { art: string }) {
   const theme = 'dark' === useColorScheme() ? 'dark' : 'light';
   const local = emptyArt[art]?.[theme];
   const scale = PixelRatio.get() > 2 ? 3 : 2;
   const uri = `${API_URL}${PAPER_ROOT}/thumbs/empty-v2/${art}/${theme}-${scale}x.webp`;
   const [failed, setFailed] = useState<string>();
-  const style = small ? styles.small : styles.image;
   if (!local && failed === uri) {
     return (
-      <View style={[style, styles.fallback]}>
-        <Icon name={icons.sparkles} color={colors.tint} size={small ? 32 : 56} />
+      <View style={[styles.image, styles.fallback]}>
+        <Icon name={icons.sparkles} color={colors.tint} size={56} />
       </View>
     );
   }
@@ -56,7 +55,7 @@ function Illustration({ art, small }: { art: string; small: boolean }) {
       cachePolicy="memory-disk"
       onError={() => setFailed(uri)}
       contentFit="contain"
-      style={style}
+      style={styles.image}
     />
   );
 }
@@ -80,23 +79,25 @@ export function EmptyState({ id, values, compact, error, loading, onAction }: Em
     );
   const { art, title, line, button } = emptyCopy(t, offline ? 'offline' : id, values);
   const action = onAction ?? navigation[id];
+  if (compact) {
+    return (
+      <View style={styles.compact}>
+        <Text variant="subheadline" color="secondaryLabel" align="center">
+          {title}
+        </Text>
+        {button && action ? (
+          <Button title={button} size="small" variant="plain" onPress={action} loading={loading} />
+        ) : null}
+      </View>
+    );
+  }
   return (
-    <View style={[styles.container, compact && styles.compact, tabPadding]}>
-      {art ? (
-        <Illustration
-          art={art}
-          small={!!compact && id !== 'friend-clear' && id !== 'group-clear'}
-        />
-      ) : null}
-      <Text variant={compact ? 'headline' : 'title2'} align="center">
+    <View style={[styles.container, tabPadding]}>
+      {art ? <Illustration art={art} /> : null}
+      <Text variant="title2" align="center">
         {title}
       </Text>
-      <Text
-        variant={compact ? 'subheadline' : 'callout'}
-        color="secondaryLabel"
-        align="center"
-        style={styles.line}
-      >
+      <Text variant="callout" color="secondaryLabel" align="center" style={styles.line}>
         {line}
       </Text>
       {button && action ? (
@@ -121,9 +122,15 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing[6],
     paddingVertical: spacing[6],
   },
-  compact: { flexGrow: 0, paddingVertical: spacing[3], gap: spacing[1] },
+  compact: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: spacing[4],
+    gap: spacing[1],
+  },
   image: { width: 240, maxWidth: '100%', aspectRatio: 4 / 3, marginBottom: spacing[2] },
-  small: { width: 112, height: 84 },
   fallback: { alignItems: 'center', justifyContent: 'center' },
   line: { maxWidth: 320 },
   action: { marginTop: spacing[3] },

@@ -68,8 +68,7 @@ export const GroupSummary: React.FC<{
         </View>
         <View style={styles.caption}>
           <Text
-            variant="title1"
-            weight="bold"
+            variant="title3"
             color="white"
             style={styles.title}
             numberOfLines={1}
@@ -127,7 +126,7 @@ export const GroupBalances: React.FC<{
   const myBalances = getMyBalances(groupBalances, userId);
 
   if (!myBalances.length) {
-    return <EmptyState id="group-clear" />;
+    return <EmptyState compact id="group-clear" />;
   }
 
   return (
@@ -171,7 +170,7 @@ export const GroupBalances: React.FC<{
 
 const styles = StyleSheet.create({
   cover: {
-    minHeight: 300,
+    minHeight: 260,
     justifyContent: 'flex-end',
     backgroundColor: colors.cover,
     overflow: 'hidden',

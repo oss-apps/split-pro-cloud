@@ -78,10 +78,15 @@ const EditProfile = () => {
             name={user?.name}
             email={user?.email}
             image={user?.image}
-            size={96}
+            size={56}
           />
           {user?.email ? (
-            <Text variant="subheadline" color="secondaryLabel" align="center">
+            <Text
+              variant="subheadline"
+              color="secondaryLabel"
+              style={styles.email}
+              numberOfLines={2}
+            >
               {user.email}
             </Text>
           ) : null}
@@ -124,11 +129,13 @@ const styles = StyleSheet.create({
     backgroundColor: colors.groupedBackground,
   },
   profile: {
+    flexDirection: 'row',
     alignItems: 'center',
     gap: spacing[3],
-    paddingTop: spacing[4],
-    paddingBottom: spacing[6],
+    paddingHorizontal: spacing[4],
+    paddingVertical: spacing[3],
   },
+  email: { flex: 1 },
 });
 
 export default EditProfile;

@@ -76,10 +76,12 @@ const GroupInfo = () => {
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
     >
       <View style={styles.title}>
-        <Avatar group id={group.id} name={group.name} artKey={group.artKey} size={72} />
-        <Text variant="title2" align="center" numberOfLines={2} accessibilityRole="header">
-          {group.name}
-        </Text>
+        <View style={styles.identity}>
+          <Avatar group id={group.id} name={group.name} artKey={group.artKey} size={56} />
+          <Text variant="title3" style={styles.name} numberOfLines={2} accessibilityRole="header">
+            {group.name}
+          </Text>
+        </View>
         {exit.isArchived ? null : <GroupAppearance group={group} />}
       </View>
 
@@ -151,12 +153,13 @@ const GroupInfo = () => {
 
 const styles = StyleSheet.create({
   title: {
-    alignItems: 'center',
     gap: spacing[2],
     paddingHorizontal: spacing[4],
     paddingTop: spacing[2],
-    paddingBottom: spacing[6],
+    paddingBottom: spacing[3],
   },
+  identity: { flexDirection: 'row', alignItems: 'center', gap: spacing[3] },
+  name: { flex: 1 },
   iconSlot: {
     width: MEMBER_AVATAR,
     alignItems: 'center',

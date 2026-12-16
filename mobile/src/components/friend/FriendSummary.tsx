@@ -14,11 +14,11 @@ type Friend = NonNullable<RouterOutputs['user']['getFriend']>;
 type Balance = RouterOutputs['user']['getBalancesWithFriend'][number];
 type Breakdown = RouterOutputs['user']['getBalanceBreakdownWithFriend'];
 
-/** The friend's avatar, name and "You owe … / You lent …", like the top of a Contacts card. */
-export const FriendSummary: React.FC<{ friend: Friend; balances: Balance[] }> = ({
-  friend,
-  balances,
-}) => {
+export const FriendSummary: React.FC<{
+  friend: Friend;
+  balances: Balance[];
+  settled: boolean;
+}> = ({ friend, balances, settled }) => {
   const { t } = useTranslation();
   const youLent = balances.filter((balance) => 0 < balance.amount);
   const youOwe = balances.filter((balance) => 0 > balance.amount);
@@ -30,27 +30,34 @@ export const FriendSummary: React.FC<{ friend: Friend; balances: Balance[] }> = 
         name={friend.name}
         email={friend.email}
         image={friend.image}
-        size={88}
+        size={56}
       />
-      <Text variant="title1" align="center" numberOfLines={2} accessibilityRole="header">
-        {friend.name ?? friend.email}
-      </Text>
-      {youOwe.length ? (
-        <Text variant="callout" color="negative" align="center">
-          {t('balances.you_owe')}{' '}
-          <Text variant="callout" weight="semibold" color="negative" tabular>
-            {joinAmounts(youOwe)}
-          </Text>
+      <View style={styles.details}>
+        <Text variant="title3" numberOfLines={2} accessibilityRole="header">
+          {friend.name ?? friend.email}
         </Text>
-      ) : null}
-      {youLent.length ? (
-        <Text variant="callout" color="positive" align="center">
-          {t('balances.you_lent')}{' '}
-          <Text variant="callout" weight="semibold" color="positive" tabular>
-            {joinAmounts(youLent)}
+        {settled ? (
+          <Text variant="subheadline" color="secondaryLabel">
+            {t('empty.settled')}
           </Text>
-        </Text>
-      ) : null}
+        ) : null}
+        {youOwe.length ? (
+          <Text variant="callout" color="negative">
+            {t('balances.you_owe')}{' '}
+            <Text variant="callout" weight="semibold" color="negative" tabular>
+              {joinAmounts(youOwe)}
+            </Text>
+          </Text>
+        ) : null}
+        {youLent.length ? (
+          <Text variant="callout" color="positive">
+            {t('balances.you_lent')}{' '}
+            <Text variant="callout" weight="semibold" color="positive" tabular>
+              {joinAmounts(youLent)}
+            </Text>
+          </Text>
+        ) : null}
+      </View>
     </View>
   );
 };
@@ -132,8 +139,10 @@ const BreakdownRow: React.FC<{ label: string; amount: number; currency: string }
 
 const styles = StyleSheet.create({
   summary: {
+    flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing[1],
+    gap: spacing[3],
     paddingHorizontal: spacing[4],
   },
+  details: { flex: 1, gap: spacing[1] },
 });

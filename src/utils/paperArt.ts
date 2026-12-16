@@ -61,7 +61,7 @@ const portraitEdition = (id: number) => {
   return [...column].sort((a, b) => rank(a) - rank(b))[Math.floor(index / 4) % 3]!;
 };
 
-// Physical pixels. The largest portrait is 96 pt in Edit Profile (up to 4x).
+// Physical pixels, including high-density screens and browser zoom.
 export const portraitCuts = [32, 48, 96, 128, 192, 288, 384] as const;
 export const portraitCut = (size: number, scale: number) =>
   portraitCuts.find((cut) => cut >= size * scale) ?? 384;

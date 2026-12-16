@@ -152,7 +152,7 @@ const FriendBalance = () => {
 
   const header = (
     <>
-      <Stack.Screen options={{ title: friendName || t('screens.friend_balance') }} />
+      <Stack.Screen options={{ title: t('screens.friend_balance') }} />
       {friend ? (
         <HeaderActions
           actions={[
@@ -241,14 +241,17 @@ const FriendBalance = () => {
         )}
         ListHeaderComponent={
           <View style={styles.header}>
-            <FriendSummary friend={friend} balances={balances} />
-            {sections.length &&
-            breakdownQuery.data?.every(
-              (b) => !b.total && !b.nonGroup && b.groups.every((g) => !g.amount),
-            ) &&
-            !balances.some((b) => b.amount) ? (
-              <EmptyState id="friend-clear" compact values={{ name: friendName }} />
-            ) : null}
+            <FriendSummary
+              friend={friend}
+              balances={balances}
+              settled={
+                !!sections.length &&
+                !balances.some((b) => b.amount) &&
+                !!breakdownQuery.data?.every(
+                  (b) => !b.total && !b.nonGroup && b.groups.every((g) => !g.amount),
+                )
+              }
+            />
             <View style={styles.actions}>
               <QuickActions
                 actions={[
@@ -306,7 +309,7 @@ const styles = StyleSheet.create({
     paddingBottom: spacing[12],
   },
   header: {
-    gap: spacing[5],
+    gap: spacing[3],
     paddingTop: spacing[2],
     paddingBottom: spacing[2],
   },

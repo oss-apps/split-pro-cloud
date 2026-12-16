@@ -43,7 +43,7 @@ const REVIEW_URLS = Platform.select({
     fallback: 'https://play.google.com/store/apps/details?id=app.splitpro',
   },
 });
-const PROFILE_AVATAR_SIZE = 60;
+const PROFILE_AVATAR_SIZE = 56;
 
 const openInApp = (url: string) => {
   WebBrowser.openBrowserAsync(url).catch(console.warn);
@@ -147,7 +147,7 @@ const Account = () => {
         />
       }
       title={
-        <Text variant="title3" weight="regular" numberOfLines={1}>
+        <Text variant="headline" numberOfLines={1}>
           {user.name ?? user.email}
         </Text>
       }
@@ -158,7 +158,11 @@ const Account = () => {
     />
   ) : (
     <View style={styles.profileLoading}>
-      <Skeleton width={PROFILE_AVATAR_SIZE} height={PROFILE_AVATAR_SIZE} radius={30} />
+      <Skeleton
+        width={PROFILE_AVATAR_SIZE}
+        height={PROFILE_AVATAR_SIZE}
+        radius={PROFILE_AVATAR_SIZE / 2}
+      />
       <View style={styles.profileLoadingText}>
         <Skeleton width={160} height={20} />
         <Skeleton width={200} height={14} />

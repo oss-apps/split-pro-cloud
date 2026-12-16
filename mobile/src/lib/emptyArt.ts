@@ -16,10 +16,6 @@ export const emptyArt: Partial<Record<string, { light: number; dark: number }>> 
     light: require('../../../public/paper/v3/thumbs/empty-v2/garland/light-3x.webp') as number,
     dark: require('../../../public/paper/v3/thumbs/empty-v2/garland/dark-3x.webp') as number,
   },
-  handshake: {
-    light: require('../../../public/paper/v3/thumbs/empty-v2/handshake/light-3x.webp') as number,
-    dark: require('../../../public/paper/v3/thumbs/empty-v2/handshake/dark-3x.webp') as number,
-  },
   kite: {
     light: require('../../../public/paper/v3/thumbs/empty-v2/kite/light-3x.webp') as number,
     dark: require('../../../public/paper/v3/thumbs/empty-v2/kite/dark-3x.webp') as number,
