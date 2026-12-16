@@ -176,6 +176,13 @@ export const useSchemeColor = (role: ColorRole): string => {
 
 const androidBar = ANDROID_NAVIGATION_BAR[isDark ? 'dark' : 'light'];
 
+/** A floating Material surface for individual controls over scrolling content. */
+export const androidHeaderPill = {
+  backgroundColor: withOpacity(NATIVE_SURFACES.android.cell[isDark ? 'dark' : 'light'], 0.95),
+  borderRadius: 24,
+  elevation: 2,
+};
+
 /**
  * The Material navigation bar (the Android tab bar): a cell surface, the selected tab `tint` on a
  * wash of the signal orange, and a press is a 10% tint state layer.

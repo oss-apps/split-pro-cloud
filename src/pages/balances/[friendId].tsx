@@ -34,6 +34,9 @@ import { ExpenseSearch, useExpenseSearch } from '~/components/Expense/ExpenseSea
 import { isNewMonth } from '~/utils/dates';
 import { useTranslation } from 'react-i18next';
 
+const floatingControl =
+  'rounded-full bg-secondary/90 shadow-sm ring-1 ring-border/50 backdrop-blur-xl';
+
 const FriendPage: NextPageWithUser = ({ user }) => {
   const { t } = useTranslation();
   const router = useRouter();
@@ -119,18 +122,20 @@ const FriendPage: NextPageWithUser = ({ user }) => {
         <link rel="icon" href="/favicon.ico" />
       </Head>
       <MainLayout>
-        <header className="sticky top-0 z-10 flex items-center gap-2 bg-background/95 px-4 py-3 backdrop-blur-xl">
+        <header className="pointer-events-none sticky top-0 z-10 flex items-center gap-2 px-4 py-3 [&>*]:pointer-events-auto">
           <Link
             href="/balances"
             aria-label={t('common.back')}
-            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-secondary hover:bg-accent"
+            className={`${floatingControl} flex h-11 w-11 shrink-0 items-center justify-center hover:bg-accent`}
           >
             <ChevronLeftIcon size={22} />
           </Link>
           {friendQuery.data && (
             <>
               <Popover open={menuOpen} onOpenChange={setMenuOpen}>
-                <PopoverTrigger className="flex h-11 min-w-0 items-center gap-2 rounded-full bg-secondary pl-1.5 pr-4 font-semibold hover:bg-accent">
+                <PopoverTrigger
+                  className={`${floatingControl} flex h-11 min-w-0 items-center gap-2 pl-1.5 pr-4 font-semibold hover:bg-accent`}
+                >
                   <span aria-hidden className="shrink-0">
                     <UserAvatar user={friendQuery.data} size={32} />
                   </span>
@@ -159,7 +164,7 @@ const FriendPage: NextPageWithUser = ({ user }) => {
                   <DeleteFriend friendId={_friendId} disabled={outstanding?.length !== 0} />
                 </PopoverContent>
               </Popover>
-              <div className="ml-auto flex shrink-0 items-center rounded-full bg-secondary">
+              <div className={`${floatingControl} ml-auto flex shrink-0 items-center`}>
                 <SettleUp
                   key={friendQuery.data.id}
                   friend={friendQuery.data}

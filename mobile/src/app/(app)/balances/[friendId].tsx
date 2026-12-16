@@ -1,15 +1,19 @@
 import { MenuView } from '@expo/ui/community/menu';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
+import { useHeaderHeight } from 'expo-router/react-navigation';
 import React, { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   Platform,
+  Pressable,
   RefreshControl,
   SectionList,
   StyleSheet,
   useWindowDimensions,
   View,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
 import { isNewMonth } from '~/utils/dates';
 import { getNetWithFriend, hasShareWithFriend } from '~/utils/expenseLabels';
@@ -23,6 +27,7 @@ import {
   EmptyState,
   FullScreenSpinner,
   HeaderActions,
+  Icon,
   Screen,
   SectionCell,
   Text,
@@ -32,7 +37,7 @@ import {
 import { api } from '@/lib/api';
 import { confirmAction, showMessage } from '@/lib/dialogs';
 import { goBackOr } from '@/lib/navigation';
-import { colors, spacing } from '@/theme/tokens';
+import { androidHeaderPill, colors, spacing } from '@/theme/tokens';
 
 /** Port of the web's src/pages/balances/[friendId].tsx. */
 const FriendBalance = () => {
@@ -40,6 +45,9 @@ const FriendBalance = () => {
   const params = useLocalSearchParams<{ friendId: string }>();
   const friendId = Number(params.friendId);
   const { width } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  const headerHeight = useHeaderHeight();
+  const topInset = 'android' === Platform.OS ? headerHeight : 0;
   const enabled = Number.isInteger(friendId) && 0 < friendId;
   const currentUser = useCurrentUser();
   const utils = api.useUtils();
@@ -248,16 +256,26 @@ const FriendBalance = () => {
     <>
       <Stack.Screen
         options={{
-          headerBackVisible: true,
+          headerTransparent: true,
+          headerShadowVisible: false,
           headerLargeTitleEnabled: false,
           ...('ios' === Platform.OS
-            ? {
-                headerLeft: contact,
-                headerTransparent: true,
-                headerBlurEffect: 'systemThickMaterial',
-                scrollEdgeEffects: { top: 'hidden' },
-              }
-            : { headerTitle: contact }),
+            ? { headerBackVisible: true, headerLeft: contact }
+            : {
+                headerBackVisible: false,
+                headerLeft: () => (
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={t('common.back')}
+                    onPress={() => goBackOr()}
+                    android_ripple={{ color: colors.highlight, borderless: true, radius: 24 }}
+                    style={styles.back}
+                  >
+                    <Icon name={icons.chevronLeft} size={24} color={colors.tint} />
+                  </Pressable>
+                ),
+                headerTitle: contact,
+              }),
         }}
       />
       <HeaderActions
@@ -315,14 +333,36 @@ const FriendBalance = () => {
         ListEmptyComponent={
           <EmptyState id="friend-new" values={{ name: friendName }} onAction={addExpense} />
         }
-        contentContainerStyle={styles.content}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
+        contentContainerStyle={[styles.content, { paddingTop: topInset }]}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+            progressViewOffset={topInset}
+          />
+        }
       />
+      {/* UIKit supplies its own scroll-edge effect. On Android, fade only under the status icons. */}
+      {'android' === Platform.OS && insets.top > 0 ? (
+        <View pointerEvents="none" style={styles.statusEdge}>
+          <Svg width="100%" height={insets.top + spacing[3]} accessible={false}>
+            <Defs>
+              <LinearGradient id="status" x1="0%" y1="0%" x2="0%" y2="100%">
+                <Stop offset="0%" stopColor={colors.groupedBackground} stopOpacity={0.95} />
+                <Stop offset="60%" stopColor={colors.groupedBackground} stopOpacity={0.8} />
+                <Stop offset="100%" stopColor={colors.groupedBackground} stopOpacity={0} />
+              </LinearGradient>
+            </Defs>
+            <Rect width="100%" height="100%" fill="url(#status)" />
+          </Svg>
+        </View>
+      ) : null}
     </>
   );
 };
 
 const styles = StyleSheet.create({
+  statusEdge: { position: 'absolute', top: 0, left: 0, right: 0 },
   list: {
     flex: 1,
     backgroundColor: colors.groupedBackground,
@@ -330,15 +370,22 @@ const styles = StyleSheet.create({
   content: {
     paddingBottom: spacing[12],
   },
+  back: {
+    ...androidHeaderPill,
+    width: 48,
+    height: 48,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginHorizontal: spacing[2],
+  },
   contact: {
+    ...('android' === Platform.OS && androidHeaderPill),
     flexDirection: 'row',
     alignItems: 'center',
     height: 'android' === Platform.OS ? 48 : 44,
     gap: spacing[2],
     paddingStart: 'android' === Platform.OS ? spacing[2] : 6,
     paddingEnd: spacing[4],
-    borderRadius: 24,
-    backgroundColor: 'android' === Platform.OS ? colors.tertiaryFill : undefined,
   },
   name: { flexShrink: 1 },
 });

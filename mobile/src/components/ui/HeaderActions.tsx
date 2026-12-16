@@ -3,7 +3,7 @@ import { Stack } from 'expo-router';
 import React from 'react';
 import { Platform, Pressable, StyleSheet, View } from 'react-native';
 
-import { colors, fontWeights, spacing } from '@/theme/tokens';
+import { androidHeaderPill, colors, fontWeights, spacing } from '@/theme/tokens';
 
 import { Icon, type IconName } from './Icon';
 import { Spinner } from './Spinner';
@@ -203,8 +203,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   androidGroup: {
-    backgroundColor: colors.tertiaryFill,
-    borderRadius: 24,
+    ...androidHeaderPill,
     marginEnd: spacing[2],
   },
   androidIconButton: {
