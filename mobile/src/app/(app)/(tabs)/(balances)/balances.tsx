@@ -178,7 +178,6 @@ const Balances = () => {
               hasMore={item.hasMore}
               friendId={item.friendId}
               accessory="chevron"
-              avatarSize={42}
               onPress={() =>
                 router.push({
                   pathname: '/balances/[friendId]',

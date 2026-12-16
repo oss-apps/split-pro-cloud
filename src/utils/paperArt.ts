@@ -31,7 +31,12 @@ const hashId = (id: number) => {
 };
 
 const padded = (n: number) => String(n).padStart(2, '0');
-export const paperFace = (id: number) => `avatars/${padded(hashId(id) % 36)}`;
+// avatars-v2/src/portrait.mjs hashes numeric user IDs too. The small cuts have heavier features.
+export const paperFace = (id: number, theme: 'light' | 'dark', size: number) => {
+  const edition = padded(hashId(id) % 24);
+  const cut = size <= 28 ? 28 : size <= 40 ? 40 : 80;
+  return `avatars-v2/${edition}/${theme}-${cut}.webp`;
+};
 export const defaultArt = (id: number) => `defaults/${padded(hashId(id) % defaults)}`;
 export const isArtKey = (key: string) =>
   sceneKeys.has(key) || /^defaults\/(?:[0-5]\d|6[0-3])$/.test(key);

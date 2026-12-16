@@ -180,11 +180,13 @@ const styles = StyleSheet.create({
   },
   scrim: {
     position: 'absolute',
+    zIndex: 1,
     bottom: 0,
     width: '100%',
     height: '45%',
   },
   caption: {
+    zIndex: 2,
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: layout.sectionMargin,

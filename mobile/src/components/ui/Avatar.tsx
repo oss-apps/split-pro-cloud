@@ -3,7 +3,7 @@ import React, { useState } from 'react';
 import { StyleSheet, useColorScheme } from 'react-native';
 
 import { groupArt, paperFace } from '~/utils/paperArt';
-import { thumbnails } from '@/lib/paperAssets';
+import { paperFaces, thumbnails } from '@/lib/paperAssets';
 import { colors, radii } from '@/theme/tokens';
 
 import { shouldShowImage } from './avatarImage';
@@ -48,14 +48,10 @@ export const Avatar: React.FC<AvatarProps> = ({
     );
   }
 
-  const key = group ? groupArt({ id, name: name ?? '', artKey }) : paperFace(id);
-  return (
-    <Image
-      source={thumbnails[key]![theme]}
-      style={[styles.base, shape]}
-      accessibilityLabel={label}
-    />
-  );
+  const source = group
+    ? thumbnails[groupArt({ id, name: name ?? '', artKey })]![theme]
+    : paperFaces[paperFace(id, theme, size)]!;
+  return <Image source={source} style={[styles.base, shape]} accessibilityLabel={label} />;
 };
 
 const styles = StyleSheet.create({

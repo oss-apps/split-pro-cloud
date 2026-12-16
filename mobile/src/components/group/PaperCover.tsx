@@ -11,7 +11,12 @@ export const PaperCover = ({ artKey }: { artKey: string }) => {
   const scale = PixelRatio.get() > 2 ? 3 : 2;
   const uri = `${API_URL}${PAPER_ROOT}/headers/${artKey}/${theme}@${scale}x.webp`;
   return (
-    <View style={[StyleSheet.absoluteFill, { backgroundColor: headerColors[artKey]?.[theme] }]}>
+    // Keep the image transition inside its own native layer, below any cover overlays.
+    <View
+      collapsable={false}
+      pointerEvents="none"
+      style={[styles.art, { backgroundColor: headerColors[artKey]?.[theme] }]}
+    >
       <Image
         key={uri}
         style={StyleSheet.absoluteFill}
@@ -24,3 +29,7 @@ export const PaperCover = ({ artKey }: { artKey: string }) => {
     </View>
   );
 };
+
+const styles = StyleSheet.create({
+  art: { ...StyleSheet.absoluteFill, zIndex: 0 },
+});

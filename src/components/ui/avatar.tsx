@@ -63,12 +63,21 @@ export const PaperThumbnail = ({ artKey, alt = '' }: { artKey: string; alt?: str
 const UserAvatar: React.FC<{
   user?: { id: number; name?: string | null; image?: string | null; email?: string | null } | null;
   size?: number;
-}> = ({ user, size }) => {
+}> = ({ user, size = 40 }) => {
+  const { resolvedTheme } = useTheme();
+  const theme = resolvedTheme === 'dark' ? 'dark' : 'light';
+  const alt = user?.name ?? user?.email ?? '';
   return (
-    <Avatar style={{ width: size ?? 40, height: size ?? 40 }}>
-      <AvatarImage src={user?.image ?? undefined} alt={user?.name ?? user?.email ?? ''} />
+    <Avatar style={{ width: size, height: size }}>
+      <AvatarImage src={user?.image ?? undefined} alt={alt} />
       <AvatarFallback>
-        <PaperThumbnail artKey={paperFace(user?.id ?? 0)} alt={user?.name ?? user?.email ?? ''} />
+        <Image
+          unoptimized
+          width={size}
+          height={size}
+          src={`${PAPER_ROOT}/thumbs/${paperFace(user?.id ?? 0, theme, size)}`}
+          alt={alt}
+        />
       </AvatarFallback>
     </Avatar>
   );
