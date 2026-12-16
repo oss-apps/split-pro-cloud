@@ -7,10 +7,10 @@ import { SplitType } from '@prisma/client';
 import { api } from '~/utils/api';
 import { UserAvatar } from '~/components/ui/avatar';
 import Link from 'next/link';
-import { ChevronLeftIcon, PlusIcon } from 'lucide-react';
+import { ChevronDown, ChevronLeftIcon, PlusIcon } from 'lucide-react';
 import { Fragment, useCallback, useMemo } from 'react';
 import { Popover, PopoverContent, PopoverTrigger } from '~/components/ui/popover';
-import { SettleUp } from '~/components/Friend/Settleup';
+import { describeAmount, SettleUp } from '~/components/Friend/Settleup';
 import { translatePayersPaid } from '~/utils/payerText';
 import { toSignedUIString, toUIString } from '~/utils/numbers';
 import {
@@ -67,23 +67,41 @@ const FriendPage: NextPageWithUser = ({ user }) => {
   );
   const breakdown = api.user.getBalanceBreakdownWithFriend.useQuery(
     { friendId: _friendId },
-    {
-      enabled:
-        !!_friendId &&
-        !!listedExpenses?.length &&
-        !!balances.data &&
-        balances.data.every((b) => !b.amount),
-    },
+    { enabled: !!_friendId },
   );
   const expenseSearch = useExpenseSearch(listedExpenses, getExpenseOtherText);
 
   const youLent = balances.data?.filter((b) => b.amount > 0);
   const youOwe = balances.data?.filter((b) => b.amount < 0);
+  const grouped = breakdown.data?.filter((b) => b.groups.length) ?? [];
   const settled =
     !!listedExpenses?.length &&
     !expenseSearch.isFiltering &&
     balances.data?.every((b) => !b.amount) &&
     breakdown.data?.every((b) => !b.total && !b.nonGroup && b.groups.every((g) => !g.amount));
+
+  const totals = (
+    <span className="flex flex-wrap gap-x-4 gap-y-1">
+      {settled && (
+        <span className="text-sm text-muted-foreground">
+          {emptyCopy(t, 'friend-clear', { name: friendName ?? '' }).title}
+        </span>
+      )}
+      {[
+        { amounts: youOwe, label: t('balances.you_owe'), color: 'text-negative' },
+        { amounts: youLent, label: t('friend.you_lent'), color: 'text-positive' },
+      ].map(({ amounts, label, color }) =>
+        amounts?.length ? (
+          <span key={color} className={color}>
+            {label}{' '}
+            <span className="font-semibold tracking-wide">
+              {amounts.map((b) => `${b.currency} ${toUIString(b.amount)}`).join(' + ')}
+            </span>
+          </span>
+        ) : null,
+      )}
+    </span>
+  );
 
   return (
     <>
@@ -157,42 +175,40 @@ const FriendPage: NextPageWithUser = ({ user }) => {
           friendQuery.isLoading ||
           !friendQuery.data ? null : (
           <motion.div className="mb-28" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
-            <div className="mx-5 flex flex-wrap gap-x-4 gap-y-1">
-              {settled && (
-                <p className="text-sm text-muted-foreground">
-                  {emptyCopy(t, 'friend-clear', { name: friendName ?? '' }).title}
-                </p>
+            <div className="mx-5">
+              {grouped.length ? (
+                <details key={_friendId} className="group">
+                  <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 [&::-webkit-details-marker]:hidden">
+                    {balances.data?.some((b) => b.amount) ? totals : t('group.page_title')}
+                    <ChevronDown
+                      aria-hidden
+                      size={18}
+                      className="shrink-0 text-muted-foreground group-open:rotate-180"
+                    />
+                  </summary>
+                  {grouped.map(({ currency, groups, nonGroup }) => (
+                    <div key={currency} className="space-y-2 border-t py-3 text-sm">
+                      {groups.map(({ groupId, name, amount }) => (
+                        <div key={groupId} className="flex items-baseline justify-between gap-3">
+                          <span className="truncate">{name ?? t('settle.group_you_left')}</span>
+                          <span className={amount > 0 ? 'text-positive' : 'text-negative'}>
+                            {describeAmount(t, amount, currency)}
+                          </span>
+                        </div>
+                      ))}
+                      {nonGroup !== 0 && (
+                        <p className="text-muted-foreground">
+                          {t('settle.outside_groups', {
+                            amount: describeAmount(t, nonGroup, currency),
+                          })}
+                        </p>
+                      )}
+                    </div>
+                  ))}
+                </details>
+              ) : (
+                totals
               )}
-              <div className="text-negative empty:hidden">
-                {(youOwe?.length ?? 0) > 0 && (
-                  <>
-                    {t('balances.you_owe')}{' '}
-                    {youOwe?.map((b, index) => (
-                      <span key={b.currency}>
-                        <span className=" font-semibold tracking-wide">
-                          {b.currency} {toUIString(b.amount)}
-                        </span>
-                        {youOwe.length - 1 === index ? '' : ' + '}
-                      </span>
-                    ))}
-                  </>
-                )}
-              </div>
-              <div className="text-positive empty:hidden">
-                {(youLent?.length ?? 0) > 0 && (
-                  <>
-                    {t('friend.you_lent')}{' '}
-                    {youLent?.map((b, index) => (
-                      <span key={b.currency}>
-                        <span className=" font-semibold tracking-wide">
-                          {b.currency} {toUIString(b.amount)}
-                        </span>
-                        {youLent.length - 1 === index ? '' : ' + '}
-                      </span>
-                    ))}
-                  </>
-                )}
-              </div>
             </div>
             <RowList className="mx-4 mt-4 gap-3">
               {!expenseSearch.isFiltering && listedExpenses?.length === 0 && (

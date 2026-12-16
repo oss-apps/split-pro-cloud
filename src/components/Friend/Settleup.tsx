@@ -26,7 +26,7 @@ import { type TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { translateMessage } from '~/utils/i18nMessages';
 
-const describeAmount = (t: TFunction, amount: number, currency: string) =>
+export const describeAmount = (t: TFunction, amount: number, currency: string) =>
   0 === amount
     ? t('settle.settled')
     : t(0 < amount ? 'settle.you_get_amount' : 'settle.you_owe_amount', {
