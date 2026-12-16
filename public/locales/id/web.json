@@ -275,8 +275,8 @@
     "you": "Anda"
   },
   "explanation": {
-    "adjustment": "Penyesuaian sebelumnya",
-    "allocation": "Dari pelunasan",
+    "adjustment": "Saldo sebelumnya",
+    "allocation": "Dilunasi di luar grup ini",
     "conversion": "Konversi mata uang",
     "covered_you": "{name} membayar untuk Anda",
     "deleted": "Pengguna dihapus",

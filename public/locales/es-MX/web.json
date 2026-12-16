@@ -275,8 +275,8 @@
     "you": "Tú"
   },
   "explanation": {
-    "adjustment": "Ajuste anterior",
-    "allocation": "Aplicado de una liquidación",
+    "adjustment": "Saldo anterior",
+    "allocation": "Saldado fuera de este grupo",
     "conversion": "Conversión de moneda",
     "covered_you": "{name} pagó por ti",
     "deleted": "Usuario eliminado",

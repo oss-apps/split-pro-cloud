@@ -275,8 +275,8 @@
     "you": "Du"
   },
   "explanation": {
-    "adjustment": "Frühere Korrektur",
-    "allocation": "Aus einem Ausgleich angerechnet",
+    "adjustment": "Früherer Saldo",
+    "allocation": "Außerhalb dieser Gruppe ausgeglichen",
     "conversion": "Währungsumrechnung",
     "covered_you": "{name} hat für dich bezahlt",
     "deleted": "Gelöschter Nutzer",

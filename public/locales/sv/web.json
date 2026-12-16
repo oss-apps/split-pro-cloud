@@ -275,8 +275,8 @@
     "you": "Du"
   },
   "explanation": {
-    "adjustment": "Tidigare justering",
-    "allocation": "Avräknat vid betalning",
+    "adjustment": "Tidigare saldo",
+    "allocation": "Reglerat utanför den här gruppen",
     "conversion": "Valutaomräkning",
     "covered_you": "{name} betalade för dig",
     "deleted": "Raderad användare",

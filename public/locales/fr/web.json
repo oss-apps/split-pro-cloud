@@ -275,8 +275,8 @@
     "you": "Tu"
   },
   "explanation": {
-    "adjustment": "Ajustement antérieur",
-    "allocation": "Déduit d’un règlement",
+    "adjustment": "Solde antérieur",
+    "allocation": "Réglé en dehors de ce groupe",
     "conversion": "Conversion de devise",
     "covered_you": "{name} a payé pour vous",
     "deleted": "Compte supprimé",

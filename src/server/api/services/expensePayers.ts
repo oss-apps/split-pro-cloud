@@ -48,9 +48,10 @@ export const betweenTwoWhere = (userId: number, friendId: number): Prisma.Expens
     { paidBy: friendId, expenseParticipants: { some: { userId } } },
     {
       AND: [
-        { expenseParticipants: { some: { userId } } },
+        // Multi-payer expenses set paid on every participant (including zero).
+        // Check the caller's indexed rows instead of scanning all payers for each match.
+        { expenseParticipants: { some: { userId, paid: { not: null } } } },
         { expenseParticipants: { some: { userId: friendId } } },
-        { expenseParticipants: { some: { paid: { not: null } } } },
       ],
     },
   ],

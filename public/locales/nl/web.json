@@ -275,8 +275,8 @@
     "you": "Jij"
   },
   "explanation": {
-    "adjustment": "Eerdere correctie",
-    "allocation": "Verrekend bij het afrekenen",
+    "adjustment": "Eerder saldo",
+    "allocation": "Buiten deze groep verrekend",
     "conversion": "Valutaomrekening",
     "covered_you": "{name} betaalde voor jou",
     "deleted": "Verwijderde gebruiker",

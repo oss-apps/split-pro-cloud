@@ -275,8 +275,8 @@
     "you": "Ty"
   },
   "explanation": {
-    "adjustment": "Wcześniejsza korekta",
-    "allocation": "Uwzględniono w rozliczeniu",
+    "adjustment": "Wcześniejsze saldo",
+    "allocation": "Rozliczono poza tą grupą",
     "conversion": "Przeliczenie waluty",
     "covered_you": "{name} płaci za Ciebie",
     "deleted": "Usunięty użytkownik",

@@ -275,8 +275,8 @@
     "you": "Te"
   },
   "explanation": {
-    "adjustment": "Korábbi korrekció",
-    "allocation": "Elszámolásból jóváírva",
+    "adjustment": "Korábbi egyenleg",
+    "allocation": "A csoporton kívül rendezve",
     "conversion": "Pénznemváltás",
     "covered_you": "{name} fizetett helyetted",
     "deleted": "Törölt felhasználó",

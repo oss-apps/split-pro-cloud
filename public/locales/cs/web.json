@@ -275,8 +275,8 @@
     "you": "Vy"
   },
   "explanation": {
-    "adjustment": "Dřívější úprava",
-    "allocation": "Započteno z vyrovnání",
+    "adjustment": "Dřívější zůstatek",
+    "allocation": "Vyrovnáno mimo tuto skupinu",
     "conversion": "Převod měny",
     "covered_you": "{name} platí za vás",
     "deleted": "Smazaný uživatel",
