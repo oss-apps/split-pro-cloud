@@ -212,6 +212,7 @@
     "no_payer": "Scegli chi ha pagato per salvare questa spesa."
   },
   "balances": {
+    "you_are_owed": "Ti devono",
     "you_get": "Ti devono",
     "you_get_short": "ti devono"
   },

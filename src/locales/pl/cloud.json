@@ -213,6 +213,7 @@
     "no_payer": "Wybierz, kto zapłacił, aby zapisać ten wydatek."
   },
   "balances": {
+    "you_are_owed": "Należy Ci się",
     "you_get": "Odzyskujesz",
     "you_get_short": "odzyskujesz"
   },

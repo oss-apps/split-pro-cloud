@@ -214,6 +214,7 @@
     "no_payer": "Escolhe quem pagou para guardar esta despesa."
   },
   "balances": {
+    "you_are_owed": "Tens a receber",
     "you_get": "Tens a receber",
     "you_get_short": "tens a receber"
   },

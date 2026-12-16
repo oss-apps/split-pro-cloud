@@ -213,6 +213,7 @@
     "no_payer": "Válaszd ki, ki fizetett, hogy menthesd a kiadást."
   },
   "balances": {
+    "you_are_owed": "Neked tartoznak",
     "you_get": "Jár neked",
     "you_get_short": "jár neked"
   },

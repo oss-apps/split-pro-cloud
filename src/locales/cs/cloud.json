@@ -213,6 +213,7 @@
     "no_payer": "Vyberte, kdo platil, abyste mohli výdaj uložit."
   },
   "balances": {
+    "you_are_owed": "Dluží vám",
     "you_get": "Dostanete",
     "you_get_short": "dostanete"
   },

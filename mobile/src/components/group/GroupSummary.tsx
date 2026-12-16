@@ -7,6 +7,7 @@ import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { groupArt, paperScrimStops, type PaperGroup } from '~/utils/paperArt';
 import { getPersonName } from '@/components/expense';
 import { Avatar, Icon, ListRow, Section, Text, icons } from '@/components/ui';
+import { BalanceAmount } from '@/components/ui/BalanceAmount';
 import { FaceStack } from '@/components/ui/FaceStack';
 import { compactMoney } from '@/lib/money';
 import { balanceColor, colors, layout, radii, spacing } from '@/theme/tokens';
@@ -86,25 +87,7 @@ export const GroupSummary: React.FC<{
         <View style={styles.summary}>
           <View style={styles.name}>
             {totals.map(([currency, amount]) => (
-              <View key={currency}>
-                <Text variant="subheadline" color="secondaryLabel">
-                  {0 === amount
-                    ? t('groups.net_balance')
-                    : 0 < amount
-                      ? t('balances.you_are_owed')
-                      : t('balances.you_owe')}
-                </Text>
-                <Text
-                  variant="title1"
-                  color={balanceColor(amount)}
-                  weight="semibold"
-                  numberOfLines={1}
-                  adjustsFontSizeToFit
-                  tabular
-                >
-                  {compactMoney(amount, currency)}
-                </Text>
-              </View>
+              <BalanceAmount key={currency} currency={currency} amount={amount} />
             ))}
           </View>
         </View>

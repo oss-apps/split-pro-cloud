@@ -210,6 +210,7 @@
     "no_payer": "Choisis qui a payé pour enregistrer cette dépense."
   },
   "balances": {
+    "you_are_owed": "On te doit",
     "you_get": "On te doit",
     "you_get_short": "on te doit"
   },

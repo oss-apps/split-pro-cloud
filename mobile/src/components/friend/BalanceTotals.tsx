@@ -3,11 +3,8 @@ import { Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native'
 
 import { Text } from '@/components/ui';
 import { type RouterOutputs } from '@/lib/api';
-import { compactMoney, formatMoney } from '@/lib/money';
+import { compactMoney } from '@/lib/money';
 import { balanceColor, colors, layout, radii, spacing } from '@/theme/tokens';
-
-export const joinAmounts = (totals: { currency: string; amount: number }[]) =>
-  totals.map((total) => formatMoney(total.amount, total.currency)).join(' · ');
 
 export const BalanceTotals = ({
   totals,

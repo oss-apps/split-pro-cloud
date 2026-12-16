@@ -1,5 +1,5 @@
 import { EmptyState } from '~/components/EmptyState';
-import { emptyCopy } from '~/utils/emptyStates';
+import { compactMoney } from '~/utils/compactMoney';
 import { RowList } from '~/components/ui/row-list';
 import Head from 'next/head';
 import MainLayout from '~/components/Layout/MainLayout';
@@ -76,35 +76,35 @@ const FriendPage: NextPageWithUser = ({ user }) => {
   const expenseSearch = useExpenseSearch(listedExpenses, getExpenseOtherText);
   const canSettle = getSettleableCurrencies(breakdown.data ?? []).length > 0;
 
-  const youLent = balances.data?.filter((b) => b.amount > 0);
-  const youOwe = balances.data?.filter((b) => b.amount < 0);
+  const outstanding = balances.data?.filter((b) => b.amount !== 0);
   const grouped = breakdown.data?.filter((b) => b.groups.length) ?? [];
   const settled =
     !!listedExpenses?.length &&
     !expenseSearch.isFiltering &&
-    balances.data?.every((b) => !b.amount) &&
+    outstanding?.length === 0 &&
     breakdown.data?.every((b) => !b.total && !b.nonGroup && b.groups.every((g) => !g.amount));
+  const showSummary = !!outstanding?.length || !!settled || grouped.length > 0;
 
   const totals = (
-    <span className="flex flex-wrap gap-x-4 gap-y-1">
-      {settled && (
-        <span className="text-sm text-muted-foreground">
-          {emptyCopy(t, 'friend-clear', { name: friendName ?? '' }).title}
-        </span>
-      )}
-      {[
-        { amounts: youOwe, label: t('balances.you_owe'), color: 'text-negative' },
-        { amounts: youLent, label: t('friend.you_lent'), color: 'text-positive' },
-      ].map(({ amounts, label, color }) =>
-        amounts?.length ? (
-          <span key={color} className={color}>
-            {label}{' '}
-            <span className="font-semibold tracking-wide">
-              {amounts.map((b) => `${b.currency} ${toUIString(b.amount)}`).join(' + ')}
+    <span className="flex min-w-0 flex-1 flex-col gap-2 text-[15px] leading-5 text-muted-foreground [container-type:inline-size]">
+      {!outstanding?.length && (settled ? t('empty.settled') : t('group.page_title'))}
+      {outstanding?.map(({ currency, amount }) => {
+        const value = compactMoney(amount, currency);
+        return (
+          <span key={currency}>
+            {amount > 0 ? t('balances.you_are_owed') : t('balances.you_owe')}
+            <span
+              className={`block whitespace-nowrap font-semibold tabular-nums leading-tight ${
+                amount > 0 ? 'text-positive' : 'text-negative'
+              }`}
+              // Budget two thirds of an em per character when a long total needs to shrink.
+              style={{ fontSize: `min(1.75rem, ${150 / value.length}cqi)` }}
+            >
+              {value}
             </span>
           </span>
-        ) : null,
-      )}
+        );
+      })}
     </span>
   );
 
@@ -152,10 +152,7 @@ const FriendPage: NextPageWithUser = ({ user }) => {
                     friendId={friendQuery.data.id}
                     disabled={!expenses.data?.length}
                   />
-                  <DeleteFriend
-                    friendId={_friendId}
-                    disabled={!(youLent?.length === 0 && youOwe?.length === 0)}
-                  />
+                  <DeleteFriend friendId={_friendId} disabled={outstanding?.length !== 0} />
                 </PopoverContent>
               </Popover>
               <div className="ml-auto flex shrink-0 items-center rounded-full bg-secondary">
@@ -196,41 +193,46 @@ const FriendPage: NextPageWithUser = ({ user }) => {
           friendQuery.isLoading ||
           !friendQuery.data ? null : (
           <motion.div className="mb-28" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
-            <div className="mx-5">
-              {grouped.length ? (
-                <details key={_friendId} className="group">
-                  <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 [&::-webkit-details-marker]:hidden">
-                    {balances.data?.some((b) => b.amount) ? totals : t('group.page_title')}
-                    <ChevronDown
-                      aria-hidden
-                      size={18}
-                      className="shrink-0 text-muted-foreground group-open:rotate-180"
-                    />
-                  </summary>
-                  {grouped.map(({ currency, groups, nonGroup }) => (
-                    <div key={currency} className="space-y-2 border-t py-3 text-sm">
-                      {groups.map(({ groupId, name, amount }) => (
-                        <div key={groupId} className="flex items-baseline justify-between gap-3">
-                          <span className="truncate">{name ?? t('settle.group_you_left')}</span>
-                          <span className={amount > 0 ? 'text-positive' : 'text-negative'}>
-                            {describeAmount(t, amount, currency)}
-                          </span>
-                        </div>
-                      ))}
-                      {nonGroup !== 0 && (
-                        <p className="text-muted-foreground">
-                          {t('settle.outside_groups', {
-                            amount: describeAmount(t, nonGroup, currency),
-                          })}
-                        </p>
-                      )}
-                    </div>
-                  ))}
-                </details>
-              ) : (
-                totals
-              )}
-            </div>
+            {showSummary ? (
+              <div className="mx-4 mt-2 rounded-2xl bg-secondary">
+                {grouped.length && !settled ? (
+                  <details key={_friendId} className="group">
+                    <summary className="flex cursor-pointer list-none items-center gap-3 p-4 [&::-webkit-details-marker]:hidden">
+                      {totals}
+                      <ChevronDown
+                        aria-hidden
+                        size={18}
+                        className="shrink-0 text-muted-foreground group-open:rotate-180"
+                      />
+                    </summary>
+                    {grouped.map(({ currency, groups, nonGroup }) => (
+                      <div
+                        key={currency}
+                        className="space-y-2 border-t px-4 py-3 text-sm tabular-nums"
+                      >
+                        {groups.map(({ groupId, name, amount }) => (
+                          <div key={groupId} className="flex items-baseline justify-between gap-3">
+                            <span className="truncate">{name ?? t('settle.group_you_left')}</span>
+                            <span className={amount > 0 ? 'text-positive' : 'text-negative'}>
+                              {describeAmount(t, amount, currency)}
+                            </span>
+                          </div>
+                        ))}
+                        {nonGroup !== 0 && (
+                          <p className="text-muted-foreground">
+                            {t('settle.outside_groups', {
+                              amount: describeAmount(t, nonGroup, currency),
+                            })}
+                          </p>
+                        )}
+                      </div>
+                    ))}
+                  </details>
+                ) : (
+                  <div className="p-4">{totals}</div>
+                )}
+              </div>
+            ) : null}
             <RowList className="mx-4 mt-4 gap-3">
               {!expenseSearch.isFiltering && listedExpenses?.length === 0 && (
                 <EmptyState

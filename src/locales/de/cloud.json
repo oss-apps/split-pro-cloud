@@ -210,6 +210,7 @@
     "no_payer": "Wähle aus, wer bezahlt hat, um die Ausgabe zu speichern."
   },
   "balances": {
+    "you_are_owed": "Du bekommst",
     "you_get": "Du bekommst",
     "you_get_short": "du bekommst"
   },
