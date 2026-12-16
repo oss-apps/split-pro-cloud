@@ -1,5 +1,6 @@
 import { EmptyState } from '~/components/EmptyState';
 import { compactMoney } from '~/utils/compactMoney';
+import { emptyCopy } from '~/utils/emptyStates';
 import { RowList } from '~/components/ui/row-list';
 import Head from 'next/head';
 import MainLayout from '~/components/Layout/MainLayout';
@@ -87,7 +88,10 @@ const FriendPage: NextPageWithUser = ({ user }) => {
 
   const totals = (
     <span className="flex min-w-0 flex-1 flex-col gap-2 text-[15px] leading-5 text-muted-foreground [container-type:inline-size]">
-      {!outstanding?.length && (settled ? t('empty.settled') : t('group.page_title'))}
+      {!outstanding?.length &&
+        (settled
+          ? emptyCopy(t, 'friend-clear', { name: friendName ?? '' }).title
+          : t('group.page_title'))}
       {outstanding?.map(({ currency, amount }) => {
         const value = compactMoney(amount, currency);
         return (
