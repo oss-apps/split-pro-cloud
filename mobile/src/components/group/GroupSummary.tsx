@@ -1,8 +1,9 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, View } from 'react-native';
+import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
-import { groupArt, paperScrim, type PaperGroup } from '~/utils/paperArt';
+import { groupArt, paperScrimStops, type PaperGroup } from '~/utils/paperArt';
 import { getPersonName } from '@/components/expense';
 import { Avatar, Icon, ListRow, Section, Text, icons } from '@/components/ui';
 import { FaceStack } from '@/components/ui/FaceStack';
@@ -46,7 +47,23 @@ export const GroupSummary: React.FC<{
         onPress={onInfo}
       >
         <PaperCover artKey={groupArt(group)} />
-        <View style={styles.scrim} pointerEvents="none" />
+        <View style={styles.scrim} pointerEvents="none">
+          <Svg width="100%" height="100%" accessible={false}>
+            <Defs>
+              <LinearGradient id="caption" x1="0%" y1="0%" x2="0%" y2="100%">
+                {paperScrimStops.map(({ offset, opacity }) => (
+                  <Stop
+                    key={offset}
+                    offset={offset}
+                    stopColor={colors.black}
+                    stopOpacity={opacity}
+                  />
+                ))}
+              </LinearGradient>
+            </Defs>
+            <Rect width="100%" height="100%" fill="url(#caption)" />
+          </Svg>
+        </View>
         <View style={styles.caption}>
           <Text
             variant="title1"
@@ -166,7 +183,6 @@ const styles = StyleSheet.create({
     bottom: 0,
     width: '100%',
     height: '45%',
-    backgroundImage: paperScrim,
   },
   caption: {
     flexDirection: 'row',

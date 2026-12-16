@@ -15,11 +15,15 @@ import {
   headerColors,
   nextLandscape,
   PAPER_ROOT,
-  paperScrim,
+  paperScrimStops,
   scenes,
 } from '~/utils/paperArt';
 
 type Group = NonNullable<RouterOutputs['group']['getGroupDetails']>;
+
+const paperScrim = `linear-gradient(to bottom, ${paperScrimStops
+  .map(({ offset, opacity }) => `rgba(0,0,0,${opacity}) ${offset}`)
+  .join(', ')})`;
 
 const Cover = ({ artKey }: { artKey: string }) => {
   const { resolvedTheme } = useTheme();

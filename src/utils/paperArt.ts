@@ -3,18 +3,17 @@ import backgrounds from '~/lib/paperHeaders.json';
 
 export const PAPER_ROOT = '/paper/v3';
 // Feather the top, then ease out to near-full strength behind the title.
-export const paperScrim = [
-  'linear-gradient(to bottom',
-  'rgba(0,0,0,0) 0%',
-  'rgba(0,0,0,0.08) 8%',
-  'rgba(0,0,0,0.27) 20%',
-  'rgba(0,0,0,0.43) 32%',
-  'rgba(0,0,0,0.56) 44%',
-  'rgba(0,0,0,0.64) 56%',
-  'rgba(0,0,0,0.68) 68%',
-  'rgba(0,0,0,0.696) 82%',
-  'rgba(0,0,0,0.7) 100%)',
-].join(', ');
+export const paperScrimStops = [
+  { offset: '0%', opacity: 0 },
+  { offset: '8%', opacity: 0.08 },
+  { offset: '20%', opacity: 0.27 },
+  { offset: '32%', opacity: 0.43 },
+  { offset: '44%', opacity: 0.56 },
+  { offset: '56%', opacity: 0.64 },
+  { offset: '68%', opacity: 0.68 },
+  { offset: '82%', opacity: 0.696 },
+  { offset: '100%', opacity: 0.7 },
+];
 
 // Dominant paper under the title, sampled separately from each day/night header.
 export const headerColors: Record<string, { light: string; dark: string }> = backgrounds;
