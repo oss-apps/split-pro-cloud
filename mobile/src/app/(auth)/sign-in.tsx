@@ -1,3 +1,4 @@
+import { emptyNotice } from '@/i18n/empty';
 import * as AppleAuthentication from 'expo-apple-authentication';
 import { router } from 'expo-router';
 import React, { useEffect, useState } from 'react';
@@ -151,7 +152,7 @@ const SignIn = () => {
         await signIn(result);
       }
     } catch (error) {
-      toast.error(errorMessage(error, t('auth.sign_in_failed')));
+      toast.error(errorMessage(error, emptyNotice(t, 'signin-error')));
     } finally {
       setSocialPending(null);
     }

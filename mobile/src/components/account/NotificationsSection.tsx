@@ -1,8 +1,9 @@
+import { emptyCopy, emptyNotice } from '@/i18n/empty';
 import React, { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AppState, Linking, Switch } from 'react-native';
 
-import { ListRow, Section, SettingsIcon, Spinner, icons, toast } from '@/components/ui';
+import { EmptyState, ListRow, Section, SettingsIcon, Spinner, icons, toast } from '@/components/ui';
 import { confirmAction, showMessage } from '@/lib/dialogs';
 import { type PushState, disablePush, enablePush, getPushState } from '@/lib/push';
 import { useAuthStore } from '@/store/authStore';
@@ -49,10 +50,11 @@ export const NotificationsSection: React.FC = () => {
     }
 
     if ('denied' === result) {
+      const { title, line, button } = emptyCopy(t, 'notifications-denied');
       confirmAction({
-        title: t('notifications.denied_title'),
-        message: t('notifications.denied_message'),
-        confirmLabel: t('notifications.open_settings'),
+        title,
+        message: line,
+        confirmLabel: button!,
         cancelLabel: t('common.cancel'),
         onConfirm: () => void Linking.openSettings().catch(console.warn),
       });
@@ -60,8 +62,12 @@ export const NotificationsSection: React.FC = () => {
     }
 
     showMessage(
-      t('notifications.title'),
-      t('unsupported' === result ? 'notifications.unsupported' : 'notifications.unavailable'),
+      'unsupported' === result
+        ? emptyCopy(t, 'notifications-unsupported').title
+        : t('notifications.title'),
+      'unsupported' === result
+        ? emptyCopy(t, 'notifications-unsupported').line
+        : t('notifications.unavailable'),
       t('notifications.ok'),
     );
   };
@@ -90,9 +96,20 @@ export const NotificationsSection: React.FC = () => {
   };
 
   const isUnsupported = 'unsupported' === state;
+  const isOff = 'disabled' === state || 'undetermined' === state;
 
   return (
-    <Section footer={t(isUnsupported ? 'notifications.unsupported' : 'notifications.hint')}>
+    <Section
+      footer={
+        isUnsupported
+          ? emptyNotice(t, 'notifications-unsupported')
+          : 'denied' === state
+            ? emptyNotice(t, 'notifications-denied')
+            : isOff
+              ? undefined
+              : t('notifications.hint')
+      }
+    >
       <ListRow
         left={<SettingsIcon name={icons.notifications} />}
         title={t('notifications.title')}
@@ -110,6 +127,7 @@ export const NotificationsSection: React.FC = () => {
           )
         }
       />
+      {isOff ? <EmptyState compact id="notifications-off" /> : null}
     </Section>
   );
 };

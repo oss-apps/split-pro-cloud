@@ -1,3 +1,4 @@
+import { emptyCopy, emptyNotice } from '@/i18n/empty';
 import React, { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, type TextInputInstance, View } from 'react-native';
@@ -15,7 +16,7 @@ import {
 
 import { useCurrentUser } from '@/components/expense';
 import { FriendBalanceRow } from '@/components/friend/FriendBalanceRow';
-import { EmptyState, FullScreenSpinner, ListRow, Section, Text, icons } from '@/components/ui';
+import { EmptyState, FullScreenSpinner, ListRow, Section, Text } from '@/components/ui';
 import { api } from '@/lib/api';
 import { showMessage } from '@/lib/dialogs';
 import { haptics } from '@/lib/haptics';
@@ -103,9 +104,9 @@ export const FriendSettleUp: React.FC<{ friendId: number }> = ({ friendId }) => 
 
       if (!selectedDestination) {
         showMessage(
-          t('common.cant_save'),
-          t('balances.settle.balances_changed_destination'),
-          t('common.ok'),
+          emptyCopy(t, 'settle-changed').title,
+          emptyCopy(t, 'settle-changed').line,
+          emptyCopy(t, 'settle-changed').button!,
         );
         return false;
       }
@@ -157,10 +158,8 @@ export const FriendSettleUp: React.FC<{ friendId: number }> = ({ friendId }) => 
       <>
         <SettleHeader title={title} />
         <EmptyState
-          icon={icons.error}
-          title={t('balances.settle.load_error')}
-          description={(breakdownQuery.error ?? friendQuery.error)?.message}
-          actionLabel={t('common.retry')}
+          id="settle-error"
+          error={breakdownQuery.error ?? friendQuery.error}
           onAction={() => {
             void breakdownQuery.refetch();
             void friendQuery.refetch();
@@ -176,11 +175,7 @@ export const FriendSettleUp: React.FC<{ friendId: number }> = ({ friendId }) => 
     return (
       <>
         <SettleHeader title={title} />
-        <EmptyState
-          icon={icons.settle}
-          title={t('balances.settle.nothing_to_settle')}
-          description={t('balances.settle.nothing_to_settle_description', { name: friendName })}
-        />
+        <EmptyState id="settle-friend" values={{ name: friendName }} />
       </>
     );
   }
@@ -189,9 +184,7 @@ export const FriendSettleUp: React.FC<{ friendId: number }> = ({ friendId }) => 
     return (
       <>
         <SettleHeader title={t('balances.settle.select_currency')} />
-        {selectionChanged ? (
-          <Notice>{t('balances.settle.balances_changed_currency')}</Notice>
-        ) : null}
+        {selectionChanged ? <Notice>{emptyNotice(t, 'settle-changed')}</Notice> : null}
         <Section footer={t('balances.settle.currency_footer')}>
           {currencies.map((b) =>
             0 === b.total ? (
@@ -200,7 +193,7 @@ export const FriendSettleUp: React.FC<{ friendId: number }> = ({ friendId }) => 
                 title={b.currency.toUpperCase()}
                 right={
                   <Text variant="subheadline" color="secondaryLabel">
-                    {t('balances.settle.settled_in_groups')}
+                    {emptyNotice(t, 'settle-offset')}
                   </Text>
                 }
                 onPress={() => selectCurrency(b)}
@@ -225,9 +218,7 @@ export const FriendSettleUp: React.FC<{ friendId: number }> = ({ friendId }) => 
 
   const destinationSection = showDestinations ? (
     <>
-      {selectionChanged ? (
-        <Notice>{t('balances.settle.balances_changed_destination')}</Notice>
-      ) : null}
+      {selectionChanged ? <Notice>{emptyNotice(t, 'settle-changed')}</Notice> : null}
       <Section
         header={t('balances.settle.destination_title')}
         footer={
@@ -249,9 +240,7 @@ export const FriendSettleUp: React.FC<{ friendId: number }> = ({ friendId }) => 
             'all' === d.id
               ? d.hint && t('balances.settle.all_balances_hint')
               : d.disabled
-                ? group?.archived && group.name
-                  ? t('balances.settle.archived_group_hint')
-                  : t('balances.settle.left_group_hint')
+                ? emptyNotice(t, 'settle-disabled')
                 : undefined;
           const isSelected = selectedDestination?.id === d.id;
 

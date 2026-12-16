@@ -1,3 +1,5 @@
+import { EmptyState } from '~/components/EmptyState';
+import Router from 'next/router';
 import { BarChartHorizontal, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -11,7 +13,7 @@ import { CategoryIcon } from '../ui/categoryIcons';
 import { AppDrawer } from '../ui/drawer';
 import { LoadingSpinner } from '../ui/spinner';
 
-type Props = { groupId?: number; firstExpenseAt?: Date };
+type Props = { groupId?: number; firstExpenseAt?: Date; archived?: boolean };
 
 export const SpendingDrawer = (props: Props) => {
   const { t } = useTranslation();
@@ -31,7 +33,7 @@ export const SpendingDrawer = (props: Props) => {
   );
 };
 
-const Spending = ({ groupId, firstExpenseAt }: Props) => {
+const Spending = ({ groupId, firstExpenseAt, archived }: Props) => {
   const { t, i18n } = useTranslation();
   const locale = dateLocale(i18n.language);
   const [selected, setSelected] = useState<string>();
@@ -41,12 +43,24 @@ const Spending = ({ groupId, firstExpenseAt }: Props) => {
     { enabled: !!groupId },
   );
   const personal = api.user.getSpending.useQuery({ timeZone }, { enabled: !groupId });
-  const { data, isError } = groupId ? group : personal;
-  if (isError) return <p>{t('common.something_went_wrong_short')}</p>;
+  const { data, isError, refetch, isPaused } = groupId ? group : personal;
+  if (!data && (isError || isPaused))
+    return (
+      <EmptyState id={isPaused ? 'offline' : 'spending-error'} onAction={() => void refetch()} />
+    );
   if (!data) return <LoadingSpinner className="mx-auto text-primary" />;
   const month = spendingMonth(data, selected, locale);
   if (!month)
-    return <p className="text-center text-muted-foreground">{t('activity.no_spending')}</p>;
+    return (
+      <EmptyState
+        id="spending-new"
+        onAction={
+          archived
+            ? undefined
+            : () => void Router.push(groupId ? `/add?groupId=${groupId}` : '/add')
+        }
+      />
+    );
 
   return (
     <>
@@ -73,6 +87,12 @@ const Spending = ({ groupId, firstExpenseAt }: Props) => {
           <ChevronRight size={20} />
         </Button>
       </div>
+      {!month.currencies.length && (
+        <EmptyState
+          id="spending-month"
+          onAction={() => setSelected(month.previous ?? month.next)}
+        />
+      )}
       {month.currencies.map(({ currency, total, categories }) => (
         <section key={currency} className="mt-5 tabular-nums">
           <div className="flex flex-wrap items-baseline justify-between gap-1">

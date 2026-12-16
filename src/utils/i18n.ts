@@ -7,7 +7,8 @@ import { useEffect } from 'react';
 import { initReactI18next } from 'react-i18next';
 
 import upstreamConfig from '../../scripts/i18n/upstream.json';
-import english from '../locales/en/cloud.json';
+import cloud from '../locales/en/cloud.json';
+import empty from '../locales/en/empty.json';
 import { matchLanguage, parseLanguageTag } from './languageMatch';
 
 /**
@@ -25,7 +26,7 @@ export const SUPPORTED_LANGUAGES = upstreamConfig.languages
 
 const CODES = SUPPORTED_LANGUAGES.map((l) => l.code);
 
-export const englishResources = english;
+export const englishResources = { ...cloud, empty };
 
 const ICU = ((ICUModule as { default?: unknown }).default ?? ICUModule) as typeof ICUType;
 
@@ -114,7 +115,7 @@ if (!i18n.isInitialized) {
       fallbackLng: DEFAULT_LANGUAGE,
       supportedLngs: CODES,
       load: 'currentOnly',
-      resources: { [DEFAULT_LANGUAGE]: { translation: english } },
+      resources: { [DEFAULT_LANGUAGE]: { translation: englishResources } },
       partialBundledLanguages: true,
       initAsync: false,
       returnEmptyString: false,

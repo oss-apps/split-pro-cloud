@@ -125,6 +125,14 @@ const Balances = () => {
                 />
               </View>
             ) : null}
+            {!!rows.length &&
+            !search &&
+            !currency &&
+            !openCurrencies.size &&
+            groups.isSuccess &&
+            !reasons.size ? (
+              <EmptyState id="balances-clear" compact />
+            ) : null}
             {query.data ? (
               <BalanceTotals
                 totals={query.data.cumulatedBalances}
@@ -192,22 +200,20 @@ const Balances = () => {
             <FullScreenSpinner />
           ) : query.isError ? (
             <EmptyState
-              icon={icons.error}
-              title={t('balances.load_error')}
-              description={query.error.message}
-              actionLabel={t('common.retry')}
+              id="balances-error"
+              error={query.error}
               onAction={() => void query.refetch()}
             />
           ) : search || currency ? (
-            <EmptyState icon={icons.search} title={t('balances.no_results')} />
-          ) : (
             <EmptyState
-              icon={icons.scale}
-              title={t('balances.empty_title')}
-              description={t('balances.empty_description')}
-              actionLabel={t('balances.add_expense')}
-              onAction={() => router.push('/add')}
+              id="balances-search"
+              onAction={() => {
+                setSearch(undefined);
+                setCurrency(undefined);
+              }}
             />
+          ) : (
+            <EmptyState id="balances-new" onAction={() => router.push('/add')} />
           )
         }
       />

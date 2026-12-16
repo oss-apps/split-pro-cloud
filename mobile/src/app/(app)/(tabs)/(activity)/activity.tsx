@@ -109,10 +109,8 @@ const Activity = () => {
     if (expensesQuery.isError) {
       return (
         <EmptyState
-          icon={icons.error}
-          title={t('activity.load_failed')}
-          description={expensesQuery.error.message}
-          actionLabel={t('common.retry')}
+          id="activity-error"
+          error={expensesQuery.error}
           onAction={() => void expensesQuery.refetch()}
         />
       );
@@ -121,14 +119,17 @@ const Activity = () => {
     if (query) {
       return (
         <EmptyState
-          icon={icons.search}
-          title={t('activity.no_results')}
-          description={t('activity.no_results_description', { query: search.trim() })}
+          id="activity-search"
+          values={{ query: search.trim() }}
+          onAction={() => {
+            searchBar.current?.cancelSearch();
+            endSearch();
+          }}
         />
       );
     }
 
-    return <EmptyState icon={icons.activity} title={t('activity.empty')} />;
+    return <EmptyState id="activity-new" />;
   })();
 
   return (

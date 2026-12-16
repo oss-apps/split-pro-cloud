@@ -1,6 +1,6 @@
+import { EmptyState } from '~/components/EmptyState';
 import Head from 'next/head';
 import { useRouter } from 'next/router';
-import Link from 'next/link';
 import React, { useEffect, useState } from 'react';
 import { AddOrEditExpensePage } from '~/components/AddExpense/AddExpensePage';
 import MainLayout from '~/components/Layout/MainLayout';
@@ -152,12 +152,7 @@ const AddPage: NextPageWithUser<{
             expenseId={_expenseId}
           />
         ) : hasSeedError ? (
-          <div className="mt-20 flex flex-col items-center gap-4 text-sm text-muted-foreground">
-            <p>{t('add.form_error')}</p>
-            <Link href="/add" className="text-brand">
-              {t('add.add_new')}
-            </Link>
-          </div>
+          <EmptyState id="form-error" onAction={() => void router.push('/add')} />
         ) : (
           <div className="mt-20 flex justify-center">
             <LoadingSpinner className="text-primary" />

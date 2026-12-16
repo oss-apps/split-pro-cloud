@@ -11,6 +11,7 @@ import { create } from 'zustand';
 import { storage } from '@/lib/storage';
 
 import en from './locales/en.json';
+import empty from './locales/empty.en.json';
 import shortcuts from './locales/shortcuts.en.json';
 import { type LanguageCode, type LanguageSetting, matchLanguage } from './languages';
 
@@ -102,7 +103,7 @@ const initialLanguage = getDeviceLanguage();
 void i18n.use(initReactI18next).init({
   resources: {
     // The app-icon prototype uses the English fallback in every locale.
-    en: { translation: en, shortcuts },
+    en: { translation: { ...en, empty }, shortcuts },
     ...('en' === initialLanguage
       ? {}
       : { [initialLanguage]: { translation: loadCatalog(initialLanguage) } }),

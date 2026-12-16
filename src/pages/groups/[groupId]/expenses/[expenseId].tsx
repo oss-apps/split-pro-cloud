@@ -1,3 +1,4 @@
+import { EmptyState } from '~/components/EmptyState';
 import Head from 'next/head';
 import MainLayout from '~/components/Layout/MainLayout';
 import { getServerAuthSessionForSSG } from '~/server/auth';
@@ -64,6 +65,13 @@ const ExpensesPage: NextPageWithUser<{ storagePublicUrl: string | null }> = ({
             user={user}
             expense={expenseQuery.data}
             storagePublicUrl={storagePublicUrl ?? undefined}
+          />
+        ) : expenseQuery.isSuccess || expenseQuery.error?.data?.code === 'NOT_FOUND' ? (
+          <EmptyState id="expense-missing" onAction={() => void router.push('/activity')} />
+        ) : expenseQuery.isError || expenseQuery.isPaused ? (
+          <EmptyState
+            id={expenseQuery.isPaused ? 'offline' : 'expense-error'}
+            onAction={() => void expenseQuery.refetch()}
           />
         ) : null}
       </MainLayout>

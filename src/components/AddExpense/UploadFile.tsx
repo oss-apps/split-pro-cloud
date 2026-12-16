@@ -1,3 +1,4 @@
+import { emptyCopy, emptyNotice } from '~/utils/emptyStates';
 import React from 'react';
 import { Input } from '../ui/input';
 import { Label } from '../ui/label';
@@ -53,13 +54,20 @@ export const UploadFile: React.FC = () => {
       if ('uploaded' === result) {
         toast.success(t('add.file_uploaded'));
       } else if ('failed' === result) {
-        toast.error(t('add.file_upload_failed'));
+        reportFailure();
       }
     } catch {
-      toast.error(t('add.file_upload_error'));
+      reportFailure();
     }
   };
 
+  const reportFailure = () => {
+    const { title, line, button } = emptyCopy(t, 'receipt-failed');
+    toast.error(title, {
+      description: line,
+      action: { label: button!, onClick: () => document.getElementById('picture')?.click() },
+    });
+  };
   return (
     <div className="flex items-center gap-1">
       {hasReceipt && !uploading ? (
@@ -72,7 +80,8 @@ export const UploadFile: React.FC = () => {
           <X className="h-4 w-4" />
         </button>
       ) : null}
-      <Label htmlFor="picture">
+      <Label htmlFor="picture" title={hasReceipt ? undefined : emptyNotice(t, 'receipt-new')}>
+        {!hasReceipt && <span className="sr-only">{emptyCopy(t, 'receipt-new').button}</span>}
         {hasReceipt || uploading ? (
           <ImageUploaded className="h-6 w-6 text-primary" />
         ) : (

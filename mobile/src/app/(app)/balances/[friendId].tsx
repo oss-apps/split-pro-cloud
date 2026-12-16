@@ -182,11 +182,7 @@ const FriendBalance = () => {
     return (
       <Screen edges={[]} background="grouped">
         {header}
-        <EmptyState
-          icon={icons.personMissing}
-          title={t('balances.friend.not_found')}
-          description={t('balances.friend.not_found_description')}
-        />
+        <EmptyState id="friend-missing" />
       </Screen>
     );
   }
@@ -196,10 +192,8 @@ const FriendBalance = () => {
       <Screen edges={[]} background="grouped">
         {header}
         <EmptyState
-          icon={icons.error}
-          title={t('balances.friend.load_error')}
-          description={(friendQuery.error ?? expensesQuery.error ?? balancesQuery.error)?.message}
-          actionLabel={t('common.retry')}
+          id="friend-error"
+          error={friendQuery.error ?? expensesQuery.error ?? balancesQuery.error}
           onAction={onRefresh}
         />
       </Screen>
@@ -248,6 +242,13 @@ const FriendBalance = () => {
         ListHeaderComponent={
           <View style={styles.header}>
             <FriendSummary friend={friend} balances={balances} />
+            {sections.length &&
+            breakdownQuery.data?.every(
+              (b) => !b.total && !b.nonGroup && b.groups.every((g) => !g.amount),
+            ) &&
+            !balances.some((b) => b.amount) ? (
+              <EmptyState id="friend-clear" compact values={{ name: friendName }} />
+            ) : null}
             <View style={styles.actions}>
               <QuickActions
                 actions={[
@@ -282,9 +283,11 @@ const FriendBalance = () => {
         }
         ListEmptyComponent={
           <EmptyState
-            icon={icons.receipt}
-            title={t('balances.friend.no_expenses')}
-            description={t('balances.friend.no_expenses_description', { name: friendName })}
+            id="friend-new"
+            values={{ name: friendName }}
+            onAction={() =>
+              router.push({ pathname: '/add', params: { friendId: String(friendId) } })
+            }
           />
         }
         contentContainerStyle={styles.content}

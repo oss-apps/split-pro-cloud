@@ -1,3 +1,5 @@
+import { EmptyState } from '~/components/EmptyState';
+import Router from 'next/router';
 import { RowList } from '~/components/ui/row-list';
 import Head from 'next/head';
 import MainLayout from '~/components/Layout/MainLayout';
@@ -8,9 +10,7 @@ import { type User } from '@prisma/client';
 import { api } from '~/utils/api';
 import Link from 'next/link';
 import { toUIString } from '~/utils/numbers';
-import { PlusIcon } from 'lucide-react';
 import { UserAvatar } from '~/components/ui/avatar';
-import InstallApp from '~/components/InstallApp';
 import { type NextPageWithUser } from '~/types';
 import useEnableAfter from '~/hooks/useEnableAfter';
 import { LoadingSpinner } from '~/components/ui/spinner';
@@ -38,6 +38,9 @@ const BalancePage: NextPageWithUser = () => {
   }
 
   const balanceQuery = api.user.getBalances.useQuery();
+  const checkGroups =
+    !!balanceQuery.data?.balances.length && balanceQuery.data.balances.every((b) => !b.amount);
+  const groups = api.group.getAllGroupsWithBalances.useQuery(undefined, { enabled: checkGroups });
   const showProgress = useEnableAfter(350);
 
   return (
@@ -109,7 +112,15 @@ const BalancePage: NextPageWithUser = () => {
           </div>
 
           <RowList className="mt-5 gap-8 px-4 pb-36">
-            {balanceQuery.isLoading ? (
+            {checkGroups && groups.data?.every((g) => g.groupBalances.every((b) => !b.amount)) && (
+              <EmptyState compact id="balances-clear" />
+            )}
+            {!balanceQuery.data && (balanceQuery.isPaused || balanceQuery.isError) ? (
+              <EmptyState
+                id={balanceQuery.isPaused ? 'offline' : 'balances-error'}
+                onAction={() => void balanceQuery.refetch()}
+              />
+            ) : balanceQuery.isLoading ? (
               showProgress ? (
                 <div className="flex h-full w-full items-center justify-center">
                   <LoadingSpinner className="text-primary" />
@@ -133,17 +144,8 @@ const BalancePage: NextPageWithUser = () => {
               </Fragment>
             ))}
 
-            {!balanceQuery.isLoading && !balanceQuery.data?.balances.length ? (
-              <div className="mt-[40vh] flex -translate-y-[130%] flex-col items-center justify-center gap-6">
-                <InstallApp />
-
-                <Link href="/add">
-                  <Button className="w-[250px]">
-                    <PlusIcon className="mr-2 h-5 w-5 text-primary-foreground" />
-                    {t('nav.add_expense')}
-                  </Button>
-                </Link>
-              </div>
+            {balanceQuery.data?.balances.length === 0 ? (
+              <EmptyState id="balances-new" onAction={() => void Router.push('/add')} />
             ) : null}
           </RowList>
         </div>

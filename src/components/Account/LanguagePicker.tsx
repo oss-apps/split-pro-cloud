@@ -1,3 +1,4 @@
+import { EmptyState } from '~/components/EmptyState';
 import React, { useState } from 'react';
 import { Check, ChevronRight, Languages } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -19,6 +20,7 @@ const languageName = (code: string) => SUPPORTED_LANGUAGES.find((l) => l.code ==
 /** Picks the language, or follows the browser's (the default). Saved on this device. */
 export const LanguagePicker: React.FC = () => {
   const { t } = useTranslation();
+  const [search, setSearch] = React.useState('');
   const [open, setOpen] = useState(false);
   // Read when rendered: the picker only shows on signed-in pages, after the language is applied.
   const [setting, setSetting] = useState(() => getSavedLanguage() ?? BROWSER);
@@ -53,6 +55,7 @@ export const LanguagePicker: React.FC = () => {
       onTriggerClick={() => setOpen(true)}
       open={open}
       onOpenChange={(openVal) => {
+        if (!openVal) setSearch('');
         if (openVal !== open) setOpen(openVal);
       }}
       leftAction={t('common.close')}
@@ -61,8 +64,15 @@ export const LanguagePicker: React.FC = () => {
       shouldCloseOnAction
     >
       <Command className="h-[50vh]">
-        <CommandInput className="text-lg" placeholder={t('language.search')} />
-        <CommandEmpty>{t('language.none_found')}</CommandEmpty>
+        <CommandInput
+          value={search}
+          onValueChange={setSearch}
+          className="text-lg"
+          placeholder={t('language.search')}
+        />
+        <CommandEmpty>
+          <EmptyState compact id="language-search" onAction={() => setSearch('')} />
+        </CommandEmpty>
         <CommandGroup className="h-full overflow-auto">
           <CommandItem
             value={`${BROWSER} ${t('language.browser')}`}

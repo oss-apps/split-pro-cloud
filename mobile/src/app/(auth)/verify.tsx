@@ -1,3 +1,4 @@
+import { emptyNotice } from '@/i18n/empty';
 import { router, useLocalSearchParams } from 'expo-router';
 import React, { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -99,7 +100,7 @@ const Verify = () => {
   };
 
   const status = isLocked
-    ? t('auth.too_many_attempts', { time: formatDuration(verifySecondsLeft) })
+    ? emptyNotice(t, 'code-wait', { time: formatDuration(verifySecondsLeft) })
     : wasLocked
       ? t('auth.try_again_now')
       : error;

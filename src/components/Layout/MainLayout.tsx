@@ -1,5 +1,7 @@
 /* eslint-disable @typescript-eslint/prefer-optional-chain */
 import clsx from 'clsx';
+import Head from 'next/head';
+import { useTheme } from 'next-themes';
 import { type LucideIcon } from 'lucide-react';
 import React from 'react';
 import {
@@ -26,10 +28,19 @@ interface MainLayoutProps {
 const MainLayout: React.FC<MainLayoutProps> = ({ children, actions, title }) => {
   const router = useRouter();
   const currentPath = router.pathname;
+  const { resolvedTheme } = useTheme();
   const { t } = useTranslation();
 
   return (
     <div className="h-full w-full bg-background lg:bg-popover dark:lg:bg-background">
+      <Head>
+        {/* Fetch the offline illustration while the connection is still available. */}
+        <link
+          rel="prefetch"
+          as="image"
+          href={`/paper/v3/thumbs/empty/kite/${resolvedTheme === 'dark' ? 'dark' : 'light'}-2x.webp`}
+        />
+      </Head>
       <div
         vaul-drawer-wrapper=""
         className="mx-auto flex h-full w-full flex-col lg:max-w-3xl lg:flex-row"

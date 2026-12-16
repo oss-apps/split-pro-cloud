@@ -1,3 +1,4 @@
+import { emptyCopy } from '@/i18n/empty';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { useHeaderHeight } from 'expo-router/react-navigation';
 import React, { useEffect, useId, useRef } from 'react';
@@ -15,7 +16,7 @@ import { create } from 'zustand';
 import { AddExpenseForm } from '@/components/add-expense/AddExpenseForm';
 import { getFormSnapshot } from '@/components/add-expense/formChanges';
 import { useSaveExpense } from '@/components/add-expense/useSaveExpense';
-import { EmptyState, ModalHeader, Spinner, icons, toast } from '@/components/ui';
+import { EmptyState, ModalHeader, Spinner, toast } from '@/components/ui';
 import { api } from '@/lib/api';
 import { goBackOr, useConfirmDiscard } from '@/lib/navigation';
 import { getEditFormState, isCurrentForm, useAddExpenseStore } from '@/store/addExpenseStore';
@@ -166,10 +167,11 @@ const AddExpense = () => {
 
   useEffect(() => {
     if (!me || !unavailable || !(awaitingTarget || (isCurrentKey && wrongAccount))) return;
-    toast.error(shortcutText('unavailable'));
+    const notice = emptyCopy(t, 'shortcut-gone');
+    toast.error(`${notice.title}\n${notice.line}`);
     void utils.user.getRecentExpenseTargets.invalidate();
     router.replace('/add');
-  }, [me, unavailable, awaitingTarget, isCurrentKey, wrongAccount, shortcutText, utils]);
+  }, [me, unavailable, awaitingTarget, isCurrentKey, wrongAccount, t, utils]);
 
   const hasSeedError =
     meQuery.isError ||
@@ -257,12 +259,7 @@ const AddExpense = () => {
           descriptionRef={descriptionRef}
         />
       ) : hasSeedError ? (
-        <EmptyState
-          icon={icons.error}
-          title={t('expense.form_error')}
-          actionLabel={t('expense.add_new')}
-          onAction={() => router.replace('/add')}
-        />
+        <EmptyState id="form-error" onAction={() => router.replace('/add')} />
       ) : (
         <View style={styles.loading}>
           <Spinner size="large" />

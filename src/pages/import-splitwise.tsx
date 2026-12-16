@@ -1,3 +1,5 @@
+import { EmptyState } from '~/components/EmptyState';
+import { emptyNotice } from '~/utils/emptyStates';
 import { type GetServerSideProps, type NextPage } from 'next';
 import Head from 'next/head';
 import { type User } from '@prisma/client';
@@ -23,6 +25,8 @@ const ImportSpliwisePage: NextPageWithUser = () => {
   const [groups, setGroups] = useState<Array<SplitwiseGroup>>([]);
   const [selectedUsers, setSelectedUsers] = useState<Record<string, boolean>>({});
   const [selectedGroups, setSelectedGroups] = useState<Record<string, boolean>>({});
+  const [failed, setFailed] = useState(false);
+  const chooseFile = () => document.getElementById('splitwise-json')?.click();
   const [uploadedFile, setUploadedFile] = useState<File | null>(null);
 
   const router = useRouter();
@@ -34,6 +38,7 @@ const ImportSpliwisePage: NextPageWithUser = () => {
 
     if (!file) return;
 
+    setFailed(false);
     setUploadedFile(file);
 
     try {
@@ -73,7 +78,9 @@ const ImportSpliwisePage: NextPageWithUser = () => {
       );
     } catch {
       console.error('Failed to read Splitwise import');
-      toast.error(t('import.error'));
+      setUploadedFile(null);
+      event.target.value = '';
+      setFailed(true);
     }
   };
 
@@ -131,7 +138,7 @@ const ImportSpliwisePage: NextPageWithUser = () => {
                   <span className="hidden text-sm md:block">{t('import.choose_file')}</span>
                 </div>
                 <div className=" pl-4 text-muted-foreground  ">
-                  {uploadedFile ? uploadedFile.name : t('import.no_file')}
+                  {uploadedFile ? uploadedFile.name : emptyNotice(t, 'import-new')}
                 </div>
               </div>
               <Input
@@ -153,7 +160,11 @@ const ImportSpliwisePage: NextPageWithUser = () => {
           </div>
           <div className="mt-4 text-sm text-muted-foreground">{t('import.note')}</div>
 
-          {uploadedFile ? (
+          {failed ? (
+            <EmptyState compact id="import-failed" onAction={chooseFile} />
+          ) : uploadedFile && !usersWithBalance.length && !groups.length ? (
+            <EmptyState id="import-empty" onAction={chooseFile} />
+          ) : uploadedFile ? (
             <>
               <div className="mt-8 font-semibold">
                 {t('import.friends', { count: usersWithBalance.length })}

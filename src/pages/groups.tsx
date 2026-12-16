@@ -1,3 +1,5 @@
+import { EmptyState } from '~/components/EmptyState';
+import { emptyCopy } from '~/utils/emptyStates';
 import { RowList } from '~/components/ui/row-list';
 import Head from 'next/head';
 import MainLayout from '~/components/Layout/MainLayout';
@@ -11,7 +13,6 @@ import { CreateGroup } from '~/components/group/CreateGroup';
 import Link from 'next/link';
 import { GroupAvatar } from '~/components/ui/avatar';
 import { toUIString } from '~/utils/numbers';
-import { motion } from 'framer-motion';
 import { type NextPageWithUser } from '~/types';
 import { Fragment } from 'react';
 import { AdSlot, isFeedAdPosition } from '~/components/Ads/AdSlot';
@@ -40,22 +41,24 @@ const BalancePage: NextPageWithUser = () => {
       >
         <div className="mt-2">
           <RowList className="mt-5 gap-8 px-4 pb-36">
-            {groupQuery.isLoading ? null : groupQuery.data?.length === 0 ? (
-              <motion.div
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                className={clsx(
-                  'flex flex-col items-center justify-center gap-20',
-                  archivedGroups.length ? 'my-8' : 'mt-[30vh]',
-                )}
+            {!groupQuery.data && (groupQuery.isPaused || groupQuery.isError) ? (
+              <EmptyState
+                id={groupQuery.isPaused ? 'offline' : 'groups-error'}
+                onAction={() => void groupQuery.refetch()}
+              />
+            ) : groupQuery.isLoading ||
+              (!groupQuery.data?.length && archivedQuery.isLoading) ? null : groupQuery.data
+                ?.length === 0 ? (
+              <EmptyState
+                id={archivedGroups.length ? 'groups-archived' : 'groups-new'}
+                compact={!!archivedGroups.length}
               >
                 <CreateGroup>
-                  <Button>
-                    <PlusIcon className="mr-2 h-4 w-4" />
-                    {t('groups.create_group')}
+                  <Button className="mt-3 rounded-full px-6">
+                    {emptyCopy(t, 'groups-new').button}
                   </Button>
                 </CreateGroup>
-              </motion.div>
+              </EmptyState>
             ) : (
               groupQuery.data?.map((g, index, groups) => {
                 const { amount, currency, multiCurrency } = getGroupBalanceSummary(
@@ -66,6 +69,7 @@ const BalancePage: NextPageWithUser = () => {
                   <Fragment key={g.id}>
                     <GroupBalance
                       group={g}
+                      settled={g.groupBalances.every((b) => !b.amount)}
                       amount={amount}
                       isPositive={amount >= 0 ? true : false}
                       currency={currency}
@@ -102,11 +106,12 @@ const BalancePage: NextPageWithUser = () => {
 
 const GroupBalance: React.FC<{
   group: PaperGroup;
+  settled: boolean;
   amount: number;
   isPositive: boolean;
   currency: string;
   multiCurrency: boolean;
-}> = ({ group, amount, isPositive, currency, multiCurrency }) => {
+}> = ({ group, amount, settled, isPositive, currency, multiCurrency }) => {
   const { t } = useTranslation();
   return (
     <Link href={`/groups/${group.id}`}>
@@ -116,8 +121,14 @@ const GroupBalance: React.FC<{
           <div className=" text-foreground">{group.name}</div>
         </div>
         <div>
-          {amount === 0 ? (
-            <div className="text-sm text-muted-foreground">{t('groups.settled_up')}</div>
+          {settled ? (
+            <div className="text-right text-sm text-muted-foreground">
+              {emptyCopy(t, 'group-clear').title}
+            </div>
+          ) : amount === 0 ? (
+            <div className="text-sm text-muted-foreground">
+              {emptyCopy(t, 'settle-offset').title}
+            </div>
           ) : (
             <>
               <div

@@ -1,3 +1,4 @@
+import { EmptyState } from '@/components/ui/EmptyState';
 import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { SectionList, StyleSheet, View } from 'react-native';
@@ -112,11 +113,7 @@ export const CurrencySheet: React.FC<CurrencySheetProps> = ({
             }}
           />
         )}
-        ListEmptyComponent={
-          <Text color="secondaryLabel" align="center" style={styles.empty}>
-            {t('currency.none')}
-          </Text>
-        }
+        ListEmptyComponent={<EmptyState id="currency-search" onAction={() => setQuery('')} />}
       />
     </Sheet>
   );
@@ -134,8 +131,5 @@ const styles = StyleSheet.create({
     paddingHorizontal: layout.rowPadding,
     paddingTop: spacing[3],
     paddingBottom: spacing[1],
-  },
-  empty: {
-    padding: spacing[8],
   },
 });

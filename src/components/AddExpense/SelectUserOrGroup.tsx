@@ -1,3 +1,4 @@
+import { EmptyState } from '~/components/EmptyState';
 import { api } from '~/utils/api';
 import { GroupAvatar, UserAvatar } from '../ui/avatar';
 import { inviteParticipant, useAddExpenseStore } from '~/store/addStore';
@@ -6,8 +7,6 @@ import { Button } from '../ui/button';
 import { UserPlusIcon } from '@heroicons/react/24/solid';
 import { CheckIcon } from '@heroicons/react/24/outline';
 import { type Group, type GroupUser, type User } from '@prisma/client';
-import { motion } from 'framer-motion';
-import Image from 'next/image';
 import { SendIcon } from 'lucide-react';
 import { env } from '~/env';
 import React from 'react';
@@ -148,14 +147,12 @@ export const SelectUserOrGroup: React.FC<{
           </>
         ) : null}
 
-        {filteredFriends?.length === 0 && filteredGroups?.length === 0 ? (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            className="mt-[30%] flex flex-col items-center justify-center gap-20"
-          >
-            <Image alt={t('add.empty_image_alt')} src="/empty_img.svg" width={250} height={250} />
-          </motion.div>
+        {!isEmail.success && filteredFriends?.length === 0 && filteredGroups?.length === 0 ? (
+          <EmptyState
+            compact
+            id={nameOrEmail.trim() ? 'participant-search' : 'participant-new'}
+            onAction={() => setNameOrEmail('')}
+          />
         ) : null}
       </div>
     </div>

@@ -140,10 +140,8 @@ const GroupDetail = () => {
       <Screen edges={[]} background="grouped">
         {header}
         <EmptyState
-          icon={notFound ? icons.groups : icons.error}
-          title={notFound ? t('groups.not_found') : t('groups.group_load_error')}
-          description={notFound ? t('groups.not_found_description') : groupQuery.error?.message}
-          actionLabel={notFound ? undefined : t('common.retry')}
+          id={notFound ? 'group-missing' : 'group-error'}
+          error={groupQuery.error}
           onAction={notFound ? undefined : onRefresh}
         />
       </Screen>
@@ -163,7 +161,7 @@ const GroupDetail = () => {
   const hasNoMembers =
     !exit.isArchived &&
     1 === group.groupUsers.length &&
-    !expensesQuery.isLoading &&
+    expensesQuery.isSuccess &&
     !expenses.length;
 
   const listHeader = (
@@ -173,10 +171,13 @@ const GroupDetail = () => {
         userId={user.id}
         groupBalances={group.groupBalances}
         members={members}
+        showClear={0 === segment && !!expenses.length && !exit.isArchived}
         onInfo={() => router.push({ pathname: '/groups/[groupId]/info', params })}
       />
       {exit.isArchived ? (
-        <ArchivedNotice onUnarchive={exit.unarchive} loading={exit.unarchiving} />
+        !expenses.length && expensesQuery.isSuccess ? null : (
+          <ArchivedNotice onUnarchive={exit.unarchive} loading={exit.unarchiving} />
+        )
       ) : (
         <View style={styles.actions}>
           <QuickActions
@@ -209,7 +210,9 @@ const GroupDetail = () => {
         />
       </View>
       {hasNoMembers ? <NoMembers group={group} /> : null}
-      {1 === segment ? (
+      {1 === segment &&
+      !hasNoMembers &&
+      (!!expenses.length || group.groupBalances.some((b) => b.amount)) ? (
         <GroupBalances userId={user.id} groupBalances={group.groupBalances} members={members} />
       ) : null}
     </View>
@@ -231,10 +234,8 @@ const GroupDetail = () => {
     if (expensesQuery.isError) {
       return (
         <EmptyState
-          icon={icons.error}
-          title={t('groups.group_load_error')}
-          description={expensesQuery.error.message}
-          actionLabel={t('common.retry')}
+          id="group-expenses-error"
+          error={expensesQuery.error}
           onAction={() => void expensesQuery.refetch()}
         />
       );
@@ -242,11 +243,11 @@ const GroupDetail = () => {
 
     return (
       <EmptyState
-        icon={icons.receipt}
-        title={t('groups.no_expenses')}
-        description={exit.isArchived ? undefined : t('groups.no_expenses_description')}
-        actionLabel={exit.isArchived ? undefined : t('groups.add_expense')}
-        onAction={exit.isArchived ? undefined : () => router.push({ pathname: '/add', params })}
+        id={exit.isArchived ? 'group-archived-empty' : 'group-new'}
+        loading={exit.unarchiving}
+        onAction={
+          exit.isArchived ? exit.unarchive : () => router.push({ pathname: '/add', params })
+        }
       />
     );
   })();
@@ -298,7 +299,11 @@ const GroupDetail = () => {
           </SectionCell>
         )}
         ListHeaderComponent={listHeader}
-        ListEmptyComponent={0 === segment ? (empty ?? undefined) : undefined}
+        ListEmptyComponent={
+          0 === segment || (!expenses.length && !group.groupBalances.some((b) => b.amount))
+            ? (empty ?? undefined)
+            : undefined
+        }
         contentContainerStyle={styles.content}
         refreshControl={
           <RefreshControl
@@ -309,6 +314,7 @@ const GroupDetail = () => {
         }
       />
       <SpendingSheet
+        archived={exit.isArchived}
         groupId={groupId}
         firstExpenseAt={expenses[expenses.length - 1]?.createdAt}
         visible={statsOpen}

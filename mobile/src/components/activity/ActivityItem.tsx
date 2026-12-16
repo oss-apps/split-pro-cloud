@@ -1,3 +1,4 @@
+import { emptyCopy } from '@/i18n/empty';
 import { SplitType } from '@prisma/client';
 import React from 'react';
 import { Trans, useTranslation } from 'react-i18next';
@@ -28,7 +29,6 @@ const TONE_COLORS: Record<ShareTone, ColorName> = {
 const SHARE_KEYS = {
   lent: 'activity.you_lent',
   owe: 'activity.you_owe',
-  none: 'activity.no_balance',
 } as const;
 
 export interface ActivityItemProps {
@@ -107,7 +107,9 @@ export const ActivityItem: React.FC<ActivityItemProps> = ({ entry, currentUserId
     const share = getNetShareLabel(entry.amount);
     return (
       <Text variant="subheadline" color={TONE_COLORS[share.tone]}>
-        {t(SHARE_KEYS[share.tone], { amount: formatMoney(share.amount, expense.currency) })}
+        {'none' === share.tone
+          ? emptyCopy(t, 'expense-even').title
+          : t(SHARE_KEYS[share.tone], { amount: formatMoney(share.amount, expense.currency) })}
       </Text>
     );
   })();

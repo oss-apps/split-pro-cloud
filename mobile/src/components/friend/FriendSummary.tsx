@@ -1,5 +1,6 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
 import { StyleSheet, View } from 'react-native';
 
 import { Avatar, ListRow, Section, Text } from '@/components/ui';
@@ -50,20 +51,11 @@ export const FriendSummary: React.FC<{ friend: Friend; balances: Balance[] }> = 
           </Text>
         </Text>
       ) : null}
-      {!youOwe.length && !youLent.length ? (
-        <Text variant="callout" color="secondaryLabel" align="center">
-          {t('balances.friend.all_settled')}
-        </Text>
-      ) : null}
     </View>
   );
 };
 
-const signedLabel = (
-  amount: number,
-  currency: string,
-  t: ReturnType<typeof useTranslation>['t'],
-) => {
+const signedLabel = (amount: number, currency: string, t: TFunction) => {
   if (0 === amount) {
     return t('balances.settle.settled');
   }

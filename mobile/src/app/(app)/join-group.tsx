@@ -1,9 +1,9 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 
-import { Icon, Screen, Spinner, Text, icons, toast } from '@/components/ui';
+import { EmptyState, Icon, Screen, Spinner, Text, icons, toast } from '@/components/ui';
 import { api } from '@/lib/api';
 import { colors, spacing } from '@/theme/tokens';
 
@@ -17,6 +17,7 @@ const JoinGroup = () => {
   const utils = api.useUtils();
   const joinGroupMutation = api.group.joinGroup.useMutation();
   const started = useRef(false);
+  const [invalid, setInvalid] = useState(false);
 
   useEffect(() => {
     if (started.current) {
@@ -31,8 +32,7 @@ const JoinGroup = () => {
 
     const join = async () => {
       if ('string' !== typeof publicId || !publicId) {
-        toast.error(t('groups.join_failed'));
-        openGroups();
+        setInvalid(true);
         return;
       }
 
@@ -45,6 +45,14 @@ const JoinGroup = () => {
         void utils.group.getAllGroups.invalidate();
         openGroup(group.id);
       } catch (error) {
+        if (
+          error instanceof Error &&
+          'data' in error &&
+          ['NOT_FOUND', 'BAD_REQUEST'].includes((error.data as { code?: string })?.code ?? '')
+        ) {
+          setInvalid(true);
+          return;
+        }
         console.warn(error);
         toast.error(t('groups.join_failed'));
         openGroups();
@@ -54,6 +62,12 @@ const JoinGroup = () => {
     void join();
   }, [joinGroupMutation, publicId, t, utils]);
 
+  if (invalid)
+    return (
+      <Screen edges={['top', 'bottom']} background="grouped">
+        <EmptyState id="invite-invalid" />
+      </Screen>
+    );
   return (
     // Shown for a moment while the invite is accepted, like ContentUnavailableView with progress.
     <Screen edges={['top', 'bottom']} background="grouped">

@@ -1,6 +1,7 @@
 import { type TFunction } from 'i18next';
 
 import { toast } from '@/components/ui';
+import { emptyCopy } from '@/i18n/empty';
 import { confirmAction } from '@/lib/dialogs';
 import { enablePush, markPushOffered, shouldOfferPush } from '@/lib/push';
 import { useAuthStore } from '@/store/authStore';
@@ -32,10 +33,11 @@ export const offerPushAfterExpense = async (t: TFunction) => {
   await markPushOffered();
 
   setTimeout(() => {
+    const { title, line, button } = emptyCopy(t, 'notifications-off');
     confirmAction({
-      title: t('notifications.prompt_title'),
-      message: t('notifications.prompt_message'),
-      confirmLabel: t('notifications.prompt_enable'),
+      title,
+      message: line,
+      confirmLabel: button!,
       cancelLabel: t('notifications.prompt_later'),
       onConfirm: () => {
         turnOnPush(sessionToken, t).catch((error: unknown) => {

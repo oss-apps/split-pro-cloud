@@ -1,3 +1,4 @@
+import { EmptyState } from '~/components/EmptyState';
 import { AlertTriangle, Check, Eye, PencilLine, ShieldCheck } from 'lucide-react';
 import { type GetServerSideProps } from 'next';
 import Head from 'next/head';
@@ -83,11 +84,7 @@ const AuthorizePage: React.FC<Props> = (props) => {
   if ('error' === props.kind) {
     return (
       <Shell>
-        <h1 className="text-xl font-semibold">Can&apos;t connect this app</h1>
-        <p className="mt-3 text-muted-foreground">{props.message}</p>
-        <p className="mt-6 text-sm text-muted-foreground">
-          You can close this page. Nothing was shared.
-        </p>
+        <EmptyState id="oauth-error" />
       </Shell>
     );
   }

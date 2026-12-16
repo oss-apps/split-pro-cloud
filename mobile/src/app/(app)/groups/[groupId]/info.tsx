@@ -49,10 +49,8 @@ const GroupInfo = () => {
     return (
       <Screen edges={[]} background="grouped">
         <EmptyState
-          icon={notFound ? icons.groups : icons.error}
-          title={notFound ? t('groups.not_found') : t('groups.group_load_error')}
-          description={notFound ? t('groups.not_found_description') : query.error?.message}
-          actionLabel={notFound ? undefined : t('common.retry')}
+          id={notFound ? 'group-missing' : 'group-error'}
+          error={query.error}
           onAction={notFound ? undefined : () => void query.refetch()}
         />
       </Screen>
@@ -123,7 +121,7 @@ const GroupInfo = () => {
       {/* An archived group is read-only */}
       {exit.isArchived ? null : <DefaultSplitSection group={group} />}
 
-      <GroupRecurringRules groupId={groupId} />
+      <GroupRecurringRules groupId={groupId} archived={exit.isArchived} />
 
       <Section header={t('groups.details')}>
         <ListRow

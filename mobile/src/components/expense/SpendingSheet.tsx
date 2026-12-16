@@ -1,3 +1,5 @@
+import { EmptyState } from '@/components/ui/EmptyState';
+import { router } from 'expo-router';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ScrollView, StyleSheet, View } from 'react-native';
@@ -17,6 +19,7 @@ import { colors, layout, radii, spacing } from '@/theme/tokens';
 import { CategoryIcon } from './categoryIcons';
 
 interface SpendingProps {
+  archived?: boolean;
   groupId?: number;
   firstExpenseAt?: Date;
 }
@@ -35,12 +38,17 @@ export const SpendingSheet: React.FC<SpendingProps & { visible: boolean; onClose
       padded={false}
       title={props.groupId ? t('groups.stats') : t('activity.your_share')}
     >
-      <Spending {...props} />
+      <Spending onClose={onClose} {...props} />
     </Sheet>
   );
 };
 
-const Spending = ({ groupId, firstExpenseAt }: SpendingProps) => {
+const Spending = ({
+  archived,
+  groupId,
+  firstExpenseAt,
+  onClose,
+}: SpendingProps & { onClose: () => void }) => {
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const [selected, setSelected] = useState<string>();
@@ -51,15 +59,26 @@ const Spending = ({ groupId, firstExpenseAt }: SpendingProps) => {
     { enabled: !!groupId },
   );
   const personal = api.user.getSpending.useQuery({ timeZone }, { enabled: !groupId });
-  const { data, isError } = groupId ? group : personal;
-  if (isError) return <Text align="center">{t('common.something_went_wrong')}</Text>;
+  const { data, isError, error, refetch } = groupId ? group : personal;
+  if (isError)
+    return <EmptyState id="spending-error" error={error} onAction={() => void refetch()} />;
   if (!data) return <Spinner />;
   const month = spendingMonth(data, selected, locale);
   if (!month)
     return (
-      <Text align="center" color="secondaryLabel">
-        {t('activity.no_spending')}
-      </Text>
+      <EmptyState
+        id="spending-new"
+        onAction={
+          archived
+            ? undefined
+            : () => {
+                onClose();
+                router.push(
+                  groupId ? { pathname: '/add', params: { groupId: String(groupId) } } : '/add',
+                );
+              }
+        }
+      />
     );
   return (
     <ScrollView
@@ -87,6 +106,12 @@ const Spending = ({ groupId, firstExpenseAt }: SpendingProps) => {
           onPress={() => setSelected(month.next)}
         />
       </View>
+      {!month.currencies.length && (
+        <EmptyState
+          id="spending-month"
+          onAction={() => setSelected(month.previous ?? month.next)}
+        />
+      )}
       {month.currencies.map(({ currency, total, categories }) => (
         <View key={currency} style={styles.currency}>
           <View style={styles.line}>

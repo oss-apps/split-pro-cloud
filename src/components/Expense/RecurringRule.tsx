@@ -1,3 +1,5 @@
+import { EmptyState } from '~/components/EmptyState';
+import Router from 'next/router';
 import { RecurringStatus } from '@prisma/client';
 import { Pause, Play, Repeat, Trash2 } from 'lucide-react';
 import React from 'react';
@@ -161,7 +163,10 @@ export const ExpenseRecurringRule: React.FC<{ ruleId: number }> = ({ ruleId }) =
 };
 
 /** The group's recurring expenses, in its settings. */
-export const GroupRecurringRules: React.FC<{ groupId: number }> = ({ groupId }) => {
+export const GroupRecurringRules: React.FC<{ groupId: number; archived: boolean }> = ({
+  groupId,
+  archived,
+}) => {
   const { t } = useTranslation();
   const rulesQuery = api.recurring.getGroupRules.useQuery({ groupId });
   const rules = rulesQuery.data ?? [];
@@ -175,10 +180,19 @@ export const GroupRecurringRules: React.FC<{ groupId: number }> = ({ groupId }) 
             <RecurringRule key={rule.id} rule={rule} showExpense />
           ))}
         </div>
+      ) : rulesQuery.isLoading ? (
+        '…'
+      ) : rulesQuery.isError ? (
+        <EmptyState
+          id={rulesQuery.isPaused ? 'offline' : 'group-expenses-error'}
+          onAction={() => void rulesQuery.refetch()}
+        />
       ) : (
-        <p className="mt-1 text-sm text-muted-foreground">
-          {rulesQuery.isLoading ? '…' : t('recurrence.group_none')}
-        </p>
+        <EmptyState
+          compact
+          id="group-recurring"
+          onAction={archived ? undefined : () => void Router.push(`/add?groupId=${groupId}`)}
+        />
       )}
     </div>
   );

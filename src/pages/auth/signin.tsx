@@ -1,7 +1,8 @@
 'use client';
+import { emptyNotice } from '~/utils/emptyStates';
 import { Turnstile } from '@marsidev/react-turnstile';
 import { turnstileSiteKey } from '~/server/turnstile';
-import { SIGNUP_UNAVAILABLE, TURNSTILE_FAILED } from '~/utils/emailSignIn';
+
 import { type ClientSafeProvider, getProviders, signIn } from 'next-auth/react';
 import Head from 'next/head';
 import { useRouter } from 'next/router';
@@ -52,17 +53,23 @@ const OTP_LENGTH = 6;
 function getSignInErrorMessage(t: TFunction, error: string) {
   const rateLimited = /^RateLimited:(\d+)$/.exec(error);
   if (rateLimited) {
-    return t('auth.rate_limited', { count: Number(rateLimited[1]) });
+    return emptyNotice(t, 'code-wait', {
+      time: new Intl.NumberFormat('en', {
+        style: 'unit',
+        unit: 'minute',
+        unitDisplay: 'long',
+      }).format(Number(rateLimited[1])),
+    });
   }
 
   if ('Verification' === error) {
     return t('auth.code_invalid');
   }
 
-  if ('Turnstile' === error) return TURNSTILE_FAILED;
-  if ('SignupUnavailable' === error) return SIGNUP_UNAVAILABLE;
+  if ('Turnstile' === error) return emptyNotice(t, 'signin-check');
+  if ('SignupUnavailable' === error) return emptyNotice(t, 'signin-email');
 
-  return t('auth.sign_in_failed');
+  return emptyNotice(t, 'signin-error');
 }
 
 const otpSchema = z.object({
@@ -113,7 +120,7 @@ const Home: NextPage<{
   const [turnstileToken, setTurnstileToken] = useState('');
   const challengeFailed = () => {
     setTurnstileToken('');
-    setEmailError(TURNSTILE_FAILED);
+    setEmailError(emptyNotice(t, 'signin-check'));
     setEmailStatus('error');
   };
   const router = useRouter();

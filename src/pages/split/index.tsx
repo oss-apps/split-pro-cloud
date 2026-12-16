@@ -1,3 +1,4 @@
+import { EmptyState } from '~/components/EmptyState';
 import { ArrowRight, ChevronRight, UserPlus, X } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
@@ -145,9 +146,7 @@ const Setup = () => {
                 <ArrowRight className="h-4 w-4" />
               </button>
             </div>
-            {2 > filled.length ? (
-              <p className="mt-3 text-xs text-ink-soft">Add at least two names to start.</p>
-            ) : null}
+            {2 > filled.length ? <EmptyState compact id="quick-new" /> : null}
           </form>
         </Panel>
 

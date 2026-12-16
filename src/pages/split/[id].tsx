@@ -1,3 +1,4 @@
+import { EmptyState } from '~/components/EmptyState';
 import { ArrowLeft } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
@@ -68,31 +69,16 @@ const QuickSplitGroupPage = () => {
         <div className="mt-6">
           {notFound ? (
             <Panel>
-              <p className="text-lg font-medium text-ink">This split does not exist</p>
-              <p className="mt-2 text-sm text-ink-soft">
-                Check that you have the whole link. If it was copied from a message, the end may
-                have been cut off.
-              </p>
-              <Link
-                href={QUICK_SPLIT_PATH}
-                className="mt-6 inline-flex h-11 items-center rounded-lg bg-primary px-5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
-              >
-                Start a new split
-              </Link>
+              <EmptyState id="quick-missing" onAction={() => void router.push(QUICK_SPLIT_PATH)} />
             </Panel>
           ) : split ? (
             <GroupView split={split} />
-          ) : splitQuery.error ? (
+          ) : splitQuery.isError || splitQuery.isPaused ? (
             <Panel>
-              <p className="text-lg font-medium text-ink">Could not load this split</p>
-              <p className="mt-2 text-sm text-ink-soft">{splitQuery.error.message}</p>
-              <button
-                type="button"
-                onClick={() => splitQuery.refetch().catch(console.error)}
-                className="mt-6 inline-flex h-11 items-center rounded-lg border border-ink/15 px-5 text-sm text-ink transition-colors hover:bg-ink/5"
-              >
-                Try again
-              </button>
+              <EmptyState
+                id={splitQuery.isPaused ? 'offline' : 'quick-error'}
+                onAction={() => void splitQuery.refetch()}
+              />
             </Panel>
           ) : (
             <div className="h-[520px] animate-pulse rounded-xl border border-ink/10" />

@@ -5,7 +5,7 @@ import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 
 import { type ChangelogItem, markSeen } from '~/lib/whatsNew';
 
-import { EmptyState, FullScreenSpinner, Text, icons } from '@/components/ui';
+import { EmptyState, FullScreenSpinner, Text } from '@/components/ui';
 import { EntryImage } from '@/components/whats-new/EntryImage';
 import {
   PLATFORM_NAMES,
@@ -107,12 +107,12 @@ const WhatsNew = () => {
       {changelog.isLoading ? <FullScreenSpinner /> : null}
       {changelog.isError && !entries ? (
         <EmptyState
-          icon={icons.error}
-          title={t('whats_new.load_failed')}
-          actionLabel={t('common.retry')}
+          id="updates-error"
+          error={changelog.error}
           onAction={() => void changelog.refetch()}
         />
       ) : null}
+      {entries && !entries.length && !changelog.isError ? <EmptyState id="updates-new" /> : null}
       {entries?.map((entry, index) => {
         const month = monthOf(entry.date, i18n.language);
         const previous = entries[index - 1];

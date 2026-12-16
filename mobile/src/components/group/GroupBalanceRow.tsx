@@ -1,3 +1,4 @@
+import { emptyCopy } from '@/i18n/empty';
 import { Link, router } from 'expo-router';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
@@ -43,7 +44,7 @@ export const GroupBalanceRow: React.FC<GroupBalanceRowProps> = ({ group }) => {
       title={group.name}
       subtitle={
         settled
-          ? t('groups.settled_up')
+          ? emptyCopy(t, 'group-clear').title
           : 0 === amount
             ? t('groups.open_balances')
             : 0 < amount

@@ -1,3 +1,5 @@
+import { EmptyState } from '~/components/EmptyState';
+import { emptyCopy, emptyNotice } from '~/utils/emptyStates';
 import React from 'react';
 import { type GroupBalance, type User, SplitType } from '@prisma/client';
 import { type User as NextUser } from 'next-auth';
@@ -169,7 +171,9 @@ export const GroupSettleUp: React.FC<{
           balances.length ? (
             <div>
               {selectionChanged ? (
-                <p className="px-4 py-2 text-sm text-negative">{t('settle.changed_member')}</p>
+                <p className="px-4 py-2 text-sm text-negative">
+                  {emptyNotice(t, 'settle-changed')}
+                </p>
               ) : null}
               {balances.map((b) => {
                 const member = membersById.get(b.firendId);
@@ -191,7 +195,11 @@ export const GroupSettleUp: React.FC<{
               })}
             </div>
           ) : (
-            <p className="mt-10 text-center text-muted-foreground">{t('settle.group_settled')}</p>
+            <EmptyState id="settle-group">
+              <DrawerClose>
+                <Button>{emptyCopy(t, 'settle-group').button}</Button>
+              </DrawerClose>
+            </EmptyState>
           )
         ) : (
           <div className="mt-10">

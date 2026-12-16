@@ -1,3 +1,4 @@
+import { EmptyState } from '~/components/EmptyState';
 import React, { useState } from 'react';
 import { Button } from '~/components/ui/button';
 import { InformationCircleIcon, UserPlusIcon } from '@heroicons/react/24/solid';
@@ -125,7 +126,13 @@ const AddMembers: React.FC<{
           onChange={(e) => setInputValue(e.target.value)}
         />
         {!isEmail.success ? (
-          <p className="mt-4 text-destructive">{t('group.enter_valid_email')}</p>
+          filteredUsers?.length === 0 ? (
+            <EmptyState
+              compact
+              id={inputValue.trim() ? 'members-search' : 'members-new'}
+              onAction={() => setInputValue('')}
+            />
+          ) : null
         ) : (
           <div>
             {enableSendingInvites ? (

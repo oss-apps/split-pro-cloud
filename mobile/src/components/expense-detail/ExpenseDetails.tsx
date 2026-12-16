@@ -1,3 +1,4 @@
+import { emptyCopy } from '@/i18n/empty';
 import { SplitType } from '@prisma/client';
 import { router } from 'expo-router';
 import React, { useState } from 'react';
@@ -170,17 +171,19 @@ export const ExpenseDetails: React.FC<{ expense: Expense; userId: number }> = ({
       {expense.deletedByUser ? (
         <StatusNotice
           icon={icons.trash}
-          title={t('expense.detail.deleted_title')}
-          description={t('expense.detail.deleted_by', {
-            name: nameOf(expense.deletedByUser),
-            date: formatDate(expense.deletedAt ?? expense.createdAt),
-          })}
+          title={emptyCopy(t, 'expense-deleted').title}
+          description={
+            emptyCopy(t, 'expense-deleted', {
+              name: nameOf(expense.deletedByUser),
+              date: formatDate(expense.deletedAt ?? expense.createdAt),
+            }).line
+          }
         />
       ) : !isInvolved ? (
         <StatusNotice
           icon={icons.personMissing}
-          title={t('expense.detail.not_involved_title')}
-          description={t('expense.detail.not_involved_description')}
+          title={emptyCopy(t, 'expense-observer').title}
+          description={emptyCopy(t, 'expense-observer').line}
         />
       ) : null}
 

@@ -1,3 +1,4 @@
+import { EmptyState } from '~/components/EmptyState';
 import { TRPCError } from '@trpc/server';
 import { type GetServerSideProps } from 'next';
 import { BrandWordmark } from '~/components/BrandMark';
@@ -9,8 +10,7 @@ export default function InvalidInvite() {
   return (
     <div className="flex h-full flex-col items-center justify-center px-6 text-center">
       <BrandWordmark className="mb-8 text-3xl" />
-      <h1 className="text-lg font-semibold">This invite link isn&apos;t valid anymore.</h1>
-      <p className="mt-1 text-muted-foreground">Ask for a new one.</p>
+      <EmptyState id="invite-invalid" />
     </div>
   );
 }

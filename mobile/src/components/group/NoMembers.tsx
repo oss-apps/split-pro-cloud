@@ -1,3 +1,4 @@
+import { EmptyState } from '@/components/ui/EmptyState';
 import { router } from 'expo-router';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
@@ -14,24 +15,24 @@ export const NoMembers: React.FC<{ group: { id: number; name: string; publicId: 
   const { t } = useTranslation();
 
   return (
-    <Section footer={t('groups.no_members')}>
-      <ListRow
-        left={<Icon name={icons.groupAdd} color={colors.tint} />}
-        title={t('groups.add_members')}
-        action
-        onPress={() =>
+    <>
+      <EmptyState
+        id="group-alone"
+        onAction={() =>
           router.push({
             pathname: '/groups/[groupId]/add-members',
             params: { groupId: String(group.id) },
           })
         }
       />
-      <ListRow
-        left={<Icon name={icons.share} color={colors.tint} />}
-        title={t('groups.share_invite_link')}
-        action
-        onPress={() => void shareInviteLink(group, t)}
-      />
-    </Section>
+      <Section>
+        <ListRow
+          left={<Icon name={icons.share} color={colors.tint} />}
+          title={t('groups.share_invite_link')}
+          action
+          onPress={() => void shareInviteLink(group, t)}
+        />
+      </Section>
+    </>
   );
 };

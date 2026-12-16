@@ -1,3 +1,4 @@
+import { emptyNotice } from '@/i18n/empty';
 import { TRPCClientError } from '@trpc/client';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -142,7 +143,7 @@ const DeleteAccount = () => {
 
   if ('code' === step) {
     const status = isLocked
-      ? t('auth.too_many_attempts', { time: formatDuration(verifySecondsLeft) })
+      ? emptyNotice(t, 'code-wait', { time: formatDuration(verifySecondsLeft) })
       : error;
 
     return (

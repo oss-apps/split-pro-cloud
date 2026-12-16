@@ -1,3 +1,4 @@
+import { emptyNotice } from '~/utils/emptyStates';
 import { RowList } from '~/components/ui/row-list';
 import { TRPCClientError } from '@trpc/client';
 import { REGEXP_ONLY_DIGITS_AND_CHARS } from 'input-otp';
@@ -172,7 +173,7 @@ export const DeleteAccount: React.FC = () => {
   };
 
   const status = isLocked
-    ? t('delete_account.too_many_attempts', { time: formatDuration(verifySecondsLeft) })
+    ? emptyNotice(t, 'code-wait', { time: formatDuration(verifySecondsLeft) })
     : error;
 
   return (

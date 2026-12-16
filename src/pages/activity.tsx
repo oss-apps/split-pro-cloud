@@ -1,3 +1,5 @@
+import { EmptyState } from '~/components/EmptyState';
+import Router from 'next/router';
 import { RowList } from '~/components/ui/row-list';
 import Head from 'next/head';
 import MainLayout from '~/components/Layout/MainLayout';
@@ -66,7 +68,7 @@ const ActivityPage: NextPageWithUser = ({ user }) => {
       <MainLayout title={t('nav.activity')} actions={<SpendingDrawer />}>
         <div className=" h-full px-4">
           <RowList>
-            {expensesQuery.isLoading ? (
+            {expensesQuery.isLoading && !expensesQuery.isPaused ? (
               showProgress ? (
                 <div className="mt-10 flex justify-center">
                   <LoadingSpinner className="text-primary" />
@@ -74,10 +76,13 @@ const ActivityPage: NextPageWithUser = ({ user }) => {
               ) : null
             ) : (
               <>
-                {!expensesQuery.data?.length ? (
-                  <div className="mt-[30vh] text-center text-muted-foreground">
-                    {t('activity.empty')}
-                  </div>
+                {!expensesQuery.data && (expensesQuery.isError || expensesQuery.isPaused) ? (
+                  <EmptyState
+                    id={expensesQuery.isPaused ? 'offline' : 'activity-error'}
+                    onAction={() => void expensesQuery.refetch()}
+                  />
+                ) : !expensesQuery.data?.length ? (
+                  <EmptyState id="activity-new" onAction={() => void Router.push('/add')} />
                 ) : null}
                 {expensesQuery.data?.map((e, index, expenses) => (
                   <Fragment key={e.expenseId}>

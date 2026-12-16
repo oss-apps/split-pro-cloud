@@ -3,7 +3,6 @@ import { SearchIcon, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { cn } from '~/lib/utils';
 import { Input } from '~/components/ui/input';
-import { Button } from '~/components/ui/button';
 import {
   MAX_SEARCH_LENGTH,
   type ExpenseFilter,
@@ -124,18 +123,6 @@ export const ExpenseSearch: React.FC<{
           })}
         </div>
       ) : null}
-    </div>
-  );
-};
-
-export const NoMatchingExpenses: React.FC<{ onClear: () => void }> = ({ onClear }) => {
-  const { t } = useTranslation();
-  return (
-    <div className="mt-10 flex flex-col items-center gap-2 text-sm text-muted-foreground">
-      {t('expense_search.no_matches')}
-      <Button size="sm" variant="secondary" onClick={onClear}>
-        {t('expense_search.clear')}
-      </Button>
     </div>
   );
 };

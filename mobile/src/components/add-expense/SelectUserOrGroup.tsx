@@ -178,9 +178,9 @@ export const SelectUserOrGroup: React.FC = () => {
 
       {!isLoading && !isEmail && !friends?.length && !groups?.length ? (
         <EmptyState
-          icon={icons.groups}
-          title={t('expense.no_matches')}
-          description={t('expense.no_matches_description')}
+          id={email ? 'participant-search' : 'participant-new'}
+          compact
+          onAction={() => setNameOrEmail('')}
         />
       ) : null}
     </View>

@@ -70,17 +70,15 @@ const Groups = () => {
   ) : null;
 
   const empty = (() => {
-    if (groupsQuery.isLoading) {
+    if (groupsQuery.isLoading || (groupsQuery.isSuccess && archivedQuery.isLoading)) {
       return <FullScreenSpinner />;
     }
 
     if (groupsQuery.isError && !groupsQuery.data) {
       return (
         <EmptyState
-          icon={icons.error}
-          title={t('groups.load_error')}
-          description={groupsQuery.error.message}
-          actionLabel={t('common.retry')}
+          id="groups-error"
+          error={groupsQuery.error}
           onAction={() => void groupsQuery.refetch()}
         />
       );
@@ -88,10 +86,8 @@ const Groups = () => {
 
     return (
       <EmptyState
-        icon={icons.groups}
-        title={t('screens.groups_empty')}
-        description={t('groups.empty_description')}
-        actionLabel={t('groups.create_group')}
+        id={archivedGroups.length ? 'groups-archived' : 'groups-new'}
+        compact={!!archivedGroups.length}
         onAction={openCreateGroup}
       />
     );

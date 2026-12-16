@@ -5,7 +5,7 @@ import { ScrollView, StyleSheet } from 'react-native';
 
 import { FriendSettleUp, GroupSettleUp } from '@/components/settle';
 import { SettleHeader } from '@/components/settle/shared';
-import { EmptyState, icons } from '@/components/ui';
+import { EmptyState } from '@/components/ui';
 import { colors, spacing } from '@/theme/tokens';
 
 const toId = (value: string | undefined) => {
@@ -36,11 +36,7 @@ const SettleUp = () => {
     return (
       <>
         <SettleHeader title={t('screens.settle_up')} />
-        <EmptyState
-          icon={icons.settle}
-          title={t('screens.settle_up')}
-          description={t('balances.settle.missing_params')}
-        />
+        <EmptyState id="settle-target" />
       </>
     );
   })();

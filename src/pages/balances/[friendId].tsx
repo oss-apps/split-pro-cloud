@@ -1,3 +1,4 @@
+import { EmptyState } from '~/components/EmptyState';
 import { RowList } from '~/components/ui/row-list';
 import Head from 'next/head';
 import MainLayout from '~/components/Layout/MainLayout';
@@ -25,11 +26,7 @@ import { DeleteFriend } from '~/components/Friend/DeleteFriend';
 import { Export } from '~/components/Friend/Export';
 import { DateColumn, MonthHeader } from '~/components/Expense/ExpenseListDate';
 import { RepeatIcon } from '~/components/Expense/RepeatIcon';
-import {
-  ExpenseSearch,
-  NoMatchingExpenses,
-  useExpenseSearch,
-} from '~/components/Expense/ExpenseSearch';
+import { ExpenseSearch, useExpenseSearch } from '~/components/Expense/ExpenseSearch';
 import { isNewMonth } from '~/utils/dates';
 import { useTranslation } from 'react-i18next';
 
@@ -66,6 +63,16 @@ const FriendPage: NextPageWithUser = ({ user }) => {
       e.group?.name,
     ],
     [user.id, t, friendName],
+  );
+  const breakdown = api.user.getBalanceBreakdownWithFriend.useQuery(
+    { friendId: _friendId },
+    {
+      enabled:
+        !!_friendId &&
+        !!listedExpenses?.length &&
+        !!balances.data &&
+        balances.data.every((b) => !b.amount),
+    },
   );
   const expenseSearch = useExpenseSearch(listedExpenses, getExpenseOtherText);
 
@@ -105,10 +112,24 @@ const FriendPage: NextPageWithUser = ({ user }) => {
           </div>
         }
       >
-        {balances.isLoading ||
-        expenses.isLoading ||
-        friendQuery.isLoading ||
-        !friendQuery.data ? null : (
+        {!friendQuery.data &&
+        (friendQuery.isSuccess || friendQuery.error?.data?.code === 'NOT_FOUND') ? (
+          <EmptyState id="friend-missing" onAction={() => void router.push('/balances')} />
+        ) : [friendQuery, expenses, balances].some((q) => !q.data && (q.isPaused || q.isError)) ? (
+          <EmptyState
+            id={
+              [friendQuery, expenses, balances].some((q) => q.isPaused) ? 'offline' : 'friend-error'
+            }
+            onAction={() => {
+              void friendQuery.refetch();
+              void expenses.refetch();
+              void balances.refetch();
+            }}
+          />
+        ) : balances.isLoading ||
+          expenses.isLoading ||
+          friendQuery.isLoading ||
+          !friendQuery.data ? null : (
           <motion.div className="mb-28" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
             <div className="mx-4 flex flex-wrap gap-2">
               <div className=" text-negative">
@@ -180,6 +201,25 @@ const FriendPage: NextPageWithUser = ({ user }) => {
               </Button> */}
             </div>
             <RowList className="mx-4 mt-4 gap-3">
+              {!expenseSearch.isFiltering && listedExpenses?.length === 0 && (
+                <EmptyState
+                  id="friend-new"
+                  values={{ name: friendName ?? friendQuery.data.email ?? '' }}
+                  onAction={() => void router.push(`/add?friendId=${_friendId}`)}
+                />
+              )}
+              {!!listedExpenses?.length &&
+                !expenseSearch.isFiltering &&
+                balances.data?.every((b) => !b.amount) &&
+                breakdown.data?.every(
+                  (b) => !b.total && !b.nonGroup && b.groups.every((g) => !g.amount),
+                ) && (
+                  <EmptyState
+                    compact
+                    id="friend-clear"
+                    values={{ name: friendName ?? friendQuery.data.email ?? '' }}
+                  />
+                )}
               {listedExpenses?.length ? (
                 <ExpenseSearch
                   key={expenseSearch.resetKey}
@@ -189,7 +229,7 @@ const FriendPage: NextPageWithUser = ({ user }) => {
                 />
               ) : null}
               {expenseSearch.isFiltering && !expenseSearch.filtered?.length ? (
-                <NoMatchingExpenses onClear={expenseSearch.clear} />
+                <EmptyState id="friend-search" onAction={expenseSearch.clear} />
               ) : null}
               {expenseSearch.filtered?.map((e, index, expenseList) => {
                 const youPaid = e.paidBy === user.id;

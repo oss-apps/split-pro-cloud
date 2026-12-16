@@ -1,3 +1,5 @@
+import { EmptyState } from '~/components/EmptyState';
+import { emptyCopy, emptyNotice } from '~/utils/emptyStates';
 import React from 'react';
 import clsx from 'clsx';
 import { Button } from '../ui/button';
@@ -182,10 +184,20 @@ export const SettleUp: React.FC<{
             </div>
             {breakdown ? saveButton(' mx-auto text-brand lg:hidden', 'ghost') : <div></div>}
           </div>
-          {!breakdown ? (
+          {breakdownQuery.isError && !breakdownQuery.data ? (
+            <EmptyState id="settle-error" onAction={() => void breakdownQuery.refetch()} />
+          ) : !currencies.length && breakdownQuery.data ? (
+            <EmptyState id="settle-friend" values={{ name: friend.name ?? friend.email ?? '' }}>
+              <DrawerClose>
+                <Button>{emptyCopy(t, 'settle-friend').button}</Button>
+              </DrawerClose>
+            </EmptyState>
+          ) : !breakdown ? (
             <div>
               {selectionChanged ? (
-                <p className="px-4 py-2 text-sm text-negative">{t('settle.changed_currency')}</p>
+                <p className="px-4 py-2 text-sm text-negative">
+                  {emptyNotice(t, 'settle-changed')}
+                </p>
               ) : null}
               {currencies.map((b) => (
                 <div
@@ -197,7 +209,7 @@ export const SettleUp: React.FC<{
                     <div className="flex items-center justify-between">
                       <p className="text-foreground">{b.currency}</p>
                       <p className="text-right text-xs text-muted-foreground">
-                        {t('settle.settled_in_groups')}
+                        {emptyNotice(t, 'settle-offset')}
                       </p>
                     </div>
                   ) : (
@@ -240,7 +252,9 @@ export const SettleUp: React.FC<{
                           </p>
                           {d.hint ? (
                             <p className="text-xs text-muted-foreground">
-                              {translateMessage(t, d.hint, i18n.language)}
+                              {d.disabled
+                                ? emptyNotice(t, 'settle-disabled')
+                                : translateMessage(t, d.hint, i18n.language)}
                             </p>
                           ) : null}
                         </div>
@@ -263,7 +277,7 @@ export const SettleUp: React.FC<{
                     </p>
                   ) : null}
                   {selectionChanged ? (
-                    <p className="mt-2 text-sm text-negative">{t('settle.changed_destination')}</p>
+                    <p className="mt-2 text-sm text-negative">{emptyNotice(t, 'settle-changed')}</p>
                   ) : null}
                 </div>
               ) : null}

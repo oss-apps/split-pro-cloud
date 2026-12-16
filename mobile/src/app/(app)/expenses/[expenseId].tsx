@@ -104,17 +104,11 @@ const ExpenseDetail = () => {
 
     if (expenseQuery.isError) {
       return isNotFound ? (
-        <EmptyState
-          icon={icons.receipt}
-          title={t('expense.detail.not_found')}
-          description={t('expense.detail.not_found_description')}
-        />
+        <EmptyState id="expense-missing" />
       ) : (
         <EmptyState
-          icon={icons.error}
-          title={t('expense.detail.load_failed')}
-          description={expenseQuery.error.message}
-          actionLabel={t('common.retry')}
+          id="expense-error"
+          error={expenseQuery.error}
           onAction={() => void expenseQuery.refetch()}
         />
       );

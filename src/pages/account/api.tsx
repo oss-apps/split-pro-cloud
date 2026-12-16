@@ -1,3 +1,6 @@
+import { EmptyState } from '~/components/EmptyState';
+import { emptyCopy } from '~/utils/emptyStates';
+import Router from 'next/router';
 import { RowList } from '~/components/ui/row-list';
 import { ApiScope } from '@prisma/client';
 import { AppWindow, Check, ChevronLeft, Copy, KeyRound, Plus } from 'lucide-react';
@@ -315,7 +318,7 @@ const ApiAccessPage: NextPageWithUser = () => {
                           ? t('api_access.last_used', {
                               date: formatDate(connection.lastUsedAt, i18n.language),
                             })
-                          : t('api_access.never_used')}
+                          : `${emptyCopy(t, 'access-unused').title} · ${emptyCopy(t, 'access-unused').line}`}
                       </div>
                     </div>
                     <Disconnect id={connection.id} name={connection.name} />
@@ -323,7 +326,20 @@ const ApiAccessPage: NextPageWithUser = () => {
                 ))
               ) : (
                 <li className="p-4 text-sm text-muted-foreground">
-                  {list.isLoading ? '…' : t('api_access.apps_empty')}
+                  {!list.data && (list.isPaused || list.isError) ? (
+                    <EmptyState
+                      id={list.isPaused ? 'offline' : 'access-error'}
+                      onAction={() => void list.refetch()}
+                    />
+                  ) : list.isLoading ? (
+                    '…'
+                  ) : (
+                    <EmptyState
+                      compact
+                      id="apps-new"
+                      onAction={() => void Router.push('/docs/connect')}
+                    />
+                  )}
                 </li>
               )}
             </RowList>
@@ -352,7 +368,7 @@ const ApiAccessPage: NextPageWithUser = () => {
                           ? t('api_access.last_used', {
                               date: formatDate(key.lastUsedAt, i18n.language),
                             })
-                          : t('api_access.never_used')}
+                          : `${emptyCopy(t, 'access-unused').title} · ${emptyCopy(t, 'access-unused').line}`}
                       </div>
                     </div>
                     <RevokeKey id={key.id} name={key.name} />
@@ -360,7 +376,7 @@ const ApiAccessPage: NextPageWithUser = () => {
                 ))
               ) : (
                 <li className="p-4 text-sm text-muted-foreground">
-                  {list.isLoading ? '…' : t('api_access.keys_empty')}
+                  {!list.data ? list.isLoading ? '…' : null : <EmptyState compact id="keys-new" />}
                 </li>
               )}
             </RowList>

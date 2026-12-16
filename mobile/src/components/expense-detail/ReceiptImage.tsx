@@ -1,3 +1,4 @@
+import { emptyCopy } from '@/i18n/empty';
 import { Image } from 'expo-image';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -91,8 +92,8 @@ export const ReceiptRow: React.FC<{ fileKey: string }> = ({ fileKey }) => {
             <Icon name={icons.receipt} size={20} color={colors.secondaryLabel} />
           </View>
         }
-        title={t('expense.detail.receipt')}
-        subtitle={t('expense.detail.receipt_attached')}
+        title={emptyCopy(t, 'receipt-hidden').title}
+        subtitle={emptyCopy(t, 'receipt-hidden').line}
       />
     );
   }

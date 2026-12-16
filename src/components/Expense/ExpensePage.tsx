@@ -1,3 +1,4 @@
+import { emptyNotice } from '~/utils/emptyStates';
 import { type ExpenseParticipant, type Expense, type User, SplitType } from '@prisma/client';
 import { type User as NextUser } from 'next-auth';
 import { isSameDay } from 'date-fns';
@@ -78,8 +79,8 @@ const ExpenseDetails: React.FC<ExpenseDetailsProps> = ({ user, expense, storageP
             ) : null}
             {expense.deletedByUser ? (
               <p className=" text-sm text-negative">
-                {t('expense.deleted_by', {
-                  name: expense.deletedByUser.name ?? expense.addedByUser.email,
+                {emptyNotice(t, 'expense-deleted', {
+                  name: expense.deletedByUser.name ?? expense.deletedByUser.email ?? '',
                   date: formatDate(expense.deletedAt ?? expense.createdAt),
                 })}
               </p>

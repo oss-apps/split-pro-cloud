@@ -1,5 +1,6 @@
+import type { SearchBarCommands } from 'react-native-screens';
 import { Stack, router } from 'expo-router';
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { SectionList, StyleSheet, View } from 'react-native';
 import { z } from 'zod';
@@ -47,6 +48,7 @@ const AddMembers = () => {
   const { invitesEnabled } = useAppConfig();
   const [sendingInvite, setSendingInvite] = useState(false);
   const [selected, setSelected] = useState<Set<number>>(() => new Set());
+  const searchBar = useRef<SearchBarCommands>(null);
   const [query, setQuery] = useState('');
   const submitGuard = useSubmitGuard();
 
@@ -77,6 +79,7 @@ const AddMembers = () => {
   const header = (
     <>
       <Stack.SearchBar
+        ref={searchBar}
         placeholder={t('groups.search_people')}
         onChangeText={(event) => setQuery(event.nativeEvent.text)}
         autoCapitalize="none"
@@ -103,7 +106,7 @@ const AddMembers = () => {
     return (
       <Screen edges={[]} background="grouped">
         {header}
-        <EmptyState icon={icons.groups} title={t('groups.not_found')} />
+        <EmptyState id="group-missing" />
       </Screen>
     );
   }
@@ -211,9 +214,11 @@ const AddMembers = () => {
   const noMatches =
     '' !== search && !matches.length && !email.success && !friendsQuery.isLoading ? (
       <EmptyState
-        icon={icons.search}
-        title={t('groups.no_friend_matches')}
-        description={t('groups.enter_valid_email')}
+        id="members-search"
+        onAction={() => {
+          searchBar.current?.clearText();
+          setQuery('');
+        }}
       />
     ) : null;
 
@@ -230,7 +235,7 @@ const AddMembers = () => {
       return null;
     }
 
-    return <EmptyState icon={icons.person} title={t('groups.no_friends')} />;
+    return <EmptyState id="members-new" />;
   })();
 
   return (

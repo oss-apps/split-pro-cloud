@@ -1,3 +1,4 @@
+import { emptyCopy } from '@/i18n/empty';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -12,7 +13,10 @@ export const ArchivedNotice: React.FC<{ onUnarchive: () => void; loading: boolea
   const { t } = useTranslation();
 
   return (
-    <Section footer={t('groups.archived_notice')}>
+    <Section
+      header={emptyCopy(t, 'group-archived').title}
+      footer={emptyCopy(t, 'group-archived').line}
+    >
       <ListRow
         left={<Icon name={icons.unarchive} color={colors.tint} />}
         title={t('groups.unarchive')}

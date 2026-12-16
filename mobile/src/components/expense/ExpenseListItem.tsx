@@ -1,3 +1,4 @@
+import { emptyCopy } from '@/i18n/empty';
 import { type Href, Link, router } from 'expo-router';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
@@ -106,7 +107,10 @@ export const ExpenseListItem: React.FC<ExpenseListItemProps> = ({
   const shareLabel = {
     lent: t('balances.expense.you_lent'),
     owe: t('balances.expense.you_owe'),
-    none: undefined === net ? t('balances.expense.not_involved') : t('balances.expense.no_balance'),
+    none:
+      undefined === net
+        ? emptyCopy(t, 'expense-observer').title
+        : emptyCopy(t, 'expense-even').title,
   }[share.tone];
 
   const payment = (() => {

@@ -27,7 +27,6 @@ import {
   Section,
   Spinner,
   Text,
-  icons,
   toast,
 } from '@/components/ui';
 import { type RouterOutputs, api } from '@/lib/api';
@@ -228,7 +227,6 @@ const DefaultSplitEditor: React.FC<{ group: GroupDetails }> = ({ group }) => {
 
 /** Sets the split new expenses in the group start with, like the web's `GroupDefaultSplit`. */
 const DefaultSplitScreen = () => {
-  const { t } = useTranslation();
   const groupId = useGroupIdParam();
   const { group, notFound } = useGroupDetails(groupId);
 
@@ -237,7 +235,7 @@ const DefaultSplitScreen = () => {
       {notFound ? (
         <Screen edges={[]} background="grouped">
           <ModalHeader onCancel={close} />
-          <EmptyState icon={icons.groups} title={t('groups.not_found')} />
+          <EmptyState id="group-missing" />
         </Screen>
       ) : group ? (
         <DefaultSplitEditor group={group} />

@@ -1,5 +1,5 @@
+import { EmptyState } from '~/components/EmptyState';
 import React from 'react';
-import { PlusIcon } from '@heroicons/react/24/solid';
 import { Button } from '~/components/ui/button';
 import { Share, UserPlus } from 'lucide-react';
 import { type Group, type GroupUser } from '@prisma/client';
@@ -23,12 +23,11 @@ const NoMembers: React.FC<{
   }
 
   return (
-    <div className=" mt-[50%] flex flex-col items-center justify-center gap-4">
-      <p className="mb-4 text-center text-muted-foreground">{t('group.no_members')}</p>
+    <EmptyState id="group-alone">
       <Button className="w-[200px]">
         <AddMembers group={group} enableSendingInvites={enableSendingInvites}>
           <UserPlus className="h-5 w-5 text-primary-foreground" />
-          <p>{t('group.add_members_button')}</p>
+          <p>{t('group.add_members')}</p>
         </AddMembers>
       </Button>
       <p className="text-muted-foreground">{t('common.or')}</p>
@@ -42,7 +41,7 @@ const NoMembers: React.FC<{
           t('group.copied')
         )}
       </Button>
-    </div>
+    </EmptyState>
   );
 };
 

@@ -1,8 +1,10 @@
+import { confirmAction } from '@/lib/dialogs';
+import { emptyCopy, emptyNotice } from '@/i18n/empty';
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import React, { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActionSheetIOS, Platform, Pressable, StyleSheet } from 'react-native';
+import { ActionSheetIOS, Linking, Platform, Pressable, StyleSheet } from 'react-native';
 
 import { FILE_SIZE_LIMIT } from '~/lib/constants';
 
@@ -31,6 +33,16 @@ export const ReceiptRow: React.FC<{ isEditing: boolean }> = ({ isEditing }) => {
   // Android can't present the picker while the sheet is still closing, so it opens once it's gone.
   const choiceAfterClose = useRef<Choice | null>(null);
 
+  const reportFailure = () => {
+    const { title, line, button } = emptyCopy(t, 'receipt-failed');
+    confirmAction({
+      title,
+      message: line,
+      confirmLabel: button!,
+      cancelLabel: t('common.cancel'),
+      onConfirm: () => run('library'),
+    });
+  };
   const pick = async (source: Exclude<Choice, 'remove'>) => {
     // Picking takes a while. A form that was reset meanwhile must not get this receipt.
     const { formGeneration } = useAddExpenseStore.getState();
@@ -38,7 +50,14 @@ export const ReceiptRow: React.FC<{ isEditing: boolean }> = ({ isEditing }) => {
     if ('camera' === source) {
       const permission = await ImagePicker.requestCameraPermissionsAsync();
       if (!permission.granted) {
-        toast.error(t('expense.camera_permission'));
+        const { title, line, button } = emptyCopy(t, 'receipt-denied');
+        confirmAction({
+          title,
+          message: line,
+          confirmLabel: button!,
+          cancelLabel: t('common.cancel'),
+          onConfirm: () => void Linking.openSettings().catch(console.warn),
+        });
         return;
       }
     }
@@ -72,7 +91,7 @@ export const ReceiptRow: React.FC<{ isEditing: boolean }> = ({ isEditing }) => {
       setPreview(asset.uri);
       toast.success(t('expense.receipt_uploaded'));
     } else if ('failed' === upload) {
-      toast.error(t('expense.receipt_failed'));
+      reportFailure();
     }
   };
 
@@ -86,7 +105,7 @@ export const ReceiptRow: React.FC<{ isEditing: boolean }> = ({ isEditing }) => {
 
     pick(choice).catch((error: unknown) => {
       console.warn('Error uploading receipt:', error);
-      toast.error(t('expense.receipt_failed'));
+      reportFailure();
     });
   };
 
@@ -142,6 +161,7 @@ export const ReceiptRow: React.FC<{ isEditing: boolean }> = ({ isEditing }) => {
       <Pressable
         style={styles.trigger}
         accessibilityRole="button"
+        accessibilityHint={hasReceipt ? undefined : emptyNotice(t, 'receipt-new')}
         accessibilityLabel={hasReceipt ? t('expense.change_receipt') : t('expense.add_receipt')}
         disabled={isUploading}
         onPress={open}

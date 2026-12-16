@@ -1,3 +1,4 @@
+import { emptyNotice } from '@/i18n/empty';
 import React, { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { type TextInputInstance } from 'react-native';
@@ -132,10 +133,8 @@ export const GroupSettleUp: React.FC<{ groupId: number; friendId?: number }> = (
       <>
         <SettleHeader title={title} />
         <EmptyState
-          icon={icons.error}
-          title={t('balances.settle.load_error')}
-          description={groupQuery.error?.message}
-          actionLabel={t('common.retry')}
+          id="settle-error"
+          error={groupQuery.error}
           onAction={() => void groupQuery.refetch()}
         />
       </>
@@ -147,10 +146,8 @@ export const GroupSettleUp: React.FC<{ groupId: number; friendId?: number }> = (
       return (
         <>
           <SettleHeader title={t('balances.settle.group_title')} />
-          {selectionChanged ? (
-            <Notice>{t('balances.settle.balances_changed_member')}</Notice>
-          ) : null}
-          <EmptyState icon={icons.success} title={t('balances.settle.group_settled')} />
+          {selectionChanged ? <Notice>{emptyNotice(t, 'settle-changed')}</Notice> : null}
+          <EmptyState id="settle-group" />
         </>
       );
     }
@@ -158,7 +155,7 @@ export const GroupSettleUp: React.FC<{ groupId: number; friendId?: number }> = (
     return (
       <>
         <SettleHeader title={t('balances.settle.group_title')} />
-        {selectionChanged ? <Notice>{t('balances.settle.balances_changed_member')}</Notice> : null}
+        {selectionChanged ? <Notice>{emptyNotice(t, 'settle-changed')}</Notice> : null}
         <Section footer={t('balances.settle.member_footer')}>
           {balances.map((b) => {
             const member = membersById.get(b.firendId);

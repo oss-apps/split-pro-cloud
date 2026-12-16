@@ -1,3 +1,4 @@
+import { EmptyState } from '~/components/EmptyState';
 import { SplitType } from '@prisma/client';
 import { useRouter } from 'next/router';
 import React from 'react';
@@ -56,6 +57,7 @@ export const AddOrEditExpensePage: React.FC<{
 }> = ({ isStorageConfigured, enableSendingInvites, enableMultiPayer, expenseId }) => {
   const { t, i18n } = useTranslation();
   const currencyName = useCurrencyName();
+  const [search, setSearch] = React.useState('');
   const [open, setOpen] = React.useState(false);
 
   const showFriends = useAddExpenseStore((s) => s.showFriends);
@@ -415,13 +417,21 @@ export const AddOrEditExpensePage: React.FC<{
                 shouldCloseOnAction
                 open={open}
                 onOpenChange={(openVal) => {
+                  if (!openVal) setSearch('');
                   if (openVal !== open) setOpen(openVal);
                 }}
               >
                 <div className="">
                   <Command className="h-[50vh]">
-                    <CommandInput className="text-lg" placeholder={t('add.search_currency')} />
-                    <CommandEmpty>{t('add.no_currency')}</CommandEmpty>
+                    <CommandInput
+                      value={search}
+                      onValueChange={setSearch}
+                      className="text-lg"
+                      placeholder={t('add.search_currency')}
+                    />
+                    <CommandEmpty>
+                      <EmptyState compact id="currency-search" onAction={() => setSearch('')} />
+                    </CommandEmpty>
                     <div className="h-full overflow-auto">
                       {recentCurrencies.length ? (
                         <CommandGroup heading={t('add.recent')}>

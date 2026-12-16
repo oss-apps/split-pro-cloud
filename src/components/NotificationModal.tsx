@@ -1,3 +1,4 @@
+import { emptyCopy } from '~/utils/emptyStates';
 import React, { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { env } from '~/env';
@@ -103,8 +104,8 @@ export const NotificationModal: React.FC = () => {
     <AlertDialog open={modalOpen}>
       <AlertDialogContent className=" rounded-lg">
         <AlertDialogHeader>
-          <AlertDialogTitle>{t('notifications.prompt_title')}</AlertDialogTitle>
-          <AlertDialogDescription>{t('notifications.prompt_description')}</AlertDialogDescription>
+          <AlertDialogTitle>{emptyCopy(t, 'notifications-off').title}</AlertDialogTitle>
+          <AlertDialogDescription>{emptyCopy(t, 'notifications-off').line}</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel onClick={remindLater}>
@@ -112,7 +113,7 @@ export const NotificationModal: React.FC = () => {
           </AlertDialogCancel>
           <AlertDialogAction onClick={onRequestNotification}>
             <Bell className="mr-1 h-4" />
-            {t('notifications.subscribe')}
+            {emptyCopy(t, 'notifications-off').button}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

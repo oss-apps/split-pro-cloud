@@ -1,3 +1,5 @@
+import { EmptyState } from '@/components/ui/EmptyState';
+import { router } from 'expo-router';
 import { MenuView } from '@expo/ui/community/menu';
 import { type TFunction } from 'i18next';
 import React from 'react';
@@ -189,7 +191,10 @@ const RecurringRuleRow: React.FC<{ rule: Rule }> = ({ rule }) => {
 };
 
 /** The group's recurring expenses, like the web's `GroupRecurringRules`. */
-export const GroupRecurringRules: React.FC<{ groupId: number }> = ({ groupId }) => {
+export const GroupRecurringRules: React.FC<{ groupId: number; archived: boolean }> = ({
+  groupId,
+  archived,
+}) => {
   const { t } = useTranslation();
   const rulesQuery = api.recurring.getGroupRules.useQuery({ groupId });
   const rules = rulesQuery.data ?? [];
@@ -198,12 +203,23 @@ export const GroupRecurringRules: React.FC<{ groupId: number }> = ({ groupId }) 
     <Section header={t('groups.recurring')}>
       {rules.length ? (
         rules.map((rule) => <RecurringRuleRow key={rule.id} rule={rule} />)
+      ) : rulesQuery.isLoading ? (
+        <ListRow title={t('common.loading')} />
+      ) : rulesQuery.isError ? (
+        <EmptyState
+          compact
+          id="group-expenses-error"
+          error={rulesQuery.error}
+          onAction={() => void rulesQuery.refetch()}
+        />
       ) : (
-        <ListRow
-          title={
-            <Text color="secondaryLabel">
-              {rulesQuery.isLoading ? t('common.loading') : t('groups.recurring_none')}
-            </Text>
+        <EmptyState
+          compact
+          id="group-recurring"
+          onAction={
+            archived
+              ? undefined
+              : () => router.push({ pathname: '/add', params: { groupId: String(groupId) } })
           }
         />
       )}

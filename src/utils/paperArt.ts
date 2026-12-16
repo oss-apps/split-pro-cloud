@@ -22,7 +22,7 @@ const sceneKeys = new Set(scenes.map(({ key }) => key));
 const defaults = 64;
 
 // Keep these seeds in sync with the paper-cut generator (src/catalog.mjs).
-const hashId = (id: number) => {
+const hashId = (id: number | string) => {
   let h = 2166136261;
   for (const ch of String(id)) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
   h = Math.imul(h ^ (h >>> 16), 0x7feb352d);
@@ -31,9 +31,38 @@ const hashId = (id: number) => {
 };
 
 const padded = (n: number) => String(n).padStart(2, '0');
-// avatars-v2/src/portrait.mjs hashes numeric user IDs too. The small cuts have heavier features.
+// Columns in each half of the avatars-v2 manifest: reds, greens/deep blues,
+// golds/peach, blues. Separate repeated base colours between the two halves.
+const portraits = [
+  [
+    [9, 2, 15],
+    [14, 1, 6],
+    [3, 8, 11],
+    [4, 5, 10],
+  ],
+  [
+    [20, 21, 23],
+    [22, 16, 0],
+    [17, 19, 13],
+    [12, 18, 7],
+  ],
+] as const;
+
+// A seeded permutation, not independent draws with replacement. Neighbouring
+// blocks have disjoint portraits, so even a run crossing a boundary has 12
+// different faces. Each block reshuffles both the palette and its editions.
+const portraitEdition = (id: number) => {
+  const block = Math.floor((id - 1) / 12);
+  const index = id - 1 - block * 12;
+  const palette = portraits[block & 1]!;
+  const rank = (key: number) => hashId(`face:${block}:${key}`);
+  const order = [0, 1, 2, 3].sort((a, b) => rank(a + 24) - rank(b + 24));
+  const column = palette[order[index % 4]!]!;
+  return [...column].sort((a, b) => rank(a) - rank(b))[Math.floor(index / 4) % 3]!;
+};
+
 export const paperFace = (id: number, theme: 'light' | 'dark', size: number) => {
-  const edition = padded(hashId(id) % 24);
+  const edition = padded(portraitEdition(id));
   const cut = size <= 28 ? 28 : size <= 40 ? 40 : 80;
   return `avatars-v2/${edition}/${theme}-${cut}.webp`;
 };

@@ -1,3 +1,4 @@
+import { EmptyState } from '~/components/EmptyState';
 import { ArrowRight, Check, Pencil, Plus, Trash2, X } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -8,7 +9,6 @@ import {
   Chip,
   CommitInput,
   CurrencySelect,
-  EmptyHint,
   FieldLabel,
   Panel,
   PeopleEditor,
@@ -245,7 +245,7 @@ export const GroupView: React.FC<{ split: QuickSplitData }> = ({ split }) => {
               <p className="mt-0.5 text-sm text-ink-soft">
                 {transfers.length
                   ? `${transfers.length} ${1 === transfers.length ? 'payment settles' : 'payments settle'} everyone`
-                  : 'Nothing to pay yet'}
+                  : null}
               </p>
             </div>
             <div className="mt-3 space-y-2">
@@ -264,15 +264,11 @@ export const GroupView: React.FC<{ split: QuickSplitData }> = ({ split }) => {
                   />
                 ))
               ) : (
-                <EmptyHint>
-                  {spent ? (
-                    <span className="inline-flex items-center gap-2 text-positive">
-                      <Check className="h-4 w-4" /> Everyone is settled up
-                    </span>
-                  ) : (
-                    'Add an expense to see who owes whom.'
-                  )}
-                </EmptyHint>
+                <EmptyState
+                  compact
+                  id={spent ? 'quick-clear' : 'quick-expenses'}
+                  onAction={() => formRef.current?.scrollIntoView({ block: 'center' })}
+                />
               )}
             </div>
             <p className="mt-5 text-xs leading-relaxed text-ink-soft">
@@ -352,9 +348,7 @@ export const GroupView: React.FC<{ split: QuickSplitData }> = ({ split }) => {
                 />
               ))}
             </ul>
-          ) : (
-            <EmptyHint>Expenses and payments show up here.</EmptyHint>
-          )}
+          ) : null}
         </Panel>
       </div>
     </div>

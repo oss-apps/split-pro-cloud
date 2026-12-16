@@ -1,3 +1,4 @@
+import { EmptyState } from '@/components/ui/EmptyState';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, View } from 'react-native';
@@ -27,8 +28,9 @@ export const GroupSummary: React.FC<{
   userId: number;
   groupBalances: Balance[];
   members: Member[];
+  showClear: boolean;
   onInfo: () => void;
-}> = ({ group, userId, groupBalances, members, onInfo }) => {
+}> = ({ group, userId, groupBalances, members, showClear, onInfo }) => {
   const { t } = useTranslation();
   const { name } = group;
   const totals = Object.entries(
@@ -81,10 +83,10 @@ export const GroupSummary: React.FC<{
           </View>
         </View>
       </Pressable>
-      <View style={styles.summary}>
-        <View style={styles.name}>
-          {totals.length ? (
-            totals.map(([currency, amount]) => (
+      {totals.length ? (
+        <View style={styles.summary}>
+          <View style={styles.name}>
+            {totals.map(([currency, amount]) => (
               <View key={currency}>
                 <Text variant="subheadline" color="secondaryLabel">
                   {0 === amount
@@ -104,12 +106,12 @@ export const GroupSummary: React.FC<{
                   {compactMoney(amount, currency)}
                 </Text>
               </View>
-            ))
-          ) : (
-            <Text color="secondaryLabel">{t('groups.balance_settled')}</Text>
-          )}
+            ))}
+          </View>
         </View>
-      </View>
+      ) : showClear ? (
+        <EmptyState compact id="group-clear" />
+      ) : null}
     </>
   );
 };
@@ -125,11 +127,7 @@ export const GroupBalances: React.FC<{
   const myBalances = getMyBalances(groupBalances, userId);
 
   if (!myBalances.length) {
-    return (
-      <Text align="center" color="secondaryLabel" style={styles.empty}>
-        {t('groups.balance_settled')}
-      </Text>
-    );
+    return <EmptyState id="group-clear" />;
   }
 
   return (
@@ -206,7 +204,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   name: { flex: 1, gap: spacing[2] },
-  empty: { padding: spacing[6] },
+
   summary: {
     flexDirection: 'row',
     alignItems: 'center',
