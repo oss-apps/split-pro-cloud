@@ -2,6 +2,8 @@ import { type NextPage } from 'next';
 import { type User } from 'next-auth';
 import { z } from 'zod';
 
+import { MAX_SPLITWISE_BALANCES, MAX_SPLITWISE_GROUP_MEMBERS } from '~/server/api/inputLimits';
+
 // eslint-disable-next-line @typescript-eslint/ban-types
 export type NextPageWithUser<T = {}> = NextPage<{ user: User } & T> & { auth: boolean };
 
@@ -36,28 +38,32 @@ export type SplitwiseGroup = {
   members: SplitwiseUser[];
 };
 
+/** Lengths far beyond anything Splitwise exports, so a request can't carry huge strings. */
+const MAX_SPLITWISE_NAME = 500;
+const MAX_SPLITWISE_URL = 2000;
+
 const SplitwisePictureSchema = z.object({
-  small: z.string(),
-  medium: z.string(),
-  large: z.string(),
+  small: z.string().max(MAX_SPLITWISE_URL),
+  medium: z.string().max(MAX_SPLITWISE_URL),
+  large: z.string().max(MAX_SPLITWISE_URL),
 });
 
 const SplitwiseBalanceSchema = z.object({
-  currency_code: z.string(),
-  amount: z.string(),
+  currency_code: z.string().max(10),
+  amount: z.string().max(50),
 });
 
 export const SplitwiseUserSchema = z.object({
   id: z.number(),
-  first_name: z.string(),
-  last_name: z.string().nullable(),
-  email: z.string().email(),
-  balance: z.array(SplitwiseBalanceSchema),
+  first_name: z.string().max(MAX_SPLITWISE_NAME),
+  last_name: z.string().max(MAX_SPLITWISE_NAME).nullable(),
+  email: z.string().max(320).email(),
+  balance: z.array(SplitwiseBalanceSchema).max(MAX_SPLITWISE_BALANCES),
   picture: SplitwisePictureSchema,
 });
 
 export const SplitwiseGroupSchema = z.object({
   id: z.number(),
-  name: z.string(),
-  members: z.array(SplitwiseUserSchema),
+  name: z.string().max(MAX_SPLITWISE_NAME),
+  members: z.array(SplitwiseUserSchema).max(MAX_SPLITWISE_GROUP_MEMBERS),
 });

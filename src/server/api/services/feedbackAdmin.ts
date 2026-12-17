@@ -19,6 +19,8 @@ import { isUniqueViolation } from './feedbackService';
 
 export const FEEDBACK_LIST_MAX = 200;
 export const FEEDBACK_IMPORT_MAX = 500;
+/** Replies per imported item: far more than any real thread. */
+const FEEDBACK_IMPORT_REPLIES_MAX = 500;
 const IMPORTED_MESSAGE_MAX = 50_000;
 const REPLY_MAX = 20_000;
 /** Reserving a reply retries this often when another request changes it meanwhile. */
@@ -82,6 +84,7 @@ export const importBody = z.object({
               idempotencyKey: z.string().trim().min(1).max(200),
             }),
           )
+          .max(FEEDBACK_IMPORT_REPLIES_MAX)
           .optional(),
       }),
     )

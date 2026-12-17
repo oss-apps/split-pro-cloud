@@ -36,6 +36,8 @@ const DECIMAL = /^(\d+)(?:\.(\d+))?$/;
 /** A positive-or-zero decimal string as described above. */
 export const decimalStringSchema = z
   .string()
+  // The largest storable amount is 11 characters ("21474836.47"): this only stops huge strings.
+  .max(40, { error: 'Too long for an amount: write it like "12.50"' })
   .regex(DECIMAL, {
     error:
       'Write amounts as a decimal string with a dot, e.g. "12.50" (no currency sign, no commas)',

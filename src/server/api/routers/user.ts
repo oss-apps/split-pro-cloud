@@ -14,6 +14,7 @@ import {
   importUserBalanceFromSplitWise,
 } from '../services/splitService';
 import { betweenTwoWhere, movesMoneyBetween, withPayers } from '../services/expensePayers';
+import { MAX_EXPENSE_PEOPLE, MAX_SPLITWISE_FRIENDS, MAX_SPLITWISE_GROUPS } from '../inputLimits';
 import { isMultiPayerUiEnabled } from '~/server/featureFlags';
 import {
   assertCanSavePersonalExpense,
@@ -193,9 +194,14 @@ export const userRouter = createTRPCRouter({
           SplitType.SETTLEMENT,
         ]),
         currency: z.string(),
-        participants: z.array(z.object({ userId: z.number(), amount: z.number() })),
+        participants: z
+          .array(z.object({ userId: z.number(), amount: z.number() }))
+          .max(MAX_EXPENSE_PEOPLE),
         /** Who paid how much, when several people paid. Omitted: `paidBy` paid it all. */
-        payers: z.array(z.object({ userId: z.number(), amount: z.number() })).optional(),
+        payers: z
+          .array(z.object({ userId: z.number(), amount: z.number() }))
+          .max(MAX_EXPENSE_PEOPLE)
+          .optional(),
         fileKey: z.string().optional(),
         expenseDate: z.date().optional(),
         expenseId: z.string().optional(),
@@ -632,8 +638,8 @@ export const userRouter = createTRPCRouter({
   importUsersFromSplitWise: protectedProcedure
     .input(
       z.object({
-        usersWithBalance: z.array(SplitwiseUserSchema),
-        groups: z.array(SplitwiseGroupSchema),
+        usersWithBalance: z.array(SplitwiseUserSchema).max(MAX_SPLITWISE_FRIENDS),
+        groups: z.array(SplitwiseGroupSchema).max(MAX_SPLITWISE_GROUPS),
       }),
     )
     .mutation(async ({ input, ctx }) => {

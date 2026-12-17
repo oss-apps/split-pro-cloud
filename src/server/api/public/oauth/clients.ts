@@ -60,8 +60,8 @@ const registrationSchema = z.object({
   client_uri: z.string().max(2000).optional(),
   logo_uri: z.string().max(2000).optional(),
   token_endpoint_auth_method: z.string().optional(),
-  grant_types: z.array(z.string()).optional(),
-  response_types: z.array(z.string()).optional(),
+  grant_types: z.array(z.string().max(200)).max(20).optional(),
+  response_types: z.array(z.string().max(200)).max(20).optional(),
   application_type: z.string().optional(),
   scope: z.string().optional(),
 });
@@ -148,7 +148,7 @@ const metadataDocumentSchema = z.object({
   client_uri: z.string().optional(),
   logo_uri: z.string().optional(),
   token_endpoint_auth_method: z.string().optional(),
-  token_endpoint_auth_methods_supported: z.array(z.string()).optional(),
+  token_endpoint_auth_methods_supported: z.array(z.string().max(200)).max(20).optional(),
 });
 
 export type DocumentFetcher = (url: string) => Promise<FetchedDocument>;

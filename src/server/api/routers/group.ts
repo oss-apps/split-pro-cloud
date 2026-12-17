@@ -16,6 +16,7 @@ import {
   joinGroup,
 } from '../services/splitService';
 import { assertCanSaveGroupExpense } from '../services/accessControl';
+import { MAX_EXPENSE_PEOPLE, MAX_MEMBERS_PER_ADD } from '../inputLimits';
 import { addMembersIn, createGroupIn, prepareGroupUpdate, updateGroupIn } from '../services/groups';
 import { archiveGroup, assertGroupNotArchived, unarchiveGroup } from '../services/groupArchive';
 import { TRPCError } from '@trpc/server';
@@ -159,9 +160,14 @@ export const groupRouter = createTRPCRouter({
           SplitType.SETTLEMENT,
         ]),
         currency: z.string(),
-        participants: z.array(z.object({ userId: z.number(), amount: z.number() })),
+        participants: z
+          .array(z.object({ userId: z.number(), amount: z.number() }))
+          .max(MAX_EXPENSE_PEOPLE),
         /** Who paid how much, when several people paid. Omitted: `paidBy` paid it all. */
-        payers: z.array(z.object({ userId: z.number(), amount: z.number() })).optional(),
+        payers: z
+          .array(z.object({ userId: z.number(), amount: z.number() }))
+          .max(MAX_EXPENSE_PEOPLE)
+          .optional(),
         fileKey: z.string().optional(),
         expenseDate: z.date().optional(),
         expenseId: z.string().optional(),
@@ -367,7 +373,7 @@ export const groupRouter = createTRPCRouter({
   }),
 
   addMembers: groupProcedure
-    .input(z.object({ userIds: z.array(z.number()) }))
+    .input(z.object({ userIds: z.array(z.number()).max(MAX_MEMBERS_PER_ADD) }))
     .mutation(async ({ input, ctx }) => {
       const { count } = await ctx.db.$transaction((tx) =>
         addMembersIn(tx, ctx.session.user.id, input.groupId, input.userIds),

@@ -67,10 +67,12 @@ export const splitSchema = z
               ),
             percent: z
               .string()
+              .max(40)
               .optional()
               .describe('percent splits only: e.g. "33.33" (at most 2 decimals)'),
             shares: z
               .string()
+              .max(40)
               .optional()
               .describe('shares splits only: e.g. "2" or "1.5" (at most 2 decimals)'),
           })

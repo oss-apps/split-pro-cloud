@@ -25,6 +25,7 @@ const groupName = z.string().trim().min(1).max(500);
 const contact = z.strictObject({
   email: z
     .string()
+    .max(320)
     .transform(tryNormalizeEmail)
     .pipe(z.string({ error: 'Invalid email address' }))
     .meta({ format: 'email' })
