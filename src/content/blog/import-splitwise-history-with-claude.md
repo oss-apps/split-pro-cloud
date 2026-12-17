@@ -6,28 +6,28 @@ author: KM Koushik
 tags: Splitwise, Guides
 ---
 
-If you settled up after a trip, your balance is zero. You might still want to look up what the apartment cost or who paid for the taxi.
-
-SplitPro's [built-in Splitwise import](/blog/move-from-splitwise-to-splitpro) brings over groups, members and friends with outstanding balances. It carries over your overall balance with each friend, but leaves out past expenses. To keep those, you can give Claude a spreadsheet and use SplitPro's MCP connector to add each bill and payment. People have moved years of history this way.
+SplitPro's [built-in Splitwise import](/blog/move-from-splitwise-to-splitpro) brings over groups, members and your outstanding balance with each friend, but skips past expenses. People have moved years of bills and payments using a Splitwise spreadsheet, Claude and SplitPro's MCP connector.
 
 **Don't import the same debt twice.** If you import a €50 balance and then add the bills that explain it, you could end up owing €100.
 
 ## Step 1: Export one group from Splitwise
 
-Ask everyone to pause new entries. Open the group in Splitwise and save a screenshot of **Balances**. You'll use it to check the import.
+Ask everyone to pause new entries. Take a screenshot of the group's **Balances** in Splitwise to check the import later.
 
 - **On the web**, click the gear in the top right and choose **Export as spreadsheet**.
 - **On your phone**, scroll sideways to the end of the menu at the top and tap **Export**.
 
-The CSV has a row for each expense or payment, with the date, description, category, cost, currency and a column for each person. You can also export a friendship this way. For bills outside groups, add the friend in SplitPro and ask Claude to record just those rows without a group. Leave out anything you already imported with a group.
+The CSV lists each expense or payment with its date, description, category, cost, currency and a column for each person.
 
-For a full account export, contact Splitwise support. Some accounts also have **Download JSON backup** under **Your account › Advanced features** on the web. This file includes groups, members, friends and balances across your account.
+For bills outside groups, export a friendship the same way. Add the friend in SplitPro and ask Claude to record only the non-group rows.
+
+For a full export of your groups, members, friends and balances, contact Splitwise support or look under **Your account › Advanced features › Download JSON backup** on the web.
 
 ## Step 2: Set up the group and connect Claude
 
-Create an empty group in SplitPro. Use **Add members** to add everyone in the spreadsheet, including anyone who has since moved out or settled up. Everyone on a bill must already be in the group.
+Create an empty group in SplitPro. Before importing, use **Add members** to add everyone on the bills, even those who have settled up.
 
-Alternatively, use the built-in import with a JSON backup to create the groups for you. **Untick all the friends with balances** before you tap **Import**.
+Or create the groups from your JSON backup. **Untick all the friends with balances** before you tap **Import**.
 
 1. In Claude, open **Settings › Connectors** and choose **Add custom connector**. If you see a menu under **Add**, choose **Custom › Web**.
 2. Name it **SplitPro** and paste `https://mcp.splitpro.app` as the server URL.
@@ -39,7 +39,7 @@ See the [Claude setup guide](/docs/connect/claude) for help. [ChatGPT](/docs/con
 
 The number under each name is **what they paid minus their share**. Say Priya paid €38.50 for a taxi. Her column shows +€29.25 because her own share was €9.25. Claude should enter the full €38.50 as the cost, with Priya as the payer.
 
-If several people paid, the CSV alone may not tell you how much each paid. Check the original bill in Splitwise and give Claude each person's contribution and share. Ask Claude to check whether multiple payers are enabled. If not, record a separate expense for each payer's portion.
+If several people paid, give Claude each person's contribution and share from the original Splitwise bill so it records one expense with multiple payers.
 
 ## Step 4: Give Claude the CSV
 
@@ -51,7 +51,7 @@ Start a chat with SplitPro enabled. Attach the CSV and the balances screenshot. 
 >
 > After I approve, import in batches of 20. Track which rows you save. At the end, read back the group expenses and compare each person's balance by currency with my screenshot. List any differences or skipped rows.
 
-Check the preview against Splitwise before you approve. The connector allows [30 writes per minute, 500 per hour and 2,000 per day](/docs/guides/rate-limits) per account. A few hundred expenses fit within the hourly limit but can take a while. If Claude stops, ask it to check what it saved and resume with the first missing row.
+Check the preview against Splitwise before approving. The connector allows [30 writes per minute, 500 per hour and 2,000 per day](/docs/guides/rate-limits) per account. A few hundred expenses fit within the hourly limit but take time. If Claude stops, ask it to check what it saved and resume at the first missing row.
 
 ## Step 5: Check the result
 
