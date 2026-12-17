@@ -471,7 +471,7 @@
     "read_only": "Read only",
     "read_only_hint": "See your profile, friends, groups, balances and expenses",
     "read_write": "Read and write",
-    "read_write_hint": "Also create groups, add members and friends, add, edit or delete expenses and record settle-ups",
+    "read_write_hint": "Also create and edit groups, add members and friends, add, edit or delete expenses and record settle-ups",
     "created_title": "Copy your key",
     "created_hint": "Copy it now: you won't see it again. Keep it secret, anyone with it can use your account.",
     "copy": "Copy",

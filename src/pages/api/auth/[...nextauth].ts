@@ -7,22 +7,10 @@ import {
   authOptions,
   checkEmailSend,
   deleteVerificationTokens,
-  normalizeEmailIdentifier,
 } from '~/server/auth';
 import { getClientIp } from '~/server/clientIp';
+import { tryNormalizeEmail } from '~/server/emailIdentifier';
 import { consumeRateLimits } from '~/server/rateLimit';
-
-function tryNormalizeEmail(email: unknown) {
-  if ('string' !== typeof email) {
-    return null;
-  }
-
-  try {
-    return normalizeEmailIdentifier(email);
-  } catch {
-    return null;
-  }
-}
 
 function sendSignInError(req: NextApiRequest, res: NextApiResponse, error: string) {
   const url = new URL('/auth/signin', env.NEXTAUTH_URL);

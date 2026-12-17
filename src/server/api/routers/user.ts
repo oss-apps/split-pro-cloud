@@ -2,6 +2,7 @@ import { type Balance, SplitType } from '@prisma/client';
 import { boolean, z } from 'zod';
 import { createTRPCRouter, protectedProcedure } from '~/server/api/trpc';
 import { db } from '~/server/db';
+import { tryNormalizeEmail } from '~/server/emailIdentifier';
 import {
   addUserExpense,
   deleteExpense,
@@ -19,7 +20,7 @@ import {
   canViewExpense,
   deleteFriendship,
 } from '../services/accessControl';
-import { addFriendsByEmail } from '../services/groupMembers';
+import { addFriendsByEmail } from '../services/groups';
 import { TRPCError } from '@trpc/server';
 import { randomUUID } from 'crypto';
 import { getDocumentUploadUrl, receiptBaseUrl, withSignedReceipt } from '~/server/storage';
@@ -154,7 +155,15 @@ export const userRouter = createTRPCRouter({
   }),
 
   inviteFriend: protectedProcedure
-    .input(z.object({ email: z.string(), sendInviteEmail: z.boolean().optional() }))
+    .input(
+      z.object({
+        email: z
+          .string()
+          .transform(tryNormalizeEmail)
+          .pipe(z.string({ invalid_type_error: 'Invalid email address' })),
+        sendInviteEmail: z.boolean().optional(),
+      }),
+    )
     .mutation(async ({ input, ctx: { session } }) => {
       const { friends, newPeople } = await db.$transaction((tx) =>
         addFriendsByEmail(tx, session.user.id, [input]),

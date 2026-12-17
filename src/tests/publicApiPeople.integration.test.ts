@@ -6,6 +6,41 @@ import { setupPublicApi } from './helpers/publicApi';
 
 const options = { skip: !process.env.TEST_DATABASE_URL };
 
+void test(
+  'email variants resolve to one member and count once only for new people',
+  options,
+  async () => {
+    const { db, suffix, makeUser, makeKey, callRest } = await setupPublicApi();
+    const me = await makeUser('Ana');
+    const { key } = await makeKey(me.id);
+    const email = `Sam+trip-${suffix}@Example.com`;
+    const sam = await db.user.create({ data: { email, name: 'Sam' } });
+    const lower = email.toLowerCase();
+    const created = await callRest(key, 'POST', '/groups', {
+      name: 'Trip',
+      members: [{ email: lower }, { email: email.toUpperCase() }],
+    });
+    assert.equal(created.status, 201);
+    const { group } = created.body as { group: { id: number; members: { id: number }[] } };
+    assert.deepEqual(
+      group.members.map((m) => m.id),
+      [me.id, sam.id],
+    );
+    const added = await callRest(key, 'POST', '/friends', { email: ` ${lower} ` });
+    assert.deepEqual(added.body, { friend: { id: sam.id, name: 'Sam' } });
+
+    const fresh = `Jo-${suffix}@example.com`;
+    const updated = await callRest(key, 'POST', `/groups/${group.id}/members`, {
+      members: [{ email }, { email: fresh }, { email: fresh.toUpperCase() }],
+    });
+    assert.equal(updated.status, 200);
+    assert.equal(await db.groupUser.count({ where: { groupId: group.id } }), 3);
+    assert.equal(await db.user.findUnique({ where: { email: lower } }), null);
+    const cap = await db.rateLimit.findUniqueOrThrow({ where: { key: `api:people:1h:${me.id}` } });
+    assert.equal(cap.count, 1);
+  },
+);
+
 void test('import a group through MCP and split a bill with its members', options, async () => {
   const { db, suffix, makeUser, makeKey, callTool, callRest } = await setupPublicApi();
   const me = await makeUser('Ana');

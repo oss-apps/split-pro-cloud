@@ -1,7 +1,6 @@
 import { PrismaAdapter } from '@next-auth/prisma-adapter';
 import { type Prisma } from '@prisma/client';
 import { randomInt } from 'crypto';
-import { z } from 'zod';
 import { type GetServerSidePropsContext } from 'next';
 import {
   getServerSession,
@@ -26,6 +25,7 @@ import {
   resetRateLimit,
 } from './rateLimit';
 import { emailSubnet } from './clientIp';
+import { normalizeEmailIdentifier } from './emailIdentifier';
 import disposableDomains from './disposableDomains.json';
 import { sendToDiscord } from './service-notification';
 import { verifyTurnstile } from './turnstile';
@@ -58,27 +58,6 @@ export const EMAIL_AUTH_LIMITS = {
   },
   verifyPerIpHour: { name: 'email-verify:ip:1h', limit: 10, windowSeconds: HOUR },
 } satisfies Record<string, RateLimitRule>;
-
-/**
- * Share the normalized identifier with NextAuth, the app and rate limits. Validate the
- * final address like the web form, so display names can't disguise a disposable domain.
- */
-export function normalizeEmailIdentifier(identifier: string) {
-  const trimmed = identifier.normalize('NFKC').trim();
-
-  if (1 !== (trimmed.match(/@/g) ?? []).length || trimmed.includes('"')) {
-    throw new Error('Invalid email address format.');
-  }
-
-  const [local, rawDomain] = trimmed.toLowerCase().split('@');
-  const domain = rawDomain?.split(',')[0];
-
-  if (!local || !domain?.includes('.')) {
-    throw new Error('Invalid email address format.');
-  }
-
-  return z.string().max(320).email().parse(`${local}@${domain}`);
-}
 
 export async function deleteVerificationTokens(identifier: string) {
   await db.verificationToken.deleteMany({ where: { identifier } });

@@ -11,6 +11,7 @@
     "preview_expense",
     "add_friend",
     "create_group",
+    "update_group",
     "add_group_members",
     "create_expense",
     "edit_expense",

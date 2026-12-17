@@ -1,9 +1,17 @@
 import { type Prisma } from '@prisma/client';
 import { z } from 'zod/v4';
 
-import { addFriendsByEmail, addMembersIn, createGroupIn } from '~/server/api/services/groupMembers';
+import {
+  addFriendsByEmail,
+  addMembersIn,
+  createGroupIn,
+  prepareGroupUpdate,
+  updateGroupIn,
+} from '~/server/api/services/groups';
 import { db } from '~/server/db';
+import { tryNormalizeEmail } from '~/server/emailIdentifier';
 import { liveLookup, matchArt } from '~/server/groupArt';
+import { groupArt, scenes } from '~/utils/paperArt';
 
 import { ApiError } from '../errors';
 import { currencySchema } from '../money';
@@ -12,13 +20,14 @@ import { consumeNewPeopleLimit } from '../rateLimits';
 import { personSchema, toPerson } from '../serialize';
 
 const positiveId = z.number().int().positive().max(2_147_483_647);
+const groupId = positiveId.describe('From list_groups or create_group');
+const groupName = z.string().trim().min(1).max(500);
 const contact = z.strictObject({
   email: z
     .string()
-    .trim()
-    .max(254)
-    .email()
-    .toLowerCase()
+    .transform(tryNormalizeEmail)
+    .pipe(z.string({ error: 'Invalid email address' }))
+    .meta({ format: 'email' })
     .describe('Use an email supplied by the user. Never guess an address.'),
   name: z
     .string()
@@ -42,6 +51,7 @@ const groupOutput = z.object({
   group: z.object({
     id: positiveId,
     name: z.string(),
+    art_key: z.string().describe('Current picture, either a scene or a generated landscape.'),
     default_currency: z.string(),
     members: z.array(personSchema),
   }),
@@ -61,10 +71,20 @@ const saveMembers = async (
     members.filter((m): m is z.infer<typeof contact> => 'email' in m),
   );
   await consumeNewPeopleLimit(tx, ctx.principal.user.id, newPeople);
+  return recordGroup(tx, ctx, groupId);
+};
+
+const recordGroup = async (
+  tx: Prisma.TransactionClient,
+  ctx: OperationContext,
+  groupId: number,
+) => {
   const group = await tx.group.findUniqueOrThrow({
     where: { id: groupId },
     select: {
+      id: true,
       name: true,
+      artKey: true,
       defaultCurrency: true,
       groupUsers: {
         select: { user: { select: { id: true, name: true, email: true } } },
@@ -76,6 +96,7 @@ const saveMembers = async (
     group: {
       id: groupId,
       name: group.name,
+      art_key: groupArt(group),
       default_currency: group.defaultCurrency,
       members: group.groupUsers.map(({ user }) => toPerson(user)),
     },
@@ -94,7 +115,7 @@ export const createGroup = defineOperation({
   scope: 'write',
   destructive: false,
   input: z.strictObject({
-    name: z.string().trim().min(1).max(500),
+    name: groupName,
     currency: currencySchema
       .optional()
       .describe('Default currency for expenses, e.g. EUR. Defaults to USD.'),
@@ -114,6 +135,43 @@ export const createGroup = defineOperation({
   },
 });
 
+export const updateGroup = defineOperation({
+  name: 'update_group',
+  title: 'Update a group',
+  description:
+    'Renames an active group you belong to, changes its picture for everyone, or both. Send only the fields to change. Renaming updates automatic artwork but keeps a picture chosen by a member.',
+  scope: 'write',
+  destructive: true,
+  input: z
+    .strictObject({
+      group_id: groupId,
+      name: groupName.optional(),
+      art_key: z
+        .enum(scenes.map(({ key }) => key))
+        .optional()
+        .describe('Choose a picture from the scene list, e.g. scenes/beach.'),
+    })
+    .refine(({ name, art_key }) => name !== undefined || art_key !== undefined, {
+      error: 'Send a new name, an art_key, or both.',
+    }),
+  output: groupOutput,
+  rest: { method: 'PATCH', path: '/groups/{group_id}' },
+  summarize: ({ group }) =>
+    `Updated "${group.name}" (group id ${group.id}), picture ${group.art_key}.`,
+  handler: async (ctx, { group_id, name, art_key }) => {
+    const userId = ctx.principal.user.id;
+    const changes = await prepareGroupUpdate(db, userId, {
+      groupId: group_id,
+      name,
+      artKey: art_key,
+    });
+    return db.$transaction(async (tx) => {
+      await updateGroupIn(tx, userId, group_id, changes);
+      return recordGroup(tx, ctx, group_id);
+    });
+  },
+});
+
 export const addGroupMembers = defineOperation({
   name: 'add_group_members',
   title: 'Add group members',
@@ -121,7 +179,7 @@ export const addGroupMembers = defineOperation({
   scope: 'write',
   destructive: false,
   input: z.strictObject({
-    group_id: positiveId.describe('From list_groups or create_group'),
+    group_id: groupId,
     members: membersSchema.min(1),
   }),
   output: groupOutput,

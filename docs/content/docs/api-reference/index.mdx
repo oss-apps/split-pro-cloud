@@ -27,6 +27,14 @@ Send `POST /groups` with a name and up to 50 members. You're included automatica
 
 Use the returned `group.id` as `group_id` in `POST /expenses`. Add more people with `POST /groups/{group_id}/members` and the same `members` field. For a friend outside a group, send `email` and an optional `name` to `POST /friends`. Adding by email never sends an invitation.
 
+## Edit a group
+
+Members can send `PATCH /groups/{group_id}` with a new `name`, an `art_key` from the [scene list](/api-reference/update_group), or both. Renaming keeps a picture chosen by a member. Archived groups are read-only.
+
+```json
+{ "name": "Summer trip", "art_key": "scenes/beach" }
+```
+
 ## Guides
 
 Before you start, read:

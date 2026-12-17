@@ -18,9 +18,9 @@ import {
   buildSession,
   deleteVerificationTokens,
   generateEmailToken,
-  normalizeEmailIdentifier,
 } from '~/server/auth';
 import { db } from '~/server/db';
+import { tryNormalizeEmail } from '~/server/emailIdentifier';
 import { sendSignUpEmail } from '~/server/mailer';
 import { type RateLimitRule, consumeRateLimits } from '~/server/rateLimit';
 
@@ -116,14 +116,6 @@ const assertRateLimits = async (checks: [RateLimitRule, string][]) => {
   const result = await consumeRateLimits(checks);
   if (!result.allowed) {
     throw rateLimitedError(result.retryAfterSeconds);
-  }
-};
-
-const tryNormalizeEmail = (email: string) => {
-  try {
-    return normalizeEmailIdentifier(email);
-  } catch {
-    return null;
   }
 };
 

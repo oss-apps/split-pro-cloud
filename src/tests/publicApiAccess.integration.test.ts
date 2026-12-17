@@ -56,6 +56,7 @@ void test('access to the public API', { skip: !process.env.TEST_DATABASE_URL }, 
     ['GET', `/balances?friend_id=${ana!.id}`],
     ['POST', '/expenses', { ...write, group_id: group.id }],
     ['POST', `/groups/${group.id}/members`, { members: [{ user_id: dee!.id }] }],
+    ['PATCH', `/groups/${group.id}`, { name: 'Not my group' }],
     [
       'POST',
       '/settlements',

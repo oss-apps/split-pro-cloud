@@ -8,7 +8,7 @@ import {
   previewExpense,
   recordSettlement,
 } from './expenses';
-import { addFriend, addGroupMembers, createGroup } from './people';
+import { addFriend, addGroupMembers, createGroup, updateGroup } from './people';
 import { findPeople, getBalances, listFriends, listGroups, me } from './read';
 
 /**
@@ -26,6 +26,7 @@ export const OPERATIONS: readonly Operation[] = [
   previewExpense,
   addFriend,
   createGroup,
+  updateGroup,
   addGroupMembers,
   createExpense,
   editExpenseOp,
