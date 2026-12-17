@@ -10,9 +10,9 @@ You can move your full Splitwise history into SplitPro with a CSV export, Claude
 
 Go one group at a time. Export the group from Splitwise as a spreadsheet (CSV) and create an empty group in SplitPro with the same members. The expenses will rebuild your balances, so importing those separately would count the same debt twice. Connect `https://mcp.splitpro.app` to Claude with read and write access and give it the CSV.
 
-Claude works out the payer and each person's share from the cost and the net amounts under people's names. Take the taxi in this Porto trip. Priya paid €38.50 and her share was €9.25, so the CSV shows +€29.25 under her name. The bill in SplitPro should still say Priya paid €38.50.
+Claude works out the payer and each person's share from the cost and the net amounts under people's names. Take the taxi in this Porto trip. Priya paid €38.50 and her share was €9.25, so the CSV shows +€29.25 under her name. In SplitPro the bill says Priya paid €38.50.
 
-If several people paid, the net amounts alone may not tell you how much each contributed. Give Claude those figures from the original bill and it can record one expense with multiple payers.
+When several people paid, the net amounts don't show who put in what. Give Claude those figures from the original bill and it records one expense with multiple payers.
 
 Give Claude the CSV, a screenshot of the group's Splitwise balances and this prompt:
 
