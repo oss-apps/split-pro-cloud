@@ -164,7 +164,10 @@ const AuthorizePage: React.FC<Props> = (props) => {
 export const getServerSideProps: GetServerSideProps<Props> = async (context) => {
   // Never shown inside another site's frame (clickjacking)
   context.res.setHeader('x-frame-options', 'DENY');
-  context.res.setHeader('content-security-policy', "frame-ancestors 'none'");
+  context.res.setHeader(
+    'content-security-policy',
+    "frame-ancestors 'none'; object-src 'none'; base-uri 'self'",
+  );
 
   const params = new URLSearchParams(
     Object.entries(context.query).flatMap(([key, value]) =>
