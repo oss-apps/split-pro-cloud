@@ -12,7 +12,7 @@ Start with your Splitwise JSON backup. On the web, look under **Your account ›
 
 In SplitPro, open [Import from Splitwise](/blog/move-from-splitwise-to-splitpro) under **Account** and load the JSON. Leave all groups selected and untick every friend with an outstanding balance. This creates the groups with their members and zero balances. Importing both the balances and the bills counts the same debt twice.
 
-For friends outside those groups, enter their email addresses in **Add Expense** and choose **Add to Split Pro**. Claude looks up existing groups and friends. It doesn't create them.
+Friends you only split with outside groups need to be in SplitPro too: add them by email with the add-friend button on **Balances**. Claude works with existing groups and friends. It doesn't create them.
 
 Check the backup for individual bills and payments. If it lists the full history with dates, payers and shares, that's the only file Claude needs. Otherwise, use **Export as spreadsheet** in Splitwise for every group and every friend you split bills with outside groups. Keep the group or friend's name in each CSV filename.
 
