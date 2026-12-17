@@ -16,7 +16,7 @@ Friends you only split with outside groups need to be in SplitPro too: add them 
 
 Check the backup for individual bills and payments. If it lists the full history with dates, payers and shares, that's the only file Claude needs. Otherwise, use **Export as spreadsheet** in Splitwise for every group and every friend you split bills with outside groups. Keep the group or friend's name in each CSV filename.
 
-[Connect Claude to SplitPro](/docs/connect/claude) at `https://mcp.splitpro.app` with read and write access. Attach the JSON backup and all the CSVs together. Use one prompt:
+[Connect Claude to SplitPro](/docs/connect/claude) at https://mcp.splitpro.app with read and write access. Attach the JSON backup and all the CSVs together. Use one prompt:
 
 > Import my whole Splitwise history into SplitPro. Match files to groups and friends by name. Record bills outside groups directly with friends. Ask me only when a match, payer or split is unclear.
 >
