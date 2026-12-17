@@ -1,2 +1,10 @@
 patchedDependencies:
   expo-quick-actions@6.0.2: patches/expo-quick-actions@6.0.2.patch
+
+# Security fixes for build-time tools (Expo CLI and the Metro dev server). None of these ship in the
+# app bundle, and pinning them doesn't change the native fingerprint.
+overrides:
+  cross-spawn@>=7 <7.1.1: ^7.1.1
+  node-forge@<1.4.1: ^1.4.1
+  ws@>=7 <7.5.14: ^7.5.14
+  ws@>=8 <8.23.0: ^8.23.0
