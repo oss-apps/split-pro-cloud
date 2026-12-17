@@ -1,3 +1,4 @@
+import { type Prisma } from '@prisma/client';
 import { db } from '~/server/db';
 
 export type RateLimitRule = {
@@ -24,23 +25,32 @@ export class RateLimitedError extends Error {
   }
 }
 
+type Charge = { tx: Prisma.TransactionClient; count: number };
+
 /**
- * Counts one hit for `key` under `rule` and reports whether it is still within the limit.
+ * Counts hits for `key` under `rule` and reports whether it is still within the limit.
  * Fixed windows, stored in Postgres so they survive restarts and deploys.
  */
-export async function consumeRateLimit(rule: RateLimitRule, key: string): Promise<RateLimitResult> {
-  const rows = await db.$queryRaw<{ count: number; expiresAt: Date }[]>`
+export async function consumeRateLimit(
+  rule: RateLimitRule,
+  key: string,
+  charge?: Charge,
+): Promise<RateLimitResult> {
+  const client = charge?.tx ?? db;
+  const rows = await client.$queryRaw<{ count: number; expiresAt: Date }[]>`
     INSERT INTO "RateLimit" ("key", "count", "windowStart", "expiresAt")
-    VALUES (${`${rule.name}:${key}`}, 1, NOW(), NOW() + make_interval(secs => ${rule.windowSeconds}))
+    VALUES (${`${rule.name}:${key}`}, ${charge?.count ?? 1}, NOW(), NOW() + make_interval(secs => ${rule.windowSeconds}))
     ON CONFLICT ("key") DO UPDATE SET
-      "count" = CASE WHEN "RateLimit"."expiresAt" <= NOW() THEN 1 ELSE "RateLimit"."count" + 1 END,
+      "count" = CASE WHEN "RateLimit"."expiresAt" <= NOW() THEN EXCLUDED."count" ELSE "RateLimit"."count" + EXCLUDED."count" END,
       "windowStart" = CASE WHEN "RateLimit"."expiresAt" <= NOW() THEN NOW() ELSE "RateLimit"."windowStart" END,
       "expiresAt" = CASE WHEN "RateLimit"."expiresAt" <= NOW() THEN EXCLUDED."expiresAt" ELSE "RateLimit"."expiresAt" END
     RETURNING "count", "expiresAt"
   `;
 
   // Opportunistic cleanup, there is no cron for this.
-  db.$executeRaw`DELETE FROM "RateLimit" WHERE "expiresAt" < NOW()`.catch(console.error);
+  if (!charge) {
+    db.$executeRaw`DELETE FROM "RateLimit" WHERE "expiresAt" < NOW()`.catch(console.error);
+  }
 
   const row = rows[0];
   if (!row) {
@@ -57,9 +67,12 @@ export async function consumeRateLimit(rule: RateLimitRule, key: string): Promis
 /**
  * Consumes every rule and returns each result and the longest wait for any exceeded rule.
  */
-export async function consumeRateLimits<T extends RateLimitRule>(checks: [T, string][]) {
+export async function consumeRateLimits<T extends RateLimitRule>(
+  checks: [T, string][],
+  charge?: Charge,
+) {
   const results = await Promise.all(
-    checks.map(async ([rule, key]) => ({ rule, ...(await consumeRateLimit(rule, key)) })),
+    checks.map(async ([rule, key]) => ({ rule, ...(await consumeRateLimit(rule, key, charge)) })),
   );
   const blocked = results.filter((r) => !r.allowed);
 

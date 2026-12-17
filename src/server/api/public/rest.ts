@@ -4,7 +4,7 @@ import { ApiError, toApiError } from './errors';
 import { json } from './http';
 import { buildOpenApiDocument } from './openapi';
 import { type Operation, runOperation } from './operation';
-import { OPERATIONS } from './operations';
+import { CREATED, OPERATIONS } from './operations';
 import { authenticate } from './principal';
 
 /**
@@ -12,8 +12,6 @@ import { authenticate } from './principal';
  * input from the query string, POST and PATCH from a JSON body; path parameters always win.
  * Errors are `{ error: { code, message, retryable, … } }` with the matching HTTP status.
  */
-
-const CREATED: string[] = ['create_expense', 'record_settlement'];
 
 const matchPath = (template: string, path: string) => {
   const names: string[] = [];
@@ -39,8 +37,8 @@ const kindOf = (schema: z.ZodType | undefined): string | undefined => {
   return current?._zod?.def.type;
 };
 
-/** Query strings are text: numbers and booleans are read as the operation's schema expects. */
-const fromQuery = (op: Operation, params: URLSearchParams) => {
+/** Path and query parameters are text: read numbers and booleans as the schema expects. */
+const fromUrl = (op: Operation, params: URLSearchParams) => {
   const shape = op.input.shape as Record<string, z.ZodType>;
   const input: Record<string, unknown> = {};
   params.forEach((value, key) => {
@@ -133,8 +131,8 @@ export const handleRestRequest = async (request: Request, path: string): Promise
     const body =
       'POST' === op.rest.method || 'PATCH' === op.rest.method
         ? await readJsonBody(request)
-        : fromQuery(op, url.searchParams);
-    const input = { ...body, ...params };
+        : fromUrl(op, url.searchParams);
+    const input = { ...body, ...fromUrl(op, new URLSearchParams(params ?? {})) };
     const idempotencyKey = 'write' === op.scope ? request.headers.get('idempotency-key') : null;
 
     const { output, replayed } = await runOperation(op, principal, input, idempotencyKey);

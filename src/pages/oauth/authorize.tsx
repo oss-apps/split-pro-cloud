@@ -139,7 +139,7 @@ const AuthorizePage: React.FC<Props> = (props) => {
                 onSelect={() => setAccess('write')}
                 icon={<PencilLine className="h-4 w-4" />}
                 title="Read and write"
-                hint="Also add, edit or delete expenses and record settle-ups"
+                hint="Also create groups, add members and friends, add, edit or delete expenses and record settle-ups"
               />
             ) : null}
           </div>

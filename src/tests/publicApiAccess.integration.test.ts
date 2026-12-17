@@ -55,6 +55,7 @@ void test('access to the public API', { skip: !process.env.TEST_DATABASE_URL }, 
     ['GET', `/balances?group_id=${group.id}`],
     ['GET', `/balances?friend_id=${ana!.id}`],
     ['POST', '/expenses', { ...write, group_id: group.id }],
+    ['POST', `/groups/${group.id}/members`, { members: [{ user_id: dee!.id }] }],
     [
       'POST',
       '/settlements',
@@ -94,6 +95,9 @@ void test('access to the public API', { skip: !process.env.TEST_DATABASE_URL }, 
   assert.equal((await callRest(readKey, 'GET', '/balances')).status, 200);
   for (const [method, path, body] of [
     ['POST', '/expenses', write],
+    ['POST', '/groups', { name: 'Trip' }],
+    ['POST', `/groups/${group.id}/members`, { members: [{ user_id: ben!.id }] }],
+    ['POST', '/friends', { email: dee!.email }],
     ['PATCH', `/expenses/${expenseId}`, { name: 'x' }],
     ['DELETE', `/expenses/${expenseId}`],
     ['POST', '/settlements', { to_user_id: ben!.id, amount: '1.00', currency: 'USD' }],

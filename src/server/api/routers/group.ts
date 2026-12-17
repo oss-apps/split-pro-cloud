@@ -4,7 +4,7 @@ import { getGroupTotalsWhere } from '~/utils/balances';
 import { getSpending, spendingInput } from '../services/spending';
 import { createTRPCRouter, groupProcedure, protectedProcedure } from '~/server/api/trpc';
 import { db } from '~/server/db';
-import { createGroupWithArt, liveLookup, matchArt, seededArt } from '~/server/groupArt';
+import { liveLookup, matchArt, seededArt } from '~/server/groupArt';
 import { isArtKey } from '~/utils/paperArt';
 import { withSignedReceipt } from '~/server/storage';
 import { runBalanceTransaction } from '../services/balanceTransaction';
@@ -15,10 +15,10 @@ import {
   getMultiPayerOptions,
   joinGroup,
 } from '../services/splitService';
-import { assertCanSaveGroupExpense, assertKnownUsers } from '../services/accessControl';
+import { assertCanSaveGroupExpense } from '../services/accessControl';
+import { addMembersIn, createGroupIn } from '../services/groupMembers';
 import { archiveGroup, assertGroupNotArchived, unarchiveGroup } from '../services/groupArchive';
 import { TRPCError } from '@trpc/server';
-import { nanoid } from 'nanoid';
 import { CURRENCIES } from '~/lib/currency';
 import {
   defaultSplitSchema,
@@ -47,23 +47,7 @@ export const groupRouter = createTRPCRouter({
     )
     .mutation(async ({ ctx, input }) => {
       const art = await matchArt(input.name, liveLookup(ctx.session.user.id));
-      return ctx.db.$transaction((tx) =>
-        createGroupWithArt(
-          tx,
-          {
-            name: input.name,
-            publicId: nanoid(),
-            userId: ctx.session.user.id,
-            defaultCurrency: input.currency ?? 'USD',
-            groupUsers: {
-              create: {
-                userId: ctx.session.user.id,
-              },
-            },
-          },
-          art,
-        ),
-      );
+      return ctx.db.$transaction((tx) => createGroupIn(tx, ctx.session.user.id, input, art));
     }),
 
   setPicture: groupProcedure
@@ -403,25 +387,10 @@ export const groupRouter = createTRPCRouter({
   addMembers: groupProcedure
     .input(z.object({ userIds: z.array(z.number()) }))
     .mutation(async ({ input, ctx }) => {
-      const userIds = [...new Set(input.userIds)];
-      await assertKnownUsers(ctx.session.user.id, userIds);
-
-      if (
-        0 < (await ctx.db.user.count({ where: { id: { in: userIds }, deletedAt: { not: null } } }))
-      ) {
-        throw new TRPCError({ code: 'BAD_REQUEST', message: "That account doesn't exist anymore" });
-      }
-
-      return ctx.db.$transaction(async (tx) => {
-        await assertGroupNotArchived(tx, input.groupId);
-        return tx.groupUser.createMany({
-          data: userIds.map((userId) => ({
-            groupId: input.groupId,
-            userId,
-          })),
-          skipDuplicates: true,
-        });
-      });
+      const { count } = await ctx.db.$transaction((tx) =>
+        addMembersIn(tx, ctx.session.user.id, input.groupId, input.userIds),
+      );
+      return { count };
     }),
 
   leaveGroup: groupProcedure

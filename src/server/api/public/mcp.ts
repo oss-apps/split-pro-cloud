@@ -33,6 +33,7 @@ import { type Principal, SCOPE_READ, SCOPE_WRITE, authenticate } from './princip
 export const SERVER_INSTRUCTIONS = `SplitPro keeps track of shared expenses and who owes whom. Money safety:
 - Amounts are decimal strings like "12.50", with at most 2 decimals in every currency (SplitPro keeps every currency to the hundredth). Every amount you get back also has "minor" (hundredths, an integer).
 - Never guess ids. Get people's and groups' ids from find_people, list_friends or list_groups, and your own from me. If a name matches several people, ask the user which one.
+- Use only emails the user supplied. For new groups, pass members directly to create_group. For existing groups use add_group_members. For bills outside groups, use add_friend.
 - SplitPro computes everyone's share exactly. Only exact splits take per-person amounts, and they must add up to the amount. Use preview_expense to show the user the split before saving when anything is unclear.
 - Every write takes an optional idempotency_key. Send a fresh one (e.g. a UUID) per new change and reuse the same key and arguments when retrying, so a retry never saves it twice.
 - Balances: positive means the other person owes the user, negative means the user owes them. Currencies are never converted.

@@ -13,6 +13,22 @@ Send an [API key](/authentication) with every request as `Authorization: Bearer 
 
 Every endpoint is also an [MCP tool](/connect/tools) with the same name. The pages in this section are generated from the [OpenAPI document](https://splitpro.app/api/v1/openapi.json), so they always match the API.
 
+## Start a group
+
+Send `POST /groups` with a name and up to 50 members. You're included automatically.
+
+```json
+{
+  "name": "Lisbon",
+  "currency": "EUR",
+  "members": [{ "user_id": 7 }, { "email": "ana@example.com", "name": "Ana" }]
+}
+```
+
+Use the returned `group.id` as `group_id` in `POST /expenses`. Add more people with `POST /groups/{group_id}/members` and the same `members` field. For a friend outside a group, send `email` and an optional `name` to `POST /friends`. Adding by email never sends an invitation.
+
+## Guides
+
 Before you start, read:
 
 - [Amounts and money](/guides/money): amounts are strings, and how splits work.

@@ -54,7 +54,8 @@ const Privacy: NextPage<{ feedbackEmail: string; adsEnabled: boolean }> = ({
       <p>
         For each API key or connected app, choose <strong>Read only</strong> to share your profile,
         friends, groups, balances and expenses. Choose <strong>Read and write</strong> to also let
-        the app add, edit or delete expenses and record settle-ups.
+        the app create groups, add members and friends, add, edit or delete expenses and record
+        settle-ups.
       </p>
       <p>
         If you connect Claude, ChatGPT or another assistant, its provider handles the data it

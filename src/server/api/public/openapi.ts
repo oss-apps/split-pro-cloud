@@ -3,7 +3,7 @@ import { z } from 'zod/v4';
 import { getMcpUrl, getRestBaseUrl } from './config';
 import { API_ERROR_CODES, apiErrorSchema } from './errors';
 import { type Operation } from './operation';
-import { OPERATIONS } from './operations';
+import { CREATED, OPERATIONS } from './operations';
 
 type JsonSchema = Record<string, unknown>;
 
@@ -42,7 +42,7 @@ const DESCRIPTION = `Read and add expenses, balances, groups and settle-ups in S
 | --- | --- | --- | --- |
 ${errorCodesTable}
 
-**Rate limits.** Each key or connected app gets 120 calls a minute. Across all keys and apps, each account gets 300 calls a minute and 20,000 a day. Writes count as calls and are limited to 30 a minute, 500 an hour and 2,000 a day per account.
+**Rate limits.** Each key or connected app gets 120 calls a minute. Across all keys and apps, each account gets 300 calls a minute and 20,000 a day. Writes count as calls and are limited to 30 a minute, 500 an hour and 2,000 a day per account. Each account can create 50 new people an hour and 200 a day. Existing users do not count.
 
 The same operations are available to AI assistants as an MCP server at ${getMcpUrl()}.`;
 
@@ -134,7 +134,7 @@ const operationObject = (op: Operation) => {
       }
     : {};
 
-  const created = ['create_expense', 'record_settlement'].includes(op.name);
+  const created = CREATED.includes(op.name);
   return {
     operationId: op.name,
     summary: op.title,

@@ -1,3 +1,4 @@
+import { type Prisma } from '@prisma/client';
 import { TRPCError } from '@trpc/server';
 import { db } from '~/server/db';
 
@@ -6,23 +7,6 @@ type ExpenseInput = {
   participants: { userId: number }[];
   expenseId?: string;
 };
-
-/**
- * Records that two users know each other, in both directions.
- */
-export async function addFriendship(userId: number, friendId: number) {
-  if (userId === friendId) {
-    return;
-  }
-
-  await db.friendship.createMany({
-    data: [
-      { userId, friendId },
-      { userId: friendId, friendId: userId },
-    ],
-    skipDuplicates: true,
-  });
-}
 
 export async function deleteFriendship(userId: number, friendId: number) {
   await db.friendship.deleteMany({
@@ -40,7 +24,11 @@ export async function deleteFriendship(userId: number, friendId: number) {
  * A user is known if it is the caller, a friend (invited by email), someone the caller has a
  * balance with, or someone sharing a group with the caller.
  */
-export async function getKnownUserIds(callerId: number, candidateIds: number[]) {
+export async function getKnownUserIds(
+  callerId: number,
+  candidateIds: number[],
+  client: Prisma.TransactionClient = db,
+) {
   const known = new Set<number>();
   const others = [...new Set(candidateIds)].filter((id) => {
     if (id === callerId) {
@@ -55,7 +43,7 @@ export async function getKnownUserIds(callerId: number, candidateIds: number[]) 
   }
 
   const [friendships, balances, groupUsers] = await Promise.all([
-    db.friendship.findMany({
+    client.friendship.findMany({
       where: {
         OR: [
           { userId: callerId, friendId: { in: others } },
@@ -64,7 +52,7 @@ export async function getKnownUserIds(callerId: number, candidateIds: number[]) 
       },
       select: { userId: true, friendId: true },
     }),
-    db.balance.findMany({
+    client.balance.findMany({
       where: {
         OR: [
           { userId: callerId, friendId: { in: others } },
@@ -73,7 +61,7 @@ export async function getKnownUserIds(callerId: number, candidateIds: number[]) 
       },
       select: { userId: true, friendId: true },
     }),
-    db.groupUser.findMany({
+    client.groupUser.findMany({
       where: {
         userId: { in: others },
         group: { groupUsers: { some: { userId: callerId } } },
@@ -93,8 +81,12 @@ export async function getKnownUserIds(callerId: number, candidateIds: number[]) 
   return known;
 }
 
-export async function assertKnownUsers(callerId: number, userIds: number[]) {
-  const known = await getKnownUserIds(callerId, userIds);
+export async function assertKnownUsers(
+  callerId: number,
+  userIds: number[],
+  client: Prisma.TransactionClient = db,
+) {
+  const known = await getKnownUserIds(callerId, userIds, client);
 
   if (userIds.some((id) => !known.has(id))) {
     throw new TRPCError({

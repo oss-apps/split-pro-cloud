@@ -1,4 +1,4 @@
-import { type Balance, Prisma, SplitType } from '@prisma/client';
+import { type Balance, SplitType } from '@prisma/client';
 import { boolean, z } from 'zod';
 import { createTRPCRouter, protectedProcedure } from '~/server/api/trpc';
 import { db } from '~/server/db';
@@ -15,11 +15,11 @@ import {
 import { betweenTwoWhere, movesMoneyBetween, withPayers } from '../services/expensePayers';
 import { isMultiPayerUiEnabled } from '~/server/featureFlags';
 import {
-  addFriendship,
   assertCanSavePersonalExpense,
   canViewExpense,
   deleteFriendship,
 } from '../services/accessControl';
+import { addFriendsByEmail } from '../services/groupMembers';
 import { TRPCError } from '@trpc/server';
 import { randomUUID } from 'crypto';
 import { getDocumentUploadUrl, receiptBaseUrl, withSignedReceipt } from '~/server/storage';
@@ -156,45 +156,16 @@ export const userRouter = createTRPCRouter({
   inviteFriend: protectedProcedure
     .input(z.object({ email: z.string(), sendInviteEmail: z.boolean().optional() }))
     .mutation(async ({ input, ctx: { session } }) => {
-      const friend = await db.user.findUnique({
-        where: {
-          email: input.email,
-        },
-      });
-
-      if (friend) {
-        console.log('Friend already exists so skipping this step');
-        await addFriendship(session.user.id, friend.id);
-        return friend;
-      }
-
-      let user;
-      try {
-        user = await db.user.create({
-          data: {
-            email: input.email,
-            name: input.email.split('@')[0],
-          },
-        });
-      } catch (error) {
-        // A concurrent invite for the same new email created the user first
-        if (!(error instanceof Prisma.PrismaClientKnownRequestError) || 'P2002' !== error.code) {
-          throw error;
-        }
-        const existing = await db.user.findUniqueOrThrow({ where: { email: input.email } });
-        await addFriendship(session.user.id, existing.id);
-        return existing;
-      }
-
-      await addFriendship(session.user.id, user.id);
-
-      if (input.sendInviteEmail) {
+      const { friends, newPeople } = await db.$transaction((tx) =>
+        addFriendsByEmail(tx, session.user.id, [input]),
+      );
+      if (newPeople && input.sendInviteEmail) {
         sendInviteEmail(input.email, session.user.name ?? session.user.email ?? '').catch(() => {
           console.error('Error sending invite email from user', session.user.id);
         });
       }
 
-      return user;
+      return friends[0]!;
     }),
 
   addOrEditExpense: protectedProcedure
