@@ -45,7 +45,7 @@ export const isValidPushSubscription = (subscription: string) => {
 };
 
 // Checks every resolved address when connecting, so DNS can't point a stored endpoint inward later.
-const publicAgent = new Agent({ lookup: publicLookup, keepAlive: true });
+const publicAgent = new Agent({ lookup: publicLookup });
 
 export async function pushNotification(
   subscription: string,
