@@ -118,11 +118,19 @@ export const GroupAppearance = ({ group }: { group: PaperGroup }) => {
   );
 };
 
+// Match the group cover's framing and the web cover's max-h-96.
+const PREVIEW_RATIO = 402 / 260;
+const PREVIEW_MAX_HEIGHT = 384;
+
 const styles = StyleSheet.create({
   actions: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: spacing[2] },
   list: { flex: 1 },
   preview: {
-    height: 184,
+    alignSelf: 'center',
+    width: '100%',
+    aspectRatio: PREVIEW_RATIO,
+    maxWidth: PREVIEW_MAX_HEIGHT * PREVIEW_RATIO,
+    maxHeight: PREVIEW_MAX_HEIGHT,
     borderRadius: radii.section,
     overflow: 'hidden',
     backgroundColor: colors.cover,
