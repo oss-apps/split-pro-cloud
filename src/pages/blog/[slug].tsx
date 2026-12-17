@@ -39,7 +39,7 @@ const BlogPost: React.FC<{ post: Post; related: PostMeta[] }> = ({ post, related
         image: DEFAULT_OG_IMAGE,
       }}
     />
-    <div className="mx-auto max-w-6xl px-5 pt-12 sm:pt-16 lg:px-8">
+    <div className="mx-auto max-w-6xl px-5 pb-20 pt-12 sm:pb-28 sm:pt-16 lg:px-8">
       <Link
         href="/blog"
         className="inline-flex items-center gap-1.5 text-sm text-ink-soft transition-colors hover:text-ink"
