@@ -118,7 +118,7 @@ export const getWithLimits = (
   });
 
 /** Resolves a host, refusing it unless every address it has is public. */
-const publicLookup: RequestOptions['lookup'] = (hostname, options, callback) => {
+export const publicLookup: RequestOptions['lookup'] = (hostname, options, callback) => {
   dnsLookup(hostname, { ...options, all: true }, (error, addresses) => {
     if (error) {
       callback(error, '', 4);

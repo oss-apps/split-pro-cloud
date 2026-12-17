@@ -26,7 +26,7 @@ import { randomUUID } from 'crypto';
 import { getDocumentUploadUrl, receiptBaseUrl, withSignedReceipt } from '~/server/storage';
 import { FILE_SIZE_LIMIT } from '~/lib/constants';
 import { sendInviteEmail } from '~/server/mailer';
-import { pushNotification } from '~/server/notification';
+import { isValidPushSubscription, pushNotification } from '~/server/notification';
 import { DEVICE_PLATFORMS, isValidExpoPushToken } from '~/utils/expoPush';
 import { toFixedNumber, toUIString } from '~/utils/numbers';
 import { SplitwiseGroupSchema, SplitwiseUserSchema } from '~/types';
@@ -517,7 +517,14 @@ export const userRouter = createTRPCRouter({
     }),
 
   updatePushNotification: protectedProcedure
-    .input(z.object({ subscription: z.string() }))
+    .input(
+      z.object({
+        subscription: z
+          .string()
+          .max(4000)
+          .refine(isValidPushSubscription, 'Invalid push subscription'),
+      }),
+    )
     .mutation(async ({ input, ctx }) => {
       await db.pushNotification.upsert({
         where: {
