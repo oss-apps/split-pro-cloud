@@ -13,7 +13,8 @@ export const SCOPE_OFFLINE = 'offline_access';
 export const SUPPORTED_SCOPES = [SCOPE_READ, SCOPE_WRITE, SCOPE_OFFLINE] as const;
 
 export const ACCESS_TOKEN_TTL_SECONDS = 60 * 60;
-export const REFRESH_TOKEN_TTL_SECONDS = 60 * 24 * 60 * 60;
+/** Renewed on every refresh, so a connection only ends after a year without use. */
+export const REFRESH_TOKEN_TTL_SECONDS = 365 * 24 * 60 * 60;
 export const AUTHORIZATION_CODE_TTL_SECONDS = 5 * 60;
 /** How long a fetched client ID metadata document is trusted before it is fetched again. */
 export const CLIENT_METADATA_TTL_MS = 60 * 60_000;
