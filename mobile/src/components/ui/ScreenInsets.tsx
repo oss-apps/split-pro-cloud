@@ -1,4 +1,4 @@
-import React, { createContext, useCallback, useContext, useMemo, useState } from 'react';
+import React, { createContext, useCallback, useContext, useMemo, useRef, useState } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -24,6 +24,19 @@ const SideInsetsContext = createContext<SideInsets>({
 });
 
 export const useSideInsets = () => useContext(SideInsetsContext);
+
+const relayoutListeners = new Set<() => void>();
+
+/**
+ * Calls `listener` when a screen's side insets change after it first measured them: iOS laid the
+ * bars on the side out again (iPhone Duo). Returns the unsubscribe function.
+ */
+export const onSideBarsRelayout = (listener: () => void) => {
+  relayoutListeners.add(listener);
+  return () => {
+    relayoutListeners.delete(listener);
+  };
+};
 
 /** Reports the safe area of the native view it's mounted in. */
 const Probe: React.FC<{ onChange: (left: number, right: number) => void }> = ({ onChange }) => {
@@ -52,11 +65,15 @@ export const ScreenInsets: React.FC<{ children: React.ReactNode; fullBleed?: boo
   const window = useSafeAreaInsets();
   // Start from the window's insets so the first frame is already laid out right in most cases.
   const [measured, setMeasured] = useState({ left: window.left, right: window.right });
-  const onChange = useCallback(
-    (left: number, right: number) =>
-      setMeasured((old) => (old.left === left && old.right === right ? old : { left, right })),
-    [],
-  );
+  const probed = useRef<{ left: number; right: number }>(undefined);
+  const onChange = useCallback((left: number, right: number) => {
+    const previous = probed.current;
+    probed.current = { left, right };
+    if (previous && (previous.left !== left || previous.right !== right)) {
+      relayoutListeners.forEach((listener) => listener());
+    }
+    setMeasured((old) => (old.left === left && old.right === right ? old : { left, right }));
+  }, []);
   // Stable: header items read it, and a new object on every render would loop through setOptions.
   const value = useMemo<SideInsets>(
     () => ({
