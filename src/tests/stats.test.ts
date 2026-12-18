@@ -102,6 +102,21 @@ void test('what changed compares the same elapsed part of the period before', ()
   assert.equal(first.average, 529n); // 9,000 over 2–18 December (17 days)
 });
 
+void test('what changed waits until the period before is fully covered', () => {
+  const range = statsRange('month', '2026-12-18', '2026-12-18');
+  const rows = [row('2026-11-17', 'groceries', 1_000n), row('2026-12-05', 'groceries', 10_000n)];
+  // First expense on 17 November: 1–18 November isn't fully covered, so no "+900%".
+  assert.equal(
+    buildStatsView({ period: 'month', range, firstDay: '2026-11-17', rows }).change,
+    null,
+  );
+  // From 1 November it is.
+  assert.equal(
+    buildStatsView({ period: 'month', range, firstDay: '2026-11-01', rows }).change?.delta,
+    9_000n,
+  );
+});
+
 void test('a week starts on Monday and leap days clamp', () => {
   assert.equal(statsRange('week', '2026-12-20', '2026-12-18').start, '2026-12-14');
   assert.deepEqual(statsRange('year', '2028-02-29', '2028-02-29').compare, {

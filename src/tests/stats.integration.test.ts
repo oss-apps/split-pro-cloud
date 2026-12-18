@@ -80,7 +80,7 @@ void test(
         ],
       },
     });
-    await expense({ name: 'Old', expenseDate: new Date('2026-10-10T12:00Z') });
+    await expense({ name: 'Old', expenseDate: new Date('2026-10-01T12:00Z') });
     await expense({ name: 'Gone', deletedAt: new Date(), deletedBy: me.id });
     await expense({
       name: 'Paid back',

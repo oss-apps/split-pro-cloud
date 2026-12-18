@@ -294,7 +294,8 @@ export const buildStatsView = ({
   const { compare } = range;
   const upToToday = inPeriod.filter(({ day }) => day <= today);
   const before = rows.filter(({ day }) => compare.start <= day && day < compare.end);
-  const hadHistory = null !== firstDay && firstDay < start;
+  // Only against a whole comparison: a first expense inside it would make any change look huge.
+  const hadHistory = null !== firstDay && firstDay <= compare.start;
   let change: StatsChange | null = null;
   if (hadHistory && (upToToday.length || before.length)) {
     const current = sumBy(upToToday, ({ amount }) => amount);
