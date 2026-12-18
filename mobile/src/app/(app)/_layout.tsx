@@ -5,7 +5,9 @@ import { Platform } from 'react-native';
 
 import { useOpenPendingLink } from '@/providers/usePendingLink';
 import { usePushNotifications } from '@/providers/usePushNotifications';
+import { useTwoPaneSync } from '@/components/twoPane/TwoPaneSync';
 import { screenLayout } from '@/components/ui/ScreenInsets';
+import { useTwoPane } from '@/lib/twoPane';
 import { groupedScreenOptions, opaqueHeaderOptions, stackScreenOptions } from '@/theme/navigation';
 
 // A screen opened from a link at launch still has the tabs to go back to.
@@ -18,14 +20,20 @@ const AppLayout = () => {
   const { t } = useTranslation();
   usePushNotifications();
   useOpenPendingLink();
+  useTwoPaneSync();
+  // With two panes these screens open in the right pane: their route closes at once, unseen.
+  const inPane = useTwoPane() ? ({ animation: 'none' } as const) : null;
 
   return (
     <Stack screenOptions={stackScreenOptions} screenLayout={screenLayout}>
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-      <Stack.Screen name="balances/[friendId]" options={{ title: '', ...groupedScreenOptions }} />
+      <Stack.Screen
+        name="balances/[friendId]"
+        options={{ title: '', ...groupedScreenOptions, ...inPane }}
+      />
       <Stack.Screen
         name="groups/[groupId]"
-        options={{ title: t('screens.group'), ...groupedScreenOptions }}
+        options={{ title: t('screens.group'), ...groupedScreenOptions, ...inPane }}
       />
       <Stack.Screen
         name="groups/new"
@@ -58,7 +66,7 @@ const AppLayout = () => {
       <Stack.Screen name="join-group" options={{ headerShown: false }} />
       <Stack.Screen
         name="expenses/[expenseId]"
-        options={{ title: t('screens.expense'), ...groupedScreenOptions }}
+        options={{ title: t('screens.expense'), ...groupedScreenOptions, ...inPane }}
       />
       <Stack.Screen
         name="add"
@@ -66,6 +74,7 @@ const AppLayout = () => {
           presentation: 'ios' === Platform.OS ? 'modal' : 'fullScreenModal',
           title: t('screens.add_expense'),
           ...groupedScreenOptions,
+          ...inPane,
         }}
       />
       <Stack.Screen name="new" options={{ headerShown: false }} />

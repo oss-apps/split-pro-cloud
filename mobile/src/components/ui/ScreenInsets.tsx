@@ -106,6 +106,19 @@ export const ScreenInsets: React.FC<{ children: React.ReactNode; fullBleed?: boo
   );
 };
 
+/**
+ * A right pane (two panes): the screen around it is already padded and the pane is clear of the
+ * bars, so what it shows has no side insets. Bars stay on the side for the pane's header buttons.
+ */
+export const PaneSideInsets: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const { barsOnSide } = useSideInsets();
+  const value = useMemo<SideInsets>(
+    () => ({ left: 0, right: 0, padded: true, barsOnSide }),
+    [barsOnSide],
+  );
+  return <SideInsetsContext.Provider value={value}>{children}</SideInsetsContext.Provider>;
+};
+
 /** Every Stack's `screenLayout` (app/**\/_layout.tsx): pads each screen by its side insets. */
 export const screenLayout = ({
   children,

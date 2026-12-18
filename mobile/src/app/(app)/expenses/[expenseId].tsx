@@ -1,9 +1,12 @@
-import { router, useIsPreview, useLocalSearchParams } from 'expo-router';
+import { useIsPreview, useLocalSearchParams } from 'expo-router';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { Platform, RefreshControl, ScrollView, StyleSheet } from 'react-native';
 
 import { ExpenseDetails } from '@/components/expense-detail/ExpenseDetails';
+import { usePaneInsets } from '@/components/twoPane/paneInsets';
+import { usePaneNavigation } from '@/components/twoPane/paneNavigation';
+import { FoldedPlaceholder, useFoldIntoPane } from '@/components/twoPane/TwoPaneSync';
 import { canDeleteExpense, canEditExpense } from '@/components/expense-detail/expenseDetail';
 import {
   EmptyState,
@@ -16,7 +19,6 @@ import {
 import { api } from '@/lib/api';
 import { confirmAction } from '@/lib/dialogs';
 import { haptics } from '@/lib/haptics';
-import { goBackOr } from '@/lib/navigation';
 import { colors } from '@/theme/tokens';
 
 /**
@@ -24,10 +26,11 @@ import { colors } from '@/theme/tokens';
  * /groups/[groupId]/expenses/[expenseId]. `user.getExpenseDetails` lets group members see any
  * expense of their group, so the optional `groupId` param isn't needed to load it.
  */
-const ExpenseDetail = () => {
+export const ExpenseDetail: React.FC<{ expenseId: string }> = ({ expenseId }) => {
   const { t } = useTranslation();
   const isPreview = useIsPreview();
-  const { expenseId } = useLocalSearchParams<{ expenseId: string; groupId?: string }>();
+  const pane = usePaneNavigation();
+  const paneInsets = usePaneInsets();
   const utils = api.useUtils();
   const meQuery = api.user.me.useQuery();
   const expenseQuery = api.user.getExpenseDetails.useQuery({ expenseId });
@@ -57,7 +60,7 @@ const ExpenseDetail = () => {
                 utils.recurring.invalidate(),
               ]).catch(console.error);
               toast.success(t('expense.detail.deleted'));
-              goBackOr();
+              pane.close();
             },
             onError: (error) => toast.error(error.message || t('expense.detail.delete_failed')),
           },
@@ -73,7 +76,7 @@ const ExpenseDetail = () => {
               'ios' === Platform.OS ? t('expense.detail.edit_short') : t('expense.detail.edit'),
             icon: 'ios' === Platform.OS ? undefined : icons.edit,
             sideIcon: icons.edit,
-            onPress: () => router.push({ pathname: '/add', params: { expenseId } }),
+            onPress: () => pane.open({ kind: 'add', params: { expenseId } }),
           },
         ]
       : []),
@@ -123,8 +126,11 @@ const ExpenseDetail = () => {
       {/* Scrolls under the transparent header (overrides the layout's opaque header) */}
       <ScrollView
         style={styles.screen}
-        contentContainerStyle={styles.content}
-        contentInsetAdjustmentBehavior="automatic"
+        contentContainerStyle={[
+          styles.content,
+          pane.inPane ? { paddingTop: paneInsets.top, paddingBottom: paneInsets.bottom } : null,
+        ]}
+        contentInsetAdjustmentBehavior={pane.inPane ? 'never' : 'automatic'}
         refreshControl={
           <RefreshControl
             refreshing={expenseQuery.isRefetching}
@@ -149,4 +155,11 @@ const styles = StyleSheet.create({
   },
 });
 
-export default ExpenseDetail;
+/** The route: `groupId` may come too (the web's group expense URL), but isn't needed. */
+const ExpenseRoute = () => {
+  const { expenseId } = useLocalSearchParams<{ expenseId: string; groupId?: string }>();
+  const folded = useFoldIntoPane(expenseId ? { kind: 'expense', expenseId } : undefined);
+  return folded ? <FoldedPlaceholder /> : <ExpenseDetail expenseId={expenseId} />;
+};
+
+export default ExpenseRoute;

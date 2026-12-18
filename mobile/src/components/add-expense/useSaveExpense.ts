@@ -6,7 +6,7 @@ import { InvalidExpenseError, SETTLEMENT_PARTIES_MESSAGE } from '~/utils/splits'
 import { toast } from '@/components/ui';
 import { api } from '@/lib/api';
 import { showMessage } from '@/lib/dialogs';
-import { goBackOr } from '@/lib/navigation';
+import { usePaneNavigation } from '@/components/twoPane/paneNavigation';
 import { getErrorMessage, runGuarded } from '@/lib/submitGuard';
 import { useSubmitGuard } from '@/lib/useSubmitGuard';
 import {
@@ -36,6 +36,7 @@ export const useSaveExpense = (
 ) => {
   const { t } = useTranslation();
   const utils = api.useUtils();
+  const pane = usePaneNavigation();
   const userMutation = api.user.addOrEditExpense.useMutation();
   const groupMutation = api.group.addOrEditExpense.useMutation();
   const rememberCurrency = useRecentCurrencies((s) => s.remember);
@@ -103,7 +104,7 @@ export const useSaveExpense = (
     ]).catch(console.error);
     toast.success(expenseId ? t('expense.updated') : t('expense.added'));
     beforeClose?.();
-    goBackOr();
+    pane.close();
 
     if (!expenseId) {
       offerPushAfterExpense(t).catch(console.warn);

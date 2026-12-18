@@ -1,6 +1,9 @@
 import { type Href, router, usePreventRemove } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+
+import { usePane } from '@/components/twoPane/paneContext';
+import { isMovingLayouts, setPaneGuard } from '@/store/paneStore';
 
 import { confirmAction } from './dialogs';
 
@@ -21,23 +24,40 @@ export const goBackOr = (fallback: Href = '/balances') => {
 export const useConfirmDiscard = (isDirty: boolean, title?: string) => {
   const { t } = useTranslation();
   const [isClosing, setIsClosing] = useState(false);
+  // In a right pane (two panes) the form isn't a route: the pane asks before it goes away.
+  const pane = usePane();
+  const removeGuard = useRef<() => void>(undefined);
 
-  const disablePrevention = usePreventRemove(isDirty && !isClosing, ({ repeat }) =>
-    confirmAction({
-      title: title ?? t('common.discard_title'),
-      message: t('common.discard_message'),
-      confirmLabel: t('common.discard'),
-      cancelLabel: t('common.keep_editing'),
-      destructive: true,
-      onConfirm: () => {
-        setIsClosing(true);
-        repeat();
-      },
-    }),
+  const confirm = useCallback(
+    (proceed: () => void) =>
+      confirmAction({
+        title: title ?? t('common.discard_title'),
+        message: t('common.discard_message'),
+        confirmLabel: t('common.discard'),
+        cancelLabel: t('common.keep_editing'),
+        destructive: true,
+        onConfirm: () => {
+          setIsClosing(true);
+          proceed();
+        },
+      }),
+    [t, title],
   );
+
+  const disablePrevention = usePreventRemove(isDirty && !isClosing && !pane, ({ repeat }) =>
+    // Moving into a right pane (the window widened): the form goes along, nothing is lost.
+    isMovingLayouts() ? repeat() : confirm(repeat),
+  );
+
+  useEffect(() => {
+    if (!pane || !isDirty || isClosing) return;
+    removeGuard.current = setPaneGuard(pane.tab, confirm);
+    return removeGuard.current;
+  }, [pane, isDirty, isClosing, confirm]);
 
   return useCallback(() => {
     setIsClosing(true);
     disablePrevention();
+    removeGuard.current?.();
   }, [disablePrevention]);
 };

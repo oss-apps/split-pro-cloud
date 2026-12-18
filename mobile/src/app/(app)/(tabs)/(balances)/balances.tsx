@@ -16,9 +16,11 @@ import {
   Text,
   icons,
 } from '@/components/ui';
+import { TwoPane, useTrackTab } from '@/components/twoPane/TwoPane';
 import { WhatsNewSheet } from '@/components/whats-new/WhatsNewSheet';
 import { type RouterOutputs, api } from '@/lib/api';
 import { API_URL } from '@/lib/config';
+import { useTwoPane } from '@/lib/twoPane';
 import { colors, layout, spacing } from '@/theme/tokens';
 
 type Balance = RouterOutputs['user']['getBalances']['balances'][number];
@@ -34,6 +36,8 @@ const Balances = () => {
   const [settling, setSettling] = useState<Balance[]>();
   const selected = useRef<number | undefined>(undefined);
   const balances = query.data?.balances ?? [];
+  const twoPane = useTwoPane();
+  useTrackTab('balances');
 
   // The summary only returns the largest balance per person. Expand multi-currency
   // friends through the existing batched API; keep the * until their rows arrive.
@@ -87,7 +91,7 @@ const Balances = () => {
     }).catch(console.warn);
   const share = { label: t('balances.share_app'), icon: icons.personAdd, onPress: shareApp };
 
-  return (
+  const content = (
     <>
       <SectionList
         key={undefined === search ? 'all' : 'search'}
@@ -257,6 +261,21 @@ const Balances = () => {
       </Sheet>
       <WhatsNewSheet />
     </>
+  );
+
+  if (!twoPane) {
+    return content;
+  }
+
+  const first = sections[0]?.data[0];
+  return (
+    <TwoPane
+      tab="balances"
+      title={t('tabs.balances')}
+      background="background"
+      list={content}
+      first={first ? { kind: 'friend', friendId: first.friendId } : undefined}
+    />
   );
 };
 

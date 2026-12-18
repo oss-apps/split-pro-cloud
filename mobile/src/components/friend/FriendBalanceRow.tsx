@@ -3,6 +3,7 @@ import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { Platform, StyleSheet, View } from 'react-native';
 
+import { usePaneLink } from '@/components/twoPane/usePaneLink';
 import { Avatar, ListRow, type ListRowProps, Text, icons } from '@/components/ui';
 import { compactMoney, formatMoney } from '@/lib/money';
 import { balanceColor, colors, layout, spacing } from '@/theme/tokens';
@@ -53,6 +54,7 @@ export const FriendBalanceRow: React.FC<FriendBalanceRowProps> = ({
   const { t } = useTranslation();
   const color = balanceColor(amount);
   const name = friend.name ?? friend.email ?? '';
+  const paneLink = usePaneLink(undefined === friendId ? undefined : { kind: 'friend', friendId });
 
   const row = (
     <ListRow
@@ -108,9 +110,10 @@ export const FriendBalanceRow: React.FC<FriendBalanceRowProps> = ({
           </View>
         )
       }
-      onPress={onPress}
-      accessory={accessory}
+      onPress={paneLink.open ?? onPress}
+      accessory={paneLink.inList ? undefined : accessory}
       showChevron={showChevron}
+      selected={paneLink.selected}
     />
   );
 
@@ -121,7 +124,11 @@ export const FriendBalanceRow: React.FC<FriendBalanceRowProps> = ({
   const params = { friendId: String(friendId) };
 
   return (
-    <Link href={{ pathname: '/balances/[friendId]', params }} asChild>
+    <Link
+      href={{ pathname: '/balances/[friendId]', params }}
+      asChild
+      {...(paneLink.onLinkPress ? { onPress: paneLink.onLinkPress } : null)}
+    >
       <Link.Trigger>{row}</Link.Trigger>
       <Link.Preview style={{ height: 190 }}>
         <View style={styles.preview}>

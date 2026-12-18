@@ -1,5 +1,5 @@
 import { emptyCopy } from '@/i18n/empty';
-import { Stack, router, useLocalSearchParams } from 'expo-router';
+import { Stack, useLocalSearchParams } from 'expo-router';
 import { useHeaderHeight } from 'expo-router/react-navigation';
 import React, { useEffect, useId, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -16,10 +16,15 @@ import { create } from 'zustand';
 import { AddExpenseForm } from '@/components/add-expense/AddExpenseForm';
 import { getFormSnapshot } from '@/components/add-expense/formChanges';
 import { useSaveExpense } from '@/components/add-expense/useSaveExpense';
-import { EmptyState, ModalHeader, Spinner, toast } from '@/components/ui';
+import { usePaneInsets } from '@/components/twoPane/paneInsets';
+import { usePaneNavigation } from '@/components/twoPane/paneNavigation';
+import { FoldedPlaceholder, useFoldIntoPane } from '@/components/twoPane/TwoPaneSync';
+import { EmptyState, ModalHeader, Spinner, Text, toast } from '@/components/ui';
 import { api } from '@/lib/api';
-import { goBackOr, useConfirmDiscard } from '@/lib/navigation';
+import { useConfirmDiscard } from '@/lib/navigation';
+import { isTwoPaneNow } from '@/lib/twoPane';
 import { getEditFormState, isCurrentForm, useAddExpenseStore } from '@/store/addExpenseStore';
+import { type AddParams, isMovingLayouts } from '@/store/paneStore';
 import { colors, spacing } from '@/theme/tokens';
 
 // Refetching these would re-seed the form and wipe what the user entered, e.g. after switching apps.
@@ -52,16 +57,13 @@ const setForm = (update: (current: FormSeeds | null) => FormSeeds | null) =>
  * it's with, `expenseId` to edit. Seeding follows the web's src/pages/add.tsx: each requested seed
  * is applied once, to the form it was requested for.
  */
-const AddExpense = () => {
+export const AddExpense: React.FC<{ params: AddParams }> = ({ params }) => {
   const { t } = useTranslation();
   const { t: shortcutText } = useTranslation('shortcuts');
   const utils = api.useUtils();
-  const params = useLocalSearchParams<{
-    shortcut?: string;
-    friendId?: string;
-    groupId?: string;
-    expenseId?: string;
-  }>();
+  const pane = usePaneNavigation();
+  const { inPane } = pane;
+  const paneInsets = usePaneInsets();
   const groupId = parseInt(params.groupId ?? '', 10) || 0;
   const friendId = parseInt(params.friendId ?? '', 10) || 0;
   const expenseId = params.expenseId || undefined;
@@ -90,6 +92,14 @@ const AddExpense = () => {
       return;
     }
 
+    // The same form moving between the right pane and a pushed screen (the window changed
+    // between one and two panes): take it over as it is.
+    const moving = useFormSeeds.getState().form;
+    if (isMovingLayouts() && moving && moving.owner !== owner && moving.formKey === formKey) {
+      setForm(() => ({ ...moving, owner }));
+      return;
+    }
+
     setCurrentUser({
       id: me.id,
       currency: me.currency,
@@ -114,14 +124,17 @@ const AddExpense = () => {
 
   useEffect(
     () => () => {
-      if (useFormSeeds.getState().form?.owner !== owner) {
+      // Moving to the other layout (a right pane closes as soon as the window narrows): the
+      // form's new screen takes it over.
+      const moving = isMovingLayouts() || (inPane && !isTwoPaneNow());
+      if (useFormSeeds.getState().form?.owner !== owner || moving) {
         return;
       }
 
       resetState();
       setForm(() => null);
     },
-    [owner, resetState],
+    [owner, resetState, inPane],
   );
 
   const canSeed = (key: SeedKey) =>
@@ -170,8 +183,8 @@ const AddExpense = () => {
     const notice = emptyCopy(t, 'shortcut-gone');
     toast.error(`${notice.title}\n${notice.line}`);
     void utils.user.getRecentExpenseTargets.invalidate();
-    router.replace('/add');
-  }, [me, unavailable, awaitingTarget, isCurrentKey, wrongAccount, t, utils]);
+    pane.replace({ kind: 'add', params: {} });
+  }, [me, unavailable, awaitingTarget, isCurrentKey, wrongAccount, t, utils, pane]);
 
   const hasSeedError =
     meQuery.isError ||
@@ -233,10 +246,11 @@ const AddExpense = () => {
     }
   });
 
-  const close = () => goBackOr();
-  // Android's header is opaque, so only iOS content starts under it.
+  const title = expenseId ? t('expense.edit_title') : t('expense.add_title');
+  // Android's header is opaque, so only iOS content starts under it. In a right pane (two panes)
+  // the form starts at the pane's top, under its own title.
   const headerHeight = useHeaderHeight();
-  const headerInset = 'ios' === Platform.OS ? headerHeight : 0;
+  const headerInset = pane.inPane ? paneInsets.top : 'ios' === Platform.OS ? headerHeight : 0;
 
   const content = (
     <ScrollView
@@ -251,6 +265,11 @@ const AddExpense = () => {
       keyboardShouldPersistTaps="handled"
       keyboardDismissMode="interactive"
     >
+      {pane.inPane ? (
+        <Text variant="headline" align="center" accessibilityRole="header" style={styles.title}>
+          {title}
+        </Text>
+      ) : null}
       {isReady ? (
         <AddExpenseForm
           expenseId={expenseId}
@@ -259,7 +278,7 @@ const AddExpense = () => {
           descriptionRef={descriptionRef}
         />
       ) : hasSeedError ? (
-        <EmptyState id="form-error" onAction={() => router.replace('/add')} />
+        <EmptyState id="form-error" onAction={() => pane.replace({ kind: 'add', params: {} })} />
       ) : (
         <View style={styles.loading}>
           <Spinner size="large" />
@@ -278,14 +297,9 @@ const AddExpense = () => {
       ) : (
         content
       )}
-      <Stack.Screen
-        options={{
-          title: expenseId ? t('expense.edit_title') : t('expense.add_title'),
-          headerShadowVisible: false,
-        }}
-      />
+      {pane.inPane ? null : <Stack.Screen options={{ title, headerShadowVisible: false }} />}
       <ModalHeader
-        onCancel={close}
+        onCancel={pane.close}
         confirm={
           isReady
             ? {
@@ -317,6 +331,17 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingTop: spacing[12] * 2,
   },
+  title: {
+    marginBottom: spacing[2],
+  },
 });
 
-export default AddExpense;
+/** The route: params match the web's /add. */
+const AddExpenseRoute = () => {
+  const params = useLocalSearchParams<AddParams>();
+  const entry = { kind: 'add', params } as const;
+  const folded = useFoldIntoPane(entry);
+  return folded ? <FoldedPlaceholder /> : <AddExpense params={params} />;
+};
+
+export default AddExpenseRoute;

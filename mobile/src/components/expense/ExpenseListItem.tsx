@@ -7,6 +7,7 @@ import { Platform, StyleSheet, View } from 'react-native';
 import { type ShareTone, getNetShareLabel } from '~/utils/expenseLabels';
 import { type PayerRow } from '~/utils/payerText';
 
+import { usePaneLink } from '@/components/twoPane/usePaneLink';
 import { Icon, ListRow, Text, icons } from '@/components/ui';
 import { compactMoney, compactSignedMoney, formatMoney, formatSignedMoney } from '@/lib/money';
 import { type ColorName, colors, radii, spacing } from '@/theme/tokens';
@@ -97,6 +98,7 @@ export const ExpenseListItem: React.FC<ExpenseListItemProps> = ({
   onPress,
 }) => {
   const { t } = useTranslation();
+  const paneLink = usePaneLink({ kind: 'expense', expenseId: expense.id });
   const isSettlement = 'SETTLEMENT' === expense.splitType;
   const youPaid = paidBy.id === currentUserId;
   const amount = groupedByDay
@@ -144,7 +146,8 @@ export const ExpenseListItem: React.FC<ExpenseListItemProps> = ({
 
   const row = (
     <ListRow
-      onPress={onPress ?? (() => openExpense(expense))}
+      onPress={onPress ?? paneLink.open ?? (() => openExpense(expense))}
+      selected={paneLink.selected}
       left={
         <View
           style={[
@@ -243,7 +246,11 @@ export const ExpenseListItem: React.FC<ExpenseListItemProps> = ({
       {onPress || 'ios' !== Platform.OS ? (
         row
       ) : (
-        <Link href={expenseHref(expense)} asChild>
+        <Link
+          href={expenseHref(expense)}
+          asChild
+          {...(paneLink.onLinkPress ? { onPress: paneLink.onLinkPress } : null)}
+        >
           <Link.Trigger>{row}</Link.Trigger>
           <Link.Preview />
           <Link.Menu>

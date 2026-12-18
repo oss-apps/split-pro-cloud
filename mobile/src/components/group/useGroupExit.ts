@@ -5,6 +5,7 @@ import { type IconName, icons, toast } from '@/components/ui';
 import { type RouterOutputs, api } from '@/lib/api';
 import { confirmAction, showMessage } from '@/lib/dialogs';
 import { haptics } from '@/lib/haptics';
+import { paneActions } from '@/store/paneStore';
 
 type GroupDetails = NonNullable<RouterOutputs['group']['getGroupDetails']>;
 
@@ -41,6 +42,7 @@ export const useGroupExit = (group: GroupDetails | undefined, userId: number | u
 
   const onGone = () => {
     invalidateLists();
+    if (group) paneActions.forget((entry) => 'group' === entry.kind && entry.groupId === group.id);
     router.dismissTo('/groups');
   };
 

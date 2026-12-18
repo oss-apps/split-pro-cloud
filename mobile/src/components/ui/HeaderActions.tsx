@@ -5,6 +5,9 @@ import { Platform, Pressable, StyleSheet, View } from 'react-native';
 
 import { androidHeaderPill, colors, fontWeights, spacing } from '@/theme/tokens';
 
+import { useListPane, usePane } from '@/components/twoPane/paneContext';
+import { PaneToolbarItems } from '@/components/twoPane/paneToolbar';
+
 import { Icon, type IconName } from './Icon';
 import { useSideInsets } from './ScreenInsets';
 import { Spinner } from './Spinner';
@@ -186,6 +189,20 @@ const AndroidActions: React.FC<HeaderActionsProps> = ({ actions, grouped }) => (
  * <HeaderActions actions={[{ label: t('share'), icon: icons.share, onPress: share }]} />
  */
 export const HeaderActions: React.FC<HeaderActionsProps> = (props) => {
+  // With two panes: the right pane's buttons go in the screen's bar, the list's next to its title.
+  const pane = usePane();
+  const listPane = useListPane();
+  const toolbar = (pane ?? listPane)?.toolbar;
+  if (toolbar) {
+    return (
+      <PaneToolbarItems
+        toolbar={toolbar}
+        placement={props.placement ?? 'right'}
+        actions={props.actions}
+      />
+    );
+  }
+
   if ('ios' === Platform.OS) {
     return <IOSActions {...props} />;
   }

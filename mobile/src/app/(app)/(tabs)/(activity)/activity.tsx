@@ -9,9 +9,18 @@ import { formatShortDate } from '~/utils/dates';
 
 import { type ActivityEntry, ActivityItem } from '@/components/activity/ActivityItem';
 import { AddExpenseAction, useCurrentUser } from '@/components/expense';
-import { EmptyState, FullScreenSpinner, InsetStickyHeader, Text, icons } from '@/components/ui';
+import { TwoPane, useTrackTab } from '@/components/twoPane/TwoPane';
+import {
+  EmptyState,
+  FullScreenSpinner,
+  InsetStickyHeader,
+  SearchField,
+  Text,
+  icons,
+} from '@/components/ui';
 import { getDeviceLocale } from '@/i18n';
 import { api } from '@/lib/api';
+import { useTwoPane } from '@/lib/twoPane';
 import { colors, layout, spacing } from '@/theme/tokens';
 
 type ActivitySection = { key: string; title: string; data: ActivityEntry[] };
@@ -41,6 +50,8 @@ const Activity = () => {
   const [isSearching, setIsSearching] = useState(false);
   const searchBar = useRef<SearchBarCommands>(null);
   const query = search.trim().toLocaleLowerCase();
+  const twoPane = useTwoPane();
+  useTrackTab('activity');
 
   const endSearch = useCallback(() => {
     setSearch('');
@@ -130,7 +141,7 @@ const Activity = () => {
     return <EmptyState id="activity-new" />;
   })();
 
-  return (
+  const content = (
     // No wrapping view: the list must be the screen's first view for the large title to collapse.
     <>
       <SectionList
@@ -143,7 +154,8 @@ const Activity = () => {
         // InsetStickyHeader pins below the navigation bar, which the search bar hides while it's
         // active; results scroll with their headers instead, like Mail's.
         stickySectionHeadersEnabled={!isSearching}
-        StickyHeaderComponent={InsetStickyHeader}
+        // In a list pane (two panes) nothing is above the list: headers pin at its top.
+        StickyHeaderComponent={twoPane ? undefined : InsetStickyHeader}
         renderSectionHeader={({ section }) => (
           <View style={styles.sectionHeader}>
             <Text variant="headline" accessibilityRole="header">
@@ -164,18 +176,21 @@ const Activity = () => {
         contentContainerStyle={sections.length ? styles.list : styles.emptyList}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
       />
-      <Stack.SearchBar
-        barTintColor={colors.secondaryBackground}
-        tintColor={colors.tint}
-        textColor={colors.label}
-        ref={searchBar}
-        placeholder={t('activity.search_placeholder')}
-        onChangeText={(event) => setSearch(event.nativeEvent.text)}
-        onFocus={() => setIsSearching(true)}
-        // iOS: Cancel; Android: the search view's ✕ on an empty query, or back.
-        onCancelButtonPress={endSearch}
-        onClose={endSearch}
-      />
+      {/* With two panes the list pane has its own search field. */}
+      {twoPane ? null : (
+        <Stack.SearchBar
+          barTintColor={colors.secondaryBackground}
+          tintColor={colors.tint}
+          textColor={colors.label}
+          ref={searchBar}
+          placeholder={t('activity.search_placeholder')}
+          onChangeText={(event) => setSearch(event.nativeEvent.text)}
+          onFocus={() => setIsSearching(true)}
+          // iOS: Cancel; Android: the search view's ✕ on an empty query, or back.
+          onCancelButtonPress={endSearch}
+          onClose={endSearch}
+        />
+      )}
       <AddExpenseAction
         actions={[
           {
@@ -187,9 +202,40 @@ const Activity = () => {
       />
     </>
   );
+
+  if (!twoPane) {
+    return content;
+  }
+
+  const first = sections[0]?.data[0];
+  return (
+    <TwoPane
+      tab="activity"
+      title={t('tabs.activity')}
+      background="background"
+      header={
+        <View style={styles.paneSearch}>
+          <SearchField
+            value={search}
+            onChangeText={(text) => {
+              setSearch(text);
+              setIsSearching(!!text);
+            }}
+            placeholder={t('activity.search_placeholder')}
+          />
+        </View>
+      }
+      list={content}
+      first={first && !query ? { kind: 'expense', expenseId: first.expenseId } : undefined}
+    />
+  );
 };
 
 const styles = StyleSheet.create({
+  paneSearch: {
+    marginHorizontal: layout.sectionMargin,
+    marginBottom: spacing[2],
+  },
   screen: {
     flex: 1,
     backgroundColor: colors.background,

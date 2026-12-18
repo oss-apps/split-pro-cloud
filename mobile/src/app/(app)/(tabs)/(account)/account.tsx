@@ -9,6 +9,8 @@ import { NotificationsSection } from '@/components/account/NotificationsSection'
 import { XLogo } from '@/components/account/XLogo';
 import { WhatsNewRow } from '@/components/account/WhatsNewRow';
 import { shareDataExport } from '@/components/account/downloadData';
+import { usePaneInsets } from '@/components/twoPane/paneInsets';
+import { useTrackTab } from '@/components/twoPane/TwoPane';
 import {
   Avatar,
   CurrencySheet,
@@ -25,11 +27,12 @@ import { LANGUAGES, useLanguageSetting } from '@/i18n';
 import { api } from '@/lib/api';
 import { API_URL } from '@/lib/config';
 import { confirmAction } from '@/lib/dialogs';
+import { useTwoPane } from '@/lib/twoPane';
 import { useAddExpenseStore } from '@/store/addExpenseStore';
 import { useAuthStore } from '@/store/authStore';
 import { useRecentCurrencies } from '@/store/recentCurrencies';
 import { isSameSession } from '@/store/userState';
-import { colors, spacing } from '@/theme/tokens';
+import { colors, layout, spacing } from '@/theme/tokens';
 
 const GITHUB_URL = 'https://github.com/oss-apps/split-pro';
 const X_URL = 'https://x.com/koushik';
@@ -57,6 +60,10 @@ const openExternal = (url: string) => {
 /** Port of the web's src/pages/account.tsx, laid out like the Settings app. */
 const Account = () => {
   const { t, i18n } = useTranslation();
+  useTrackTab('account');
+  // A window wide enough for two panes keeps Account to one column, a readable width.
+  const twoPane = useTwoPane();
+  const paneInsets = usePaneInsets();
   const languageSetting = useLanguageSetting((state) => state.setting);
   const signOut = useAuthStore((state) => state.signOut);
   const sessionUser = useAuthStore((state) => state.user);
@@ -174,10 +181,18 @@ const Account = () => {
     // The scroll view is the screen's first view, so the large title collapses with it.
     <ScrollView
       style={styles.screen}
-      contentContainerStyle={styles.content}
-      contentInsetAdjustmentBehavior="automatic"
+      contentContainerStyle={[
+        styles.content,
+        twoPane ? [styles.column, { paddingTop: paneInsets.top }] : null,
+      ]}
+      contentInsetAdjustmentBehavior={twoPane ? 'never' : 'automatic'}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
     >
+      {twoPane ? (
+        <Text variant="largeTitle" accessibilityRole="header" style={styles.title}>
+          {t('tabs.account')}
+        </Text>
+      ) : null}
       <Section>{profile}</Section>
 
       <WhatsNewRow />
@@ -335,6 +350,15 @@ const styles = StyleSheet.create({
   content: {
     paddingTop: spacing[2],
     paddingBottom: spacing[8],
+  },
+  column: {
+    width: '100%',
+    maxWidth: 600,
+    alignSelf: 'center',
+  },
+  title: {
+    marginHorizontal: layout.sectionMargin,
+    marginBottom: spacing[3],
   },
   profileLoading: {
     flexDirection: 'row',

@@ -77,3 +77,14 @@ export const opaqueHeaderOptions: NativeStackNavigationOptions = {
   headerShadowVisible: false,
   headerStyle: { backgroundColor: colors.groupedBackground },
 };
+
+/**
+ * A tab root showing two panes: no title in the bar (the list shows it), the bar transparent over
+ * both panes. Its buttons are the right pane's (iPhone Duo shows them on the side).
+ */
+export const twoPaneRootOptions: NativeStackNavigationOptions = {
+  title: '',
+  headerLargeTitleEnabled: false,
+  headerTransparent: true,
+  headerShadowVisible: false,
+};

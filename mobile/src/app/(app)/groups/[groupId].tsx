@@ -18,6 +18,9 @@ import {
   useGroupDetails,
   useGroupIdParam,
 } from '@/components/group/useGroupDetails';
+import { usePaneInsets } from '@/components/twoPane/paneInsets';
+import { usePaneNavigation } from '@/components/twoPane/paneNavigation';
+import { FoldedPlaceholder, useFoldIntoPane } from '@/components/twoPane/TwoPaneSync';
 import { useGroupExit } from '@/components/group/useGroupExit';
 import { useSideInsets } from '@/components/ui/ScreenInsets';
 import {
@@ -37,10 +40,14 @@ import { colors, layout, spacing } from '@/theme/tokens';
 
 type Expense = RouterOutputs['group']['getExpenses'][number];
 
-/** A group's balances and expenses, like the web's src/pages/groups/[groupId].tsx. */
-const GroupDetail = () => {
+/**
+ * A group's balances and expenses, like the web's src/pages/groups/[groupId].tsx: the route, or
+ * what the right pane shows (two panes).
+ */
+export const GroupDetail: React.FC<{ groupId: number }> = ({ groupId }) => {
   const { t } = useTranslation();
-  const groupId = useGroupIdParam();
+  const pane = usePaneNavigation();
+  const paneInsets = usePaneInsets();
   const user = useCurrentUser();
   const [segment, setSegment] = useState(0);
   const insets = useSafeAreaInsets();
@@ -83,10 +90,15 @@ const GroupDetail = () => {
   }, [groupQuery, expensesQuery]);
 
   const params = { groupId: String(groupId) };
+  const addExpense = () => pane.open({ kind: 'add', params });
 
   const header = isPreview ? null : (
     <>
-      <Stack.Screen options={{ title: '', headerTransparent: true, headerShadowVisible: false }} />
+      {pane.inPane ? null : (
+        <Stack.Screen
+          options={{ title: '', headerTransparent: true, headerShadowVisible: false }}
+        />
+      )}
       {group ? (
         <HeaderActions
           actions={[
@@ -185,7 +197,7 @@ const GroupDetail = () => {
               {
                 label: t('groups.add_expense'),
                 icon: icons.add,
-                onPress: () => router.push({ pathname: '/add', params }),
+                onPress: addExpense,
               },
               {
                 label: t('groups.settle_up'),
@@ -245,9 +257,7 @@ const GroupDetail = () => {
       <EmptyState
         id={exit.isArchived ? 'group-archived-empty' : 'group-new'}
         loading={exit.unarchiving}
-        onAction={
-          exit.isArchived ? exit.unarchive : () => router.push({ pathname: '/add', params })
-        }
+        onAction={exit.isArchived ? exit.unarchive : addExpense}
       />
     );
   })();
@@ -308,6 +318,7 @@ const GroupDetail = () => {
         contentContainerStyle={[
           styles.content,
           { paddingLeft: side.left, paddingRight: side.right },
+          pane.inPane ? { paddingBottom: paneInsets.bottom } : null,
         ]}
         refreshControl={
           <RefreshControl
@@ -343,4 +354,12 @@ const styles = StyleSheet.create({
   },
 });
 
-export default GroupDetail;
+const GroupRoute = () => {
+  const groupId = useGroupIdParam();
+  const folded = useFoldIntoPane(
+    Number.isInteger(groupId) ? { kind: 'group', groupId } : undefined,
+  );
+  return folded ? <FoldedPlaceholder /> : <GroupDetail groupId={groupId} />;
+};
+
+export default GroupRoute;

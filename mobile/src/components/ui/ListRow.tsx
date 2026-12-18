@@ -30,6 +30,8 @@ export interface ListRowProps {
   /** Tinted title, for action rows like "Add members". */
   action?: boolean;
   disabled?: boolean;
+  /** Open in the pane next to the list (two panes): a grey highlight, like a pressed row. */
+  selected?: boolean;
   accessibilityLabel?: string;
 }
 
@@ -52,6 +54,7 @@ export const ListRow: React.FC<ListRowProps> = ({
   destructive,
   action,
   disabled,
+  selected,
   accessibilityLabel,
 }) => {
   const trailing = accessory ?? (showChevron ? 'chevron' : undefined);
@@ -67,12 +70,17 @@ export const ListRow: React.FC<ListRowProps> = ({
       accessible={pressable}
       accessibilityRole={pressable ? 'button' : undefined}
       accessibilityLabel={accessibilityLabel}
-      accessibilityState={{ disabled: !!disabled, selected: 'checkmark' === trailing }}
+      accessibilityState={{
+        disabled: !!disabled,
+        selected: !!selected || 'checkmark' === trailing,
+      }}
       android_ripple={pressable ? { color: colors.highlight } : undefined}
       style={({ pressed }) => [
         styles.row,
         compact && 'android' === Platform.OS && styles.compact,
-        pressed && 'ios' === Platform.OS ? { backgroundColor: colors.highlight } : null,
+        (pressed && 'ios' === Platform.OS) || selected
+          ? { backgroundColor: colors.highlight }
+          : null,
         disabled ? styles.disabled : null,
       ]}
     >

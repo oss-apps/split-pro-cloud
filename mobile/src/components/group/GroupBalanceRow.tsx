@@ -6,6 +6,7 @@ import { Platform } from 'react-native';
 
 import { getGroupBalanceSummary } from '~/utils/balances';
 
+import { usePaneLink } from '@/components/twoPane/usePaneLink';
 import { Avatar, ListRow, Text, icons } from '@/components/ui';
 import { compactMoney } from '@/lib/money';
 import { balanceColor } from '@/theme/tokens';
@@ -36,7 +37,8 @@ export const GroupBalanceRow: React.FC<GroupBalanceRowProps> = ({ group }) => {
   );
   const params = { groupId: String(group.id) };
   const settled = !group.groupBalances.some((balance) => 0 !== balance.amount);
-  const openGroup = () => router.push({ pathname: '/groups/[groupId]', params });
+  const paneLink = usePaneLink({ kind: 'group', groupId: group.id });
+  const openGroup = paneLink.open ?? (() => router.push({ pathname: '/groups/[groupId]', params }));
 
   const row = (
     <ListRow
@@ -51,7 +53,8 @@ export const GroupBalanceRow: React.FC<GroupBalanceRowProps> = ({ group }) => {
               ? t('balances.you_are_owed')
               : t('balances.you_owe')
       }
-      accessory="chevron"
+      accessory={paneLink.inList ? undefined : 'chevron'}
+      selected={paneLink.selected}
       onPress={openGroup}
       right={
         0 === amount ? null : (
@@ -83,7 +86,11 @@ export const GroupBalanceRow: React.FC<GroupBalanceRowProps> = ({ group }) => {
   }
 
   return (
-    <Link href={{ pathname: '/groups/[groupId]', params }} asChild>
+    <Link
+      href={{ pathname: '/groups/[groupId]', params }}
+      asChild
+      {...(paneLink.onLinkPress ? { onPress: paneLink.onLinkPress } : null)}
+    >
       <Link.Trigger>{row}</Link.Trigger>
       <Link.Preview />
       <Link.Menu>

@@ -3,6 +3,8 @@ import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { Platform } from 'react-native';
 
+import { useListPane } from '@/components/twoPane/paneContext';
+import { openDetail } from '@/components/twoPane/paneNavigation';
 import { Fab, type HeaderAction, HeaderActions, icons } from '@/components/ui';
 
 export interface AddExpenseActionProps {
@@ -17,7 +19,12 @@ export interface AddExpenseActionProps {
  */
 export const AddExpenseAction: React.FC<AddExpenseActionProps> = ({ actions = [] }) => {
   const { t } = useTranslation();
-  const addExpense = () => router.push('/add');
+  const list = useListPane();
+  // With two panes, the form opens next to the list.
+  const addExpense = () =>
+    list
+      ? openDetail({ kind: 'add', params: {} }, { from: 'list', tab: list.tab })
+      : router.push('/add');
 
   if ('ios' === Platform.OS) {
     return (

@@ -8,6 +8,7 @@ import { formatShortDate } from '~/utils/dates';
 import { type ShareTone, getNetShareLabel } from '~/utils/expenseLabels';
 
 import { CategoryIcon, EXPENSE_ICON_SIZE, getPersonName, openExpense } from '@/components/expense';
+import { usePaneLink } from '@/components/twoPane/usePaneLink';
 import { Icon, ListRow, Text, icons } from '@/components/ui';
 import { getDeviceLocale } from '@/i18n';
 import { type RouterOutputs } from '@/lib/api';
@@ -47,6 +48,7 @@ const bold = <Text weight="semibold" color="label" />;
 export const ActivityItem: React.FC<ActivityItemProps> = ({ entry, currentUserId, showDate }) => {
   const { t } = useTranslation();
   const { expense } = entry;
+  const paneLink = usePaneLink({ kind: 'expense', expenseId: expense.id });
   const paidByYou = expense.paidBy === currentUserId;
   const sentenceKey = activitySentenceKey(expense, currentUserId);
   const isSettlement = SplitType.SETTLEMENT === expense.splitType;
@@ -128,7 +130,8 @@ export const ActivityItem: React.FC<ActivityItemProps> = ({ entry, currentUserId
 
   return (
     <ListRow
-      onPress={() => openExpense({ id: expense.id, groupId: expense.groupId })}
+      onPress={paneLink.open ?? (() => openExpense({ id: expense.id, groupId: expense.groupId }))}
+      selected={paneLink.selected}
       left={
         <View style={[styles.tile, isSettlement && !isDeleted ? styles.round : null]}>{tile}</View>
       }
@@ -157,7 +160,7 @@ export const ActivityItem: React.FC<ActivityItemProps> = ({ entry, currentUserId
           </View>
         ) : undefined
       }
-      accessory="chevron"
+      accessory={paneLink.inList ? undefined : 'chevron'}
     />
   );
 };

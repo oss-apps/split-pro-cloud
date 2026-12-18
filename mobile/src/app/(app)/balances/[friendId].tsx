@@ -1,4 +1,5 @@
 import { MenuView } from '@expo/ui/community/menu';
+import { GlassView, isLiquidGlassAvailable } from 'expo-glass-effect';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { useHeaderHeight } from 'expo-router/react-navigation';
 import React, { useCallback, useMemo, useState } from 'react';
@@ -36,12 +37,16 @@ import {
   toast,
 } from '@/components/ui';
 import { useSideInsets } from '@/components/ui/ScreenInsets';
+import { usePaneNavigation } from '@/components/twoPane/paneNavigation';
+import { usePaneInsets } from '@/components/twoPane/paneInsets';
+import { FoldedPlaceholder, useFoldIntoPane } from '@/components/twoPane/TwoPaneSync';
 import { api } from '@/lib/api';
 import { confirmAction, showMessage } from '@/lib/dialogs';
 import { goBackOr } from '@/lib/navigation';
-import { androidHeaderPill, colors, spacing, useSchemeColor } from '@/theme/tokens';
+import { androidHeaderPill, colors, layout, spacing, useSchemeColor } from '@/theme/tokens';
 
 const BUTTON_SIZE = 'android' === Platform.OS ? 48 : 44;
+const glass = 'ios' === Platform.OS && isLiquidGlassAvailable();
 
 /** Expense tiles can visually bridge the two glass shapes. Center the fade on
  * the gap (on iOS: 16pt inset + 44pt Back + half the 12pt gap), outside the list. */
@@ -65,11 +70,11 @@ const BackGapFade = ({ headerHeight }: { headerHeight: number }) => {
   );
 };
 
-/** Port of the web's src/pages/balances/[friendId].tsx. */
-const FriendBalance = () => {
+/** Port of the web's src/pages/balances/[friendId].tsx: the route, or the right pane's friend. */
+export const FriendBalance: React.FC<{ friendId: number }> = ({ friendId }) => {
   const { t } = useTranslation();
-  const params = useLocalSearchParams<{ friendId: string }>();
-  const friendId = Number(params.friendId);
+  const pane = usePaneNavigation();
+  const paneInsets = usePaneInsets();
   const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const side = useSideInsets();
@@ -142,8 +147,8 @@ const FriendBalance = () => {
 
     toast.success(t('balances.friend.removed', { name: friendName }));
     utils.user.invalidate().catch(console.error);
-    goBackOr();
-  }, [deleteFriendMutation, friendId, friendName, t, utils]);
+    pane.close();
+  }, [deleteFriendMutation, friendId, friendName, t, utils, pane]);
 
   const confirmRemove = useCallback(() => {
     // Same rule as the server: only friends without outstanding balances can be removed.
@@ -222,8 +227,7 @@ const FriendBalance = () => {
     return <FullScreenSpinner grouped />;
   }
 
-  const addExpense = () =>
-    router.push({ pathname: '/add', params: { friendId: String(friendId) } });
+  const addExpense = () => pane.open({ kind: 'add', params: { friendId: String(friendId) } });
   const settleUp = () => {
     if (canSettle) router.push({ pathname: '/settle-up', params: { friendId: String(friendId) } });
   };
@@ -281,30 +285,32 @@ const FriendBalance = () => {
 
   return (
     <>
-      <Stack.Screen
-        options={{
-          headerTransparent: true,
-          headerShadowVisible: false,
-          headerLargeTitleEnabled: false,
-          ...('ios' === Platform.OS
-            ? { headerBackVisible: true, headerLeft: contact }
-            : {
-                headerBackVisible: false,
-                headerLeft: () => (
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={t('common.back')}
-                    onPress={() => goBackOr()}
-                    android_ripple={{ color: colors.highlight, borderless: true, radius: 24 }}
-                    style={styles.back}
-                  >
-                    <Icon name={icons.chevronLeft} size={24} color={colors.tint} />
-                  </Pressable>
-                ),
-                headerTitle: contact,
-              }),
-        }}
-      />
+      {pane.inPane ? null : (
+        <Stack.Screen
+          options={{
+            headerTransparent: true,
+            headerShadowVisible: false,
+            headerLargeTitleEnabled: false,
+            ...('ios' === Platform.OS
+              ? { headerBackVisible: true, headerLeft: contact }
+              : {
+                  headerBackVisible: false,
+                  headerLeft: () => (
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={t('common.back')}
+                      onPress={() => goBackOr()}
+                      android_ripple={{ color: colors.highlight, borderless: true, radius: 24 }}
+                      style={styles.back}
+                    >
+                      <Icon name={icons.chevronLeft} size={24} color={colors.tint} />
+                    </Pressable>
+                  ),
+                  headerTitle: contact,
+                }),
+          }}
+        />
+      )}
       <HeaderActions
         grouped
         actions={[
@@ -321,8 +327,8 @@ const FriendBalance = () => {
         style={styles.list}
         sections={sections}
         keyExtractor={(expense) => expense.id}
-        // Scrolls under the transparent header.
-        contentInsetAdjustmentBehavior="automatic"
+        // Scrolls under the transparent header (in a pane: from the pane's top).
+        contentInsetAdjustmentBehavior={pane.inPane ? 'never' : 'automatic'}
         stickySectionHeadersEnabled={false}
         renderSectionHeader={({ section }) => <MonthHeader date={section.date} />}
         renderItem={({ item, index, section }) => (
@@ -345,22 +351,40 @@ const FriendBalance = () => {
           </SectionCell>
         )}
         ListHeaderComponent={
-          <FriendSummary
-            balances={balances}
-            breakdown={breakdownQuery.data}
-            settled={
-              !!sections.length &&
-              !balances.some((b) => b.amount) &&
-              !!breakdownQuery.data?.every(
-                (b) => !b.total && !b.nonGroup && b.groups.every((g) => !g.amount),
+          <>
+            {/* In a right pane, the name and its menu head the page instead of the bar. */}
+            {pane.inPane ? (
+              glass ? (
+                <GlassView isInteractive style={styles.paneContact}>
+                  {contact()}
+                </GlassView>
+              ) : (
+                <View style={[styles.paneContact, { backgroundColor: colors.secondaryFill }]}>
+                  {contact()}
+                </View>
               )
-            }
-          />
+            ) : null}
+            <FriendSummary
+              balances={balances}
+              breakdown={breakdownQuery.data}
+              settled={
+                !!sections.length &&
+                !balances.some((b) => b.amount) &&
+                !!breakdownQuery.data?.every(
+                  (b) => !b.total && !b.nonGroup && b.groups.every((g) => !g.amount),
+                )
+              }
+            />
+          </>
         }
         ListEmptyComponent={
           <EmptyState id="friend-new" values={{ name: friendName }} onAction={addExpense} />
         }
-        contentContainerStyle={[styles.content, { paddingTop: topInset }]}
+        contentContainerStyle={[
+          styles.content,
+          { paddingTop: pane.inPane ? paneInsets.top : topInset },
+          pane.inPane ? { paddingBottom: paneInsets.bottom } : null,
+        ]}
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
@@ -417,6 +441,21 @@ const styles = StyleSheet.create({
     paddingEnd: spacing[4],
   },
   name: { flexShrink: 1 },
+  paneContact: {
+    alignSelf: 'flex-start',
+    marginStart: layout.sectionMargin,
+    marginBottom: spacing[3],
+    borderRadius: BUTTON_SIZE / 2,
+  },
 });
 
-export default FriendBalance;
+const FriendBalanceRoute = () => {
+  const params = useLocalSearchParams<{ friendId: string }>();
+  const friendId = Number(params.friendId);
+  const folded = useFoldIntoPane(
+    Number.isInteger(friendId) && 0 < friendId ? { kind: 'friend', friendId } : undefined,
+  );
+  return folded ? <FoldedPlaceholder /> : <FriendBalance friendId={friendId} />;
+};
+
+export default FriendBalanceRoute;
