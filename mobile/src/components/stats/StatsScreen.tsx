@@ -42,6 +42,7 @@ import {
   Text,
   icons,
 } from '@/components/ui';
+import { useSideInsets } from '@/components/ui/ScreenInsets';
 import { getDeviceLocale } from '@/i18n';
 import { api } from '@/lib/api';
 import { haptics } from '@/lib/haptics';
@@ -100,7 +101,9 @@ export const StatsScreen: React.FC<{
   const timeZone = getDeviceTimeZone();
   const user = useCurrentUser();
   const palette = useCategoryPalette();
-  const insets = useSafeAreaInsets();
+  const safeArea = useSafeAreaInsets();
+  // Under a stack, `ScreenInsets` already pads the screen by its side insets.
+  const insets = useSideInsets().padded ? { left: 0, right: 0 } : safeArea;
   const [frame, setFrame] = useState(0);
   const [period, setPeriodState] = useState<StatsPeriod>('month');
   const [date, setDateState] = useState<string>();
