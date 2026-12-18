@@ -43,6 +43,16 @@
     --brand: 17 85.6% 36.5%;
     --warning: 26 90.5% 37.1%;
 
+    /* Category palette (stats charts): one colour per category group. Not for money: green and
+       red stay with balances. */
+    --cat-food: 35 76.4% 43.1%;
+    --cat-travel: 212.5 50.4% 46.7%;
+    --cat-home: 256.5 33.6% 53.3%;
+    --cat-utilities: 188.1 67.2% 34.7%;
+    --cat-entertainment: 326.8 35% 52.4%;
+    --cat-life: 37.8 27% 47.3%;
+    --cat-general: 162.9 2.8% 50.4%;
+
     --radius: 0.625rem;
   }
 
@@ -79,6 +89,14 @@
     --negative: 14 100% 69.2%;
     --brand: 14 100% 69.2%;
     --warning: 43 96.4% 56.3%;
+
+    --cat-food: 35.1 75.5% 60%;
+    --cat-travel: 212.7 65.2% 69.6%;
+    --cat-home: 252.2 56.1% 75.9%;
+    --cat-utilities: 188.5 54.6% 59.4%;
+    --cat-entertainment: 325.7 53% 74.1%;
+    --cat-life: 41.2 40% 68.6%;
+    --cat-general: 160 3.1% 62.4%;
   }
 }
 

@@ -23,9 +23,11 @@ interface MainLayoutProps {
   actions?: React.ReactNode;
   header?: React.ReactNode;
   hideAppBar?: boolean;
+  /** Pages laid out in panes (stats) take more of a wide screen. */
+  wide?: boolean;
 }
 
-const MainLayout: React.FC<MainLayoutProps> = ({ children, actions, title }) => {
+const MainLayout: React.FC<MainLayoutProps> = ({ children, actions, title, wide }) => {
   const router = useRouter();
   const currentPath = router.pathname;
   const { resolvedTheme } = useTheme();
@@ -47,7 +49,11 @@ const MainLayout: React.FC<MainLayoutProps> = ({ children, actions, title }) => 
       </Head>
       <div
         vaul-drawer-wrapper=""
-        className="mx-auto flex h-full w-full flex-col lg:max-w-3xl lg:flex-row"
+        className={clsx(
+          'mx-auto flex h-full w-full flex-col lg:flex-row',
+          // Room for the side navigation, which hangs off the left edge.
+          wide ? 'lg:max-w-[min(72rem,calc(100vw_-_360px))]' : 'lg:max-w-3xl',
+        )}
       >
         <nav className="item-center -ml-[170px]  hidden w-[170px] px-4 py-4  lg:flex lg:flex-col lg:gap-2 ">
           <Link href="/balances" aria-label="SplitPro" className="mb-8 flex items-center gap-2">
@@ -88,7 +94,7 @@ const MainLayout: React.FC<MainLayoutProps> = ({ children, actions, title }) => 
         <div className="w-full overflow-auto lg:border-x lg:border-border lg:bg-background lg:px-6">
           {title ? (
             <div className="mb-2 flex items-center justify-between px-4 py-4">
-              <div className="text-3xl font-bold text-foreground">{title}</div>
+              <div className="min-w-0 flex-1 text-3xl font-bold text-foreground">{title}</div>
               {actions}
             </div>
           ) : null}

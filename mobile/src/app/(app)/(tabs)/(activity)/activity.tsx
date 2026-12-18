@@ -1,5 +1,5 @@
 import { isSameDay, isToday, isYesterday } from 'date-fns';
-import { Stack, useFocusEffect } from 'expo-router';
+import { Stack, router, useFocusEffect } from 'expo-router';
 import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { BackHandler, Platform, RefreshControl, SectionList, StyleSheet, View } from 'react-native';
@@ -9,7 +9,6 @@ import { formatShortDate } from '~/utils/dates';
 
 import { type ActivityEntry, ActivityItem } from '@/components/activity/ActivityItem';
 import { AddExpenseAction, useCurrentUser } from '@/components/expense';
-import { SpendingSheet } from '@/components/expense/SpendingSheet';
 import { EmptyState, FullScreenSpinner, InsetStickyHeader, Text, icons } from '@/components/ui';
 import { getDeviceLocale } from '@/i18n';
 import { api } from '@/lib/api';
@@ -38,7 +37,6 @@ const Activity = () => {
   const user = useCurrentUser();
   const expensesQuery = api.user.getAllExpenses.useQuery();
   const [refreshing, setRefreshing] = useState(false);
-  const [statsOpen, setStatsOpen] = useState(false);
   const [search, setSearch] = useState('');
   const [isSearching, setIsSearching] = useState(false);
   const searchBar = useRef<SearchBarCommands>(null);
@@ -178,13 +176,12 @@ const Activity = () => {
         onCancelButtonPress={endSearch}
         onClose={endSearch}
       />
-      <SpendingSheet visible={statsOpen} onClose={() => setStatsOpen(false)} />
       <AddExpenseAction
         actions={[
           {
             label: t('activity.your_share'),
             icon: icons.stats,
-            onPress: () => setStatsOpen(true),
+            onPress: () => router.push('/stats'),
           },
         ]}
       />

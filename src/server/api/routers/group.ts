@@ -2,6 +2,7 @@ import { Prisma, SplitType } from '@prisma/client';
 import { z } from 'zod';
 import { getGroupTotalsWhere } from '~/utils/balances';
 import { getSpending, spendingInput } from '../services/spending';
+import { getGroupStats, getStatsExpenses, statsExpensesInput, statsInput } from '../services/stats';
 import { createTRPCRouter, groupProcedure, protectedProcedure } from '~/server/api/trpc';
 import { db } from '~/server/db';
 import { liveLookup, matchArt } from '~/server/groupArt';
@@ -359,6 +360,20 @@ export const groupRouter = createTRPCRouter({
   getSpending: groupProcedure
     .input(spendingInput)
     .query(({ input }) => getSpending(input.timeZone, { groupId: input.groupId })),
+
+  /** Stats v2: a week, month or year of the group in one currency. Members only. */
+  getStats: groupProcedure
+    .input(statsInput)
+    .query(({ ctx, input }) =>
+      getGroupStats({ groupId: input.groupId, userId: ctx.session.user.id }, input),
+    ),
+
+  /** The expenses behind a bar or category of the group's stats. */
+  getStatsExpenses: groupProcedure
+    .input(statsExpensesInput)
+    .query(({ ctx, input }) =>
+      getStatsExpenses({ groupId: input.groupId, userId: ctx.session.user.id }, input),
+    ),
 
   getGroupTotals: groupProcedure.query(async ({ input, ctx }) => {
     const totals = await ctx.db.expense.groupBy({

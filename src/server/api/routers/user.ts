@@ -36,6 +36,12 @@ import { runBalanceTransaction } from '../services/balanceTransaction';
 import { submitFeedback, submitFeedbackInput } from '../services/feedbackService';
 import { getBalanceBreakdownWithFriend } from '../services/balanceBreakdown';
 import { getSpending, spendingInput } from '../services/spending';
+import {
+  getPersonalStats,
+  getStatsExpenses,
+  statsExpensesInput,
+  statsInput,
+} from '../services/stats';
 import { suggestCategory } from '~/server/categorySuggestion';
 import { sendRecurringStatusPushNotification } from '../services/notificationService';
 import { pauseRulesWith, recurrenceInputSchema } from '../services/recurringService';
@@ -54,6 +60,16 @@ export const userRouter = createTRPCRouter({
   getSpending: protectedProcedure
     .input(spendingInput)
     .query(({ ctx, input }) => getSpending(input.timeZone, { userId: ctx.session.user.id })),
+
+  /** Stats v2: your share across groups and friends for a week, month or year, in one currency. */
+  getStats: protectedProcedure
+    .input(statsInput)
+    .query(({ ctx, input }) => getPersonalStats(ctx.session.user.id, input)),
+
+  /** The expenses behind a bar or category of your stats. */
+  getStatsExpenses: protectedProcedure
+    .input(statsExpensesInput)
+    .query(({ ctx, input }) => getStatsExpenses({ userId: ctx.session.user.id }, input)),
 
   me: protectedProcedure.query(async ({ ctx }) => {
     return ctx.session.user;

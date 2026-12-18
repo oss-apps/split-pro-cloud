@@ -2,6 +2,7 @@ import { Prisma } from '@prisma/client';
 import { z } from 'zod';
 
 import { db } from '~/server/db';
+import { pgTimeZone } from '~/server/pgTimeZone';
 import { isValidTimeZone } from '~/utils/recurrence';
 
 export const spendingInput = z.object({ timeZone: z.string().max(100).refine(isValidTimeZone) });
@@ -30,8 +31,9 @@ export const getSpending = async (
       ? Prisma.sql`FROM "Expense" e WHERE e."groupId" = ${scope.groupId}`
       : Prisma.sql`FROM "Expense" e JOIN "ExpenseParticipant" p ON p."expenseId" = e.id
                  WHERE p."userId" = ${scope.userId}`;
+  const zone = await pgTimeZone(timeZone);
   const rows = await db.$queryRaw<Row[]>`
-    SELECT to_char(e."expenseDate" AT TIME ZONE 'UTC' AT TIME ZONE ${timeZone}, 'YYYY-MM') AS month,
+    SELECT to_char(e."expenseDate" AT TIME ZONE 'UTC' AT TIME ZONE ${zone}, 'YYYY-MM') AS month,
            e.currency, e.category, SUM(${amount})::bigint AS amount
     ${source}
       AND e."deletedAt" IS NULL

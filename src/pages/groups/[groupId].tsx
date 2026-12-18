@@ -17,9 +17,9 @@ import {
   ArchiveRestore,
   UserPlus,
   Info,
+  BarChartHorizontal,
 } from 'lucide-react';
 import { AppDrawer } from '~/components/ui/drawer';
-import { SpendingDrawer } from '~/components/Expense/Spending';
 import { UserAvatar } from '~/components/ui/avatar';
 import NoMembers from '~/components/group/NoMembers';
 import AddMembers from '~/components/group/AddMembers';
@@ -185,11 +185,9 @@ const BalancePage: NextPageWithUser<{
         }
         actions={
           <div className="flex gap-2">
-            <SpendingDrawer
-              archived={isArchived}
-              groupId={groupId}
-              firstExpenseAt={expensesQuery.data?.at(-1)?.createdAt}
-            />
+            <Link href={`/groups/${groupId}/stats`} aria-label={t('group.statistics')}>
+              <BarChartHorizontal className="h-6 w-6" />
+            </Link>
             <AppDrawer
               title={t('group.info')}
               open={infoOpen}

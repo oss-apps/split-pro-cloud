@@ -14,6 +14,7 @@ import {
   BRAND_FILL,
   BRAND_PROMINENT,
   BRAND_STRONG,
+  CATEGORY_COLORS,
   COVER,
   COVER_INK,
   DESTRUCTIVE,
@@ -158,6 +159,27 @@ export const colors: Colors = Platform.select({
   ios: () => resolve((color) => DynamicColorIOS(color)),
   default: () => resolve((color) => (isDark ? color.dark : color.light)),
 })();
+
+export type CategoryColor = keyof typeof CATEGORY_COLORS;
+
+/** The category palette (stats), dynamic like `colors`. */
+export const categoryColors = Object.fromEntries(
+  Object.entries(CATEGORY_COLORS).map(([key, value]) => [
+    key,
+    'ios' === Platform.OS ? DynamicColorIOS(value) : isDark ? value.dark : value.light,
+  ]),
+) as Record<CategoryColor, ColorValue>;
+
+/**
+ * The category palette as hex strings for the current scheme, for SVG and washes that need a
+ * plain color. Re-renders when the scheme changes.
+ */
+export const useCategoryPalette = (): Record<CategoryColor, string> => {
+  const dark = 'dark' === useColorScheme();
+  return Object.fromEntries(
+    Object.entries(CATEGORY_COLORS).map(([key, value]) => [key, dark ? value.dark : value.light]),
+  ) as Record<CategoryColor, string>;
+};
 
 /** Plain hex values for the launch scheme, for APIs that can't take a dynamic color. */
 export const staticColors = resolve((color) => (isDark ? color.dark : color.light));

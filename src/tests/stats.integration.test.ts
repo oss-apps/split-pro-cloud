@@ -1,0 +1,182 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+
+const url = process.env.TEST_DATABASE_URL;
+
+void test(
+  'stats count each currency apart, use the balances share, and skip settlements and deletions',
+  { skip: !url },
+  async (t) => {
+    assert.match(new URL(url!).pathname, /test/i);
+    process.env.DATABASE_URL = url;
+    process.env.SKIP_ENV_VALIDATION = '1';
+    const { db } = await import('~/server/db');
+    const { getGroupStats, getPersonalStats, getStatsExpenses } = await import(
+      '~/server/api/services/stats'
+    );
+    const [me, maya, rohan] = await Promise.all(
+      ['Ana', 'Maya', 'Rohan'].map((name) => db.user.create({ data: { name } })),
+    );
+    assert(me && maya && rohan);
+    const group = await db.group.create({
+      data: {
+        userId: me.id,
+        name: 'Flat',
+        publicId: `flat-${me.id}`,
+        groupUsers: { create: [me, maya, rohan].map(({ id }) => ({ userId: id })) },
+      },
+    });
+    t.after(async () => {
+      await db.group.delete({ where: { id: group.id } });
+      await db.user.deleteMany({ where: { id: { in: [me.id, maya.id, rohan.id] } } });
+      await db.$disconnect();
+    });
+
+    // Equal thirds of 30.00, paid by `paidBy`.
+    const thirds = (paidBy: number) =>
+      [me, maya, rohan].map(({ id }) => ({ userId: id, amount: id === paidBy ? 2000 : -1000 }));
+    const expense = (over: Record<string, unknown>) =>
+      db.expense.create({
+        data: {
+          name: 'Groceries',
+          category: 'groceries',
+          currency: 'INR',
+          amount: 3000,
+          groupId: group.id,
+          paidBy: maya.id,
+          addedBy: me.id,
+          expenseDate: new Date('2026-11-14T12:00Z'),
+          expenseParticipants: { create: thirds(maya.id) },
+          ...over,
+        },
+      });
+    await expense({});
+    // Paid by two people: Ana 10.00 and Rohan 50.00 of 60.00; Ana's share is 30.00.
+    await expense({
+      name: 'Drinks',
+      category: 'liquor',
+      amount: 6000,
+      paidBy: rohan.id,
+      expenseParticipants: {
+        create: [
+          { userId: me.id, paid: 1000, amount: -2000 },
+          { userId: maya.id, paid: 0, amount: -1000 },
+          { userId: rohan.id, paid: 5000, amount: 3000 },
+        ],
+      },
+    });
+    // 01:30 on 1 December in UTC is still 30 November in New York.
+    await expense({ name: 'Late', expenseDate: new Date('2026-12-01T01:30Z') });
+    await expense({
+      name: 'Cab',
+      category: 'taxi',
+      currency: 'EUR',
+      amount: 900_000,
+      expenseParticipants: {
+        create: [
+          { userId: me.id, amount: -300_000 },
+          { userId: maya.id, amount: 600_000 },
+          { userId: rohan.id, amount: -300_000 },
+        ],
+      },
+    });
+    await expense({ name: 'Old', expenseDate: new Date('2026-10-10T12:00Z') });
+    await expense({ name: 'Gone', deletedAt: new Date(), deletedBy: me.id });
+    await expense({
+      name: 'Paid back',
+      splitType: 'SETTLEMENT',
+      paidBy: me.id,
+      expenseParticipants: {
+        create: [
+          { userId: me.id, amount: 3000 },
+          { userId: maya.id, amount: -3000 },
+        ],
+      },
+    });
+    // Outside the group, with Maya only: Ana's share is 5.00.
+    await expense({
+      name: 'Lunch',
+      category: 'diningOut',
+      amount: 1000,
+      groupId: null,
+      expenseParticipants: {
+        create: [
+          { userId: me.id, amount: -500 },
+          { userId: maya.id, amount: 500 },
+        ],
+      },
+    });
+
+    const input = {
+      timeZone: 'America/New_York',
+      period: 'month' as const,
+      date: '2026-11-01',
+    };
+    const stats = await getGroupStats({ groupId: group.id, userId: me.id }, input);
+    // INR is used most, so it's shown first; EUR is never added to it.
+    assert.equal(stats.currency, 'INR');
+    assert.deepEqual(
+      stats.currencies.map(({ currency }) => currency),
+      ['INR', 'EUR'],
+    );
+    assert.equal(stats.spent?.total, 12_000n);
+    assert.equal(stats.share?.total, 1000n + 3000n + 1000n);
+    assert.deepEqual(stats.spent?.otherCurrencies, [{ currency: 'EUR', amount: 900_000n }]);
+    assert.equal(stats.spent?.buckets[29]?.total, 3000n);
+    // 120.00 over 30 days.
+    assert.equal(stats.spent?.average, 400n);
+    // October had 30.00.
+    assert.equal(stats.spent?.change?.delta, 9000n);
+    assert.equal(stats.spent?.change?.section, 'food');
+    assert.equal(stats.spent?.driver?.name, 'Drinks');
+    assert.deepEqual(
+      stats.members.map(({ user, paid, share }) => [user.name, paid, share]),
+      [
+        ['Maya', 6000n, 3000n],
+        ['Rohan', 5000n, 4000n],
+        ['Ana', 1000n, 5000n],
+      ],
+    );
+
+    const euro = await getGroupStats(
+      { groupId: group.id, userId: me.id },
+      { ...input, currency: 'EUR' },
+    );
+    assert.equal(euro.spent?.total, 900_000n);
+    assert.equal(euro.share?.total, 300_000n);
+
+    const personal = await getPersonalStats(me.id, input);
+    assert.equal(personal.share?.total, 5000n + 500n);
+    assert.deepEqual(
+      personal.circles.map(({ key, amount, count }) => [key, amount, count]),
+      [
+        [`group:${group.id}`, 5000n, 3],
+        [`friend:${maya.id}`, 500n, 1],
+      ],
+    );
+
+    // Chrome names India's zone Asia/Calcutta, which PostgreSQL may not know: same days either way.
+    const kolkata = await getPersonalStats(me.id, { ...input, timeZone: 'Asia/Kolkata' });
+    const calcutta = await getPersonalStats(me.id, { ...input, timeZone: 'Asia/Calcutta' });
+    assert.deepEqual(calcutta.share?.buckets, kolkata.share?.buckets);
+
+    const day = await getStatsExpenses(
+      { groupId: group.id, userId: me.id },
+      {
+        timeZone: input.timeZone,
+        currency: 'INR',
+        from: '2026-11-14',
+        to: '2026-11-15',
+        section: 'food',
+        mode: 'spent',
+      },
+    );
+    assert.deepEqual(
+      day.expenses.map(({ name, share, payer }) => [name, share, payer?.name ?? null]),
+      [
+        ['Drinks', 3000n, null],
+        ['Groceries', 1000n, 'Maya'],
+      ],
+    );
+  },
+);

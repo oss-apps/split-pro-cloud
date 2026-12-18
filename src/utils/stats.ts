@@ -1,0 +1,468 @@
+/**
+ * Stats v2: periods, buckets, averages and "what changed", shared by the server (which aggregates)
+ * and both apps (which label and navigate periods). Pure: no React, no database.
+ *
+ * Days are local calendar dates in the viewer's time zone, written `YYYY-MM-DD`; months are
+ * `YYYY-MM`. Money is integer cents as bigint, always of one currency.
+ */
+import { CATEGORIES } from '~/lib/categories';
+
+export const STATS_PERIODS = ['week', 'month', 'year'] as const;
+export type StatsPeriod = (typeof STATS_PERIODS)[number];
+
+/** One colour each (the category palette), in the order of the add-expense category groups. */
+export const STATS_SECTIONS = [
+  'food',
+  'travel',
+  'home',
+  'utilities',
+  'entertainment',
+  'life',
+  'general',
+] as const;
+export type StatsSection = (typeof STATS_SECTIONS)[number];
+
+const SECTION_OF = new Map<string, StatsSection>(
+  Object.entries(CATEGORIES).flatMap(([section, items]) => [
+    [section, section as StatsSection],
+    ...items
+      .filter((item) => 'other' !== item)
+      .map((item) => [item, section as StatsSection] as [string, StatsSection]),
+  ]),
+);
+
+/** The category group a stored category belongs to; unknown categories count as general. */
+export const categorySection = (category: string): StatsSection =>
+  SECTION_OF.get(category) ?? 'general';
+
+/** Every stored category of a section (general: everything that is in no other section). */
+export const sectionCategories = (section: StatsSection) =>
+  [...SECTION_OF].filter(([, value]) => value === section).map(([key]) => key);
+
+export const isStatsSection = (value: string): value is StatsSection =>
+  (STATS_SECTIONS as readonly string[]).includes(value);
+
+// ---- calendar ----------------------------------------------------------------------------------
+
+const DAY_MS = 86_400_000;
+const toDate = (day: string) => new Date(`${day}T00:00:00Z`);
+const toDay = (date: Date) => date.toISOString().slice(0, 10);
+
+export const isDayKey = (value: string) =>
+  /^\d{4}-\d{2}-\d{2}$/.test(value) && toDay(toDate(value)) === value;
+
+export const addDays = (day: string, days: number) =>
+  toDay(new Date(toDate(day).getTime() + days * DAY_MS));
+
+export const daysBetween = (from: string, to: string) =>
+  Math.round((toDate(to).getTime() - toDate(from).getTime()) / DAY_MS);
+
+const daysInMonth = (year: number, month: number) =>
+  new Date(Date.UTC(year, month, 0)).getUTCDate();
+
+const parts = (day: string) => {
+  const [year = 0, month = 1, date = 1] = day.split('-').map(Number);
+  return { year, month, date };
+};
+
+const pad = (n: number, width = 2) => String(n).padStart(width, '0');
+const makeDay = (year: number, month: number, date: number) =>
+  `${pad(year, 4)}-${pad(month)}-${pad(Math.min(date, daysInMonth(year, month)))}`;
+
+/** Today in a time zone, as `YYYY-MM-DD`. */
+export const localToday = (timeZone: string, now = new Date()) => {
+  const values = Object.fromEntries(
+    new Intl.DateTimeFormat('en-US', {
+      timeZone,
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    })
+      .formatToParts(now)
+      .map(({ type, value }) => [type, value]),
+  );
+  return `${values.year}-${values.month}-${values.day}`;
+};
+
+/** Weeks start on Monday. */
+export const periodStart = (period: StatsPeriod, day: string) => {
+  const { year, month } = parts(day);
+  if ('year' === period) return makeDay(year, 1, 1);
+  if ('month' === period) return makeDay(year, month, 1);
+  const weekday = toDate(day).getUTCDay();
+  return addDays(day, -((weekday + 6) % 7));
+};
+
+/** The same day `delta` periods away, clamped to the end of a shorter month (31 Mar → 28 Feb). */
+export const shiftDay = (period: StatsPeriod, day: string, delta: number) => {
+  if ('week' === period) return addDays(day, 7 * delta);
+  const { year, month, date } = parts(day);
+  if ('year' === period) return makeDay(year + delta, month, date);
+  const index = year * 12 + (month - 1) + delta;
+  return makeDay(Math.floor(index / 12), (index % 12) + 1, date);
+};
+
+/** The first day after the period that starts on `start`. */
+export const periodEnd = (period: StatsPeriod, start: string) => shiftDay(period, start, 1);
+
+/** Bucket keys of a period: days for a week or month, months for a year. */
+export const periodBuckets = (period: StatsPeriod, start: string) => {
+  const end = periodEnd(period, start);
+  if ('year' === period) {
+    const { year } = parts(start);
+    return Array.from({ length: 12 }, (_, i) => `${pad(year, 4)}-${pad(i + 1)}`);
+  }
+  return Array.from({ length: daysBetween(start, end) }, (_, i) => addDays(start, i));
+};
+
+export const bucketOf = (period: StatsPeriod, day: string) =>
+  'year' === period ? day.slice(0, 7) : day;
+
+export type StatsRange = {
+  start: string;
+  /** Exclusive. */
+  end: string;
+  today: string;
+  /** Today is inside the period: it is only "so far". */
+  current: boolean;
+  /** What the period is compared with: the same elapsed part of the period before. */
+  compare: { start: string; end: string; partial: boolean };
+};
+
+export const statsRange = (period: StatsPeriod, day: string, today: string): StatsRange => {
+  const start = periodStart(period, day);
+  const end = periodEnd(period, start);
+  const current = start <= today && today < end;
+  const previous = shiftDay(period, start, -1);
+  return {
+    start,
+    end,
+    today,
+    current,
+    compare: {
+      start: previous,
+      end: current ? addDays(shiftDay(period, today, -1), 1) : start,
+      partial: current,
+    },
+  };
+};
+
+// ---- aggregation -------------------------------------------------------------------------------
+
+/** One aggregated row: a measure (spent or your share) of one category on one local day. */
+export type StatsRow = { day: string; category: string; amount: bigint; count: number };
+
+export type SectionTotal = { section: StatsSection; amount: bigint; count: number };
+
+export type StatsBucket = {
+  key: string;
+  total: bigint;
+  count: number;
+  /** Totals by section, in the period's section order (largest first). */
+  sections: { section: StatsSection; amount: bigint }[];
+  /** `current`: today's month in a year ("so far"), kept out of the average. */
+  state: 'past' | 'today' | 'current' | 'future';
+};
+
+export type StatsChange = {
+  current: bigint;
+  previous: bigint;
+  /** current − previous. */
+  delta: bigint;
+  /** Compared with only the elapsed part of the previous period. */
+  partial: boolean;
+  /** The section that moved most in the direction of the change. */
+  section: StatsSection | null;
+};
+
+export type StatsView = {
+  total: bigint;
+  count: number;
+  buckets: StatsBucket[];
+  sections: SectionTotal[];
+  /** Per day (week, month) or per full month (year). Null when there is no full bucket yet. */
+  average: bigint | null;
+  /** Year: the first and last month in the average. */
+  averageMonths: { from: string; to: string } | null;
+  change: StatsChange | null;
+};
+
+/** Rounds half away from zero. */
+export const divRound = (value: bigint, by: bigint) => {
+  if (0n === by) return 0n;
+  const negative = value < 0n !== by < 0n;
+  const a = value < 0n ? -value : value;
+  const b = by < 0n ? -by : by;
+  const q = (2n * a + b) / (2n * b);
+  return negative ? -q : q;
+};
+
+const sumBy = <T>(items: T[], value: (item: T) => bigint) =>
+  items.reduce((total, item) => total + value(item), 0n);
+
+const bySection = (rows: StatsRow[]) => {
+  const totals = new Map<StatsSection, { amount: bigint; count: number }>();
+  rows.forEach(({ category, amount, count }) => {
+    const section = categorySection(category);
+    const entry = totals.get(section) ?? { amount: 0n, count: 0 };
+    totals.set(section, { amount: entry.amount + amount, count: entry.count + count });
+  });
+  return totals;
+};
+
+const sortSections = (totals: Map<StatsSection, { amount: bigint; count: number }>) =>
+  [...totals]
+    .map(([section, { amount, count }]) => ({ section, amount, count }))
+    .filter(({ amount, count }) => 0n !== amount || 0 < count)
+    .sort((a, b) =>
+      a.amount === b.amount
+        ? STATS_SECTIONS.indexOf(a.section) - STATS_SECTIONS.indexOf(b.section)
+        : a.amount < b.amount
+          ? 1
+          : -1,
+    );
+
+/** Totals by section, largest first. */
+export const sectionTotals = (rows: StatsRow[]) => sortSections(bySection(rows));
+
+/**
+ * Turns aggregated rows (covering the period and the range it is compared with) into what the
+ * stats screens show. `firstDay` is the first expense in this scope and currency: days before it
+ * don't count towards the average, every day after it does, with or without spending.
+ */
+export const buildStatsView = ({
+  period,
+  range,
+  rows,
+  firstDay,
+}: {
+  period: StatsPeriod;
+  range: StatsRange;
+  rows: StatsRow[];
+  firstDay: string | null;
+}): StatsView => {
+  const { start, end, today } = range;
+  const inPeriod = rows.filter(({ day }) => start <= day && day < end);
+  const sections = sortSections(bySection(inPeriod));
+  const order = sections.map(({ section }) => section);
+  const todayBucket = bucketOf(period, today);
+
+  const buckets = periodBuckets(period, start).map((key): StatsBucket => {
+    const own = inPeriod.filter(({ day }) => bucketOf(period, day) === key);
+    const totals = bySection(own);
+    const state: StatsBucket['state'] =
+      key > todayBucket
+        ? 'future'
+        : key < todayBucket
+          ? 'past'
+          : 'year' === period
+            ? 'current'
+            : 'today';
+    return {
+      key,
+      total: sumBy(own, ({ amount }) => amount),
+      count: own.reduce((n, { count }) => n + count, 0),
+      sections: order
+        .map((section) => ({ section, amount: totals.get(section)?.amount ?? 0n }))
+        .filter(({ amount }) => 0n !== amount),
+      state,
+    };
+  });
+
+  const total = sumBy(buckets, ({ total }) => total);
+  const count = buckets.reduce((n, bucket) => n + bucket.count, 0);
+
+  // Buckets that count towards the average: not in the future, not the month still running, and
+  // not before the first expense. Zero-spend ones count.
+  const firstBucket = firstDay ? bucketOf(period, firstDay) : null;
+  const averaged = buckets.filter(
+    ({ key, state }) =>
+      null !== firstBucket && key >= firstBucket && ('past' === state || 'today' === state),
+  );
+  const average = averaged.length
+    ? divRound(
+        sumBy(averaged, ({ total }) => total),
+        BigInt(averaged.length),
+      )
+    : null;
+  const averageMonths =
+    'year' === period && averaged.length
+      ? { from: averaged[0]!.key, to: averaged[averaged.length - 1]!.key }
+      : null;
+
+  // What changed: this period so far against the same elapsed part of the one before.
+  const { compare } = range;
+  const upToToday = inPeriod.filter(({ day }) => day <= today);
+  const before = rows.filter(({ day }) => compare.start <= day && day < compare.end);
+  const hadHistory = null !== firstDay && firstDay < start;
+  let change: StatsChange | null = null;
+  if (hadHistory && (upToToday.length || before.length)) {
+    const current = sumBy(upToToday, ({ amount }) => amount);
+    const previous = sumBy(before, ({ amount }) => amount);
+    const delta = current - previous;
+    const now = bySection(upToToday);
+    const then = bySection(before);
+    const moves = STATS_SECTIONS.map((section) => ({
+      section,
+      move: (now.get(section)?.amount ?? 0n) - (then.get(section)?.amount ?? 0n),
+    })).filter(({ move }) => (0n < delta ? 0n < move : 0n > delta ? 0n > move : false));
+    const driver = moves.reduce<(typeof moves)[number] | null>((best, entry) => {
+      const size = (move: bigint) => (move < 0n ? -move : move);
+      return !best || size(entry.move) > size(best.move) ? entry : best;
+    }, null);
+    change = {
+      current,
+      previous,
+      delta,
+      partial: compare.partial,
+      section: driver?.section ?? null,
+    };
+  }
+
+  return { total, count, buckets, sections, average, averageMonths, change };
+};
+
+// ---- chart -------------------------------------------------------------------------------------
+
+/** Gridline values for a bar chart: two or three even steps of 1, 2, 2.5 or 5 × 10ⁿ. */
+export const chartTicks = (max: bigint) => {
+  if (max <= 0n) return [0n, 100n];
+  const value = Number(max);
+  const rough = value / 3;
+  const magnitude = 10 ** Math.floor(Math.log10(rough));
+  const step = [1, 2, 2.5, 5, 10].map((m) => m * magnitude).find((s) => s >= rough) ?? rough;
+  const steps = Math.max(1, Math.ceil(value / step - 1e-9));
+  return Array.from({ length: steps + 1 }, (_, i) => BigInt(Math.round(i * step)));
+};
+
+/** Short axis amounts in major units: 0, 500, 5k, 2.5k, 1.2M. */
+export const compactAxis = (cents: bigint) => {
+  const value = Number(cents) / 100;
+  if (0 === value) return '0';
+  const scaled = (n: number, suffix: string) =>
+    `${Number.isInteger(n) ? n : Number(n.toFixed(1))}${suffix}`;
+  if (1_000_000 <= value) return scaled(value / 1_000_000, 'M');
+  if (1_000 <= value) return scaled(value / 1_000, 'k');
+  return scaled(value, '');
+};
+
+export type ChartBar = {
+  key: string;
+  x: number;
+  width: number;
+  /** Top of the bar (0 when empty). */
+  y: number;
+  radius: number;
+  segments: { section: StatsSection; y: number; height: number }[];
+  state: StatsBucket['state'];
+};
+
+export type ChartLayout = {
+  plotWidth: number;
+  plotHeight: number;
+  top: number;
+  bars: ChartBar[];
+  ticks: { value: bigint; y: number }[];
+  averageY: number | null;
+  slot: number;
+};
+
+/** Geometry for the stacked bar chart, drawn by both apps (SVG on web, react-native-svg in the app). */
+export const chartLayout = ({
+  buckets,
+  average,
+  width,
+  height,
+  axisWidth = 36,
+  labelHeight = 20,
+  top = 18,
+}: {
+  buckets: StatsBucket[];
+  average: bigint | null;
+  width: number;
+  height: number;
+  axisWidth?: number;
+  labelHeight?: number;
+  top?: number;
+}): ChartLayout => {
+  const plotWidth = width - axisWidth;
+  const plotHeight = height - labelHeight - top;
+  const peak = buckets.reduce((max, { total }) => (total > max ? total : max), average ?? 0n);
+  const ticks = chartTicks(peak);
+  const max = Number(ticks[ticks.length - 1] ?? 1n) || 1;
+  const y = (value: number) => top + plotHeight - (value / max) * plotHeight;
+  const slot = plotWidth / Math.max(1, buckets.length);
+  const barWidth = Math.min(34, Math.max(3, slot * 0.63));
+  const radius = Math.min(6, barWidth * 0.22);
+
+  const bars = buckets.map((bucket, i): ChartBar => {
+    const x = i * slot + (slot - barWidth) / 2;
+    let acc = 0;
+    const segments = bucket.sections
+      .filter(({ amount }) => 0n < amount)
+      .map(({ section, amount }) => {
+        const from = y(acc);
+        acc += Number(amount);
+        const to = y(acc);
+        return { section, y: to, height: from - to };
+      });
+    return {
+      key: bucket.key,
+      x,
+      width: barWidth,
+      y: 0n < bucket.total ? y(Number(bucket.total)) : top + plotHeight,
+      radius,
+      segments,
+      state: bucket.state,
+    };
+  });
+
+  return {
+    plotWidth,
+    plotHeight,
+    top,
+    bars,
+    slot,
+    ticks: ticks.map((value) => ({ value, y: y(Number(value)) })),
+    averageY: null === average || 0n >= average ? null : y(Number(average)),
+  };
+};
+
+/** Rounded-top bar outline for clipping the stacked segments. */
+export const barPath = (bar: ChartBar, bottom: number) => {
+  const r = Math.min(bar.radius, (bottom - bar.y) / 2, bar.width / 2);
+  const { x, y, width } = bar;
+  return `M${x} ${bottom}V${y + r}Q${x} ${y} ${x + r} ${y}H${x + width - r}Q${x + width} ${y} ${
+    x + width
+  } ${y + r}V${bottom}Z`;
+};
+
+// ---- layout ------------------------------------------------------------------------------------
+
+export type StatsLayout = {
+  /**
+   * compact: one column (phones, the iPhone Duo's outer display, narrow Split View).
+   * regular: the pulse across, two columns under it (the Duo's inner display in portrait).
+   * split: two equal panes and nothing across them, so a fold down the middle falls between them
+   * (the Duo's inner display in landscape, iPad in portrait).
+   * wide: a larger left pane (iPad in landscape, wide browser windows).
+   */
+  kind: 'compact' | 'regular' | 'split' | 'wide';
+  margin: number;
+  gap: number;
+  left: number;
+  right: number;
+};
+
+/**
+ * How the stats screens arrange themselves in the width they have after the side safe areas,
+ * never by device or orientation, so folding, rotating or resizing only re-flows the same state.
+ */
+export const statsLayout = (width: number): StatsLayout => {
+  const kind = width < 600 ? 'compact' : width < 860 ? 'regular' : width < 1150 ? 'split' : 'wide';
+  const margin = 'compact' === kind ? 20 : 24;
+  const gap = 'regular' === kind ? 14 : 20;
+  const inner = Math.max(0, width - 2 * margin - gap);
+  const left = 'wide' === kind ? Math.min(808, Math.round(inner * 0.62)) : Math.floor(inner / 2);
+  return { kind, margin, gap, left, right: inner - left };
+};

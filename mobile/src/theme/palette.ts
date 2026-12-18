@@ -149,6 +149,21 @@ export const DESTRUCTIVE: SchemeColor = {
  */
 export const BRAND_CONTAINER: SchemeColor = { light: '#fdd8ca', dark: '#6a3f30' };
 
+/**
+ * The category palette for stats charts: one colour per category group (`STATS_SECTIONS` in
+ * ../src/utils/stats.ts), the same as the web's `--cat-*` variables. Graphics only, at 3:1 or more
+ * on cells; never for money, which keeps `POSITIVE` and `NEGATIVE`.
+ */
+export const CATEGORY_COLORS = {
+  food: { light: '#c27c1a', dark: '#e6a64c' },
+  travel: { light: '#3b72b3', dark: '#7fade4' },
+  home: { light: '#7660b0', dark: '#ad9fe4' },
+  utilities: { light: '#1d8494', dark: '#5fc0d0' },
+  entertainment: { light: '#b05b8a', dark: '#e09ac2' },
+  life: { light: '#998158', dark: '#cfbb8f' },
+  general: { light: '#7d8482', dark: '#9ca2a0' },
+} satisfies Record<string, SchemeColor>;
+
 /** Signal orange, deepened on pale selection backgrounds for 3:1 icon contrast. */
 export const TAB_ICON = { light: '#f3531d', dark: SIGNAL };
 

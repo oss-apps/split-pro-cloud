@@ -21,7 +21,7 @@ import { AdSlot, isFeedAdPosition } from '~/components/Ads/AdSlot';
 import { type TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { ActivitySentence } from '~/components/Activity/ActivitySentence';
-import { SpendingDrawer } from '~/components/Expense/Spending';
+import { BarChartHorizontal } from 'lucide-react';
 import { dateLocale } from '~/utils/i18nMessages';
 
 function getPaymentString(
@@ -65,7 +65,14 @@ const ActivityPage: NextPageWithUser = ({ user }) => {
         <title>{t('nav.activity')}</title>
         <link rel="icon" href="/favicon.ico" />
       </Head>
-      <MainLayout title={t('nav.activity')} actions={<SpendingDrawer />}>
+      <MainLayout
+        title={t('nav.activity')}
+        actions={
+          <Link href="/activity/stats" aria-label={t('activity.your_share')}>
+            <BarChartHorizontal className="h-6 w-6" />
+          </Link>
+        }
+      >
         <div className=" h-full px-4">
           <RowList>
             {expensesQuery.isLoading && !expensesQuery.isPaused ? (

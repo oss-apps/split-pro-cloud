@@ -10,7 +10,6 @@ import { getNetForUser } from '~/utils/expenseLabels';
 
 import { ExpenseListItem, useCurrentUser } from '@/components/expense';
 import { ArchivedNotice } from '@/components/group/ArchivedNotice';
-import { SpendingSheet } from '@/components/expense/SpendingSheet';
 import { GroupBalances, GroupSummary } from '@/components/group/GroupSummary';
 import { NoMembers } from '@/components/group/NoMembers';
 import { shareInviteLink } from '@/components/group/invite';
@@ -42,7 +41,6 @@ const GroupDetail = () => {
   const { t } = useTranslation();
   const groupId = useGroupIdParam();
   const user = useCurrentUser();
-  const [statsOpen, setStatsOpen] = useState(false);
   const [segment, setSegment] = useState(0);
   const insets = useSafeAreaInsets();
   const [refreshing, setRefreshing] = useState(false);
@@ -103,7 +101,7 @@ const GroupDetail = () => {
                 {
                   label: t('groups.stats'),
                   icon: icons.stats,
-                  onPress: () => setStatsOpen(true),
+                  onPress: () => router.push({ pathname: '/groups/[groupId]/stats', params }),
                 },
                 // An archived group is read-only
                 ...(exit.isArchived
@@ -312,13 +310,6 @@ const GroupDetail = () => {
             progressViewOffset={insets.top}
           />
         }
-      />
-      <SpendingSheet
-        archived={exit.isArchived}
-        groupId={groupId}
-        firstExpenseAt={expenses[expenses.length - 1]?.createdAt}
-        visible={statsOpen}
-        onClose={() => setStatsOpen(false)}
       />
     </>
   );

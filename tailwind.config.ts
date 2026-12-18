@@ -58,6 +58,16 @@ const config = {
         negative: 'hsl(var(--negative) / <alpha-value>)',
         brand: 'hsl(var(--brand))',
         warning: 'hsl(var(--warning) / <alpha-value>)',
+        // Category palette for stats (globals.css)
+        cat: {
+          food: 'hsl(var(--cat-food) / <alpha-value>)',
+          travel: 'hsl(var(--cat-travel) / <alpha-value>)',
+          home: 'hsl(var(--cat-home) / <alpha-value>)',
+          utilities: 'hsl(var(--cat-utilities) / <alpha-value>)',
+          entertainment: 'hsl(var(--cat-entertainment) / <alpha-value>)',
+          life: 'hsl(var(--cat-life) / <alpha-value>)',
+          general: 'hsl(var(--cat-general) / <alpha-value>)',
+        },
         // Public site (SiteLayout) palette, light or dark from the system setting: see globals.css
         ink: {
           DEFAULT: 'rgb(var(--site-ink) / <alpha-value>)',

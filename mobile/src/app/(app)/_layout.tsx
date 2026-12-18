@@ -39,6 +39,10 @@ const AppLayout = () => {
         options={{ title: t('groups.info'), ...groupedScreenOptions }}
       />
       <Stack.Screen
+        name="groups/[groupId]/stats"
+        options={{ title: t('stats.title'), ...groupedScreenOptions }}
+      />
+      <Stack.Screen
         name="groups/[groupId]/add-members"
         options={{ presentation: 'modal', title: t('groups.add_members'), ...groupedScreenOptions }}
       />
