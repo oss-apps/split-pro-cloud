@@ -52,7 +52,7 @@ const MainLayout: React.FC<MainLayoutProps> = ({ children, actions, title, wide 
         className={clsx(
           'mx-auto flex h-full w-full flex-col lg:flex-row',
           // Room for the side navigation, which hangs off the left edge.
-          wide ? 'lg:max-w-[min(72rem,calc(100vw_-_360px))]' : 'lg:max-w-3xl',
+          wide ? 'lg:max-w-[min(80rem,calc(100vw_-_360px))]' : 'lg:max-w-3xl',
         )}
       >
         <nav className="item-center -ml-[170px]  hidden w-[170px] px-4 py-4  lg:flex lg:flex-col lg:gap-2 ">

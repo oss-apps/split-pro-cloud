@@ -330,7 +330,11 @@ export const chartTicks = (max: bigint) => {
   const value = Number(max);
   const rough = value / 3;
   const magnitude = 10 ** Math.floor(Math.log10(rough));
-  const step = [1, 2, 2.5, 5, 10].map((m) => m * magnitude).find((s) => s >= rough) ?? rough;
+  // At least a cent, so ticks stay distinct for tiny amounts.
+  const step = Math.max(
+    1,
+    [1, 2, 2.5, 5, 10].map((m) => m * magnitude).find((s) => s >= rough) ?? rough,
+  );
   const steps = Math.max(1, Math.ceil(value / step - 1e-9));
   return Array.from({ length: steps + 1 }, (_, i) => BigInt(Math.round(i * step)));
 };
@@ -343,6 +347,7 @@ export const compactAxis = (cents: bigint) => {
     `${Number.isInteger(n) ? n : Number(n.toFixed(1))}${suffix}`;
   if (1_000_000 <= value) return scaled(value / 1_000_000, 'M');
   if (1_000 <= value) return scaled(value / 1_000, 'k');
+  if (1 > value) return value.toFixed(2);
   return scaled(value, '');
 };
 
@@ -387,7 +392,13 @@ export const chartLayout = ({
 }): ChartLayout => {
   const plotWidth = width - axisWidth;
   const plotHeight = height - labelHeight - top;
-  const peak = buckets.reduce((max, { total }) => (total > max ? total : max), average ?? 0n);
+  // Bars stack what was spent; a refund (a negative section) lowers the total, not the bar.
+  const stacked = (bucket: StatsBucket) =>
+    bucket.sections.reduce((sum, { amount }) => (0n < amount ? sum + amount : sum), 0n);
+  const peak = buckets.reduce((max, bucket) => {
+    const h = stacked(bucket);
+    return h > max ? h : max;
+  }, average ?? 0n);
   const ticks = chartTicks(peak);
   const max = Number(ticks[ticks.length - 1] ?? 1n) || 1;
   const y = (value: number) => top + plotHeight - (value / max) * plotHeight;
@@ -410,7 +421,7 @@ export const chartLayout = ({
       key: bucket.key,
       x,
       width: barWidth,
-      y: 0n < bucket.total ? y(Number(bucket.total)) : top + plotHeight,
+      y: segments.length ? y(Number(stacked(bucket))) : top + plotHeight,
       radius,
       segments,
       state: bucket.state,

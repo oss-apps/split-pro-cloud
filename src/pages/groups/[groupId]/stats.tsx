@@ -18,6 +18,7 @@ const GroupStatsPage: NextPageWithUser = ({ user }) => {
       back={`/groups/${groupId}`}
       groupId={groupId}
       userId={user.id}
+      archived={!!group.data?.archivedAt}
     />
   );
 };

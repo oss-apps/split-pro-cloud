@@ -209,7 +209,16 @@ const SectionTile = ({ section }: { section: StatsSection }) => {
  * Stats v2 on the web. The same cards as the app, in one column on phones and in two panes when
  * the page is wide; the arrangement follows the measured width (`statsLayout`).
  */
-export const StatsScreen = ({ groupId, userId }: { groupId?: number; userId: number }) => {
+export const StatsScreen = ({
+  groupId,
+  userId,
+  archived,
+}: {
+  groupId?: number;
+  userId: number;
+  /** Archived groups are read-only: no Add expense on an empty screen. */
+  archived?: boolean;
+}) => {
   const { t, i18n } = useTranslation();
   const locale = dateLocale(i18n.language);
   const timeZone = useMemo(() => Intl.DateTimeFormat().resolvedOptions().timeZone, []);
@@ -253,7 +262,7 @@ export const StatsScreen = ({ groupId, userId }: { groupId?: number; userId: num
   const listRange =
     stats && selection
       ? 'bucket' === selection.kind
-        ? statsBucketRange(period, selection.key)
+        ? statsBucketRange(stats.period, selection.key)
         : { from: stats.start, to: stats.end }
       : null;
   const listInput = {
@@ -290,7 +299,11 @@ export const StatsScreen = ({ groupId, userId }: { groupId?: number; userId: num
       return (
         <EmptyState
           id="spending-new"
-          onAction={() => void Router.push(groupId ? `/add?groupId=${groupId}` : '/add')}
+          onAction={
+            archived
+              ? undefined
+              : () => void Router.push(groupId ? `/add?groupId=${groupId}` : '/add')
+          }
         />
       );
     }
@@ -304,6 +317,9 @@ export const StatsScreen = ({ groupId, userId }: { groupId?: number; userId: num
   );
 
   function renderStats(stats: Stats, view: View) {
+    // While the next period loads, the previous one stays on screen: draw it as what it is.
+    const period = stats.period;
+    const stale = query.isPreviousData;
     const money: Money = (amount) => statsMoney(amount, stats.currency!, locale);
     const sectionLabel = (section: StatsSection) => t(`categories.${section}`);
     const canGoBack = null !== stats.firstDay && stats.firstDay < stats.start;
@@ -332,16 +348,20 @@ export const StatsScreen = ({ groupId, userId }: { groupId?: number; userId: num
       : selectedSection
         ? sectionLabel(selectedSection.section)
         : '';
-    const toggleBucket = (key: string) =>
+    const toggleBucket = (key: string) => {
+      if (stale) return;
       setSelection((current) =>
         'bucket' === current?.kind && current.key === key ? null : { kind: 'bucket', key },
       );
-    const toggleSection = (section: StatsSection) =>
+    };
+    const toggleSection = (section: StatsSection) => {
+      if (stale) return;
       setSelection((current) =>
         'section' === current?.kind && current.section === section
           ? null
           : { kind: 'section', section },
       );
+    };
     const openExpense = (expense: StatsExpense) =>
       void Router.push(
         null !== expense.groupId
@@ -355,7 +375,7 @@ export const StatsScreen = ({ groupId, userId }: { groupId?: number; userId: num
 
     const currencyPicker =
       1 < stats.currencies.length ? (
-        <label className="relative flex h-7 shrink-0 cursor-pointer items-center gap-1 rounded-full bg-muted pl-3 pr-2.5 text-[15px] font-semibold">
+        <label className="relative flex h-7 shrink-0 cursor-pointer items-center gap-1 rounded-full bg-muted pl-3 pr-2.5 text-[15px] font-semibold focus-within:ring-2 focus-within:ring-ring">
           {stats.currency}
           <ChevronsUpDown className="h-3.5 w-3.5 text-muted-foreground" />
           <select
@@ -477,11 +497,16 @@ export const StatsScreen = ({ groupId, userId }: { groupId?: number; userId: num
         : null;
 
     const averageKey = 'year' === period ? 'stats.per_month' : 'stats.per_day';
+    // Your share's currency sits by the total on phones and in the left pane of two equal ones.
+    const headlinePicker = !group && ('compact' === arrangement || 'split' === arrangement);
     // Phones show what was tapped in the headline; wide pages show it in the right pane.
     const inlineSelection = !wide && !!(selectedBucket ?? selectedSection);
     const headline = inlineSelection ? (
       <>
-        <p className="mt-3.5 text-[15px] font-semibold text-muted-foreground">{selectedTitle}</p>
+        <div className="mt-3.5 flex items-center justify-between gap-3">
+          <p className="text-[15px] font-semibold text-muted-foreground">{selectedTitle}</p>
+          {group ? null : currencyPicker}
+        </div>
         <p className="text-[34px] font-bold tabular-nums leading-[41px] tracking-[0.4px]">
           {money(selectedAmount)}
         </p>
@@ -495,7 +520,7 @@ export const StatsScreen = ({ groupId, userId }: { groupId?: number; userId: num
           <p className="text-[34px] font-bold tabular-nums leading-[41px] tracking-[0.4px]">
             {money(view.total)}
           </p>
-          {group ?? roomy ? null : currencyPicker}
+          {headlinePicker ? currencyPicker : null}
         </div>
         {null !== view.average ? (
           <p className="mt-0.5 text-[15px] text-muted-foreground">
@@ -720,11 +745,19 @@ export const StatsScreen = ({ groupId, userId }: { groupId?: number; userId: num
           ),
         })
       : null;
-    const listState = !list.data ? (
-      <LoadingSpinner className="mx-auto my-4 text-primary" />
-    ) : !list.data.expenses.length ? (
-      <Footnote>{t('stats.nothing_here')}</Footnote>
-    ) : null;
+    const listState =
+      list.isError && !list.data ? (
+        <div className="flex items-center gap-3 px-4 pt-2 text-[13px] text-muted-foreground">
+          {t('stats.list_failed')}
+          <button type="button" className="text-brand" onClick={() => void list.refetch()}>
+            {t('stats.try_again')}
+          </button>
+        </div>
+      ) : !list.data ? (
+        <LoadingSpinner className="mx-auto my-4 text-primary" />
+      ) : !list.data.expenses.length ? (
+        <Footnote>{t('stats.nothing_here')}</Footnote>
+      ) : null;
 
     const inlineList = (
       <>
@@ -749,6 +782,7 @@ export const StatsScreen = ({ groupId, userId }: { groupId?: number; userId: num
           <>
             <Card>{expenseRows}</Card>
             {equalSplit ? <Footnote>{equalSplit}</Footnote> : null}
+            {list.data?.truncated ? <Footnote>{t('stats.list_truncated')}</Footnote> : null}
           </>
         )}
       </>
@@ -805,9 +839,11 @@ export const StatsScreen = ({ groupId, userId }: { groupId?: number; userId: num
           {listState ?? (
             <>
               <div className="border-t border-border">{expenseRows}</div>
-              {equalSplit ? (
+              {equalSplit ?? list.data?.truncated ? (
                 <p className="border-t border-border px-5 pb-4 pt-3 text-[13px] text-muted-foreground">
-                  {equalSplit}
+                  {[equalSplit, list.data?.truncated ? t('stats.list_truncated') : null]
+                    .filter(Boolean)
+                    .join(' ')}
                 </p>
               ) : null}
             </>
@@ -896,7 +932,7 @@ export const StatsScreen = ({ groupId, userId }: { groupId?: number; userId: num
             ),
             i18n.language,
           ),
-          period,
+          period: periodName,
         })}
       </Footnote>
     ) : null;
@@ -1535,19 +1571,26 @@ const Circles = ({
       <>
         <SectionTitle>{t('stats.my_circles')}</SectionTitle>
         <div className="grid grid-cols-2 gap-3.5">
-          {circles.map((circle, index) => (
-            <button
-              key={circle.key}
-              type="button"
-              onClick={open(circle)}
-              className="flex items-center gap-3.5 rounded-[22px] bg-popover px-[18px] py-4 text-left transition-colors hover:bg-accent/60"
-            >
-              <span className="w-3.5 text-center text-[13px] tabular-nums text-muted-foreground opacity-60">
-                {index + 1}
-              </span>
-              {content(circle, 44)}
-            </button>
-          ))}
+          {circles.map((circle, index) => {
+            const onClick = open(circle);
+            const Tag = onClick ? 'button' : 'div';
+            return (
+              <Tag
+                key={circle.key}
+                type={onClick ? 'button' : undefined}
+                onClick={onClick}
+                className={cn(
+                  'flex items-center gap-3.5 rounded-[22px] bg-popover px-[18px] py-4 text-left',
+                  onClick && 'transition-colors hover:bg-accent/60',
+                )}
+              >
+                <span className="w-3.5 text-center text-[13px] tabular-nums text-muted-foreground opacity-60">
+                  {index + 1}
+                </span>
+                {content(circle, 44)}
+              </Tag>
+            );
+          })}
         </div>
       </>
     );

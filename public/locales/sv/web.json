@@ -492,7 +492,7 @@
     "you": "dig"
   },
   "stats": {
-    "also_spent": "{who, select, you {You also spent} other {The group also spent}} {amounts} this {period, select, week {week} month {month} other {year}}. Switch currency to see it.",
+    "also_spent": "{who, select, you {You also spent} other {The group also spent}} {amounts} in {period}. Switch currency to see it.",
     "average_of_month": "Average of {month}.",
     "average_of_months": "Average of {from}–{to}.",
     "avg": "avg",
@@ -528,6 +528,8 @@
     "has_receipt": "Has a receipt",
     "highlights": "Highlights of {period}",
     "less_short": "{amount} less",
+    "list_failed": "Couldn’t load these expenses.",
+    "list_truncated": "Showing the newest 300.",
     "measure": "Show",
     "month": "Month",
     "month_so_far": "{month} is so far, to {date}.",
@@ -579,6 +581,7 @@
     "than_week_before": "the week before",
     "than_week_so_far": "last week so far",
     "title": "Stats",
+    "try_again": "Try again",
     "week": "Week",
     "who_paid": "Who picked up the tab",
     "who_paid_footnote": "This is who paid, not who owes. Balances shows what’s left to settle.",

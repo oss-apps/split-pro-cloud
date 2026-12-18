@@ -53,8 +53,9 @@ type Scope = { userId: number; groupId?: number };
  * Your share of an expense: what you paid minus your net credit. The same as balances: a
  * participant's `amount` is paid minus share, and single-payer expenses leave `paid` null.
  */
-const SHARE = Prisma.sql`(COALESCE(p.paid, CASE WHEN e."paidBy" = p."userId" THEN e.amount ELSE 0 END) - p.amount)`;
-const PAID = Prisma.sql`COALESCE(p.paid, CASE WHEN e."paidBy" = p."userId" THEN e.amount ELSE 0 END)`;
+const PAID = Prisma.sql`COALESCE(p.paid, CASE WHEN e."paidBy" = p."userId" THEN e.amount ELSE 0 END)::bigint`;
+// In bigint before subtracting: both columns are int4, and paid − net can be just outside it.
+const SHARE = Prisma.sql`(${PAID} - p.amount)`;
 const COUNTED = Prisma.sql`e."deletedAt" IS NULL
   AND e."splitType"::text NOT IN ('SETTLEMENT', 'CURRENCY_CONVERSION')`;
 const localDay = (tz: Prisma.Sql) =>
@@ -495,6 +496,8 @@ const circlesOf = async (userId: number, tz: Prisma.Sql, currency: string, range
     );
 };
 
+const LIST_LIMIT = 300;
+
 /** The expenses behind a bar or a category, newest first. */
 export const getStatsExpenses = async (scope: Scope, input: z.infer<typeof statsExpensesInput>) => {
   if (input.to <= input.from || 366 < daysBetween(input.from, input.to)) {
@@ -509,10 +512,15 @@ export const getStatsExpenses = async (scope: Scope, input: z.infer<typeof stats
     section: input.section,
     measure: undefined === scope.groupId ? 'share' : input.mode,
     order: 'date',
-    limit: 300,
+    limit: LIST_LIMIT + 1,
   });
-  const expenses = rows.map(toExpense);
-  return { expenses, equalSplit: await equalSplitOf(rows) };
+  const shown = rows.slice(0, LIST_LIMIT);
+  return {
+    expenses: shown.map(toExpense),
+    /** More expenses match than are listed (the newest are). */
+    truncated: rows.length > LIST_LIMIT,
+    equalSplit: await equalSplitOf(shown),
+  };
 };
 
 /** "Split equally between you, Maya and Rohan": when every listed expense was split like that. */
@@ -520,12 +528,16 @@ const equalSplitOf = async (rows: ExpenseRow[]) => {
   if (!rows.length || rows.some(({ splitType }) => 'EQUAL' !== splitType)) return null;
   const participants = await db.expenseParticipant.findMany({
     where: { expenseId: { in: rows.map(({ id }) => id) } },
-    select: { expenseId: true, userId: true },
+    select: { expenseId: true, userId: true, amount: true, paid: true },
   });
+  const byId = new Map(rows.map((row) => [row.id, row]));
   const sets = new Map<string, number[]>();
-  participants.forEach(({ expenseId, userId }) =>
-    sets.set(expenseId, [...(sets.get(expenseId) ?? []), userId]),
-  );
+  participants.forEach(({ expenseId, userId, amount, paid }) => {
+    const row = byId.get(expenseId);
+    // Only the people with a share: a payer outside the split has a row with none.
+    const share = (paid ?? (row?.paidBy === userId ? row.amount : 0)) - amount;
+    if (0 !== share) sets.set(expenseId, [...(sets.get(expenseId) ?? []), userId]);
+  });
   const keys = new Set([...sets.values()].map((ids) => [...ids].sort((a, b) => a - b).join(',')));
   const [only] = [...keys];
   if (1 !== keys.size || !only || sets.size !== rows.length) return null;

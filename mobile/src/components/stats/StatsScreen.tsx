@@ -89,7 +89,11 @@ const joinNames = (names: string[], and: string) =>
  * arrangement follows the width the screen has, so folding, rotating or resizing re-flows the
  * same state (period, currency, tapped bar).
  */
-export const StatsScreen: React.FC<{ groupId?: number }> = ({ groupId }) => {
+export const StatsScreen: React.FC<{
+  groupId?: number;
+  /** Archived groups are read-only: no Add expense on an empty screen. */
+  archived?: boolean;
+}> = ({ groupId, archived }) => {
   const { t } = useTranslation();
   const locale = getDeviceLocale();
   const timeZone = getDeviceTimeZone();
@@ -137,7 +141,7 @@ export const StatsScreen: React.FC<{ groupId?: number }> = ({ groupId }) => {
   const listRange =
     stats && selection
       ? 'bucket' === selection.kind
-        ? statsBucketRange(period, selection.key)
+        ? statsBucketRange(stats.period, selection.key)
         : { from: stats.start, to: stats.end }
       : null;
   const listInput = {
@@ -180,10 +184,13 @@ export const StatsScreen: React.FC<{ groupId?: number }> = ({ groupId }) => {
       return (
         <EmptyState
           id="spending-new"
-          onAction={() =>
-            router.push(
-              groupId ? { pathname: '/add', params: { groupId: String(groupId) } } : '/add',
-            )
+          onAction={
+            archived
+              ? undefined
+              : () =>
+                  router.push(
+                    groupId ? { pathname: '/add', params: { groupId: String(groupId) } } : '/add',
+                  )
           }
         />
       );
@@ -198,6 +205,9 @@ export const StatsScreen: React.FC<{ groupId?: number }> = ({ groupId }) => {
   );
 
   function renderStats(stats: Stats, view: StatsView, userId: number) {
+    // While the next period loads, the previous one stays on screen: draw it as what it is.
+    const period = stats.period;
+    const stale = query.isPreviousData;
     const money: Money = (amount) => statsMoney(amount, stats.currency!, locale);
     const sectionLabel = (section: StatsSection) => t(`expense.categories.${section}`);
     const canGoBack = null !== stats.firstDay && stats.firstDay < stats.start;
@@ -226,11 +236,14 @@ export const StatsScreen: React.FC<{ groupId?: number }> = ({ groupId }) => {
       : selectedSection
         ? sectionLabel(selectedSection.section)
         : '';
-    const toggleBucket = (key: string) =>
+    const toggleBucket = (key: string) => {
+      if (stale) return;
       setSelection((current) =>
         'bucket' === current?.kind && current.key === key ? null : { kind: 'bucket', key },
       );
+    };
     const toggleSection = (section: StatsSection) => {
+      if (stale) return;
       haptics.selection();
       setSelection((current) =>
         'section' === current?.kind && current.section === section
@@ -242,7 +255,9 @@ export const StatsScreen: React.FC<{ groupId?: number }> = ({ groupId }) => {
       router.push({ pathname: '/expenses/[expenseId]', params: { expenseId: expense.id } });
     const onRefresh = () => {
       setRefreshing(true);
-      void query.refetch().finally(() => setRefreshing(false));
+      void Promise.all([query.refetch(), selection ? list.refetch() : null]).finally(() =>
+        setRefreshing(false),
+      );
     };
     const countWithShare = (count: number, share: bigint | undefined) =>
       'spent' === shown && shareView
@@ -370,13 +385,18 @@ export const StatsScreen: React.FC<{ groupId?: number }> = ({ groupId }) => {
             .join(' ')
         : null;
 
+    // Your share's currency sits by the total on phones and in the left pane of two equal ones.
+    const headlinePicker = !group && ('compact' === arrangement || 'split' === arrangement);
     // The headline: the period's total, or what was tapped (phones; wide shows it in its pane).
     const inlineSelection = !wide && (selectedBucket ?? selectedSection);
     const headline = inlineSelection ? (
       <>
-        <Text variant="subheadline" weight="semibold" color="secondaryLabel" style={styles.top}>
-          {selectedTitle}
-        </Text>
+        <View style={[styles.totalRow, styles.top]}>
+          <Text variant="subheadline" weight="semibold" color="secondaryLabel" style={styles.fill}>
+            {selectedTitle}
+          </Text>
+          {group ? null : currencyPicker}
+        </View>
         <Text variant="largeTitle" tabular adjustsFontSizeToFit numberOfLines={1}>
           {money(selectedAmount)}
         </Text>
@@ -396,7 +416,7 @@ export const StatsScreen: React.FC<{ groupId?: number }> = ({ groupId }) => {
           >
             {money(view.total)}
           </Text>
-          {group || roomy ? null : currencyPicker}
+          {headlinePicker ? currencyPicker : null}
         </View>
         {null !== view.average ? (
           <Text variant="subheadline" color="secondaryLabel" style={styles.sub}>
@@ -627,13 +647,23 @@ export const StatsScreen: React.FC<{ groupId?: number }> = ({ groupId }) => {
           ),
         })
       : null;
-    const listState = !list.data ? (
-      <View style={styles.listLoading}>
-        <Spinner />
-      </View>
-    ) : !list.data.expenses.length ? (
-      <Footnote>{t('stats.nothing_here')}</Footnote>
-    ) : null;
+    const listState =
+      list.isError && !list.data ? (
+        <View style={styles.listError}>
+          <Text variant="footnote">{t('stats.list_failed')}</Text>
+          <Button
+            variant="plain"
+            title={t('stats.try_again')}
+            onPress={() => void list.refetch()}
+          />
+        </View>
+      ) : !list.data ? (
+        <View style={styles.listLoading}>
+          <Spinner />
+        </View>
+      ) : !list.data.expenses.length ? (
+        <Footnote>{t('stats.nothing_here')}</Footnote>
+      ) : null;
 
     const inlineList = (
       <>
@@ -651,6 +681,7 @@ export const StatsScreen: React.FC<{ groupId?: number }> = ({ groupId }) => {
           <>
             <Card>{expenseRows}</Card>
             {equalSplit ? <Footnote>{equalSplit}</Footnote> : null}
+            {list.data?.truncated ? <Footnote>{t('stats.list_truncated')}</Footnote> : null}
           </>
         )}
       </>
@@ -709,9 +740,11 @@ export const StatsScreen: React.FC<{ groupId?: number }> = ({ groupId }) => {
           {listState ?? (
             <>
               <View style={styles.paneRows}>{expenseRows}</View>
-              {equalSplit ? (
+              {(equalSplit ?? list.data?.truncated) ? (
                 <Text variant="footnote" style={styles.paneFootnote}>
-                  {equalSplit}
+                  {[equalSplit, list.data?.truncated ? t('stats.list_truncated') : null]
+                    .filter(Boolean)
+                    .join(' ')}
                 </Text>
               ) : null}
             </>
@@ -807,7 +840,7 @@ export const StatsScreen: React.FC<{ groupId?: number }> = ({ groupId }) => {
             ),
             t('stats.and'),
           ),
-          period: t(`stats.this_${period}`),
+          period: periodName,
         })}
       </Footnote>
     ) : null;
@@ -1021,6 +1054,7 @@ export const StatsScreen: React.FC<{ groupId?: number }> = ({ groupId }) => {
   }
 
   function thanLabel(stats: Stats) {
+    const { period } = stats;
     if ('week' === period) {
       return t(stats.compare.partial ? 'stats.than_week_so_far' : 'stats.than_week_before');
     }
@@ -1032,6 +1066,7 @@ export const StatsScreen: React.FC<{ groupId?: number }> = ({ groupId }) => {
   }
 
   function driverLine(stats: Stats, view: StatsView, sectionKey: StatsSection) {
+    const { period } = stats;
     const section = t(`stats.section_lower.${sectionKey}`);
     const driver = view.driver;
     const change = view.change!;
@@ -1538,10 +1573,11 @@ const Circles: React.FC<{
             <Pressable
               key={circle.key}
               onPress={open(circle)}
-              accessibilityRole="button"
+              disabled={!open(circle)}
+              accessibilityRole={open(circle) ? 'button' : undefined}
               style={({ pressed, hovered }) => [
                 styles.tileCard,
-                pressed || hovered ? { backgroundColor: colors.highlight } : null,
+                open(circle) && (pressed || hovered) ? { backgroundColor: colors.highlight } : null,
               ]}
             >
               <Text variant="footnote" color="tertiaryLabel" tabular style={styles.rank}>
@@ -1808,6 +1844,13 @@ const styles = StyleSheet.create({
     backgroundColor: colors.secondaryGroupedBackground,
   },
   rank: { width: 14, textAlign: 'center' },
+  listError: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing[2],
+    paddingLeft: tokens.rowPadding,
+    paddingTop: spacing[1],
+  },
   paneHeader: {
     flexDirection: 'row',
     alignItems: 'flex-start',

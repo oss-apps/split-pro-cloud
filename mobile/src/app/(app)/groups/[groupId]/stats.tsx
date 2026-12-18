@@ -23,7 +23,7 @@ const GroupStatsScreen = () => {
           headerTitle: () => <StatsTitle title={t('stats.title')} subtitle={group.data?.name} />,
         }}
       />
-      <StatsScreen groupId={groupId} />
+      <StatsScreen groupId={groupId} archived={!!group.data?.archivedAt} />
     </>
   );
 };

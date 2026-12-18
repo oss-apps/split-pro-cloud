@@ -14,12 +14,14 @@ export const StatsPage = ({
   back,
   groupId,
   userId,
+  archived,
 }: {
   title: string;
   subtitle?: string;
   back: string;
   groupId?: number;
   userId: number;
+  archived?: boolean;
 }) => {
   const { t } = useTranslation();
   return (
@@ -50,7 +52,7 @@ export const StatsPage = ({
           </div>
         }
       >
-        <StatsScreen groupId={groupId} userId={userId} />
+        <StatsScreen groupId={groupId} userId={userId} archived={archived} />
       </MainLayout>
     </>
   );
