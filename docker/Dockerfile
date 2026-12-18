@@ -1,4 +1,4 @@
-FROM node:22.23.5-alpine AS base
+FROM node:24.24.0-alpine AS base
 ENV SKIP_ENV_VALIDATION="true"
 ENV DOCKER_OUTPUT=1
 ENV NEXT_TELEMETRY_DISABLED 1
@@ -19,7 +19,7 @@ COPY . .
 RUN pnpm generate
 RUN pnpm build
 
-FROM node:22.23.5-alpine AS release
+FROM node:24.24.0-alpine AS release
 WORKDIR /app
 RUN npm i -g pnpm@8.9.2
 

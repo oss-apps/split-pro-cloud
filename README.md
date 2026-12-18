@@ -112,7 +112,7 @@ Contributions to splitpro.app are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md
 
 ### Prerequisites
 
-- Node.js 22.x
+- Node.js 24.x
 - PostgreSQL
 - pnpm
 
