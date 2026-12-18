@@ -35,6 +35,7 @@ import {
   icons,
   toast,
 } from '@/components/ui';
+import { useSideInsets } from '@/components/ui/ScreenInsets';
 import { api } from '@/lib/api';
 import { confirmAction, showMessage } from '@/lib/dialogs';
 import { goBackOr } from '@/lib/navigation';
@@ -71,6 +72,7 @@ const FriendBalance = () => {
   const friendId = Number(params.friendId);
   const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
+  const side = useSideInsets();
   const headerHeight = useHeaderHeight();
   const topInset = 'android' === Platform.OS ? headerHeight : 0;
   const enabled = Number.isInteger(friendId) && 0 < friendId;
@@ -367,7 +369,8 @@ const FriendBalance = () => {
           />
         }
       />
-      <BackGapFade headerHeight={headerHeight} />
+      {/* With the bars on the side (iPhone Duo) there's no Back button up here to fade behind. */}
+      {side.barsOnSide ? null : <BackGapFade headerHeight={headerHeight} />}
       {/* UIKit supplies its own scroll-edge effect. On Android, fade only under the status icons. */}
       {'android' === Platform.OS && insets.top > 0 ? (
         <View pointerEvents="none" style={styles.statusEdge}>

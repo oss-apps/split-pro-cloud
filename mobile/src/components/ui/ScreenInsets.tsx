@@ -1,0 +1,99 @@
+import React, { createContext, useCallback, useContext, useMemo, useState } from 'react';
+import { Platform, StyleSheet, View } from 'react-native';
+import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
+
+/**
+ * The screen's own left and right safe-area insets. On iPhone Duo (the outer display, and the inner
+ * display in landscape) iOS moves the status bar, tab bar, toolbar and back button to a vertical
+ * strip on the side and reports it as a side inset. Elsewhere both are 0 (iPhone in portrait, iPad).
+ */
+export interface SideInsets {
+  left: number;
+  right: number;
+  /** The wrapper below already pads the screen by `left` and `right`. */
+  padded: boolean;
+  /** iOS shows its bars vertically on a side (iPhone Duo): toolbar items need an icon to go there. */
+  barsOnSide: boolean;
+}
+
+const SideInsetsContext = createContext<SideInsets>({
+  left: 0,
+  right: 0,
+  padded: false,
+  barsOnSide: false,
+});
+
+export const useSideInsets = () => useContext(SideInsetsContext);
+
+/** Reports the safe area of the native view it's mounted in. */
+const Probe: React.FC<{ onChange: (left: number, right: number) => void }> = ({ onChange }) => {
+  const { left, right } = useSafeAreaInsets();
+  React.useEffect(() => onChange(left, right), [left, right, onChange]);
+  return null;
+};
+
+/**
+ * Routes not to pad: the tabs (a navigator whose own stacks pad their screens, and whose bar must
+ * reach the edge), and screens that apply the side insets themselves to let a picture run edge to
+ * edge under the bars (Apple: "a background image or header can span the full width while
+ * scrollable content stays inset").
+ */
+const UNPADDED_ROUTES = new Set(['(tabs)', 'groups/[groupId]']);
+
+/**
+ * Pads a screen by its own side insets, so lists, amounts and chevrons never sit under bars on the
+ * side. Measured inside the screen, not taken from the window: a sheet that doesn't reach the
+ * window's edge (a centered form sheet on the inner display) has no inset there.
+ */
+export const ScreenInsets: React.FC<{ children: React.ReactNode; fullBleed?: boolean }> = ({
+  children,
+  fullBleed,
+}) => {
+  const window = useSafeAreaInsets();
+  // Start from the window's insets so the first frame is already laid out right in most cases.
+  const [measured, setMeasured] = useState({ left: window.left, right: window.right });
+  const onChange = useCallback(
+    (left: number, right: number) =>
+      setMeasured((old) => (old.left === left && old.right === right ? old : { left, right })),
+    [],
+  );
+  // Stable: header items read it, and a new object on every render would loop through setOptions.
+  const value = useMemo<SideInsets>(
+    () => ({
+      ...measured,
+      padded: !fullBleed,
+      barsOnSide: 'ios' === Platform.OS && (0 < measured.left || 0 < measured.right),
+    }),
+    [measured, fullBleed],
+  );
+
+  return (
+    <View style={styles.fill}>
+      {/* A provider measures the safe area of its own native view: this full-size one, unpadded. */}
+      <SafeAreaProvider style={StyleSheet.absoluteFill} pointerEvents="none">
+        <Probe onChange={onChange} />
+      </SafeAreaProvider>
+      <View
+        style={[
+          styles.fill,
+          fullBleed ? null : { paddingLeft: measured.left, paddingRight: measured.right },
+        ]}
+      >
+        <SideInsetsContext.Provider value={value}>{children}</SideInsetsContext.Provider>
+      </View>
+    </View>
+  );
+};
+
+/** Every Stack's `screenLayout` (app/**\/_layout.tsx): pads each screen by its side insets. */
+export const screenLayout = ({
+  children,
+  route,
+}: {
+  children: React.ReactNode;
+  route: { name: string };
+}) => <ScreenInsets fullBleed={UNPADDED_ROUTES.has(route.name)}>{children}</ScreenInsets>;
+
+const styles = StyleSheet.create({
+  fill: { flex: 1 },
+});

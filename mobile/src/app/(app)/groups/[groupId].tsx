@@ -19,6 +19,7 @@ import {
   useGroupIdParam,
 } from '@/components/group/useGroupDetails';
 import { useGroupExit } from '@/components/group/useGroupExit';
+import { useSideInsets } from '@/components/ui/ScreenInsets';
 import {
   EmptyState,
   FullScreenSpinner,
@@ -43,6 +44,7 @@ const GroupDetail = () => {
   const user = useCurrentUser();
   const [segment, setSegment] = useState(0);
   const insets = useSafeAreaInsets();
+  const side = useSideInsets();
   const [refreshing, setRefreshing] = useState(false);
 
   const { query: groupQuery, group, notFound } = useGroupDetails(groupId);
@@ -302,7 +304,11 @@ const GroupDetail = () => {
             ? (empty ?? undefined)
             : undefined
         }
-        contentContainerStyle={styles.content}
+        // This screen isn't padded by `ScreenInsets`: the cover runs under the bars, the rest doesn't.
+        contentContainerStyle={[
+          styles.content,
+          { paddingLeft: side.left, paddingRight: side.right },
+        ]}
         refreshControl={
           <RefreshControl
             refreshing={refreshing}

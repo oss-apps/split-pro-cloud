@@ -6,6 +6,7 @@ import { Platform, Pressable, StyleSheet, View } from 'react-native';
 import { androidHeaderPill, colors, fontWeights, spacing } from '@/theme/tokens';
 
 import { Icon, type IconName } from './Icon';
+import { useSideInsets } from './ScreenInsets';
 import { Spinner } from './Spinner';
 import { Text } from './Text';
 
@@ -22,6 +23,11 @@ export interface HeaderAction {
   label: string;
   /** Icon-only button. Without it the button shows `label` (e.g. "Cancel" before iOS 26). */
   icon?: IconName;
+  /**
+   * For a text button: its icon when iOS shows the bars on the side (iPhone Duo), where only items
+   * with an icon can go. Elsewhere the button keeps its text.
+   */
+  sideIcon?: IconName;
   onPress?: () => void;
   /** Opens a menu of these items (or sections of items) instead of calling `onPress`. */
   menu?: HeaderMenuItem[];
@@ -52,52 +58,57 @@ const renderIOSMenuItem = (item: HeaderMenuItem) => (
   </Stack.Toolbar.MenuAction>
 );
 
-const IOSActions: React.FC<HeaderActionsProps> = ({ actions, placement = 'right' }) => (
-  <Stack.Toolbar placement={placement}>
-    {actions.map((action) => {
-      if (action.loading) {
-        return (
-          <Stack.Toolbar.View key={action.label}>
-            <View style={styles.iosSpinner}>
-              <Spinner />
-            </View>
-          </Stack.Toolbar.View>
-        );
-      }
+const IOSActions: React.FC<HeaderActionsProps> = ({ actions, placement = 'right' }) => {
+  const { barsOnSide } = useSideInsets();
+  return (
+    <Stack.Toolbar placement={placement}>
+      {actions.map((item) => {
+        const action =
+          barsOnSide && !item.icon && item.sideIcon ? { ...item, icon: item.sideIcon } : item;
+        if (action.loading) {
+          return (
+            <Stack.Toolbar.View key={action.label}>
+              <View style={styles.iosSpinner}>
+                <Spinner />
+              </View>
+            </Stack.Toolbar.View>
+          );
+        }
 
-      if (action.menu) {
+        if (action.menu) {
+          return (
+            <Stack.Toolbar.Menu
+              key={action.label}
+              icon={action.icon?.ios}
+              title={action.icon ? undefined : action.label}
+              accessibilityLabel={action.label}
+              disabled={action.disabled}
+            >
+              {action.menu.map(renderIOSMenuItem)}
+            </Stack.Toolbar.Menu>
+          );
+        }
+
         return (
-          <Stack.Toolbar.Menu
+          <Stack.Toolbar.Button
             key={action.label}
             icon={action.icon?.ios}
-            title={action.icon ? undefined : action.label}
             accessibilityLabel={action.label}
             disabled={action.disabled}
+            variant={action.variant}
+            // UIKit draws prominent buttons' content white; the deeper fill keeps it readable.
+            tintColor={'prominent' === action.variant ? colors.prominentFill : undefined}
+            onPress={action.onPress}
+            // Text buttons: the confirm action is semibold, like UIKit's `.done` style.
+            style={!action.icon && 'prominent' === action.variant ? styles.iosDone : undefined}
           >
-            {action.menu.map(renderIOSMenuItem)}
-          </Stack.Toolbar.Menu>
+            {action.icon ? undefined : action.label}
+          </Stack.Toolbar.Button>
         );
-      }
-
-      return (
-        <Stack.Toolbar.Button
-          key={action.label}
-          icon={action.icon?.ios}
-          accessibilityLabel={action.label}
-          disabled={action.disabled}
-          variant={action.variant}
-          // UIKit draws prominent buttons' content white; the deeper fill keeps it readable.
-          tintColor={'prominent' === action.variant ? colors.prominentFill : undefined}
-          onPress={action.onPress}
-          // Text buttons: the confirm action is semibold, like UIKit's `.done` style.
-          style={!action.icon && 'prominent' === action.variant ? styles.iosDone : undefined}
-        >
-          {action.icon ? undefined : action.label}
-        </Stack.Toolbar.Button>
-      );
-    })}
-  </Stack.Toolbar>
-);
+      })}
+    </Stack.Toolbar>
+  );
+};
 
 /**
  * A Material top app bar button: a 48dp icon button with a borderless ripple, or a text button

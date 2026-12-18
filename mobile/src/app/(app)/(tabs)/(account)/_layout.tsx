@@ -2,6 +2,7 @@ import { Stack } from 'expo-router';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { screenLayout } from '@/components/ui/ScreenInsets';
 import { groupedScreenOptions, stackScreenOptions, tabRootOptions } from '@/theme/navigation';
 
 // Edit profile, feedback and delete account are modals in (app)/_layout.tsx, over the tab bar.
@@ -9,7 +10,7 @@ const AccountLayout = () => {
   const { t } = useTranslation();
 
   return (
-    <Stack screenOptions={stackScreenOptions}>
+    <Stack screenOptions={stackScreenOptions} screenLayout={screenLayout}>
       <Stack.Screen
         name="account"
         options={{ ...tabRootOptions, ...groupedScreenOptions, title: t('tabs.account') }}

@@ -72,6 +72,7 @@ const ExpenseDetail = () => {
             label:
               'ios' === Platform.OS ? t('expense.detail.edit_short') : t('expense.detail.edit'),
             icon: 'ios' === Platform.OS ? undefined : icons.edit,
+            sideIcon: icons.edit,
             onPress: () => router.push({ pathname: '/add', params: { expenseId } }),
           },
         ]

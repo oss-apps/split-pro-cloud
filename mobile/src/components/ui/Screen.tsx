@@ -10,6 +10,7 @@ import { type Edge, SafeAreaView } from 'react-native-safe-area-context';
 
 import { colors, spacing } from '@/theme/tokens';
 
+import { useSideInsets } from './ScreenInsets';
 import { Text } from './Text';
 
 export interface ScreenProps {
@@ -61,6 +62,8 @@ export const Screen: React.FC<ScreenProps> = ({
     </View>
   ) : null;
   const underHeader = !edges.includes('top');
+  // Under a stack, `ScreenInsets` already pads the screen by its side insets.
+  const sides: Edge[] = useSideInsets().padded ? [] : ['left', 'right'];
 
   const content = scroll ? (
     <ScrollView
@@ -90,7 +93,7 @@ export const Screen: React.FC<ScreenProps> = ({
           backgroundColor: 'grouped' === background ? colors.groupedBackground : colors.background,
         },
       ]}
-      edges={[...edges, 'left', 'right']}
+      edges={[...edges, ...sides]}
     >
       {keyboard ? (
         // Also on Android: edge to edge, the window may not resize for the keyboard. Padding only

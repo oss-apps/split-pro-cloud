@@ -5,6 +5,7 @@ import { Platform } from 'react-native';
 
 import { useOpenPendingLink } from '@/providers/usePendingLink';
 import { usePushNotifications } from '@/providers/usePushNotifications';
+import { screenLayout } from '@/components/ui/ScreenInsets';
 import { groupedScreenOptions, opaqueHeaderOptions, stackScreenOptions } from '@/theme/navigation';
 
 // A screen opened from a link at launch still has the tabs to go back to.
@@ -19,7 +20,7 @@ const AppLayout = () => {
   useOpenPendingLink();
 
   return (
-    <Stack screenOptions={stackScreenOptions}>
+    <Stack screenOptions={stackScreenOptions} screenLayout={screenLayout}>
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
       <Stack.Screen name="balances/[friendId]" options={{ title: '', ...groupedScreenOptions }} />
       <Stack.Screen

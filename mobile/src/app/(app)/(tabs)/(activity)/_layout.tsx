@@ -2,13 +2,14 @@ import { Stack } from 'expo-router';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { screenLayout } from '@/components/ui/ScreenInsets';
 import { groupedScreenOptions, stackScreenOptions, tabRootOptions } from '@/theme/navigation';
 
 const ActivityLayout = () => {
   const { t } = useTranslation();
 
   return (
-    <Stack screenOptions={stackScreenOptions}>
+    <Stack screenOptions={stackScreenOptions} screenLayout={screenLayout}>
       <Stack.Screen name="activity" options={{ ...tabRootOptions, title: t('tabs.activity') }} />
       <Stack.Screen
         name="stats"
