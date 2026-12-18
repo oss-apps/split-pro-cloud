@@ -1,7 +1,13 @@
 import { EmptyState } from '@/components/ui/EmptyState';
-import React from 'react';
+import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import {
+  type LayoutChangeEvent,
+  Pressable,
+  StyleSheet,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
 import { groupArt, paperScrimStops, type PaperGroup } from '~/utils/paperArt';
@@ -35,11 +41,14 @@ const MAX_COVER_HEIGHT = 360;
 const useCoverLayout = () => {
   const window = useWindowDimensions();
   const side = useSideInsets();
+  // The cover's own width (a link preview can be narrower than the window), from the window at first.
+  const [measured, setMeasured] = useState<number>();
   // Only a screen that isn't padded lets the cover run under the bars.
   const left = side.padded ? 0 : side.left;
   const right = side.padded ? 0 : side.right;
   // The safe width: between the bars, whether or not the screen is padded.
-  const width = window.width - side.left - side.right;
+  const width =
+    (measured ?? window.width - (side.padded ? side.left + side.right : 0)) - left - right;
   const wide = WIDE_COVER < width;
   const height = wide
     ? Math.round(
@@ -49,7 +58,11 @@ const useCoverLayout = () => {
         ),
       )
     : undefined;
-  return { left, right, wide, height, extended: wide || 0 < left || 0 < right };
+  const onLayout = ({ nativeEvent }: LayoutChangeEvent) => {
+    const next = Math.round(nativeEvent.layout.width);
+    if (next !== measured) setMeasured(next);
+  };
+  return { left, right, wide, height, extended: wide || 0 < left || 0 < right, onLayout };
 };
 
 /** The current user's non-zero balances in the group, largest first. */
@@ -88,6 +101,7 @@ export const GroupSummary: React.FC<{
         accessibilityRole="button"
         accessibilityLabel={`${name}, ${t('groups.info')}`}
         onPress={onInfo}
+        onLayout={cover.onLayout}
       >
         {cover.extended ? (
           <>

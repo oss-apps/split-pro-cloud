@@ -3,7 +3,9 @@ import { SplitType } from '@prisma/client';
 import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
+  Dimensions,
   Keyboard,
+  type KeyboardEvent,
   Platform,
   Pressable,
   ScrollView,
@@ -207,12 +209,19 @@ const useKeyboardRoom = () => {
   const [height, setHeight] = useState(0);
   useEffect(() => {
     if ('ios' !== Platform.OS) return;
-    const show = Keyboard.addListener('keyboardWillShow', (event) =>
-      setHeight(event.endCoordinates.height),
-    );
+    // Show, and frame changes while it's up (an iPad keyboard docking, undocking or splitting).
+    const update = (event: KeyboardEvent) =>
+      setHeight(
+        event.endCoordinates.screenY >= Dimensions.get('screen').height
+          ? 0
+          : event.endCoordinates.height,
+      );
+    const show = Keyboard.addListener('keyboardWillShow', update);
+    const change = Keyboard.addListener('keyboardWillChangeFrame', update);
     const hide = Keyboard.addListener('keyboardWillHide', () => setHeight(0));
     return () => {
       show.remove();
+      change.remove();
       hide.remove();
     };
   }, []);
