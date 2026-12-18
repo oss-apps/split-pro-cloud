@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { usePane } from '@/components/twoPane/paneContext';
-import { isMovingLayouts, setPaneGuard } from '@/store/paneStore';
+import { setPaneGuard, usePaneStore } from '@/store/paneStore';
 
 import { confirmAction } from './dialogs';
 
@@ -44,9 +44,11 @@ export const useConfirmDiscard = (isDirty: boolean, title?: string) => {
     [t, title],
   );
 
-  const disablePrevention = usePreventRemove(isDirty && !isClosing && !pane, ({ repeat }) =>
-    // Moving into a right pane (the window widened): the form goes along, nothing is lost.
-    isMovingLayouts() ? repeat() : confirm(repeat),
+  // Moving into a right pane (the window widened): the form goes along, nothing is lost.
+  const moving = usePaneStore((state) => state.moving);
+  const disablePrevention = usePreventRemove(
+    isDirty && !isClosing && !pane && !moving,
+    ({ repeat }) => confirm(repeat),
   );
 
   useEffect(() => {

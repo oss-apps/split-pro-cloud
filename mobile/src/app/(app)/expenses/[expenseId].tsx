@@ -1,5 +1,5 @@
 import { useIsPreview, useLocalSearchParams } from 'expo-router';
-import React from 'react';
+import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Platform, RefreshControl, ScrollView, StyleSheet } from 'react-native';
 
@@ -31,6 +31,8 @@ export const ExpenseDetail: React.FC<{ expenseId: string }> = ({ expenseId }) =>
   const isPreview = useIsPreview();
   const pane = usePaneNavigation();
   const paneInsets = usePaneInsets();
+  // In a right pane nothing hides the spinner of a refetch in the background: show it for a pull.
+  const [pulled, setPulled] = useState(false);
   const utils = api.useUtils();
   const meQuery = api.user.me.useQuery();
   const expenseQuery = api.user.getExpenseDetails.useQuery({ expenseId });
@@ -133,8 +135,11 @@ export const ExpenseDetail: React.FC<{ expenseId: string }> = ({ expenseId }) =>
         contentInsetAdjustmentBehavior={pane.inPane ? 'never' : 'automatic'}
         refreshControl={
           <RefreshControl
-            refreshing={expenseQuery.isRefetching}
-            onRefresh={() => void expenseQuery.refetch()}
+            refreshing={pane.inPane ? pulled : expenseQuery.isRefetching}
+            onRefresh={() => {
+              setPulled(true);
+              void expenseQuery.refetch().finally(() => setPulled(false));
+            }}
           />
         }
       >

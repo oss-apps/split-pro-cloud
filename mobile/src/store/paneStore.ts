@@ -76,11 +76,14 @@ interface PaneState {
   stacks: Record<PaneTab, PaneEntry[]>;
   /** The tab on screen. */
   tab: AppTab;
+  /** What's open is moving between layouts (see `moveLayouts`). */
+  moving: boolean;
 }
 
 export const usePaneStore = create<PaneState>()(() => ({
   stacks: { balances: [], groups: [], activity: [] },
   tab: 'balances',
+  moving: false,
 }));
 
 /** The entry a tab's right pane shows. */
@@ -88,21 +91,18 @@ export const usePaneTop = (tab: PaneTab) =>
   usePaneStore((state) => state.stacks[tab][state.stacks[tab].length - 1]);
 
 /**
- * True for a moment while what's open moves between the right pane and pushed screens (the
- * window changed between one and two panes): forms keep what's entered and don't ask to discard.
+ * Moves what's open between the right pane and pushed screens (the window changed between one and
+ * two panes). Forms keep what's entered and stop asking to discard while `moving`; the move waits
+ * a moment for them to drop their guard (a guarded route can't be closed in the same tick).
  */
-let movingLayouts = false;
-export const isMovingLayouts = () => movingLayouts;
 export const moveLayouts = (move: () => void) => {
-  movingLayouts = true;
-  try {
+  usePaneStore.setState({ moving: true });
+  setTimeout(() => {
     move();
-  } finally {
-    setTimeout(() => {
-      movingLayouts = false;
-    }, 1500);
-  }
+    setTimeout(() => usePaneStore.setState({ moving: false }), 1500);
+  }, 50);
 };
+export const isMovingLayouts = () => usePaneStore.getState().moving;
 
 /**
  * Asks before the right pane's entry goes away (a form with unsaved changes): calls `proceed` if
