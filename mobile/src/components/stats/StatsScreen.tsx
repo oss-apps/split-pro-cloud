@@ -1,6 +1,6 @@
 import { SegmentedControl } from '@expo/ui/community/segmented-control';
 import { router } from 'expo-router';
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 import { Platform, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -54,6 +54,7 @@ import {
   useCategoryPalette,
 } from '@/theme/tokens';
 
+import { ScrollEdge } from './ScrollEdge';
 import { StatsChart } from './StatsChart';
 
 /** One symbol per category group, as on the web. */
@@ -119,6 +120,27 @@ export const StatsScreen: React.FC<{
   const setMode = fresh(setModeState);
   const [allMembers, setAllMembers] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
+  // Where the content starts on screen, below the transparent header: the scroll edge ends there.
+  // Measured after iOS has applied the header inset; scrolling only moves the marker up, so the
+  // largest value is the resting one. A new width (rotation, fold, resize) measures afresh.
+  const [edge, setEdge] = useState({ width: 0, top: 0 });
+  const marker = useRef<React.ComponentRef<typeof View>>(null);
+  const measureOnce = () =>
+    marker.current?.measureInWindow((_x: number, y: number) =>
+      setEdge((current) =>
+        current.width !== frame
+          ? { width: frame, top: y }
+          : y > current.top + 0.5
+            ? { width: frame, top: y }
+            : current,
+      ),
+    );
+  // The inset can land a moment after layout (pushing the screen in), so measure again shortly.
+  const measureEdge = () => {
+    requestAnimationFrame(measureOnce);
+    setTimeout(measureOnce, 300);
+  };
+  const edgeMarker = <View ref={marker} collapsable={false} onLayout={measureEdge} />;
 
   const input = { timeZone, period, date, currency };
   const groupQuery = api.group.getStats.useQuery(
@@ -195,8 +217,19 @@ export const StatsScreen: React.FC<{
         />
       );
     }
-    return renderStats(stats, view, user.id);
+    return null;
   })();
+
+  // The scroll view is the screen's root, like the app's other screens, so iOS treats it as the
+  // navigation bar's content: content scrolling under the bar fades behind its scroll edge.
+  if (!body && stats?.currency && view && user) {
+    return (
+      <>
+        {renderStats(stats, view, user.id)}
+        <ScrollEdge height={edge.width === frame ? edge.top : 0} />
+      </>
+    );
+  }
 
   return (
     <View style={styles.screen} onLayout={({ nativeEvent }) => onLayout(nativeEvent.layout.width)}>
@@ -913,7 +946,12 @@ export const StatsScreen: React.FC<{
     ) : null;
 
     const scrollProps = {
-      style: styles.scroll,
+      style: styles.screen,
+      onLayout: ({ nativeEvent }: { nativeEvent: { layout: { width: number } } }) => {
+        onLayout(nativeEvent.layout.width);
+        measureEdge();
+      },
+      onContentSizeChange: measureEdge,
       contentInsetAdjustmentBehavior: 'automatic' as const,
       refreshControl: <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />,
     };
@@ -948,6 +986,7 @@ export const StatsScreen: React.FC<{
       );
       return (
         <ScrollView {...scrollProps} contentContainerStyle={[styles.content, sides]}>
+          {edgeMarker}
           {controls}
           {yearAcross ? <View style={styles.yearRow}>{pulse}</View> : null}
           <View style={[styles.columns, { gap: layout.gap }]}>
@@ -976,6 +1015,7 @@ export const StatsScreen: React.FC<{
       // Two equal panes and nothing across them, so a fold down the middle falls between them.
       return (
         <ScrollView {...scrollProps} contentContainerStyle={[styles.content, sides]}>
+          {edgeMarker}
           <View style={[styles.columns, { gap: layout.gap }]}>
             {column(
               layout.left,
@@ -1009,6 +1049,7 @@ export const StatsScreen: React.FC<{
       // The pulse across, then categories beside who paid.
       return (
         <ScrollView {...scrollProps} contentContainerStyle={[styles.content, sides]}>
+          {edgeMarker}
           {controls}
           <View style={styles.pulseGap}>{pulse}</View>
           <View style={[styles.columns, { gap: layout.gap }]}>
@@ -1034,6 +1075,7 @@ export const StatsScreen: React.FC<{
 
     return (
       <ScrollView {...scrollProps} contentContainerStyle={[styles.content, sides]}>
+        {edgeMarker}
         {controls}
         <View style={styles.pulseGap}>{pulse}</View>
         {selection ? (
@@ -1607,7 +1649,6 @@ const Circles: React.FC<{
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.groupedBackground },
-  scroll: { flex: 1 },
   content: { paddingTop: spacing[2], paddingBottom: spacing[10] },
   loading: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   listLoading: { paddingVertical: spacing[6], alignItems: 'center' },

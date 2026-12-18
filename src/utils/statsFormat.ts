@@ -61,9 +61,9 @@ export const statsBucketShort = (period: StatsPeriod, key: string, locale?: stri
     ? format(locale, { month: 'long' }, key)
     : format(locale, { day: 'numeric', month: 'long' }, key);
 
-/** "14 Nov". */
+/** "14 Nov", kept on one line (a non-breaking space), so a wrapped sentence never ends on "Nov". */
 export const statsShortDate = (day: string, locale?: string) =>
-  format(locale, { day: 'numeric', month: 'short' }, day);
+  format(locale, { day: 'numeric', month: 'short' }, day).replace(/ /g, '\u00a0');
 
 /** "May", "November". */
 export const statsMonthName = (month: string, locale?: string) =>
