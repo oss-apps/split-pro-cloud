@@ -69,10 +69,6 @@ export const ScreenInsets: React.FC<{ children: React.ReactNode; fullBleed?: boo
 
   return (
     <View style={styles.fill}>
-      {/* A provider measures the safe area of its own native view: this full-size one, unpadded. */}
-      <SafeAreaProvider style={StyleSheet.absoluteFill} pointerEvents="none">
-        <Probe onChange={onChange} />
-      </SafeAreaProvider>
       <View
         style={[
           styles.fill,
@@ -81,6 +77,14 @@ export const ScreenInsets: React.FC<{ children: React.ReactNode; fullBleed?: boo
       >
         <SideInsetsContext.Provider value={value}>{children}</SideInsetsContext.Provider>
       </View>
+      {/*
+        A provider measures the safe area of its own native view: this full-size one, unpadded.
+        Last, so the screen's scroll view stays first in line: react-native-screens finds it by
+        following first children (header scroll edge effects, scroll to top on tab re-tap).
+      */}
+      <SafeAreaProvider style={StyleSheet.absoluteFill} pointerEvents="none">
+        <Probe onChange={onChange} />
+      </SafeAreaProvider>
     </View>
   );
 };
