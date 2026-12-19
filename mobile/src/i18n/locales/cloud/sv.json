@@ -311,8 +311,8 @@
     "payers_mismatch": "De betalda beloppen blir {{paid}}, inte {{total}}.",
     "paid_value_label": "Vad {{name}} betalade",
     "suggested": "Förslag",
-    "keypad_decimal": "Decimaltecken",
-    "keypad_delete": "Radera"
+    "keypad_decimal": "Decimal point",
+    "keypad_delete": "Delete"
   },
   "groups": {
     "change_picture": "Byt bild",

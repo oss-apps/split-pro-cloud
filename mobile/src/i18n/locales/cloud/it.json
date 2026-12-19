@@ -320,8 +320,8 @@
     "payers_mismatch": "Gli importi pagati fanno {{paid}}, non {{total}}.",
     "paid_value_label": "Quanto ha pagato {{name}}",
     "suggested": "Suggerimento",
-    "keypad_decimal": "Separatore decimale",
-    "keypad_delete": "Cancella"
+    "keypad_decimal": "Decimal point",
+    "keypad_delete": "Delete"
   },
   "groups": {
     "change_picture": "Cambia immagine",

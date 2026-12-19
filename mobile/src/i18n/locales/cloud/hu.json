@@ -314,8 +314,8 @@
     "payers_mismatch": "A kifizetett összegek együtt {{paid}}, nem {{total}}.",
     "paid_value_label": "Amit {{name}} fizetett",
     "suggested": "Javaslat",
-    "keypad_decimal": "Tizedesjel",
-    "keypad_delete": "Törlés"
+    "keypad_decimal": "Decimal point",
+    "keypad_delete": "Delete"
   },
   "groups": {
     "change_picture": "Kép módosítása",

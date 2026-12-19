@@ -311,8 +311,8 @@
     "payers_mismatch": "Die bezahlten Beträge ergeben {{paid}}, nicht {{total}}.",
     "paid_value_label": "Was {{name}} bezahlt hat",
     "suggested": "Vorgeschlagen",
-    "keypad_decimal": "Dezimaltrennzeichen",
-    "keypad_delete": "Löschen"
+    "keypad_decimal": "Decimal point",
+    "keypad_delete": "Delete"
   },
   "groups": {
     "change_picture": "Bild ändern",

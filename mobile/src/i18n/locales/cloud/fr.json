@@ -318,8 +318,8 @@
     "payers_mismatch": "Les montants payés font {{paid}}, et non {{total}}.",
     "paid_value_label": "Ce que {{name}} a payé",
     "suggested": "Suggestion",
-    "keypad_decimal": "Séparateur décimal",
-    "keypad_delete": "Effacer"
+    "keypad_decimal": "Decimal point",
+    "keypad_delete": "Delete"
   },
   "groups": {
     "change_picture": "Changer l’image",

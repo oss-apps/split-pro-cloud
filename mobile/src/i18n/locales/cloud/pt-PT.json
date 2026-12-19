@@ -322,8 +322,8 @@
     "payers_mismatch": "Os valores pagos somam {{paid}}, e não {{total}}.",
     "paid_value_label": "O que {{name}} pagou",
     "suggested": "Sugestão",
-    "keypad_decimal": "Separador decimal",
-    "keypad_delete": "Apagar"
+    "keypad_decimal": "Decimal point",
+    "keypad_delete": "Delete"
   },
   "groups": {
     "change_picture": "Mudar imagem",

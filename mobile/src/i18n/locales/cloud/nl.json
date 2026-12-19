@@ -311,8 +311,8 @@
     "payers_mismatch": "De betaalde bedragen komen op {{paid}}, niet {{total}}.",
     "paid_value_label": "Wat {{name}} betaalde",
     "suggested": "Voorgesteld",
-    "keypad_decimal": "Decimaalteken",
-    "keypad_delete": "Wissen"
+    "keypad_decimal": "Decimal point",
+    "keypad_delete": "Delete"
   },
   "groups": {
     "change_picture": "Afbeelding wijzigen",

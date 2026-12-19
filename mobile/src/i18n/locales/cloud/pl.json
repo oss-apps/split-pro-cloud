@@ -328,8 +328,8 @@
     "payers_mismatch": "Zapłacone kwoty dają razem {{paid}}, a nie {{total}}.",
     "paid_value_label": "Ile zapłacił(a) {{name}}",
     "suggested": "Propozycja",
-    "keypad_decimal": "Separator dziesiętny",
-    "keypad_delete": "Usuń"
+    "keypad_decimal": "Decimal point",
+    "keypad_delete": "Delete"
   },
   "groups": {
     "change_picture": "Zmień zdjęcie",
