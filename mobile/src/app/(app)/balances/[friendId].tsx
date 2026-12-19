@@ -9,6 +9,7 @@ import {
   Platform,
   Pressable,
   RefreshControl,
+  ScrollView,
   SectionList,
   StyleSheet,
   useWindowDimensions,
@@ -38,11 +39,13 @@ import {
 } from '@/components/ui';
 import { useSideInsets } from '@/components/ui/ScreenInsets';
 import { usePaneNavigation } from '@/components/twoPane/paneNavigation';
+import { PaneTitle } from '@/components/twoPane/paneToolbar';
 import { usePaneInsets } from '@/components/twoPane/paneInsets';
 import { FoldedPlaceholder, useFoldIntoPane } from '@/components/twoPane/TwoPaneSync';
 import { api } from '@/lib/api';
 import { confirmAction, showMessage } from '@/lib/dialogs';
 import { goBackOr } from '@/lib/navigation';
+import { PHONE_COLUMN } from '@/lib/twoPaneRule';
 import { androidHeaderPill, colors, layout, spacing, useSchemeColor } from '@/theme/tokens';
 
 const BUTTON_SIZE = 'android' === Platform.OS ? 48 : 44;
@@ -283,6 +286,85 @@ export const FriendBalance: React.FC<{ friendId: number }> = ({ friendId }) => {
     </MenuView>
   );
 
+  const summary = (
+    <FriendSummary
+      balances={balances}
+      breakdown={breakdownQuery.data}
+      settled={
+        !!sections.length &&
+        !balances.some((b) => b.amount) &&
+        !!breakdownQuery.data?.every(
+          (b) => !b.total && !b.nonGroup && b.groups.every((g) => !g.amount),
+        )
+      }
+    />
+  );
+
+  const list = (
+    <SectionList
+      style={styles.list}
+      sections={sections}
+      keyExtractor={(expense) => expense.id}
+      // Scrolls under the transparent header (in a pane: from the pane's top).
+      contentInsetAdjustmentBehavior={pane.inPane ? 'never' : 'automatic'}
+      stickySectionHeadersEnabled={false}
+      renderSectionHeader={({ section }) => <MonthHeader date={section.date} />}
+      renderItem={({ item, index, section }) => (
+        <SectionCell first={0 === index} last={index === section.data.length - 1}>
+          <ExpenseListItem
+            expense={item}
+            currentUserId={currentUser.id}
+            paidBy={item.paidBy === currentUser.id ? currentUser : friend}
+            receiver={
+              'SETTLEMENT' === item.splitType
+                ? item.paidBy === currentUser.id
+                  ? friend
+                  : currentUser
+                : undefined
+            }
+            payers={item.payers}
+            groupName={item.group?.name}
+            net={getNetWithFriend(item, currentUser.id, friendId)}
+          />
+        </SectionCell>
+      )}
+      ListHeaderComponent={
+        pane.row ? undefined : (
+          <>
+            {/* In a right pane, the name and its menu head the page instead of the bar. */}
+            {pane.inPane && !pane.row ? (
+              glass ? (
+                <GlassView isInteractive style={styles.paneContact}>
+                  {contact()}
+                </GlassView>
+              ) : (
+                <View style={[styles.paneContact, { backgroundColor: colors.secondaryFill }]}>
+                  {contact()}
+                </View>
+              )
+            ) : null}
+            {summary}
+          </>
+        )
+      }
+      ListEmptyComponent={
+        <EmptyState id="friend-new" values={{ name: friendName }} onAction={addExpense} />
+      }
+      contentContainerStyle={[
+        styles.content,
+        { paddingTop: pane.inPane ? paneInsets.top : topInset },
+        pane.inPane ? { paddingBottom: paneInsets.bottom } : null,
+      ]}
+      refreshControl={
+        <RefreshControl
+          refreshing={refreshing}
+          onRefresh={onRefresh}
+          progressViewOffset={topInset}
+        />
+      }
+    />
+  );
+
   return (
     <>
       {pane.inPane ? null : (
@@ -311,6 +393,33 @@ export const FriendBalance: React.FC<{ friendId: number }> = ({ friendId }) => {
           }}
         />
       )}
+      {pane.row ? (
+        <PaneTitle
+          label={friendName}
+          person={friend}
+          menu={[
+            {
+              label: t('balances.friend.settle_up'),
+              icon: icons.settle,
+              disabled: !canSettle,
+              onPress: settleUp,
+            },
+            {
+              label: t('balances.friend.export'),
+              icon: icons.export,
+              disabled: exporting || !expenses.length,
+              onPress: () => void exportExpenses(),
+            },
+            {
+              label: t('balances.friend.remove'),
+              icon: icons.trash,
+              destructive: true,
+              disabled: deleteFriendMutation.isLoading,
+              onPress: confirmRemove,
+            },
+          ]}
+        />
+      ) : null}
       <HeaderActions
         grouped
         actions={[
@@ -323,78 +432,21 @@ export const FriendBalance: React.FC<{ friendId: number }> = ({ friendId }) => {
           { label: t('balances.friend.add_expense'), icon: icons.add, onPress: addExpense },
         ]}
       />
-      <SectionList
-        style={styles.list}
-        sections={sections}
-        keyExtractor={(expense) => expense.id}
-        // Scrolls under the transparent header (in a pane: from the pane's top).
-        contentInsetAdjustmentBehavior={pane.inPane ? 'never' : 'automatic'}
-        stickySectionHeadersEnabled={false}
-        renderSectionHeader={({ section }) => <MonthHeader date={section.date} />}
-        renderItem={({ item, index, section }) => (
-          <SectionCell first={0 === index} last={index === section.data.length - 1}>
-            <ExpenseListItem
-              expense={item}
-              currentUserId={currentUser.id}
-              paidBy={item.paidBy === currentUser.id ? currentUser : friend}
-              receiver={
-                'SETTLEMENT' === item.splitType
-                  ? item.paidBy === currentUser.id
-                    ? friend
-                    : currentUser
-                  : undefined
-              }
-              payers={item.payers}
-              groupName={item.group?.name}
-              net={getNetWithFriend(item, currentUser.id, friendId)}
-            />
-          </SectionCell>
-        )}
-        ListHeaderComponent={
-          <>
-            {/* In a right pane, the name and its menu head the page instead of the bar. */}
-            {pane.inPane ? (
-              glass ? (
-                <GlassView isInteractive style={styles.paneContact}>
-                  {contact()}
-                </GlassView>
-              ) : (
-                <View style={[styles.paneContact, { backgroundColor: colors.secondaryFill }]}>
-                  {contact()}
-                </View>
-              )
-            ) : null}
-            <FriendSummary
-              balances={balances}
-              breakdown={breakdownQuery.data}
-              settled={
-                !!sections.length &&
-                !balances.some((b) => b.amount) &&
-                !!breakdownQuery.data?.every(
-                  (b) => !b.total && !b.nonGroup && b.groups.every((g) => !g.amount),
-                )
-              }
-            />
-          </>
-        }
-        ListEmptyComponent={
-          <EmptyState id="friend-new" values={{ name: friendName }} onAction={addExpense} />
-        }
-        contentContainerStyle={[
-          styles.content,
-          { paddingTop: pane.inPane ? paneInsets.top : topInset },
-          pane.inPane ? { paddingBottom: paneInsets.bottom } : null,
-        ]}
-        refreshControl={
-          <RefreshControl
-            refreshing={refreshing}
-            onRefresh={onRefresh}
-            progressViewOffset={topInset}
-          />
-        }
-      />
-      {/* With the bars on the side (iPhone Duo) there's no Back button up here to fade behind. */}
-      {side.barsOnSide ? null : <BackGapFade headerHeight={headerHeight} />}
+      {pane.row ? (
+        <View style={styles.columns}>
+          <ScrollView
+            style={styles.summaryColumn}
+            contentContainerStyle={{ paddingTop: paneInsets.top, paddingBottom: paneInsets.bottom }}
+          >
+            {summary}
+          </ScrollView>
+          {list}
+        </View>
+      ) : (
+        list
+      )}
+      {/* With the bars on the side (iPhone Duo), or in a pane, there's no Back button up here. */}
+      {side.barsOnSide || pane.inPane ? null : <BackGapFade headerHeight={headerHeight} />}
       {/* UIKit supplies its own scroll-edge effect. On Android, fade only under the status icons. */}
       {'android' === Platform.OS && insets.top > 0 ? (
         <View pointerEvents="none" style={styles.statusEdge}>
@@ -441,6 +493,8 @@ const styles = StyleSheet.create({
     paddingEnd: spacing[4],
   },
   name: { flexShrink: 1 },
+  columns: { flex: 1, flexDirection: 'row' },
+  summaryColumn: { width: PHONE_COLUMN + 2 * layout.sectionMargin, flexGrow: 0 },
   paneContact: {
     alignSelf: 'flex-start',
     marginStart: layout.sectionMargin,

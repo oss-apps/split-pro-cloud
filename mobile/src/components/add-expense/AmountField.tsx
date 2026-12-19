@@ -17,15 +17,18 @@ import { Icon, Text, icons } from '@/components/ui';
 import { FaceStack } from '@/components/ui/FaceStack';
 import { haptics } from '@/lib/haptics';
 import { compactSignedMoney, currencyMark } from '@/lib/money';
+import { PHONE_COLUMN } from '@/lib/twoPaneRule';
 import { isSplitWaitingForInvite, useAddExpenseStore } from '@/store/addExpenseStore';
 import { colors, layout, radii, spacing } from '@/theme/tokens';
 
 import {
+  applyAmountKey,
   groupAmountInput,
   parseAmountInput,
   sanitizeAmountInput,
   toggleAmountSign,
 } from './amountInput';
+import { AmountKeypad } from './AmountKeypad';
 import { getSplitStatus } from './splitStatus';
 
 /**
@@ -38,8 +41,13 @@ export const AmountField = forwardRef<
     isAmountTooLarge: boolean;
     autoFocus: boolean;
     onPressCurrency: () => void;
+    /**
+     * iPad: the amount in a card with our own number pad under it, instead of iPadOS's small
+     * floating one. A hardware keyboard still types into the amount.
+     */
+    keypad?: boolean;
   }
->(({ isAmountTooLarge, autoFocus, onPressCurrency }, ref) => {
+>(({ isAmountTooLarge, autoFocus, onPressCurrency, keypad }, ref) => {
   const { t } = useTranslation();
   const amountStr = useAddExpenseStore((s) => s.amountStr);
   const currency = useAddExpenseStore((s) => s.currency);
@@ -67,7 +75,7 @@ export const AmountField = forwardRef<
     52,
     Math.max(
       20,
-      (width - 2 * layout.sectionMargin) /
+      (keypad ? PHONE_COLUMN : width - 2 * layout.sectionMargin) /
         ((displayed.length + mark.length + 1) * 0.66 * fontScale),
     ),
   );
@@ -79,8 +87,8 @@ export const AmountField = forwardRef<
     setAmount(parseAmountInput(cleaned));
   };
 
-  return (
-    <View style={styles.container}>
+  const amountBlock = (
+    <>
       <View style={styles.top}>
         <Pressable
           hitSlop={7}
@@ -138,6 +146,7 @@ export const AmountField = forwardRef<
               selectionColor={colors.tint}
               cursorColor={colors.tint}
               keyboardType="decimal-pad"
+              showSoftInputOnFocus={keypad ? false : undefined}
               autoFocus={autoFocus}
               accessibilityLabel={t('expense.amount_placeholder')}
               accessibilityHint={currency}
@@ -181,6 +190,22 @@ export const AmountField = forwardRef<
           {t('expense.refund_hint')}
         </Text>
       ) : null}
+    </>
+  );
+
+  if (!keypad) {
+    return <View style={styles.container}>{amountBlock}</View>;
+  }
+
+  return (
+    <View style={styles.keypadColumn}>
+      <View style={styles.card}>{amountBlock}</View>
+      <AmountKeypad
+        // The latest amount, not this render's: taps can come faster than renders.
+        onKey={(key) =>
+          onChangeAmount(applyAmountKey(useAddExpenseStore.getState().amountStr, key))
+        }
+      />
     </View>
   );
 });
@@ -192,6 +217,19 @@ const styles = StyleSheet.create({
     gap: spacing[2],
     paddingHorizontal: layout.sectionMargin,
     paddingBottom: spacing[5],
+  },
+  keypadColumn: {
+    gap: spacing[3],
+    marginHorizontal: layout.sectionMargin,
+    marginBottom: spacing[5],
+  },
+  card: {
+    alignItems: 'center',
+    gap: spacing[2],
+    padding: spacing[4],
+    borderRadius: radii.section,
+    borderCurve: 'continuous',
+    backgroundColor: colors.secondaryGroupedBackground,
   },
   controls: { flexDirection: 'row', gap: spacing[2], alignItems: 'center' },
   caption: { flexShrink: 1 },

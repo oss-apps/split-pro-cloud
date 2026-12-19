@@ -59,6 +59,8 @@ export const usePaneNavigation = () => {
   return useMemo(
     () => ({
       inPane: !!pane,
+      /** In an iPad pane: its top row shows the title and buttons, the page lays out wide. */
+      row: !!pane?.row,
       open: (entry: PaneEntry) =>
         openDetail(entry, pane ? { from: 'pane', tab: pane.tab } : { from: 'screen' }),
       close: () => (pane ? paneActions.popIf(pane.tab, pane.entry) : goBackOr()),

@@ -9,15 +9,29 @@ import { type PaneEntry, type PaneTab } from '@/store/paneStore';
  * two-pane screen, which shows them in its navigation bar (on iPhone Duo, the bar on the side).
  */
 export interface PaneToolbar {
-  set: (id: string, placement: 'left' | 'right', actions: HeaderAction[]) => void;
+  set: (id: string, placement: PanePlacement, actions: PaneItem[]) => void;
   remove: (id: string) => void;
 }
+
+/** Where a pane item goes: the bar's left or right, or (iPad) the title of the pane's top row. */
+export type PanePlacement = 'left' | 'right' | 'title';
+
+/** A header button, or (placement `title`) the pane's title: text, or a person's name pill. */
+export type PaneItem = HeaderAction & {
+  subtitle?: string;
+  person?: { id: number; name?: string | null; email?: string | null; image?: string | null };
+};
 
 export interface Pane {
   tab: PaneTab;
   /** What this pane screen shows. */
   entry: PaneEntry;
   toolbar: PaneToolbar;
+  /**
+   * The pane has its own top row (iPad), holding its title and buttons, so the screen shows
+   * neither. On iPhone Duo they go in the bars on the side instead.
+   */
+  row: boolean;
 }
 
 export const PaneContext = createContext<Pane | null>(null);
@@ -28,6 +42,8 @@ export const usePane = () => useContext(PaneContext);
 export interface ListPane {
   tab: PaneTab;
   toolbar: PaneToolbar;
+  /** Its rows open in the right pane (two panes). `false` for iPad's one column. */
+  panes: boolean;
 }
 
 export const ListPaneContext = createContext<ListPane | null>(null);

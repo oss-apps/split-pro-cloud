@@ -31,3 +31,14 @@ export const parseAmountInput = (text: string) => Number(text) || 0;
 /** Flips a refund to an expense and back. The decimal pad on iOS has no minus key. */
 export const toggleAmountSign = (text: string) =>
   text.startsWith('-') ? text.slice(1) : `-${text}`;
+
+/** A key of the amount keypad (iPad): a digit, the decimal point or delete. */
+export type AmountKey = '0' | '1' | '2' | '3' | '4' | '5' | '6' | '7' | '8' | '9' | '.' | 'delete';
+
+/**
+ * The text the amount field gets for a keypad key: what typing that key at the end of the amount
+ * would give, a digit or point added, the last character removed for delete. It goes through
+ * `sanitizeAmountInput` like typed text, so the keypad saves exactly what typing would.
+ */
+export const applyAmountKey = (text: string, key: AmountKey) =>
+  'delete' === key ? text.slice(0, -1) : `${text}${key}`;

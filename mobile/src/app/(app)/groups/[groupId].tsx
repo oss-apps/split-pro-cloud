@@ -1,9 +1,17 @@
 import { SegmentedControl } from '@expo/ui/community/segmented-control';
 import { isSameDay, isToday, isYesterday } from 'date-fns';
 import { Stack, router, useIsPreview } from 'expo-router';
+import { useHeaderHeight } from 'expo-router/react-navigation';
 import React, { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { RefreshControl, SectionList, StyleSheet, View } from 'react-native';
+import {
+  RefreshControl,
+  ScrollView,
+  SectionList,
+  StyleSheet,
+  View,
+  useWindowDimensions,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { getNetForUser } from '~/utils/expenseLabels';
@@ -36,6 +44,8 @@ import {
 } from '@/components/ui';
 import { type RouterOutputs, api } from '@/lib/api';
 import { formatDate } from '@/lib/dates';
+import { isPad, useLayoutMode } from '@/lib/twoPane';
+import { PHONE_COLUMN, READABLE_COLUMN } from '@/lib/twoPaneRule';
 import { colors, layout, spacing } from '@/theme/tokens';
 
 type Expense = RouterOutputs['group']['getExpenses'][number];
@@ -48,6 +58,12 @@ export const GroupDetail: React.FC<{ groupId: number }> = ({ groupId }) => {
   const { t } = useTranslation();
   const pane = usePaneNavigation();
   const paneInsets = usePaneInsets();
+  // iPad in portrait: a readable column, the cover a card in it under the bar.
+  const layoutMode = useLayoutMode();
+  const { width } = useWindowDimensions();
+  const headerHeight = useHeaderHeight();
+  const column = isPad && 'column' === layoutMode && !pane.inPane;
+  const columnPad = column ? Math.max(0, (width - READABLE_COLUMN) / 2) : 0;
   const user = useCurrentUser();
   const [segment, setSegment] = useState(0);
   const insets = useSafeAreaInsets();
@@ -102,6 +118,16 @@ export const GroupDetail: React.FC<{ groupId: number }> = ({ groupId }) => {
       {group ? (
         <HeaderActions
           actions={[
+            // iPad: Stats one tap away in the pane's row, like the mockups.
+            ...(pane.row
+              ? [
+                  {
+                    label: t('groups.stats'),
+                    icon: icons.stats,
+                    onPress: () => router.push({ pathname: '/groups/[groupId]/stats', params }),
+                  },
+                ]
+              : []),
             {
               label: t('common.more'),
               icon: icons.more,
@@ -176,57 +202,75 @@ export const GroupDetail: React.FC<{ groupId: number }> = ({ groupId }) => {
     expensesQuery.isSuccess &&
     !expenses.length;
 
-  const listHeader = (
-    <View style={styles.header}>
-      <GroupSummary
-        group={group}
-        userId={user.id}
-        groupBalances={group.groupBalances}
-        members={members}
-        showClear={0 === segment && !!expenses.length && !exit.isArchived}
-        onInfo={() => router.push({ pathname: '/groups/[groupId]/info', params })}
+  const summary = (inset?: boolean) => (
+    <GroupSummary
+      group={group}
+      userId={user.id}
+      groupBalances={group.groupBalances}
+      members={members}
+      showClear={0 === segment && !!expenses.length && !exit.isArchived}
+      onInfo={() => router.push({ pathname: '/groups/[groupId]/info', params })}
+      inset={inset}
+    />
+  );
+  const quickActions = exit.isArchived ? (
+    !expenses.length && expensesQuery.isSuccess ? null : (
+      <ArchivedNotice onUnarchive={exit.unarchive} loading={exit.unarchiving} />
+    )
+  ) : (
+    <View style={styles.actions}>
+      <QuickActions
+        actions={[
+          {
+            label: t('groups.add_expense'),
+            icon: icons.add,
+            onPress: addExpense,
+          },
+          {
+            label: t('groups.settle_up'),
+            icon: icons.settle,
+            onPress: () => router.push({ pathname: '/settle-up', params }),
+          },
+          {
+            label: t('groups.invite'),
+            icon: icons.share,
+            onPress: () => void shareInviteLink(group, t),
+          },
+        ]}
       />
-      {exit.isArchived ? (
-        !expenses.length && expensesQuery.isSuccess ? null : (
-          <ArchivedNotice onUnarchive={exit.unarchive} loading={exit.unarchiving} />
-        )
-      ) : (
-        <View style={styles.actions}>
-          <QuickActions
-            actions={[
-              {
-                label: t('groups.add_expense'),
-                icon: icons.add,
-                onPress: addExpense,
-              },
-              {
-                label: t('groups.settle_up'),
-                icon: icons.settle,
-                onPress: () => router.push({ pathname: '/settle-up', params }),
-              },
-              {
-                label: t('groups.invite'),
-                icon: icons.share,
-                onPress: () => void shareInviteLink(group, t),
-              },
-            ]}
-          />
-        </View>
-      )}
-      <View style={styles.actions}>
-        <SegmentedControl
-          values={[t('balances.expenses'), t('tabs.balances')]}
-          selectedIndex={segment}
-          tintColor={colors.tintContainer as string}
-          onChange={({ nativeEvent }) => setSegment(nativeEvent.selectedSegmentIndex)}
-        />
-      </View>
-      {hasNoMembers ? <NoMembers group={group} /> : null}
-      {1 === segment &&
-      !hasNoMembers &&
-      (!!expenses.length || group.groupBalances.some((b) => b.amount)) ? (
-        <GroupBalances userId={user.id} groupBalances={group.groupBalances} members={members} />
-      ) : null}
+    </View>
+  );
+  const segmentControl = (
+    <View style={styles.actions}>
+      <SegmentedControl
+        values={[t('balances.expenses'), t('tabs.balances')]}
+        selectedIndex={segment}
+        tintColor={colors.tintContainer as string}
+        onChange={({ nativeEvent }) => setSegment(nativeEvent.selectedSegmentIndex)}
+      />
+    </View>
+  );
+  const noMembers = hasNoMembers ? <NoMembers group={group} /> : null;
+  const balancesList =
+    1 === segment &&
+    !hasNoMembers &&
+    (!!expenses.length || group.groupBalances.some((b) => b.amount)) ? (
+      <GroupBalances userId={user.id} groupBalances={group.groupBalances} members={members} />
+    ) : null;
+
+  // iPad pane: the cover, balance and buttons in a phone-wide column; the list beside it.
+  const listHeader = pane.row ? (
+    <View style={styles.header}>
+      {segmentControl}
+      {balancesList}
+    </View>
+  ) : (
+    <View style={styles.header}>
+      {summary(column)}
+      {quickActions}
+      {segmentControl}
+      {noMembers}
+      {balancesList}
     </View>
   );
 
@@ -262,72 +306,94 @@ export const GroupDetail: React.FC<{ groupId: number }> = ({ groupId }) => {
     );
   })();
 
+  const list = (
+    <SectionList
+      style={styles.list}
+      sections={0 === segment ? sections : []}
+      keyExtractor={(expense) => expense.id}
+      // Scrolls under the transparent header.
+      contentInsetAdjustmentBehavior="never"
+      stickySectionHeadersEnabled={false}
+      renderSectionHeader={({ section: { date } }) => (
+        <SectionHeader
+          large
+          title={
+            isToday(date)
+              ? t('activity.today')
+              : isYesterday(date)
+                ? t('activity.yesterday')
+                : formatDate(date)
+          }
+        />
+      )}
+      renderItem={({ item, index, section }) => (
+        <SectionCell
+          list
+          dividerInset={58}
+          first={0 === index}
+          last={index === section.data.length - 1}
+        >
+          <ExpenseListItem
+            groupedByDay
+            expense={item}
+            currentUserId={user.id}
+            paidBy={item.paidByUser}
+            payers={item.expenseParticipants}
+            receiver={
+              'SETTLEMENT' === item.splitType
+                ? item.expenseParticipants.find((participant) => participant.userId !== item.paidBy)
+                    ?.user
+                : undefined
+            }
+            net={getNetForUser(item, user.id)}
+          />
+        </SectionCell>
+      )}
+      ListHeaderComponent={listHeader}
+      ListEmptyComponent={
+        0 === segment || (!expenses.length && !group.groupBalances.some((b) => b.amount))
+          ? (empty ?? undefined)
+          : undefined
+      }
+      // This screen isn't padded by `ScreenInsets`: the cover runs under the bars, the rest doesn't.
+      contentContainerStyle={[
+        styles.content,
+        { paddingLeft: side.left + columnPad, paddingRight: side.right + columnPad },
+        column ? { paddingTop: headerHeight + spacing[2] } : null,
+        pane.inPane ? { paddingBottom: paneInsets.bottom } : null,
+        pane.row ? { paddingTop: paneInsets.top } : null,
+      ]}
+      refreshControl={
+        <RefreshControl
+          refreshing={refreshing}
+          onRefresh={onRefresh}
+          progressViewOffset={insets.top}
+        />
+      }
+    />
+  );
+
   return (
     <>
       {header}
-      <SectionList
-        style={styles.list}
-        sections={0 === segment ? sections : []}
-        keyExtractor={(expense) => expense.id}
-        // Scrolls under the transparent header.
-        contentInsetAdjustmentBehavior="never"
-        stickySectionHeadersEnabled={false}
-        renderSectionHeader={({ section: { date } }) => (
-          <SectionHeader
-            large
-            title={
-              isToday(date)
-                ? t('activity.today')
-                : isYesterday(date)
-                  ? t('activity.yesterday')
-                  : formatDate(date)
-            }
-          />
-        )}
-        renderItem={({ item, index, section }) => (
-          <SectionCell
-            list
-            dividerInset={58}
-            first={0 === index}
-            last={index === section.data.length - 1}
+      {pane.row ? (
+        <View style={styles.columns}>
+          <ScrollView
+            style={styles.summaryColumn}
+            contentContainerStyle={[
+              styles.header,
+              { paddingTop: paneInsets.top, paddingBottom: paneInsets.bottom },
+            ]}
           >
-            <ExpenseListItem
-              groupedByDay
-              expense={item}
-              currentUserId={user.id}
-              paidBy={item.paidByUser}
-              payers={item.expenseParticipants}
-              receiver={
-                'SETTLEMENT' === item.splitType
-                  ? item.expenseParticipants.find(
-                      (participant) => participant.userId !== item.paidBy,
-                    )?.user
-                  : undefined
-              }
-              net={getNetForUser(item, user.id)}
-            />
-          </SectionCell>
-        )}
-        ListHeaderComponent={listHeader}
-        ListEmptyComponent={
-          0 === segment || (!expenses.length && !group.groupBalances.some((b) => b.amount))
-            ? (empty ?? undefined)
-            : undefined
-        }
-        // This screen isn't padded by `ScreenInsets`: the cover runs under the bars, the rest doesn't.
-        contentContainerStyle={[
-          styles.content,
-          { paddingLeft: side.left, paddingRight: side.right },
-          pane.inPane ? { paddingBottom: paneInsets.bottom } : null,
-        ]}
-        refreshControl={
-          <RefreshControl
-            refreshing={refreshing}
-            onRefresh={onRefresh}
-            progressViewOffset={insets.top}
-          />
-        }
-      />
+            {summary(true)}
+            {quickActions}
+            {noMembers}
+          </ScrollView>
+          {list}
+        </View>
+      ) : (
+        list
+      )}
     </>
   );
 };
@@ -345,6 +411,8 @@ const styles = StyleSheet.create({
     gap: spacing[4],
     paddingBottom: spacing[2],
   },
+  columns: { flex: 1, flexDirection: 'row' },
+  summaryColumn: { width: PHONE_COLUMN + 2 * layout.sectionMargin, flexGrow: 0 },
   actions: {
     paddingHorizontal: layout.sectionMargin,
   },

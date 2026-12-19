@@ -1,4 +1,5 @@
 import { useHeaderHeight } from 'expo-router/react-navigation';
+import { createContext, useContext } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useSideInsets } from '@/components/ui/ScreenInsets';
@@ -12,8 +13,14 @@ export const usePaneInsets = () => {
   const safe = useSafeAreaInsets();
   const side = useSideInsets();
   const headerHeight = useHeaderHeight();
-  return {
-    top: side.barsOnSide ? safe.top + spacing[4] : headerHeight + spacing[2],
-    bottom: safe.bottom + spacing[6],
-  };
+  const override = useContext(PaneInsetsContext);
+  return (
+    override ?? {
+      top: side.barsOnSide ? safe.top + spacing[4] : headerHeight + spacing[2],
+      bottom: safe.bottom + spacing[6],
+    }
+  );
 };
+
+/** Set by a pane with its own top row (iPad): what it shows starts just under that row. */
+export const PaneInsetsContext = createContext<{ top: number; bottom: number } | null>(null);

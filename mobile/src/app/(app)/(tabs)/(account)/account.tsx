@@ -27,7 +27,7 @@ import { LANGUAGES, useLanguageSetting } from '@/i18n';
 import { api } from '@/lib/api';
 import { API_URL } from '@/lib/config';
 import { confirmAction } from '@/lib/dialogs';
-import { useTwoPane } from '@/lib/twoPane';
+import { useLayoutMode } from '@/lib/twoPane';
 import { useAddExpenseStore } from '@/store/addExpenseStore';
 import { useAuthStore } from '@/store/authStore';
 import { useRecentCurrencies } from '@/store/recentCurrencies';
@@ -61,8 +61,8 @@ const openExternal = (url: string) => {
 const Account = () => {
   const { t, i18n } = useTranslation();
   useTrackTab('account');
-  // A window wide enough for two panes keeps Account to one column, a readable width.
-  const twoPane = useTwoPane();
+  // Two panes or iPad's column: Account is one readable column with its own title.
+  const ownTitle = 'phone' !== useLayoutMode();
   const paneInsets = usePaneInsets();
   const languageSetting = useLanguageSetting((state) => state.setting);
   const signOut = useAuthStore((state) => state.signOut);
@@ -183,12 +183,12 @@ const Account = () => {
       style={styles.screen}
       contentContainerStyle={[
         styles.content,
-        twoPane ? [styles.column, { paddingTop: paneInsets.top }] : null,
+        ownTitle ? [styles.column, { paddingTop: paneInsets.top }] : null,
       ]}
-      contentInsetAdjustmentBehavior={twoPane ? 'never' : 'automatic'}
+      contentInsetAdjustmentBehavior={ownTitle ? 'never' : 'automatic'}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
     >
-      {twoPane ? (
+      {ownTitle ? (
         <Text variant="largeTitle" accessibilityRole="header" style={styles.title}>
           {t('tabs.account')}
         </Text>

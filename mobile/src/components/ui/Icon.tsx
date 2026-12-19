@@ -59,6 +59,7 @@ export const icons = {
   moreCircle: { ios: 'ellipsis.circle', android: 'more_horiz' },
   edit: { ios: 'pencil', android: 'edit' },
   close: { ios: 'xmark', android: 'close' },
+  backspace: { ios: 'delete.backward', android: 'backspace' },
   removeCircle: { ios: 'xmark.circle.fill', android: 'cancel' },
   check: { ios: 'checkmark', android: 'check' },
   chevronLeft: { ios: 'chevron.left', android: 'arrow_back' },

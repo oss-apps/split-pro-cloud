@@ -455,6 +455,8 @@
     "description_placeholder": "Enter description",
     "amount_placeholder": "Enter amount",
     "toggle_refund": "Refund (negative amount)",
+    "keypad_decimal": "Decimal point",
+    "keypad_delete": "Delete",
     "refund_hint": "A negative amount is a refund: everyone gets their share back.",
     "amount_too_large": "This amount is too large. Amounts and balances can be at most {{max}}.",
     "select_currency": "Select currency",

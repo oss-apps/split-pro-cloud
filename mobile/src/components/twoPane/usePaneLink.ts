@@ -10,7 +10,9 @@ import { openDetail } from './paneNavigation';
  * route. In the phone layout all are unset, and the row works as before.
  */
 export const usePaneLink = (entry: PaneEntry | undefined) => {
-  const list = useListPane();
+  const listPane = useListPane();
+  // iPad's one column has a list title of its own, but its rows open as before.
+  const list = listPane?.panes ? listPane : null;
   const pane = usePane();
   const selected = usePaneStore(
     (state) => !!list && !!entry && sameEntry(state.stacks[list.tab][0], entry),

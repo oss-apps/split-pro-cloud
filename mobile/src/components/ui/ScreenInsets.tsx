@@ -1,6 +1,9 @@
 import React, { createContext, useCallback, useContext, useMemo, useRef, useState } from 'react';
-import { Platform, StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { isPad, useLayoutMode } from '@/lib/twoPane';
+import { READABLE_COLUMN, TWO_PANE_MIN_WIDTH } from '@/lib/twoPaneRule';
 
 /**
  * The screen's own left and right safe-area insets. On iPhone Duo (the outer display, and the inner
@@ -74,6 +77,15 @@ export const ScreenInsets: React.FC<{ children: React.ReactNode; fullBleed?: boo
     }
     setMeasured((old) => (old.left === left && old.right === right ? old : { left, right }));
   }, []);
+  // iPad in portrait: one readable column, centered. Measured on the screen itself: a sheet
+  // narrower than the window (a form) keeps its own width.
+  const mode = useLayoutMode();
+  const { width: windowWidth } = useWindowDimensions();
+  const [screenWidth, setScreenWidth] = useState(windowWidth);
+  const column =
+    !fullBleed && isPad && 'column' === mode && TWO_PANE_MIN_WIDTH <= screenWidth
+      ? Math.max(0, (screenWidth - READABLE_COLUMN) / 2)
+      : 0;
   // Stable: header items read it, and a new object on every render would loop through setOptions.
   const value = useMemo<SideInsets>(
     () => ({
@@ -85,11 +97,16 @@ export const ScreenInsets: React.FC<{ children: React.ReactNode; fullBleed?: boo
   );
 
   return (
-    <View style={styles.fill}>
+    <View
+      style={styles.fill}
+      onLayout={isPad ? (event) => setScreenWidth(event.nativeEvent.layout.width) : undefined}
+    >
       <View
         style={[
           styles.fill,
-          fullBleed ? null : { paddingLeft: measured.left, paddingRight: measured.right },
+          fullBleed
+            ? null
+            : { paddingLeft: measured.left + column, paddingRight: measured.right + column },
         ]}
       >
         <SideInsetsContext.Provider value={value}>{children}</SideInsetsContext.Provider>
