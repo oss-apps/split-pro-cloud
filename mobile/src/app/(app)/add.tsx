@@ -24,7 +24,7 @@ import { api } from '@/lib/api';
 import { useConfirmDiscard } from '@/lib/navigation';
 import { isTwoPaneNow } from '@/lib/twoPane';
 import { getEditFormState, isCurrentForm, useAddExpenseStore } from '@/store/addExpenseStore';
-import { type AddParams, isMovingLayouts } from '@/store/paneStore';
+import { type AddParams, isMovingLayouts, movedForm } from '@/store/paneStore';
 import { colors, spacing } from '@/theme/tokens';
 
 // Refetching these would re-seed the form and wipe what the user entered, e.g. after switching apps.
@@ -97,6 +97,7 @@ export const AddExpense: React.FC<{ params: AddParams }> = ({ params }) => {
     const moving = useFormSeeds.getState().form;
     if (isMovingLayouts() && moving && moving.owner !== owner && moving.formKey === formKey) {
       setForm(() => ({ ...moving, owner }));
+      movedForm();
       return;
     }
 

@@ -61,9 +61,9 @@ export const usePaneNavigation = () => {
       inPane: !!pane,
       open: (entry: PaneEntry) =>
         openDetail(entry, pane ? { from: 'pane', tab: pane.tab } : { from: 'screen' }),
-      close: () => (pane ? paneActions.pop(pane.tab) : goBackOr()),
+      close: () => (pane ? paneActions.popIf(pane.tab, pane.entry) : goBackOr()),
       replace: (entry: PaneEntry) =>
-        pane ? paneActions.replaceTop(pane.tab, entry) : router.replace(hrefOf(entry)),
+        pane ? paneActions.replaceIf(pane.tab, pane.entry, entry) : router.replace(hrefOf(entry)),
     }),
     [pane],
   );

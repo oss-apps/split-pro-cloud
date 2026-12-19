@@ -10,6 +10,7 @@ import { AppState, LogBox, Platform } from 'react-native';
 
 import { api, createTrpcClient, isUnauthorizedError } from '@/lib/api';
 import { useAuthStore } from '@/store/authStore';
+import { paneActions } from '@/store/paneStore';
 
 // React Query 4 warns about the custom logger below on every launch.
 LogBox.ignoreLogs(['Passing a custom logger has been deprecated']);
@@ -59,6 +60,7 @@ export const ApiProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   useEffect(() => {
     if ('signedOut' === status) {
       queryClient.clear();
+      paneActions.reset();
     }
   }, [queryClient, status]);
 

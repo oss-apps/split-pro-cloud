@@ -1,4 +1,5 @@
 import {
+  type Href,
   router,
   useIsPreview,
   useNavigation,
@@ -8,6 +9,7 @@ import {
 import React, { useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { isSavingExpense } from '@/components/add-expense/useSaveExpense';
 import { useTwoPane } from '@/lib/twoPane';
 import {
   type PaneEntry,
@@ -98,25 +100,33 @@ export const useTwoPaneSync = () => {
     previous.current = twoPane;
     const { tab, stacks } = usePaneStore.getState();
 
+    // A form that's saving closes on its own once saved: leave it where it is.
+    const saving = isSavingExpense();
+    const root = navigation.getRootState() as NavState | undefined;
+    const routes = findRoute(root, '(app)')?.state?.routes ?? [];
+    const tabsIndex = routes.findIndex((route) => '(tabs)' === route.name);
+    const above = 0 > tabsIndex ? [] : routes.slice(tabsIndex + 1);
+
     if (!twoPane) {
       if (!isPaneTab(tab)) return;
-      const entries = stacks[tab];
+      const entries = stacks[tab].filter((entry) => !saving || 'add' !== entry.kind);
       moveLayouts(() => {
         paneActions.set(tab, []);
+        if (!entries.length) return;
+        // Screens already pushed over the tabs (Stats opened from the pane) stay on top.
+        if (above.length) router.dismissAll();
         entries.forEach((entry) => router.push(hrefOf(entry)));
+        above.forEach((route) =>
+          router.push({ pathname: `/${route.name}`, params: route.params } as Href),
+        );
       });
       return;
     }
 
-    const root = navigation.getRootState() as NavState | undefined;
-    const app = findRoute(root, '(app)')?.state;
-    const routes = app?.routes ?? [];
-    const tabsIndex = routes.findIndex((route) => '(tabs)' === route.name);
-    const above = routes.slice(tabsIndex + 1);
-    if (0 > tabsIndex || !above.length) return;
+    if (!above.length) return;
     const entries = above.map(entryOfRoute);
     // Something that can't go in a pane (a form, settings) stays as it is, with what's under it.
-    if (entries.some((entry) => !entry)) return;
+    if (entries.some((entry) => !entry || (saving && 'add' === entry.kind))) return;
     const folded = entries as PaneEntry[];
     const target = isPaneTab(tab) ? tab : homeTabOf(folded[0]!);
     moveLayouts(() => {

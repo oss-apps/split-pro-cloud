@@ -52,6 +52,14 @@ const Activity = () => {
   const query = search.trim().toLocaleLowerCase();
   const twoPane = useTwoPane();
   useTrackTab('activity');
+  // The phone layout searches in the navigation bar, two panes in the list: a search doesn't
+  // carry over between them.
+  const [searchLayout, setSearchLayout] = useState(twoPane);
+  if (searchLayout !== twoPane) {
+    setSearchLayout(twoPane);
+    setSearch('');
+    setIsSearching(false);
+  }
 
   const endSearch = useCallback(() => {
     setSearch('');

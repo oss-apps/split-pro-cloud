@@ -28,11 +28,13 @@ export const usePaneLink = (entry: PaneEntry | undefined) => {
     inList: !!list,
     selected,
     open,
+    /**
+     * For the row's `Link`, which also calls the row's own `onPress` (`open`): stops the Link
+     * pushing its route. It does unless `defaultPrevented`, which React Native's press events
+     * don't set (they aren't cancelable) and only read: shadow it. If that fails, the route still
+     * moves into the pane (see `useFoldIntoPane`).
+     */
     onLinkPress: (event: object) => {
-      open();
-      // Link pushes its route unless `defaultPrevented`, which React Native's press events don't
-      // set (they aren't cancelable) and only read. Shadow it; if that fails the route still
-      // moves into the pane (see `useFoldIntoPane`).
       try {
         Object.defineProperty(event, 'defaultPrevented', { value: true });
       } catch {

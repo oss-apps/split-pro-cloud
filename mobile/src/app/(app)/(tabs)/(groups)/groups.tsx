@@ -146,7 +146,7 @@ const Groups = () => {
     return content;
   }
 
-  const first = groups[0];
+  const first = groups[0] ?? archivedGroups[0];
   return (
     <TwoPane
       tab="groups"

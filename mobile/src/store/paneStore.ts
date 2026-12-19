@@ -99,10 +99,15 @@ export const moveLayouts = (move: () => void) => {
   usePaneStore.setState({ moving: true });
   setTimeout(() => {
     move();
-    setTimeout(() => usePaneStore.setState({ moving: false }), 1500);
+    // In case no form takes it over (see `movedForm`).
+    setTimeout(movedForm, 1000);
   }, 50);
 };
 export const isMovingLayouts = () => usePaneStore.getState().moving;
+/** A moved form took over what was entered: from now on it asks before closing again. */
+export const movedForm = () => {
+  if (isMovingLayouts()) usePaneStore.setState({ moving: false });
+};
 
 /**
  * Asks before the right pane's entry goes away (a form with unsaved changes): calls `proceed` if
@@ -136,6 +141,36 @@ const setStack = (tab: PaneTab, update: (stack: PaneEntry[]) => PaneEntry[]) =>
     stacks: { ...state.stacks, [tab]: update(state.stacks[tab]) },
   }));
 
+const PANE_TABS: readonly PaneTab[] = ['balances', 'groups', 'activity'];
+const topOf = (tab: PaneTab) => usePaneStore.getState().stacks[tab].at(-1);
+
+/**
+ * There's one add form at a time, like the phone layout's single modal: before opening one, close
+ * another tab's (asking first if it has changes), then `then()`.
+ */
+const withOneAddForm = (tab: PaneTab, entry: PaneEntry, then: () => void) => {
+  const other =
+    'add' === entry.kind
+      ? PANE_TABS.find(
+          (each) =>
+            each !== tab && usePaneStore.getState().stacks[each].some((e) => 'add' === e.kind),
+        )
+      : undefined;
+  if (!other) {
+    then();
+    return;
+  }
+  guarded(other, () => {
+    setStack(other, (stack) =>
+      stack.slice(
+        0,
+        stack.findIndex((e) => 'add' === e.kind),
+      ),
+    );
+    withOneAddForm(tab, entry, then);
+  });
+};
+
 export const paneActions = {
   setTab: (tab: AppTab) => {
     if (usePaneStore.getState().tab !== tab) usePaneStore.setState({ tab });
@@ -144,18 +179,28 @@ export const paneActions = {
   select: (tab: PaneTab, entry: PaneEntry) => {
     const stack = usePaneStore.getState().stacks[tab];
     if (1 === stack.length && sameEntry(stack[0], entry)) return;
-    guarded(tab, () => setStack(tab, () => [entry]));
+    guarded(tab, () => withOneAddForm(tab, entry, () => setStack(tab, () => [entry])));
   },
   /** Opens `entry` over what the pane shows, like pushing a screen. */
   push: (tab: PaneTab, entry: PaneEntry) =>
-    setStack(tab, (stack) =>
-      sameEntry(stack[stack.length - 1], entry) ? stack : [...stack, entry],
+    withOneAddForm(tab, entry, () =>
+      setStack(tab, (stack) =>
+        sameEntry(stack[stack.length - 1], entry) ? stack : [...stack, entry],
+      ),
     ),
   /** Goes back to what was under the pane's last entry. */
   pop: (tab: PaneTab) => guarded(tab, () => setStack(tab, (stack) => stack.slice(0, -1))),
-  /** Swaps the pane's last entry (no guard: the entry asks for it itself). */
-  replaceTop: (tab: PaneTab, entry: PaneEntry) =>
-    setStack(tab, (stack) => [...stack.slice(0, -1), entry]),
+  /**
+   * `pop`, if the pane still shows `entry`: something that finishes later (a removal, a save)
+   * doesn't close what was opened since.
+   */
+  popIf: (tab: PaneTab, entry: PaneEntry) => {
+    if (sameEntry(topOf(tab), entry)) paneActions.pop(tab);
+  },
+  /** Swaps the pane's last entry, if it's still `entry` (no guard: the entry asks itself). */
+  replaceIf: (tab: PaneTab, entry: PaneEntry, next: PaneEntry) => {
+    if (sameEntry(topOf(tab), entry)) setStack(tab, (stack) => [...stack.slice(0, -1), next]);
+  },
   /** Closes, in every pane, what's gone (a deleted group) and anything opened over it. */
   forget: (gone: (entry: PaneEntry) => boolean) =>
     usePaneStore.setState((state) => ({
@@ -168,4 +213,13 @@ export const paneActions = {
     })),
   /** Sets what the pane shows, without asking (moving it between layouts). */
   set: (tab: PaneTab, entries: PaneEntry[]) => setStack(tab, () => entries),
+  /** Forgets every pane (signing out: the next account starts from its own lists). */
+  reset: () => {
+    guards.clear();
+    usePaneStore.setState({
+      stacks: { balances: [], groups: [], activity: [] },
+      tab: 'balances',
+      moving: false,
+    });
+  },
 };

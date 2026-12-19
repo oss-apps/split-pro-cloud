@@ -24,7 +24,7 @@ const add: PaneEntry = { kind: 'add', params: { groupId: '1' } };
 const stack = (tab: 'balances' | 'groups' | 'activity') => usePaneStore.getState().stacks[tab];
 
 beforeEach(() => {
-  usePaneStore.setState({ stacks: { balances: [], groups: [], activity: [] }, tab: 'balances' });
+  paneActions.reset();
 });
 
 describe('paneActions', () => {
@@ -85,6 +85,51 @@ describe('paneActions', () => {
     remove();
     paneActions.pop('balances');
     assert.deepEqual(stack('balances'), []);
+  });
+
+  it('keeps one add form: opening one closes the form in another tab, asking first', () => {
+    paneActions.select('balances', finn);
+    paneActions.push('balances', { kind: 'add', params: { friendId: '2' } });
+    let asked = 0;
+    setPaneGuard('balances', (go) => {
+      asked += 1;
+      go();
+    });
+    paneActions.select('groups', add);
+    assert.equal(asked, 1);
+    assert.deepEqual(stack('balances'), [finn]);
+    assert.deepEqual(stack('groups'), [add]);
+  });
+
+  it("doesn't open a second add form if the user keeps editing the first", () => {
+    paneActions.select('balances', { kind: 'add', params: {} });
+    setPaneGuard('balances', () => undefined);
+    paneActions.select('groups', lisbon);
+    paneActions.push('groups', add);
+    assert.deepEqual(stack('balances'), [{ kind: 'add', params: {} }]);
+    assert.deepEqual(stack('groups'), [lisbon]);
+  });
+
+  it("lets something that finishes later close only what it opened, not what's open since", () => {
+    paneActions.select('balances', finn);
+    paneActions.select('balances', { kind: 'friend', friendId: 3 });
+    paneActions.popIf('balances', finn);
+    paneActions.replaceIf('balances', finn, add);
+    assert.deepEqual(stack('balances'), [{ kind: 'friend', friendId: 3 }]);
+    paneActions.replaceIf('balances', { kind: 'friend', friendId: 3 }, add);
+    assert.deepEqual(stack('balances'), [add]);
+    paneActions.popIf('balances', add);
+    assert.deepEqual(stack('balances'), []);
+  });
+
+  it('forgets every pane when signing out', () => {
+    paneActions.select('balances', finn);
+    paneActions.select('groups', lisbon);
+    setPaneGuard('groups', () => assert.fail('asked after signing out'));
+    paneActions.reset();
+    assert.deepEqual(usePaneStore.getState().stacks, { balances: [], groups: [], activity: [] });
+    paneActions.select('groups', add);
+    assert.deepEqual(stack('groups'), [add]);
   });
 
   it('closes what was deleted, and what was opened over it, in every pane', () => {

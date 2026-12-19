@@ -21,7 +21,7 @@ import { colors, layout, spacing } from '@/theme/tokens';
 import { ListPaneContext } from './paneContext';
 import { PaneDetail } from './PaneDetail';
 import { usePaneInsets } from './paneInsets';
-import { PaneProvider, usePaneToolbar } from './paneToolbar';
+import { HIDDEN_TOOLBAR, PaneProvider, usePaneToolbar } from './paneToolbar';
 
 const glass = isLiquidGlassAvailable();
 const BUTTON = 44;
@@ -134,7 +134,6 @@ export const TwoPane: React.FC<{
   const listBar = usePaneToolbar();
   const detailBar = usePaneToolbar();
   const stack = usePaneStore((state) => state.stacks[tab]);
-  const top = stack[stack.length - 1];
 
   const firstKey = first ? JSON.stringify(first) : undefined;
   useEffect(() => {
@@ -183,13 +182,28 @@ export const TwoPane: React.FC<{
         <View style={styles.divider} />
         <View style={styles.detail}>
           <PaneSideInsets>
-            <PaneProvider tab={tab} toolbar={detailBar.toolbar}>
-              {top ? (
-                <PaneDetail key={`${stack.length}:${JSON.stringify(top)}`} entry={top} />
-              ) : (
-                <View style={styles.empty} />
-              )}
-            </PaneProvider>
+            {stack.length ? (
+              // Like a stack, what's under the top stays mounted (scroll position, segment).
+              stack.map((entry, index) => {
+                const isTop = index === stack.length - 1;
+                return (
+                  <View
+                    key={`${index}:${JSON.stringify(entry)}`}
+                    style={isTop ? styles.fill : styles.hidden}
+                  >
+                    <PaneProvider
+                      tab={tab}
+                      entry={entry}
+                      toolbar={isTop ? detailBar.toolbar : HIDDEN_TOOLBAR}
+                    >
+                      <PaneDetail entry={entry} />
+                    </PaneProvider>
+                  </View>
+                );
+              })
+            ) : (
+              <View style={styles.empty} />
+            )}
           </PaneSideInsets>
         </View>
       </View>
@@ -212,6 +226,12 @@ const styles = StyleSheet.create({
   detail: {
     flex: 1,
     overflow: 'hidden',
+  },
+  fill: {
+    flex: 1,
+  },
+  hidden: {
+    display: 'none',
   },
   empty: {
     flex: 1,

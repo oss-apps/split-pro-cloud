@@ -1,7 +1,7 @@
 import { createContext, useContext } from 'react';
 
 import { type HeaderAction } from '@/components/ui/HeaderActions';
-import { type PaneTab } from '@/store/paneStore';
+import { type PaneEntry, type PaneTab } from '@/store/paneStore';
 
 /**
  * Header buttons of the screen shown in a right pane. The pane isn't a route, so its
@@ -15,6 +15,8 @@ export interface PaneToolbar {
 
 export interface Pane {
   tab: PaneTab;
+  /** What this pane screen shows. */
+  entry: PaneEntry;
   toolbar: PaneToolbar;
 }
 

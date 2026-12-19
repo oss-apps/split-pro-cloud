@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 
 import { type HeaderAction } from '@/components/ui/HeaderActions';
-import { type PaneTab } from '@/store/paneStore';
+import { type PaneEntry, type PaneTab } from '@/store/paneStore';
 
 import { PaneContext, type PaneToolbar } from './paneContext';
 
@@ -83,12 +83,16 @@ export const usePaneToolbar = () => {
 /** Marks its children as a right pane's content. */
 export const PaneProvider: React.FC<{
   tab: PaneTab;
+  entry: PaneEntry;
   toolbar: PaneToolbar;
   children: React.ReactNode;
-}> = ({ tab, toolbar, children }) => {
-  const value = useMemo(() => ({ tab, toolbar }), [tab, toolbar]);
+}> = ({ tab, entry, toolbar, children }) => {
+  const value = useMemo(() => ({ tab, entry, toolbar }), [tab, entry, toolbar]);
   return <PaneContext.Provider value={value}>{children}</PaneContext.Provider>;
 };
+
+/** The toolbar of a pane screen that's covered by another: its buttons don't show. */
+export const HIDDEN_TOOLBAR: PaneToolbar = { set: () => undefined, remove: () => undefined };
 
 /** `HeaderActions` inside a right pane: hands the buttons to the two-pane screen. */
 export const PaneToolbarItems: React.FC<{
