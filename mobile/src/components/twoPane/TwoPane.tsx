@@ -1,7 +1,7 @@
 import { MenuView } from '@expo/ui/community/menu';
 import { GlassView, isLiquidGlassAvailable } from 'expo-glass-effect';
 import { useFocusEffect } from 'expo-router';
-import React, { useCallback, useEffect, useMemo } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 
@@ -136,12 +136,27 @@ export const TwoPane: React.FC<{
   const detailBar = usePaneToolbar();
   const stack = usePaneStore((state) => state.stacks[tab]);
 
+  // With nothing open, the pane shows the list's first row. It remembers that it picked it, so
+  // when the list changes under it (a friend removed, a group left: the list still had them when
+  // the pane closed) it picks the new first row, or nothing. What the user opens is left alone.
   const firstKey = first ? JSON.stringify(first) : undefined;
+  const autoPicked = useRef<string | undefined>(undefined);
   useEffect(() => {
-    if (first && !usePaneStore.getState().stacks[tab].length) paneActions.set(tab, [first]);
+    const current = usePaneStore.getState().stacks[tab];
+    const showsAutoPick =
+      1 === current.length && undefined !== autoPicked.current
+        ? JSON.stringify(current[0]) === autoPicked.current
+        : false;
+    if (current.length && !showsAutoPick) {
+      autoPicked.current = undefined;
+      return;
+    }
+    if (showsAutoPick ? autoPicked.current === firstKey : !first) return;
+    autoPicked.current = firstKey;
+    paneActions.set(tab, first ? [first] : []);
     // `firstKey` stands for `first`, a new object on every render.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tab, firstKey, stack.length]);
+  }, [tab, firstKey, stack]);
 
   const listPane = useMemo(() => ({ tab, toolbar: listBar.toolbar }), [tab, listBar.toolbar]);
 
