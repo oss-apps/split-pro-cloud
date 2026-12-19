@@ -352,6 +352,44 @@ export const compactAxis = (cents: bigint) => {
   return scaled(value, '');
 };
 
+/** Space between the plot and its axis labels. */
+export const AXIS_GAP = 7;
+/** The narrowest axis column: room for short labels like `€50` or `₹5k`. */
+export const MIN_AXIS_WIDTH = 36;
+
+// Advance widths in em of the system UI fonts (SF Pro, Roboto, Segoe UI) at small sizes, rounded up
+// so an estimate never falls short.
+const NARROW = new Set(['.', ',', ' ', ' ', "'", '’', 'i', 'l', 'j', '!', '|', ':', ';']);
+const SMALL = new Set(['f', 'r', 't', '(', ')', '-', '/']);
+const WIDE = new Set(['M', 'W', 'm', 'w', '@', '%']);
+const charWidth = (char: string) => {
+  if (NARROW.has(char)) return 0.3;
+  if (SMALL.has(char)) return 0.42;
+  if (WIDE.has(char)) return 0.9;
+  if (/[0-9]/.test(char)) return 0.62;
+  if (/[a-z]/.test(char)) return 0.58;
+  // Capitals, currency signs and other scripts.
+  return 0.72;
+};
+
+/** About how wide a label is drawn, in points, without measuring it. */
+export const labelWidth = (text: string, fontSize: number, bold = false) =>
+  Array.from(text).reduce((sum, char) => sum + charWidth(char), 0) * fontSize * (bold ? 1.08 : 1);
+
+/**
+ * The axis column right of the plot: wide enough for the widest label drawn there, so `AU$600`,
+ * `₹150k` and `¥120k` aren't cut off.
+ */
+export const axisWidthFor = (labels: { text: string; bold?: boolean }[], fontSize: number) =>
+  Math.max(
+    MIN_AXIS_WIDTH,
+    Math.ceil(
+      AXIS_GAP +
+        2 +
+        Math.max(0, ...labels.map(({ text, bold }) => labelWidth(text, fontSize, bold))),
+    ),
+  );
+
 export type ChartBar = {
   key: string;
   x: number;
@@ -364,6 +402,8 @@ export type ChartBar = {
 };
 
 export type ChartLayout = {
+  /** Where the axis labels start. */
+  labelX: number;
   plotWidth: number;
   plotHeight: number;
   top: number;
@@ -379,7 +419,9 @@ export const chartLayout = ({
   average,
   width,
   height,
-  axisWidth = 36,
+  axisLabel,
+  averageLabel,
+  fontSize = 11,
   labelHeight = 20,
   top = 18,
 }: {
@@ -387,12 +429,14 @@ export const chartLayout = ({
   average: bigint | null;
   width: number;
   height: number;
-  axisWidth?: number;
+  /** The text drawn beside each gridline, which sizes the axis column. */
+  axisLabel?: (value: bigint) => string;
+  /** The bold label at the end of the average line. */
+  averageLabel?: string;
+  fontSize?: number;
   labelHeight?: number;
   top?: number;
 }): ChartLayout => {
-  const plotWidth = width - axisWidth;
-  const plotHeight = height - labelHeight - top;
   // Bars stack what was spent; a refund (a negative section) lowers the total, not the bar.
   const stacked = (bucket: StatsBucket) =>
     bucket.sections.reduce((sum, { amount }) => (0n < amount ? sum + amount : sum), 0n);
@@ -401,6 +445,17 @@ export const chartLayout = ({
     return h > max ? h : max;
   }, average ?? 0n);
   const ticks = chartTicks(peak);
+  const axisWidth = axisWidthFor(
+    [
+      ...(axisLabel ? ticks.map((value) => ({ text: axisLabel(value) })) : []),
+      ...(averageLabel && null !== average && 0n < average
+        ? [{ text: averageLabel, bold: true }]
+        : []),
+    ],
+    fontSize,
+  );
+  const plotWidth = width - axisWidth;
+  const plotHeight = height - labelHeight - top;
   const max = Number(ticks[ticks.length - 1] ?? 1n) || 1;
   const y = (value: number) => top + plotHeight - (value / max) * plotHeight;
   const slot = plotWidth / Math.max(1, buckets.length);
@@ -430,6 +485,7 @@ export const chartLayout = ({
   });
 
   return {
+    labelX: plotWidth + AXIS_GAP,
     plotWidth,
     plotHeight,
     top,

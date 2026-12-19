@@ -63,7 +63,15 @@ export const StatsChart: React.FC<StatsChartProps> = ({
   const separator = useSchemeColor('separator');
   const fill = useSchemeColor('secondaryFill');
   const layout = width
-    ? chartLayout({ buckets, average, width, height, top: 'year' === period ? 18 : 8 })
+    ? chartLayout({
+        buckets,
+        average,
+        width,
+        height,
+        top: 'year' === period ? 18 : 8,
+        axisLabel: (value) => statsAxisMoney(value, currency),
+        averageLabel: t('stats.avg'),
+      })
     : null;
   const bottom = layout ? layout.top + layout.plotHeight : 0;
   const avgY = layout?.averageY ?? null;
@@ -99,7 +107,7 @@ export const StatsChart: React.FC<StatsChartProps> = ({
                     strokeDasharray={0n === value ? undefined : '2 2.5'}
                   />
                   {0n === value && nearAvg(y) ? null : (
-                    <SvgText x={layout.plotWidth + 7} y={y + 4} fontSize={11} fill={secondary}>
+                    <SvgText x={layout.labelX} y={y + 4} fontSize={11} fill={secondary}>
                       {statsAxisMoney(value, currency)}
                     </SvgText>
                   )}
@@ -203,7 +211,7 @@ export const StatsChart: React.FC<StatsChartProps> = ({
                   strokeDasharray="4 3"
                 />
                 <SvgText
-                  x={layout.plotWidth + 7}
+                  x={layout.labelX}
                   y={avgY + 4}
                   fontSize={11}
                   fontWeight="600"

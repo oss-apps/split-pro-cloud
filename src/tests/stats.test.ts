@@ -1,7 +1,17 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { type StatsRow, buildStatsView, statsRange } from '~/utils/stats';
+import {
+  AXIS_GAP,
+  MIN_AXIS_WIDTH,
+  type StatsBucket,
+  type StatsRow,
+  buildStatsView,
+  chartLayout,
+  labelWidth,
+  statsRange,
+} from '~/utils/stats';
+import { statsAxisMoney } from '~/utils/statsFormat';
 
 const row = (day: string, category: string, amount: bigint, count = 1): StatsRow => ({
   day,
@@ -125,4 +135,75 @@ void test('a week starts on Monday and leap days clamp', () => {
     partial: true,
   });
   assert.deepEqual(statsRange('month', '2026-03-31', '2026-03-31').compare.end, '2026-03-01');
+});
+
+const bars = (peaks: bigint[]): StatsBucket[] =>
+  peaks.map((amount, i) => ({
+    key: `2026-${String(i + 1).padStart(2, '0')}`,
+    total: amount,
+    count: 1,
+    sections: [{ section: 'food', amount }],
+    state: 'past',
+  }));
+
+/** The chart in a phone-wide card, as each app draws it. */
+const axis = (currency: string, peak: bigint, average: bigint | null = null) => {
+  const axisLabel = (value: bigint) => statsAxisMoney(value, currency);
+  const layout = chartLayout({
+    buckets: bars([peak / 3n, peak]),
+    average,
+    width: 362,
+    height: 168,
+    axisLabel,
+    averageLabel: 'avg',
+  });
+  const labels = layout.ticks.map(({ value }) => axisLabel(value));
+  return { layout, labels };
+};
+
+void test('every axis label fits right of the plot, whatever the currency and size', () => {
+  const cases: [string, bigint, string][] = [
+    ['AUD', 54_000n, 'AU$600'],
+    ['USD', 1_234_500n, 'US$15k'],
+    ['USD', 740_000n, 'US$7.5k'],
+    // ₹1,45,000 and ₹1.45 crore
+    ['INR', 14_500_000n, '₹150k'],
+    ['INR', 1_450_000_000n, '₹15M'],
+    ['JPY', 12_000_000n, '¥150k'],
+    ['EUR', 4_990n, '€60'],
+  ];
+  for (const [currency, peak, widest] of cases) {
+    const { layout, labels } = axis(currency, peak);
+    assert.equal(labels.at(-1), widest, currency);
+    for (const text of labels) {
+      assert.ok(
+        layout.labelX + labelWidth(text, 11) <= 362,
+        `${text} needs ${labelWidth(text, 11)}pt from ${layout.labelX}`,
+      );
+    }
+    assert.equal(layout.labelX, layout.plotWidth + AXIS_GAP);
+  }
+});
+
+void test('short axis labels keep the narrow axis; long ones widen it only as much as they need', () => {
+  assert.equal(axis('EUR', 4_990n).layout.plotWidth, 362 - MIN_AXIS_WIDTH);
+  const aud = axis('AUD', 54_000n).layout;
+  const usd = axis('USD', 740_000n).layout;
+  assert.ok(362 - aud.plotWidth > MIN_AXIS_WIDTH);
+  assert.ok(362 - usd.plotWidth < 64);
+  assert.ok(usd.plotWidth < aud.plotWidth);
+});
+
+void test('the average label is part of the axis column too', () => {
+  const plain = axis('EUR', 4_990n).layout;
+  const longAvg = chartLayout({
+    buckets: bars([1_000n, 4_990n]),
+    average: 3_000n,
+    width: 362,
+    height: 168,
+    axisLabel: (value) => statsAxisMoney(value, 'EUR'),
+    averageLabel: 'Durchschnitt',
+  });
+  assert.ok(longAvg.plotWidth < plain.plotWidth);
+  assert.ok(longAvg.labelX + labelWidth('Durchschnitt', 11, true) <= 362);
 });

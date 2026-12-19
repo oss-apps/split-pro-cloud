@@ -65,7 +65,15 @@ export const StatsChart = ({
   const [ref, width] = useWidth();
   const [hovered, setHovered] = useState<string | null>(null);
   const layout = width
-    ? chartLayout({ buckets, average, width, height, top: 'year' === period ? 18 : 8 })
+    ? chartLayout({
+        buckets,
+        average,
+        width,
+        height,
+        top: 'year' === period ? 18 : 8,
+        axisLabel: (value) => statsAxisMoney(value, currency),
+        averageLabel: t('stats.avg'),
+      })
     : null;
 
   return (
@@ -98,7 +106,7 @@ export const StatsChart = ({
                         strokeDasharray={0n === value ? undefined : '2 2.5'}
                       />
                       {0n === value && nearAvg(y) ? null : (
-                        <text x={layout.plotWidth + 7} y={y + 4} className="fill-muted-foreground">
+                        <text x={layout.labelX} y={y + 4} className="fill-muted-foreground">
                           {statsAxisMoney(value, currency)}
                         </text>
                       )}
@@ -247,7 +255,7 @@ export const StatsChart = ({
                       strokeDasharray="4 3"
                     />
                     <text
-                      x={layout.plotWidth + 7}
+                      x={layout.labelX}
                       y={avgY + 4}
                       className="fill-muted-foreground font-semibold"
                     >
