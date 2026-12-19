@@ -96,9 +96,13 @@ export const PaneProvider: React.FC<{
   entry: PaneEntry;
   toolbar: PaneToolbar;
   row: boolean;
+  wide: boolean;
   children: React.ReactNode;
-}> = ({ tab, entry, toolbar, row, children }) => {
-  const value = useMemo(() => ({ tab, entry, toolbar, row }), [tab, entry, toolbar, row]);
+}> = ({ tab, entry, toolbar, row, wide, children }) => {
+  const value = useMemo(
+    () => ({ tab, entry, toolbar, row, wide }),
+    [tab, entry, toolbar, row, wide],
+  );
   return <PaneContext.Provider value={value}>{children}</PaneContext.Provider>;
 };
 

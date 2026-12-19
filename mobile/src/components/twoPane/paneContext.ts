@@ -32,6 +32,11 @@ export interface Pane {
    * neither. On iPhone Duo they go in the bars on the side instead.
    */
   row: boolean;
+  /**
+   * The pane has room for a phone-wide summary column beside a list (an iPad pane in a full-size
+   * window). A narrow window (Stage Manager) keeps one column, under the row.
+   */
+  wide: boolean;
 }
 
 export const PaneContext = createContext<Pane | null>(null);

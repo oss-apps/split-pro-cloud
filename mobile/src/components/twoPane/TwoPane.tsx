@@ -18,6 +18,7 @@ import {
   usePaneStore,
 } from '@/store/paneStore';
 import { isPad } from '@/lib/twoPane';
+import { WIDE_PANE } from '@/lib/twoPaneRule';
 import { colors, layout, spacing } from '@/theme/tokens';
 
 import { ListPaneContext, type PaneItem } from './paneContext';
@@ -414,6 +415,8 @@ export const TwoPane: React.FC<{
     : [];
   // iPad: the right pane has a top row of its own, under the tab bar, so nothing floats over it.
   const row = isPad;
+  const { width: windowWidth } = useWindowDimensions();
+  const wide = row && WIDE_PANE <= windowWidth - listWidth - side.left - side.right;
   const rowInsets = useMemo(() => ({ top: spacing[4], bottom: insets.bottom }), [insets.bottom]);
   // With the bars on the side (iPhone Duo), the left items go first along it.
   const left = !row && side.barsOnSide ? [...back, ...detailBar.actions.left] : [];
@@ -459,6 +462,7 @@ export const TwoPane: React.FC<{
                         entry={entry}
                         toolbar={isTop ? detailBar.toolbar : HIDDEN_TOOLBAR}
                         row={row}
+                        wide={wide}
                       >
                         <PaneDetail entry={entry} />
                       </PaneProvider>

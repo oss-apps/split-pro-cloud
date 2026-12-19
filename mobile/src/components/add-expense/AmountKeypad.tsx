@@ -8,7 +8,9 @@ import { colors, radii, spacing } from '@/theme/tokens';
 
 import { type AmountKey } from './amountInput';
 
-const KEYS: { key: AmountKey; letters?: string }[] = [
+type Key = { key: AmountKey; letters?: string };
+
+const KEYS: Key[] = [
   { key: '1' },
   { key: '2', letters: 'ABC' },
   { key: '3', letters: 'DEF' },
@@ -23,6 +25,9 @@ const KEYS: { key: AmountKey; letters?: string }[] = [
   { key: 'delete' },
 ];
 
+/** Four rows of three: each key takes a third of its row, whatever the width. */
+const ROWS = [0, 3, 6, 9].map((start) => KEYS.slice(start, start + 3));
+
 /**
  * The amount's number pad on iPad, docked under the amount like the phone's: iPadOS only offers
  * a small floating pad for numbers. A hardware keyboard still types into the amount as well.
@@ -32,60 +37,64 @@ export const AmountKeypad: React.FC<{ onKey: (key: AmountKey) => void }> = ({ on
 
   return (
     <View style={styles.grid}>
-      {KEYS.map(({ key, letters }) => {
-        const secondary = '.' === key || 'delete' === key;
-        return (
-          <Pressable
-            key={key}
-            onPress={() => {
-              haptics.selection();
-              onKey(key);
-            }}
-            accessibilityRole="keyboardkey"
-            accessibilityLabel={
-              'delete' === key
-                ? t('expense.keypad_delete')
-                : '.' === key
-                  ? t('expense.keypad_decimal')
-                  : key
-            }
-            style={({ pressed }) => [
-              styles.key,
-              secondary ? styles.secondary : null,
-              pressed ? styles.pressed : null,
-            ]}
-          >
-            {'delete' === key ? (
-              <Icon name={icons.backspace} size={22} color={colors.label} />
-            ) : (
-              <>
-                <Text variant="title2" style={styles.digit}>
-                  {key}
-                </Text>
-                {letters ? (
-                  <Text variant="caption2" weight="semibold" style={styles.letters}>
-                    {letters}
-                  </Text>
-                ) : null}
-              </>
-            )}
-          </Pressable>
-        );
-      })}
+      {ROWS.map((row) => (
+        <View key={row.map(({ key }) => key).join('')} style={styles.row}>
+          {row.map(({ key, letters }) => {
+            const secondary = '.' === key || 'delete' === key;
+            return (
+              <Pressable
+                key={key}
+                onPress={() => {
+                  haptics.selection();
+                  onKey(key);
+                }}
+                accessibilityRole="keyboardkey"
+                accessibilityLabel={
+                  'delete' === key
+                    ? t('expense.keypad_delete')
+                    : '.' === key
+                      ? t('expense.keypad_decimal')
+                      : key
+                }
+                style={({ pressed }) => [
+                  styles.key,
+                  secondary ? styles.secondary : null,
+                  pressed ? styles.pressed : null,
+                ]}
+              >
+                {'delete' === key ? (
+                  <Icon name={icons.backspace} size={22} color={colors.label} />
+                ) : (
+                  <>
+                    <Text variant="title2" style={styles.digit}>
+                      {key}
+                    </Text>
+                    {letters ? (
+                      <Text variant="caption2" weight="semibold" style={styles.letters}>
+                        {letters}
+                      </Text>
+                    ) : null}
+                  </>
+                )}
+              </Pressable>
+            );
+          })}
+        </View>
+      ))}
     </View>
   );
 };
 
 const styles = StyleSheet.create({
   grid: {
+    gap: spacing[2],
+  },
+  row: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
     gap: spacing[2],
   },
   key: {
-    // Three a row, with the gaps between them.
-    width: '31.9%',
-    flexGrow: 1,
+    flex: 1,
     height: 56,
     alignItems: 'center',
     justifyContent: 'center',

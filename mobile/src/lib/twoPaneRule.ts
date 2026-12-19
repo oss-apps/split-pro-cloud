@@ -18,6 +18,12 @@ export const READABLE_COLUMN = 640;
 export const PHONE_COLUMN = 402;
 
 /**
+ * How wide a pane must be for a summary column beside a list: the column with its margins, and a
+ * list at least as wide as a small phone's.
+ */
+export const WIDE_PANE = PHONE_COLUMN + 32 + 320;
+
+/**
  * Whether a window shows two panes: wide and landscape-shaped. Decided from the window's own size
  * (it follows folding, rotating and Split View), not the device or its orientation. iOS only:
  * Android keeps the phone layout.

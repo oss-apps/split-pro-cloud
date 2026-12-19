@@ -259,14 +259,14 @@ export const GroupDetail: React.FC<{ groupId: number }> = ({ groupId }) => {
     ) : null;
 
   // iPad pane: the cover, balance and buttons in a phone-wide column; the list beside it.
-  const listHeader = pane.row ? (
+  const listHeader = pane.wide ? (
     <View style={styles.header}>
       {segmentControl}
       {balancesList}
     </View>
   ) : (
     <View style={styles.header}>
-      {summary(column)}
+      {summary(column || pane.row)}
       {quickActions}
       {segmentControl}
       {noMembers}
@@ -376,7 +376,7 @@ export const GroupDetail: React.FC<{ groupId: number }> = ({ groupId }) => {
   return (
     <>
       {header}
-      {pane.row ? (
+      {pane.wide ? (
         <View style={styles.columns}>
           <ScrollView
             style={styles.summaryColumn}

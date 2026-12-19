@@ -329,7 +329,7 @@ export const FriendBalance: React.FC<{ friendId: number }> = ({ friendId }) => {
         </SectionCell>
       )}
       ListHeaderComponent={
-        pane.row ? undefined : (
+        pane.wide ? undefined : (
           <>
             {/* In a right pane, the name and its menu head the page instead of the bar. */}
             {pane.inPane && !pane.row ? (
@@ -432,7 +432,7 @@ export const FriendBalance: React.FC<{ friendId: number }> = ({ friendId }) => {
           { label: t('balances.friend.add_expense'), icon: icons.add, onPress: addExpense },
         ]}
       />
-      {pane.row ? (
+      {pane.wide ? (
         <View style={styles.columns}>
           <ScrollView
             style={styles.summaryColumn}
