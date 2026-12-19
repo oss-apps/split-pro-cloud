@@ -1,12 +1,15 @@
 /**
  * Two panes (a list and what's open from it, side by side) need a wide window. Narrower windows
  * keep the phone layout: phones, iPhone Duo's outer display and its open display held upright,
- * Split View at half width, iPad in portrait.
+ * Split View at half width. iPad keeps it too (see `TWO_PANE_ON_IPAD`).
  */
 export const TWO_PANE_MIN_WIDTH = 700;
 
-/** iPad in landscape gets two panes too. `false` keeps iPad on the phone layout everywhere. */
-export const TWO_PANE_ON_IPAD = true;
+/**
+ * `true` gives iPad in landscape two panes too. Off until they're designed for iPad: its tab bar
+ * sits over the top of the right pane, and the number pad is a popover there.
+ */
+export const TWO_PANE_ON_IPAD = false;
 
 /**
  * Whether a window shows two panes: wide and landscape-shaped. Decided from the window's own size

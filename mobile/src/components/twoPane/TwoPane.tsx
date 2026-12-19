@@ -112,7 +112,8 @@ const PaneButton: React.FC<{ action: HeaderAction }> = ({ action }) => {
 
 /**
  * A tab's list and, next to it, what's open from it: a friend, group, expense or the add form,
- * like the phone layout's pushed screens (iPhone Duo open and held sideways, iPad in landscape).
+ * like the phone layout's pushed screens (iPhone Duo open and held sideways; iPad in landscape
+ * with `TWO_PANE_ON_IPAD`).
  * The list keeps its large title, with its header buttons floating next to it; the right pane's
  * buttons go in the screen's navigation bar, which iPhone Duo shows on the side. With nothing
  * open, the right pane shows `first` (the list's first row).

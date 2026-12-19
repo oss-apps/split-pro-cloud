@@ -1,11 +1,11 @@
 /**
- * Two panes only for a wide, landscape-shaped window on iOS, whatever the device: iPhone Duo open
- * and held sideways, iPad in landscape. Everything else keeps the phone layout.
+ * Two panes only for a wide, landscape-shaped window on an iPhone: iPhone Duo open and held
+ * sideways. Everything else, iPad included for now, keeps the phone layout.
  */
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { shouldShowTwoPanes } from './twoPaneRule';
+import { TWO_PANE_ON_IPAD, shouldShowTwoPanes } from './twoPaneRule';
 
 const iphone = { ios: true, isPad: false };
 const ipad = { ios: true, isPad: true };
@@ -32,8 +32,9 @@ describe('shouldShowTwoPanes', () => {
     assert.equal(shouldShowTwoPanes({ width: 688, height: 1032, ...ipad }), false);
   });
 
-  it('shows two panes on iPad in landscape, not in portrait', () => {
-    assert.equal(shouldShowTwoPanes({ width: 1376, height: 1032, ...ipad }), true);
+  it('keeps the phone layout on iPad, in landscape too (not designed for iPad yet)', () => {
+    assert.equal(TWO_PANE_ON_IPAD, false);
+    assert.equal(shouldShowTwoPanes({ width: 1376, height: 1032, ...ipad }), false);
     assert.equal(shouldShowTwoPanes({ width: 1032, height: 1376, ...ipad }), false);
   });
 
