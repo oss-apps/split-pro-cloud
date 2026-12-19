@@ -310,7 +310,9 @@
     "amount_over": "{{amount}} för mycket",
     "payers_mismatch": "De betalda beloppen blir {{paid}}, inte {{total}}.",
     "paid_value_label": "Vad {{name}} betalade",
-    "suggested": "Förslag"
+    "suggested": "Förslag",
+    "keypad_decimal": "Decimaltecken",
+    "keypad_delete": "Radera"
   },
   "groups": {
     "change_picture": "Byt bild",
