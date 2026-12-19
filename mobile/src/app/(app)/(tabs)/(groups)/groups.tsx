@@ -5,7 +5,7 @@ import { FlatList, Platform, RefreshControl, StyleSheet, View } from 'react-nati
 
 import { AddExpenseAction } from '@/components/expense';
 import { GroupBalanceRow } from '@/components/group/GroupBalanceRow';
-import { TwoPane, useTrackTab } from '@/components/twoPane/TwoPane';
+import { ColumnList, TwoPane, useTrackTab } from '@/components/twoPane/TwoPane';
 import {
   Avatar,
   EmptyState,
@@ -17,7 +17,7 @@ import {
   icons,
 } from '@/components/ui';
 import { api } from '@/lib/api';
-import { useTwoPane } from '@/lib/twoPane';
+import { useLayoutMode } from '@/lib/twoPane';
 import { colors, layout, spacing } from '@/theme/tokens';
 
 const openCreateGroup = () => router.push('/groups/new');
@@ -28,7 +28,7 @@ const Groups = () => {
   const groupsQuery = api.group.getAllGroupsWithBalances.useQuery();
   const archivedQuery = api.group.getAllGroupsWithBalances.useQuery({ archived: true });
   const [refreshing, setRefreshing] = useState(false);
-  const twoPane = useTwoPane();
+  const mode = useLayoutMode();
   useTrackTab('groups');
 
   const onRefresh = useCallback(() => {
@@ -142,7 +142,11 @@ const Groups = () => {
     </>
   );
 
-  if (!twoPane) {
+  if ('column' === mode) {
+    return <ColumnList tab="groups" title={t('tabs.groups')} list={content} />;
+  }
+
+  if ('panes' !== mode) {
     return content;
   }
 

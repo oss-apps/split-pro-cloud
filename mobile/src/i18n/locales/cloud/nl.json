@@ -310,7 +310,9 @@
     "amount_over": "{{amount}} te veel",
     "payers_mismatch": "De betaalde bedragen komen op {{paid}}, niet {{total}}.",
     "paid_value_label": "Wat {{name}} betaalde",
-    "suggested": "Voorgesteld"
+    "suggested": "Voorgesteld",
+    "keypad_decimal": "Decimal point",
+    "keypad_delete": "Delete"
   },
   "groups": {
     "change_picture": "Afbeelding wijzigen",

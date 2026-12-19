@@ -317,7 +317,9 @@
     "amount_over": "{{amount}} de más",
     "payers_mismatch": "Los importes pagados suman {{paid}}, no {{total}}.",
     "paid_value_label": "Lo que pagó {{name}}",
-    "suggested": "Sugerencia"
+    "suggested": "Sugerencia",
+    "keypad_decimal": "Decimal point",
+    "keypad_delete": "Delete"
   },
   "groups": {
     "change_picture": "Cambiar imagen",

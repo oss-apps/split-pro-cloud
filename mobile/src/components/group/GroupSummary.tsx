@@ -32,7 +32,9 @@ export const GroupSummary: React.FC<{
   members: Member[];
   showClear: boolean;
   onInfo: () => void;
-}> = ({ group, userId, groupBalances, members, showClear, onInfo }) => {
+  /** A card in a column (iPad pane) instead of running edge to edge: inset, with rounded corners. */
+  inset?: boolean;
+}> = ({ group, userId, groupBalances, members, showClear, onInfo, inset }) => {
   const { t } = useTranslation();
   const { name } = group;
   // The group screen isn't padded by `ScreenInsets`: the cover still runs under bars on the side
@@ -50,7 +52,11 @@ export const GroupSummary: React.FC<{
   return (
     <>
       <Pressable
-        style={[styles.cover, { marginLeft: -left, marginRight: -right }]}
+        style={[
+          styles.cover,
+          { marginLeft: -left, marginRight: -right },
+          inset ? styles.insetCover : null,
+        ]}
         accessibilityRole="button"
         accessibilityLabel={`${name}, ${t('groups.info')}`}
         onPress={onInfo}
@@ -163,6 +169,13 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
     backgroundColor: colors.cover,
     overflow: 'hidden',
+  },
+  insetCover: {
+    // Not `marginHorizontal`: the cover's own `marginLeft`/`marginRight` would win over it.
+    marginLeft: layout.sectionMargin,
+    marginRight: layout.sectionMargin,
+    borderRadius: radii.section,
+    borderCurve: 'continuous',
   },
   scrim: {
     position: 'absolute',

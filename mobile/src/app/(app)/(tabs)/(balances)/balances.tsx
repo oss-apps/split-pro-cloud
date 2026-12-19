@@ -16,11 +16,11 @@ import {
   Text,
   icons,
 } from '@/components/ui';
-import { TwoPane, useTrackTab } from '@/components/twoPane/TwoPane';
+import { ColumnList, TwoPane, useTrackTab } from '@/components/twoPane/TwoPane';
 import { WhatsNewSheet } from '@/components/whats-new/WhatsNewSheet';
 import { type RouterOutputs, api } from '@/lib/api';
 import { API_URL } from '@/lib/config';
-import { useTwoPane } from '@/lib/twoPane';
+import { useLayoutMode } from '@/lib/twoPane';
 import { colors, layout, spacing } from '@/theme/tokens';
 
 type Balance = RouterOutputs['user']['getBalances']['balances'][number];
@@ -36,7 +36,7 @@ const Balances = () => {
   const [settling, setSettling] = useState<Balance[]>();
   const selected = useRef<number | undefined>(undefined);
   const balances = query.data?.balances ?? [];
-  const twoPane = useTwoPane();
+  const mode = useLayoutMode();
   useTrackTab('balances');
 
   // The summary only returns the largest balance per person. Expand multi-currency
@@ -263,7 +263,11 @@ const Balances = () => {
     </>
   );
 
-  if (!twoPane) {
+  if ('column' === mode) {
+    return <ColumnList tab="balances" title={t('tabs.balances')} list={content} />;
+  }
+
+  if ('panes' !== mode) {
     return content;
   }
 

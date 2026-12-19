@@ -327,7 +327,9 @@
     "amount_over": "{{amount}} navíc",
     "payers_mismatch": "Zaplacené částky dávají dohromady {{paid}}, ne {{total}}.",
     "paid_value_label": "Kolik zaplatil(a) {{name}}",
-    "suggested": "Navrženo"
+    "suggested": "Navrženo",
+    "keypad_decimal": "Decimal point",
+    "keypad_delete": "Delete"
   },
   "groups": {
     "change_picture": "Změnit obrázek",

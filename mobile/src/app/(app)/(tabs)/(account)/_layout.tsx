@@ -3,18 +3,20 @@ import React from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { screenLayout } from '@/components/ui/ScreenInsets';
-import { useTwoPane } from '@/lib/twoPane';
+import { isPad, useLayoutMode } from '@/lib/twoPane';
 import {
   groupedScreenOptions,
   stackScreenOptions,
   tabRootOptions,
+  ownTitleIPadOptions,
   twoPaneRootOptions,
 } from '@/theme/navigation';
 
 // Edit profile, feedback and delete account are modals in (app)/_layout.tsx, over the tab bar.
 const AccountLayout = () => {
   const { t } = useTranslation();
-  const twoPane = useTwoPane();
+  // Two panes, or iPad's one column: the list shows its own title.
+  const ownTitle = 'phone' !== useLayoutMode();
 
   return (
     <Stack screenOptions={stackScreenOptions} screenLayout={screenLayout}>
@@ -24,7 +26,8 @@ const AccountLayout = () => {
           ...tabRootOptions,
           ...groupedScreenOptions,
           title: t('tabs.account'),
-          ...(twoPane ? twoPaneRootOptions : null),
+          ...(ownTitle ? twoPaneRootOptions : null),
+          ...(ownTitle && isPad ? ownTitleIPadOptions : null),
         }}
       />
       <Stack.Screen

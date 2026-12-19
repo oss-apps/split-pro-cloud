@@ -88,3 +88,11 @@ export const twoPaneRootOptions: NativeStackNavigationOptions = {
   headerTransparent: true,
   headerShadowVisible: false,
 };
+
+/**
+ * An iPad tab root with its own title row (two panes, or the one column): its lists start below
+ * that row, so UIKit's scroll edge effect (meant for content under the bar) would only blur them.
+ */
+export const ownTitleIPadOptions: NativeStackNavigationOptions = {
+  scrollEdgeEffects: { top: 'hidden', bottom: 'hidden', left: 'hidden', right: 'hidden' },
+};

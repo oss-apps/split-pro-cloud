@@ -1,7 +1,7 @@
 import { SplitType } from '@prisma/client';
 import React, { type RefObject, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, type TextInputInstance, View } from 'react-native';
+import { type LayoutChangeEvent, StyleSheet, type TextInputInstance, View } from 'react-native';
 
 import { useCategorySuggestion } from '~/hooks/useCategorySuggestion';
 import { toInteger, toUIString } from '~/utils/numbers';
@@ -12,6 +12,8 @@ import { layout, spacing } from '@/theme/tokens';
 import { api } from '@/lib/api';
 import { useAppConfig } from '@/lib/appConfig';
 import { confirmAction } from '@/lib/dialogs';
+import { isPad } from '@/lib/twoPane';
+import { PHONE_COLUMN } from '@/lib/twoPaneRule';
 import { hasNoPayer, isSplitWaitingForInvite, useAddExpenseStore } from '@/store/addExpenseStore';
 import { useRecentCurrencies } from '@/store/recentCurrencies';
 
@@ -45,6 +47,10 @@ export const AddExpenseForm: React.FC<{
 }> = ({ expenseId, isAmountTooLarge, amountRef, descriptionRef }) => {
   const { t } = useTranslation();
   const [currencyOpen, setCurrencyOpen] = useState(false);
+  // iPad: our number pad under the amount, and with room (a pane in landscape) the amount and pad
+  // beside the rest of the form.
+  const [formWidth, setFormWidth] = useState(0);
+  const wide = isPad && WIDE_FORM <= formWidth;
 
   const showFriends = useAddExpenseStore((s) => s.showFriends);
   const participants = useAddExpenseStore((s) => s.participants);
@@ -103,6 +109,77 @@ export const AddExpenseForm: React.FC<{
         })
       : undefined;
 
+  const details = (
+    <>
+      <Section style={styles.block}>
+        <View style={styles.description}>
+          <CategoryRow />
+          <View style={styles.grow}>
+            <Input
+              ref={descriptionRef}
+              inline
+              style={styles.field}
+              value={description}
+              onChangeText={setDescription}
+              placeholder={t('expense.description_placeholder')}
+              returnKeyType="done"
+              submitBehavior="blurAndSubmit"
+              autoCapitalize="sentences"
+              accessibilityLabel={t('expense.description_placeholder')}
+            />
+          </View>
+        </View>
+      </Section>
+      <Section
+        style={styles.rows}
+        dividerInset={layout.rowPadding}
+        footer={payersNote ?? (isWaitingForInvite ? t('expense.split_waiting') : defaultSplitNote)}
+      >
+        {group ? (
+          <ListRow
+            title={t('expense.detail.group')}
+            right={
+              <View style={styles.group}>
+                <Avatar id={group.id} artKey={group.artKey} name={group.name} group size={24} />
+                <Text color="secondaryLabel" numberOfLines={1} style={styles.groupName}>
+                  {group.name}
+                </Text>
+              </View>
+            }
+            accessory={expenseId ? undefined : 'chevron'}
+            onPress={
+              expenseId
+                ? undefined
+                : () =>
+                    confirmAction({
+                      title: t('expense.change_group'),
+                      message: t('expense.change_group_hint'),
+                      confirmLabel: t('common.continue'),
+                      cancelLabel: t('common.cancel'),
+                      onConfirm: () => {
+                        setGroup(undefined);
+                        if (currentUser) setParticipants([currentUser]);
+                      },
+                    })
+            }
+          />
+        ) : null}
+        <PaidByRow />
+        <SplitRow />
+      </Section>
+      <View style={styles.tools}>
+        <DateRow />
+        <ReceiptRow isEditing={!!expenseId} />
+      </View>
+      {/* Payments don't repeat, and expenses several people paid don't yet. */}
+      {SplitType.SETTLEMENT === splitType || payers?.length ? null : (
+        <Section footer={repeatFooter}>
+          <RepeatRow />
+        </Section>
+      )}
+    </>
+  );
+
   return (
     <>
       {!group || showSelector ? <ParticipantsInput isEditing={!!expenseId} /> : null}
@@ -110,79 +187,32 @@ export const AddExpenseForm: React.FC<{
         <SelectUserOrGroup />
       ) : (
         <>
-          <AmountField
-            ref={amountRef}
-            isAmountTooLarge={isAmountTooLarge}
-            autoFocus={!expenseId}
-            onPressCurrency={() => setCurrencyOpen(true)}
-          />
-          <Section style={styles.block}>
-            <View style={styles.description}>
-              <CategoryRow />
-              <View style={styles.grow}>
-                <Input
-                  ref={descriptionRef}
-                  inline
-                  style={styles.field}
-                  value={description}
-                  onChangeText={setDescription}
-                  placeholder={t('expense.description_placeholder')}
-                  returnKeyType="done"
-                  submitBehavior="blurAndSubmit"
-                  autoCapitalize="sentences"
-                  accessibilityLabel={t('expense.description_placeholder')}
+          {isPad ? (
+            <View
+              onLayout={(event: LayoutChangeEvent) => setFormWidth(event.nativeEvent.layout.width)}
+              style={wide ? styles.wide : null}
+            >
+              <View style={wide ? styles.amountColumn : null}>
+                <AmountField
+                  ref={amountRef}
+                  isAmountTooLarge={isAmountTooLarge}
+                  autoFocus={!expenseId}
+                  onPressCurrency={() => setCurrencyOpen(true)}
+                  keypad={isPad}
                 />
               </View>
+              <View style={wide ? styles.formColumn : null}>{details}</View>
             </View>
-          </Section>
-          <Section
-            style={styles.rows}
-            dividerInset={layout.rowPadding}
-            footer={
-              payersNote ?? (isWaitingForInvite ? t('expense.split_waiting') : defaultSplitNote)
-            }
-          >
-            {group ? (
-              <ListRow
-                title={t('expense.detail.group')}
-                right={
-                  <View style={styles.group}>
-                    <Avatar id={group.id} artKey={group.artKey} name={group.name} group size={24} />
-                    <Text color="secondaryLabel" numberOfLines={1} style={styles.groupName}>
-                      {group.name}
-                    </Text>
-                  </View>
-                }
-                accessory={expenseId ? undefined : 'chevron'}
-                onPress={
-                  expenseId
-                    ? undefined
-                    : () =>
-                        confirmAction({
-                          title: t('expense.change_group'),
-                          message: t('expense.change_group_hint'),
-                          confirmLabel: t('common.continue'),
-                          cancelLabel: t('common.cancel'),
-                          onConfirm: () => {
-                            setGroup(undefined);
-                            if (currentUser) setParticipants([currentUser]);
-                          },
-                        })
-                }
+          ) : (
+            <>
+              <AmountField
+                ref={amountRef}
+                isAmountTooLarge={isAmountTooLarge}
+                autoFocus={!expenseId}
+                onPressCurrency={() => setCurrencyOpen(true)}
               />
-            ) : null}
-            <PaidByRow />
-            <SplitRow />
-          </Section>
-          <View style={styles.tools}>
-            <DateRow />
-            <ReceiptRow isEditing={!!expenseId} />
-          </View>
-          {/* Payments don't repeat, and expenses several people paid don't yet. */}
-          {SplitType.SETTLEMENT === splitType || payers?.length ? null : (
-            <Section footer={repeatFooter}>
-              <RepeatRow />
-            </Section>
+              {details}
+            </>
           )}
         </>
       )}
@@ -200,7 +230,13 @@ export const AddExpenseForm: React.FC<{
   );
 };
 
+/** A form at least this wide (an iPad pane in landscape) puts the amount beside the rest. */
+const WIDE_FORM = 760;
+
 const styles = StyleSheet.create({
+  wide: { flexDirection: 'row', alignItems: 'flex-start' },
+  amountColumn: { width: PHONE_COLUMN + 2 * layout.sectionMargin },
+  formColumn: { flex: 1 },
   block: { marginBottom: spacing[4] },
   rows: { marginBottom: spacing[2] },
   description: {

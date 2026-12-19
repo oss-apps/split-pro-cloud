@@ -9,7 +9,7 @@ import { formatShortDate } from '~/utils/dates';
 
 import { type ActivityEntry, ActivityItem } from '@/components/activity/ActivityItem';
 import { AddExpenseAction, useCurrentUser } from '@/components/expense';
-import { TwoPane, useTrackTab } from '@/components/twoPane/TwoPane';
+import { ColumnList, TwoPane, useTrackTab } from '@/components/twoPane/TwoPane';
 import {
   EmptyState,
   FullScreenSpinner,
@@ -20,7 +20,7 @@ import {
 } from '@/components/ui';
 import { getDeviceLocale } from '@/i18n';
 import { api } from '@/lib/api';
-import { useTwoPane } from '@/lib/twoPane';
+import { useLayoutMode } from '@/lib/twoPane';
 import { colors, layout, spacing } from '@/theme/tokens';
 
 type ActivitySection = { key: string; title: string; data: ActivityEntry[] };
@@ -50,13 +50,15 @@ const Activity = () => {
   const [isSearching, setIsSearching] = useState(false);
   const searchBar = useRef<SearchBarCommands>(null);
   const query = search.trim().toLocaleLowerCase();
-  const twoPane = useTwoPane();
+  const mode = useLayoutMode();
+  // Two panes, or iPad's one column: the list has its own title and search field.
+  const ownTitle = 'phone' !== mode;
   useTrackTab('activity');
   // The phone layout searches in the navigation bar, two panes in the list: a search doesn't
   // carry over between them.
-  const [searchLayout, setSearchLayout] = useState(twoPane);
-  if (searchLayout !== twoPane) {
-    setSearchLayout(twoPane);
+  const [searchLayout, setSearchLayout] = useState(ownTitle);
+  if (searchLayout !== ownTitle) {
+    setSearchLayout(ownTitle);
     setSearch('');
     setIsSearching(false);
   }
@@ -163,7 +165,7 @@ const Activity = () => {
         // active; results scroll with their headers instead, like Mail's.
         stickySectionHeadersEnabled={!isSearching}
         // In a list pane (two panes) nothing is above the list: headers pin at its top.
-        StickyHeaderComponent={twoPane ? undefined : InsetStickyHeader}
+        StickyHeaderComponent={ownTitle ? undefined : InsetStickyHeader}
         renderSectionHeader={({ section }) => (
           <View style={styles.sectionHeader}>
             <Text variant="headline" accessibilityRole="header">
@@ -185,7 +187,7 @@ const Activity = () => {
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
       />
       {/* With two panes the list pane has its own search field. */}
-      {twoPane ? null : (
+      {ownTitle ? null : (
         <Stack.SearchBar
           barTintColor={colors.secondaryBackground}
           tintColor={colors.tint}
@@ -211,8 +213,27 @@ const Activity = () => {
     </>
   );
 
-  if (!twoPane) {
+  if (!ownTitle) {
     return content;
+  }
+
+  const searchField = (
+    <View style={styles.paneSearch}>
+      <SearchField
+        value={search}
+        onChangeText={(text) => {
+          setSearch(text);
+          setIsSearching(!!text);
+        }}
+        placeholder={t('activity.search_placeholder')}
+      />
+    </View>
+  );
+
+  if ('column' === mode) {
+    return (
+      <ColumnList tab="activity" title={t('tabs.activity')} header={searchField} list={content} />
+    );
   }
 
   const first = sections[0]?.data[0];
@@ -221,18 +242,7 @@ const Activity = () => {
       tab="activity"
       title={t('tabs.activity')}
       background="background"
-      header={
-        <View style={styles.paneSearch}>
-          <SearchField
-            value={search}
-            onChangeText={(text) => {
-              setSearch(text);
-              setIsSearching(!!text);
-            }}
-            placeholder={t('activity.search_placeholder')}
-          />
-        </View>
-      }
+      header={searchField}
       list={content}
       first={first && !query ? { kind: 'expense', expenseId: first.expenseId } : undefined}
     />

@@ -18,6 +18,7 @@ import { getFormSnapshot } from '@/components/add-expense/formChanges';
 import { useSaveExpense } from '@/components/add-expense/useSaveExpense';
 import { usePaneInsets } from '@/components/twoPane/paneInsets';
 import { usePaneNavigation } from '@/components/twoPane/paneNavigation';
+import { PaneTitle } from '@/components/twoPane/paneToolbar';
 import { FoldedPlaceholder, useFoldIntoPane } from '@/components/twoPane/TwoPaneSync';
 import { EmptyState, ModalHeader, Spinner, Text, toast } from '@/components/ui';
 import { api } from '@/lib/api';
@@ -75,6 +76,15 @@ export const AddExpense: React.FC<{ params: AddParams }> = ({ params }) => {
     (s) => s.actions,
   );
   const currentUser = useAddExpenseStore((s) => s.currentUser);
+  // Under the title in an iPad pane: who it's with.
+  const withWhom = useAddExpenseStore(
+    (s) =>
+      s.group?.name ??
+      s.participants
+        .filter((person) => person.id !== s.currentUser?.id)
+        .map((person) => person.name ?? person.email ?? '')
+        .join(', '),
+  );
   const meQuery = api.user.me.useQuery(undefined, SEED_QUERY_OPTIONS);
   const me = meQuery.data;
   const shortcut = !!params.shortcut;
@@ -266,7 +276,7 @@ export const AddExpense: React.FC<{ params: AddParams }> = ({ params }) => {
       keyboardShouldPersistTaps="handled"
       keyboardDismissMode="interactive"
     >
-      {pane.inPane ? (
+      {pane.inPane && !pane.row ? (
         <Text variant="headline" align="center" accessibilityRole="header" style={styles.title}>
           {title}
         </Text>
@@ -299,6 +309,7 @@ export const AddExpense: React.FC<{ params: AddParams }> = ({ params }) => {
         content
       )}
       {pane.inPane ? null : <Stack.Screen options={{ title, headerShadowVisible: false }} />}
+      <PaneTitle label={title} subtitle={withWhom || undefined} />
       <ModalHeader
         onCancel={pane.close}
         confirm={

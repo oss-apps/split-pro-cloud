@@ -4,12 +4,18 @@ import { useTranslation } from 'react-i18next';
 import { Platform } from 'react-native';
 
 import { screenLayout } from '@/components/ui/ScreenInsets';
-import { useTwoPane } from '@/lib/twoPane';
-import { stackScreenOptions, tabRootOptions, twoPaneRootOptions } from '@/theme/navigation';
+import { isPad, useLayoutMode } from '@/lib/twoPane';
+import {
+  ownTitleIPadOptions,
+  stackScreenOptions,
+  tabRootOptions,
+  twoPaneRootOptions,
+} from '@/theme/navigation';
 
 const BalancesLayout = () => {
   const { t } = useTranslation();
-  const twoPane = useTwoPane();
+  // Two panes, or iPad's one column: the list shows its own title.
+  const ownTitle = 'phone' !== useLayoutMode();
 
   return (
     <Stack screenOptions={stackScreenOptions} screenLayout={screenLayout}>
@@ -18,7 +24,8 @@ const BalancesLayout = () => {
         options={{
           ...tabRootOptions,
           title: 'android' === Platform.OS ? '' : t('tabs.balances'),
-          ...(twoPane ? twoPaneRootOptions : null),
+          ...(ownTitle ? twoPaneRootOptions : null),
+          ...(ownTitle && isPad ? ownTitleIPadOptions : null),
         }}
       />
     </Stack>

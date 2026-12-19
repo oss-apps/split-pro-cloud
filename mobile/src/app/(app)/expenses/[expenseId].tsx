@@ -6,6 +6,7 @@ import { Platform, RefreshControl, ScrollView, StyleSheet } from 'react-native';
 import { ExpenseDetails } from '@/components/expense-detail/ExpenseDetails';
 import { usePaneInsets } from '@/components/twoPane/paneInsets';
 import { usePaneNavigation } from '@/components/twoPane/paneNavigation';
+import { PaneTitle } from '@/components/twoPane/paneToolbar';
 import { FoldedPlaceholder, useFoldIntoPane } from '@/components/twoPane/TwoPaneSync';
 import { canDeleteExpense, canEditExpense } from '@/components/expense-detail/expenseDetail';
 import {
@@ -19,6 +20,7 @@ import {
 import { api } from '@/lib/api';
 import { confirmAction } from '@/lib/dialogs';
 import { haptics } from '@/lib/haptics';
+import { isPad } from '@/lib/twoPane';
 import { colors } from '@/theme/tokens';
 
 /**
@@ -131,6 +133,8 @@ export const ExpenseDetail: React.FC<{ expenseId: string }> = ({ expenseId }) =>
         contentContainerStyle={[
           styles.content,
           pane.inPane ? { paddingTop: paneInsets.top, paddingBottom: paneInsets.bottom } : null,
+          // iPad: a readable column, centered.
+          isPad ? styles.readable : null,
         ]}
         contentInsetAdjustmentBehavior={pane.inPane ? 'never' : 'automatic'}
         refreshControl={
@@ -146,6 +150,7 @@ export const ExpenseDetail: React.FC<{ expenseId: string }> = ({ expenseId }) =>
         {content}
       </ScrollView>
       {!isPreview && actions.length ? <HeaderActions actions={actions} /> : null}
+      <PaneTitle label={t('screens.expense')} />
     </>
   );
 };
@@ -157,6 +162,11 @@ const styles = StyleSheet.create({
   },
   content: {
     flexGrow: 1,
+  },
+  readable: {
+    width: '100%',
+    maxWidth: 560,
+    alignSelf: 'center',
   },
 });
 

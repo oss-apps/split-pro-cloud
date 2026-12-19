@@ -303,7 +303,9 @@
     "amount_over": "Lebih {{amount}}",
     "payers_mismatch": "Jumlah yang dibayar totalnya {{paid}}, bukan {{total}}.",
     "paid_value_label": "Yang dibayar {{name}}",
-    "suggested": "Saran"
+    "suggested": "Saran",
+    "keypad_decimal": "Decimal point",
+    "keypad_delete": "Delete"
   },
   "groups": {
     "change_picture": "Ubah gambar",
