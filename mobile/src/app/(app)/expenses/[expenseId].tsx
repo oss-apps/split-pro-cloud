@@ -6,6 +6,7 @@ import { Platform, RefreshControl, ScrollView, StyleSheet } from 'react-native';
 import { ExpenseDetails } from '@/components/expense-detail/ExpenseDetails';
 import { usePaneInsets } from '@/components/twoPane/paneInsets';
 import { usePaneNavigation } from '@/components/twoPane/paneNavigation';
+import { useToastAfterClose } from '@/components/ui/useToastAfterClose';
 import { PaneTitle } from '@/components/twoPane/paneToolbar';
 import { FoldedPlaceholder, useFoldIntoPane } from '@/components/twoPane/TwoPaneSync';
 import { canDeleteExpense, canEditExpense } from '@/components/expense-detail/expenseDetail';
@@ -32,6 +33,7 @@ export const ExpenseDetail: React.FC<{ expenseId: string }> = ({ expenseId }) =>
   const { t } = useTranslation();
   const isPreview = useIsPreview();
   const pane = usePaneNavigation();
+  const afterClose = useToastAfterClose();
   const paneInsets = usePaneInsets();
   // In a right pane nothing hides the spinner of a refetch in the background: show it for a pull.
   const [pulled, setPulled] = useState(false);
@@ -63,7 +65,8 @@ export const ExpenseDetail: React.FC<{ expenseId: string }> = ({ expenseId }) =>
                 utils.group.invalidate(),
                 utils.recurring.invalidate(),
               ]).catch(console.error);
-              toast.success(t('expense.detail.deleted'));
+              const message = t('expense.detail.deleted');
+              afterClose(() => toast.success(message));
               pane.close();
             },
             onError: (error) => toast.error(error.message || t('expense.detail.delete_failed')),

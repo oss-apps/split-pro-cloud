@@ -5,6 +5,7 @@ import { MAX_AMOUNT_CENTS, isAmountWithinLimit, toUIString } from '~/utils/numbe
 import { InvalidExpenseError, SETTLEMENT_PARTIES_MESSAGE } from '~/utils/splits';
 
 import { toast } from '@/components/ui';
+import { useToastAfterClose } from '@/components/ui/useToastAfterClose';
 import { api } from '@/lib/api';
 import { showMessage } from '@/lib/dialogs';
 import { usePaneNavigation } from '@/components/twoPane/paneNavigation';
@@ -46,6 +47,7 @@ export const useSaveExpense = (
   const { t } = useTranslation();
   const utils = api.useUtils();
   const pane = usePaneNavigation();
+  const afterClose = useToastAfterClose();
   const userMutation = api.user.addOrEditExpense.useMutation();
   const groupMutation = api.group.addOrEditExpense.useMutation();
   const rememberCurrency = useRecentCurrencies((s) => s.remember);
@@ -117,7 +119,8 @@ export const useSaveExpense = (
       utils.group.invalidate(),
       utils.recurring.invalidate(),
     ]).catch(console.error);
-    toast.success(expenseId ? t('expense.updated') : t('expense.added'));
+    const message = expenseId ? t('expense.updated') : t('expense.added');
+    afterClose(() => toast.success(message));
     beforeClose?.();
     pane.close();
 

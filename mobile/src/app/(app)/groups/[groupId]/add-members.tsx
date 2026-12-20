@@ -7,6 +7,7 @@ import { z } from 'zod';
 
 import { getPersonName } from '@/components/expense';
 import { useGroupDetails, useGroupIdParam } from '@/components/group/useGroupDetails';
+import { useToastAfterClose } from '@/components/ui/useToastAfterClose';
 import {
   Avatar,
   EmptyState,
@@ -39,6 +40,7 @@ type FriendSection = { key: string; title: string; data: Friend[] };
 /** Pick friends to add, or add someone new by email, like the web's `AddMembers` drawer. */
 const AddMembers = () => {
   const { t } = useTranslation();
+  const afterClose = useToastAfterClose();
   const groupId = useGroupIdParam();
   const utils = api.useUtils();
   const { group, notFound } = useGroupDetails(groupId);
@@ -64,7 +66,8 @@ const AddMembers = () => {
     await addMembersMutation.mutateAsync({ groupId, userIds });
     void utils.group.getGroupDetails.invalidate({ groupId });
     void utils.group.getAllGroups.invalidate();
-    toast.success(t('groups.members_added', { count: userIds.length }));
+    const message = t('groups.members_added', { count: userIds.length });
+    afterClose(() => toast.success(message));
     router.back();
     return true;
   };

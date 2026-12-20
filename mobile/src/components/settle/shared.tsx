@@ -6,6 +6,7 @@ import { StyleSheet } from 'react-native';
 import { toFixedNumber } from '~/utils/numbers';
 
 import { ModalHeader, Text, toast } from '@/components/ui';
+import { useToastAfterClose } from '@/components/ui/useToastAfterClose';
 import { api } from '@/lib/api';
 import { parseMoneyInput } from '@/lib/money';
 import { goBackOr } from '@/lib/navigation';
@@ -70,6 +71,7 @@ export const useSettleUpSave = (fallback: Href) => {
   const { t } = useTranslation();
   const utils = api.useUtils();
   const submitGuard = useSubmitGuard();
+  const afterClose = useToastAfterClose();
 
   return (save: () => Promise<boolean>) =>
     void runGuarded(
@@ -82,7 +84,8 @@ export const useSettleUpSave = (fallback: Href) => {
         utils.user.invalidate().catch(console.error);
         utils.group.invalidate().catch(console.error);
         // Plays the success haptic.
-        toast.success(t('balances.settle.saved'));
+        const message = t('balances.settle.saved');
+        afterClose(() => toast.success(message));
         goBackOr(fallback);
         return true;
       },

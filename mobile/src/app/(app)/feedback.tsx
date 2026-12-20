@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { Platform, ScrollView, StyleSheet, type TextInputInstance } from 'react-native';
 
 import { Input, ModalHeader, Section, icons, toast } from '@/components/ui';
+import { useToastAfterClose } from '@/components/ui/useToastAfterClose';
 import { api } from '@/lib/api';
 import { showMessage } from '@/lib/dialogs';
 import { type DraftKey, keyForDraft } from '@/lib/draftKey';
@@ -20,6 +21,7 @@ const MAX_LENGTH = 5000;
 /** Port of the web's src/components/Account/SubmitFeedback.tsx, as a modal form. */
 const Feedback = () => {
   const { t } = useTranslation();
+  const afterClose = useToastAfterClose();
   const submitFeedback = api.user.submitFeedback.useMutation();
   const [feedback, setFeedback] = useState('');
   // Resending the same text (a double tap, a retry after an error) reuses its key, so it's saved
@@ -57,7 +59,8 @@ const Feedback = () => {
       return false;
     }
 
-    toast.success(t('account.feedback_sent'));
+    const message = t('account.feedback_sent');
+    afterClose(() => toast.success(message));
     allowClose();
     goBackOr('/account');
     return true;

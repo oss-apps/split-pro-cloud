@@ -4,6 +4,7 @@ import { ScrollView, StyleSheet, type TextInputInstance, View } from 'react-nati
 
 import { useCurrentUser } from '@/components/expense';
 import { Avatar, Input, ModalHeader, Section, Text, icons, toast } from '@/components/ui';
+import { useToastAfterClose } from '@/components/ui/useToastAfterClose';
 import { api } from '@/lib/api';
 import { showMessage } from '@/lib/dialogs';
 import { goBackOr, useConfirmDiscard } from '@/lib/navigation';
@@ -14,6 +15,7 @@ import { colors, spacing } from '@/theme/tokens';
 /** Port of the web's src/components/Account/UpdateDetails.tsx, as a modal form like Contacts' edit. */
 const EditProfile = () => {
   const { t } = useTranslation();
+  const afterClose = useToastAfterClose();
   const user = useCurrentUser();
   const utils = api.useUtils();
   const updateDetails = api.user.updateUserDetail.useMutation();
@@ -49,7 +51,8 @@ const EditProfile = () => {
 
     // Saved: a failed refresh shouldn't keep the screen open.
     await utils.user.me.invalidate().catch(console.warn);
-    toast.success(t('account.details_updated'));
+    const message = t('account.details_updated');
+    afterClose(() => toast.success(message));
     allowClose();
     goBackOr('/account');
     return true;

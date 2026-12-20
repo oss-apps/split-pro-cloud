@@ -38,6 +38,7 @@ import {
   toast,
 } from '@/components/ui';
 import { useSideInsets } from '@/components/ui/ScreenInsets';
+import { useToastAfterClose } from '@/components/ui/useToastAfterClose';
 import { usePaneNavigation } from '@/components/twoPane/paneNavigation';
 import { PaneTitle } from '@/components/twoPane/paneToolbar';
 import { usePaneInsets } from '@/components/twoPane/paneInsets';
@@ -77,6 +78,7 @@ const BackGapFade = ({ headerHeight }: { headerHeight: number }) => {
 export const FriendBalance: React.FC<{ friendId: number }> = ({ friendId }) => {
   const { t } = useTranslation();
   const pane = usePaneNavigation();
+  const afterClose = useToastAfterClose();
   const paneInsets = usePaneInsets();
   const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
@@ -148,10 +150,11 @@ export const FriendBalance: React.FC<{ friendId: number }> = ({ friendId }) => {
       return;
     }
 
-    toast.success(t('balances.friend.removed', { name: friendName }));
+    const message = t('balances.friend.removed', { name: friendName });
+    afterClose(() => toast.success(message));
     utils.user.invalidate().catch(console.error);
     pane.close();
-  }, [deleteFriendMutation, friendId, friendName, t, utils, pane]);
+  }, [deleteFriendMutation, friendId, friendName, t, utils, pane, afterClose]);
 
   const confirmRemove = useCallback(() => {
     // Same rule as the server: only friends without outstanding balances can be removed.
