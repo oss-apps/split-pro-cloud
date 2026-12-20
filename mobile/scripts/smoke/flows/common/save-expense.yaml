@@ -1,0 +1,16 @@
+# Saves the expense being added and checks it's on the page it was added from. On iOS the rows of
+# that list aren't exposed to XCTest, so there it checks the page is back; smoke.mjs checks what
+# the server stored on both platforms.
+appId: app.splitpro
+---
+- tapOn: 'Save'
+- extendedWaitUntil:
+    visible: 'Settle up'
+    timeout: 20000
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - extendedWaitUntil:
+          visible: '${NAME}.*'
+          timeout: 20000

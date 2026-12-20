@@ -1,0 +1,21 @@
+# The smoke suite, run in this order by scripts/smoke/smoke.mjs (see RELEASING.md). Flow 01 signs in;
+# the rest each launch the app cold and start from the Balances tab, signed in. They share the
+# seeded server's data, so the order matters; a failure stops the run.
+flows:
+  - '*'
+executionOrder:
+  continueOnFailure: false
+  flowsOrder:
+    - 01-sign-in
+    - 02-tabs
+    - 03-groups
+    - 04-split-types
+    - 05-multiple-payers
+    - 06-edit-delete
+    - 07-friend-settle-up
+    - 08-activity-search
+    - 09-stats
+    - 10-account-settings
+    - 11-invite-link
+    - 12-lifecycle
+    - 13-quick-action

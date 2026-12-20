@@ -1,0 +1,26 @@
+# In a new expense: opens the split sheet, picks ${MODE} (Percent, Exact, Shares or Adjust), gives
+# me ${MINE} and the friend ${THEIRS}, checks ${CHECK} shows, and closes the sheet with Done.
+appId: app.splitpro
+---
+- tapOn: "Change how it's split"
+- extendedWaitUntil:
+    visible: 'Split equally'
+    timeout: 10000
+- tapOn: ${MODE}
+- tapOn: 'Split value for ${USER_NAME}'
+- eraseText
+- inputText: ${MINE}
+- tapOn: 'Split value for ${FRIEND}'
+- eraseText
+- inputText: ${THEIRS}
+# iOS's number pad has no return key; the sheet's Done is above it anyway.
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - hideKeyboard
+- assertVisible: ${CHECK}
+- tapOn: 'Done'
+- extendedWaitUntil:
+    visible: "Change how it's split"
+    timeout: 5000

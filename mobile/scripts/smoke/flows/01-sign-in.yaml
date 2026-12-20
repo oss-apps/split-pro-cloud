@@ -1,0 +1,31 @@
+# Fresh install: launch, force-stop, launch again (where an over-the-air update would apply), then
+# sign in with the store reviewers' fixed-code login (no email is sent).
+appId: app.splitpro
+---
+- launchApp:
+    clearState: true
+    clearKeychain: true
+- extendedWaitUntil:
+    visible: 'Send code'
+    timeout: 60000
+- stopApp
+- launchApp:
+    stopApp: false
+- extendedWaitUntil:
+    visible: 'Send code'
+    timeout: 60000
+- tapOn: 'Enter your email'
+- inputText: ${EMAIL}
+- tapOn: 'Send code'
+- extendedWaitUntil:
+    visible: 'Check your email'
+    timeout: 30000
+- tapOn: 'Code'
+- inputText: ${CODE}
+# A full code submits itself; Verify is only there if it didn't.
+- tapOn:
+    text: 'Verify'
+    optional: true
+- extendedWaitUntil:
+    visible: 'No balances yet'
+    timeout: 30000

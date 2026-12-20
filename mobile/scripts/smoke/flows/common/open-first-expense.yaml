@@ -1,0 +1,24 @@
+# On a group page: opens the newest expense, ${NAME}. On iOS the expense rows aren't exposed to
+# XCTest, so it taps the first row under "Today" by position and checks the expense opened.
+appId: app.splitpro
+---
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - tapOn: '${NAME}.*'
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - retry:
+          maxRetries: 3
+          commands:
+            - tapOn:
+                point: '50%, 66%'
+            - extendedWaitUntil:
+                visible: 'Added by .*'
+                timeout: 3000
+- extendedWaitUntil:
+    visible: '${NAME}'
+    timeout: 10000

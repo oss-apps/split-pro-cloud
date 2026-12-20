@@ -2,7 +2,11 @@
 # mobile/RELEASING.md. The release description is the store "What's new" text.
 #
 # 1. prepare: checks the tag and notes (500 characters at most, Google Play's limit), and stops
-#    if another app release run is still going.
+#    if another app release run is still going, or if the iOS smoke test hasn't passed for the
+#    tagged commit (the `mobile-smoke/ios` status from the run on a Mac).
+#    smoke-android / smoke-gate: the Android smoke test runs on the tagged commit
+#    (mobile-smoke.yml), then nothing below publishes unless both platforms passed for that exact
+#    commit within the last few hours (scripts/release/smoke-gate.mjs).
 # 2. decide: compares the native fingerprint of the tagged code with the runtime version of the
 #    latest production store build on each platform (scripts/release/ota.mjs). If both match,
 #    the release is JS-only and ota-update publishes it with Expo Update to the `production`
@@ -56,6 +60,7 @@ jobs:
     permissions:
       contents: read
       actions: read
+      statuses: read
     outputs:
       version: ${{ steps.version.outputs.version }}
       notes: ${{ steps.notes.outputs.notes }}
@@ -99,6 +104,12 @@ jobs:
           # save failed the job after the builds had finished.
           package-manager-cache: false
 
+      # Fails early, before the Android run, with how to run it. smoke-gate checks again at the end.
+      - name: iOS smoke test passed for this commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node mobile/scripts/release/ota.mjs gate --commit "$(git rev-parse HEAD)" --github --platforms ios
+
       - name: Version from tag
         id: version
         run: |
@@ -133,6 +144,40 @@ jobs:
             echo
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
+
+  smoke-android:
+    needs: prepare
+    permissions:
+      contents: read
+      statuses: write
+    uses: ./.github/workflows/mobile-smoke.yml
+    with:
+      ref: ${{ inputs.tag || github.event.release.tag_name }}
+
+  # Both platforms passed the smoke test for the tagged commit, recently enough.
+  smoke-gate:
+    needs: [prepare, smoke-android]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      statuses: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.TAG }}
+          persist-credentials: false
+          sparse-checkout: mobile/scripts/release
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24.24.0
+          package-manager-cache: false
+
+      - name: Smoke test passed on Android and iOS
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node mobile/scripts/release/ota.mjs gate --commit "$(git rev-parse HEAD)" --github
 
   decide:
     needs: prepare
@@ -272,7 +317,7 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
   ota-update:
-    needs: [prepare, decide]
+    needs: [prepare, decide, smoke-gate]
     if: needs.decide.outputs.mode == 'update'
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -386,9 +431,10 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
   build-and-test-tracks:
-    needs: [prepare, decide]
-    # Runs unless the release went out as an update, even if the check itself failed.
-    if: ${{ !cancelled() && needs.prepare.result == 'success' && needs.decide.outputs.mode != 'update' }}
+    needs: [prepare, decide, smoke-gate]
+    # Runs unless the release went out as an update, even if the check itself failed; never
+    # without a smoke test pass.
+    if: ${{ !cancelled() && needs.prepare.result == 'success' && needs.smoke-gate.result == 'success' && needs.decide.outputs.mode != 'update' }}
     runs-on: ubuntu-latest
     timeout-minutes: 150
     outputs:

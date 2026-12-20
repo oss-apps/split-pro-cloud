@@ -1,0 +1,25 @@
+# The home screen quick action (long-press the app icon) opens a new expense.
+appId: app.splitpro
+---
+- runFlow: common/launch.yaml
+- pressKey: Home
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      # The app drawer.
+      - swipe:
+          start: '50%, 85%'
+          end: '50%, 20%'
+      - waitForAnimationToEnd
+      - longPressOn: 'SplitPro'
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - runFlow: common/ios-icon-press.yaml
+# The shortcuts: "Add an expense…" (iOS) or "Split in/with…" (Android) for recent groups and friends.
+- tapOn: 'Add an expense.*|Split in .*|Split with .*'
+- extendedWaitUntil:
+    visible: 'Enter amount'
+    timeout: 20000

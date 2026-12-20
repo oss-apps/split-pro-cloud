@@ -1,0 +1,14 @@
+# On a group or friend page: starts an expense of ${AMOUNT} called ${NAME}.
+appId: app.splitpro
+---
+- tapOn:
+    text: 'Add expense'
+    index: 0
+- extendedWaitUntil:
+    visible: 'Enter amount'
+    timeout: 10000
+- tapOn: 'Enter amount'
+- inputText: ${AMOUNT}
+- tapOn: 'Enter description'
+- inputText: ${NAME}
+- hideKeyboard

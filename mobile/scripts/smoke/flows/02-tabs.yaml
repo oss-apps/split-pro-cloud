@@ -1,0 +1,21 @@
+# Every tab, each by something only it shows.
+appId: app.splitpro
+---
+- runFlow: common/launch.yaml
+- assertVisible: 'No balances yet'
+- tapOn: 'Groups'
+- extendedWaitUntil:
+    visible: 'Create group'
+    timeout: 20000
+- tapOn: 'Activity'
+- extendedWaitUntil:
+    visible: 'No activity yet'
+    timeout: 20000
+- tapOn: 'Account'
+- extendedWaitUntil:
+    visible: 'Edit details'
+    timeout: 20000
+- tapOn: 'Balances'
+- extendedWaitUntil:
+    visible: 'No balances yet'
+    timeout: 20000

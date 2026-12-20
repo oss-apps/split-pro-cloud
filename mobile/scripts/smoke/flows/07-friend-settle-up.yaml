@@ -1,0 +1,36 @@
+# The friend's page from Balances, with what the expenses so far left them owing (183.00), then
+# settle up in full.
+appId: app.splitpro
+---
+- runFlow: common/launch.yaml
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - extendedWaitUntil:
+          visible: '${FRIEND}.*'
+          timeout: 20000
+      - tapOn: '${FRIEND}.*'
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - retry:
+          maxRetries: 5
+          commands:
+            - tapOn:
+                point: '50%, 38%'
+            - extendedWaitUntil:
+                visible: '${FRIEND}, More'
+                timeout: 3000
+- extendedWaitUntil:
+    visible: '.*183\.00.*'
+    timeout: 20000
+- tapOn: 'Settle up'
+- extendedWaitUntil:
+    visible: '${FRIEND} is paying you'
+    timeout: 10000
+- tapOn: 'Save'
+- extendedWaitUntil:
+    visible: '(?i).*settled up.*'
+    timeout: 20000

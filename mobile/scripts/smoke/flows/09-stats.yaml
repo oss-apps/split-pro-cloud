@@ -1,0 +1,27 @@
+# Stats ("Your share" in Activity): week, month and year, and a day's bar.
+appId: app.splitpro
+---
+- runFlow: common/launch.yaml
+- tapOn: 'Activity'
+- tapOn: 'Your share'
+- extendedWaitUntil:
+    visible: 'Across groups and friends'
+    timeout: 20000
+- tapOn: 'Week'
+- extendedWaitUntil:
+    visible: '.* a day on average'
+    timeout: 10000
+- tapOn: 'Year'
+- extendedWaitUntil:
+    visible: 'January \d{4}, .*'
+    timeout: 10000
+- tapOn: 'Month'
+- extendedWaitUntil:
+    visible: '\w+day,? (\w+ \d+|\d+ \w+), .*'
+    timeout: 10000
+# Today's bar, the only one with spending: it shows that day's total.
+# Day labels: "Sunday, December 20, US$12.00" or "Sunday 20 December, US$12.00", by region.
+- tapOn: '\w+day,? (\w+ \d+|\d+ \w+), US\$[1-9].*'
+- extendedWaitUntil:
+    visible: '\d+ expenses?'
+    timeout: 10000

@@ -1,0 +1,30 @@
+# Activity lists what happened, and its search finds an expense.
+appId: app.splitpro
+---
+- runFlow: common/launch.yaml
+- tapOn: 'Activity'
+- extendedWaitUntil:
+    visible: 'Your share'
+    timeout: 20000
+- assertNotVisible: 'No activity yet'
+- assertVisible: 'You paid for Smoke shares.*'
+# Android: the search button in the header. iOS: the search field above the list, shown by
+# pulling the list down.
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - tapOn: 'Search'
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - swipe:
+          start: '50%, 30%'
+          end: '50%, 55%'
+      - tapOn: 'Search activity'
+- inputText: 'Smoke shares'
+- extendedWaitUntil:
+    visible: '.*Smoke shares.*'
+    timeout: 20000
+- assertNotVisible: '.*Smoke percent.*'

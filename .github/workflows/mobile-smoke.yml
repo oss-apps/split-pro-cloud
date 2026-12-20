@@ -1,0 +1,129 @@
+# The app's smoke test on Android: a release build of the commit, every main flow tapped through on
+# an emulator against a seeded local server (mobile/scripts/smoke, see mobile/RELEASING.md).
+# A pass posts the `mobile-smoke/android` commit status, which the release gate requires along with
+# `mobile-smoke/ios` from the run on a Mac (GitHub's macOS runners don't have the Xcode the app
+# needs yet).
+#
+# Runs on pull requests that touch the app (on the PR's head commit), and from Mobile release on
+# the release tag before anything is published.
+name: Mobile smoke
+
+on:
+  pull_request:
+    paths:
+      - 'mobile/**'
+      - '.github/workflows/mobile-smoke.yml'
+  workflow_call:
+    inputs:
+      ref:
+        description: The tag or commit to test.
+        required: true
+        type: string
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: The branch, tag or commit to test.
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  statuses: write
+
+concurrency:
+  group: mobile-smoke-${{ inputs.ref || github.event.pull_request.head.sha || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: splitpro_smoke
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      SMOKE_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/splitpro_smoke
+      SKIP_ENV_VALIDATION: '1'
+      NEXT_TELEMETRY_DISABLED: '1'
+      MAESTRO_VERSION: 2.14.0
+      GH_TOKEN: ${{ github.token }}
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref || github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+
+      # The web app (the test's server) installs with the root's pnpm, the app with mobile's.
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24.24.0
+          package-manager-cache: false
+
+      - name: Install
+        run: |
+          pnpm install --frozen-lockfile
+          (cd mobile && npx -y pnpm@10.32.1 install --frozen-lockfile)
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+
+      - name: Install Maestro
+        run: |
+          curl -fsSL https://get.maestro.mobile.dev | bash
+          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+
+      # Built before the emulator starts, so the emulator isn't waiting on Gradle.
+      - name: Release build
+        run: node mobile/scripts/smoke/smoke.mjs --platform android --build-only --ci
+        env:
+          SMOKE_OUT_DIR: ${{ runner.temp }}/splitpro-smoke
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      # Same phone size as the local SplitPro_Smoke emulator (the flows tap a few spots by position).
+      - name: Smoke test on the emulator
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: 36
+          target: google_apis
+          arch: x86_64
+          profile: pixel_9
+          cores: 4
+          ram-size: 4096M
+          emulator-boot-timeout: 900
+          script: node mobile/scripts/smoke/smoke.mjs --platform android --skip-build --ci
+        env:
+          SMOKE_OUT_DIR: ${{ runner.temp }}/splitpro-smoke
+
+      - name: Logs and screenshots
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mobile-smoke-android
+          path: ${{ runner.temp }}/splitpro-smoke
+          if-no-files-found: ignore
+          retention-days: 14

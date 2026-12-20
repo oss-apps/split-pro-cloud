@@ -1,0 +1,28 @@
+# From the tabs, opens the seeded group. On iOS the rows of the Groups list are beyond what XCTest
+# exposes (see README.md), so it taps the first row by position and checks the group opened.
+appId: app.splitpro
+---
+- tapOn: 'Groups'
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - extendedWaitUntil:
+          visible: '${GROUP}.*'
+          timeout: 20000
+      - tapOn: '${GROUP}.*'
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - retry:
+          maxRetries: 5
+          commands:
+            - tapOn:
+                point: '50%, 24%'
+            - extendedWaitUntil:
+                visible: '${GROUP}, Group info'
+                timeout: 3000
+- extendedWaitUntil:
+    visible: 'Settle up'
+    timeout: 20000

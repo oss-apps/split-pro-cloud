@@ -1,0 +1,54 @@
+# Groups: create one, add a member, share its invite link, and open the seeded group.
+appId: app.splitpro
+---
+- runFlow: common/launch.yaml
+- tapOn: 'Groups'
+- tapOn: 'Create group'
+- extendedWaitUntil:
+    visible: 'Create a group'
+    timeout: 10000
+- tapOn: 'Group name'
+- inputText: 'Smoke Party'
+- hideKeyboard
+- tapOn: 'Create'
+- extendedWaitUntil:
+    visible: 'Just you so far'
+    timeout: 20000
+- tapOn:
+    text: 'Add members'
+    index: 0
+- extendedWaitUntil:
+    visible: '${OTHER}.*'
+    timeout: 20000
+- tapOn: '${OTHER}.*'
+- tapOn: 'Done'
+- extendedWaitUntil:
+    visible: 'No expenses yet'
+    timeout: 20000
+# The member shows in the header (iOS reads the header as one label; smoke.mjs checks the server).
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - assertVisible: '${OTHER}'
+# The invite link opens the system share sheet; close it and the group is still there.
+- tapOn: 'Invite'
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - waitForAnimationToEnd
+      - back
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - extendedWaitUntil:
+          visible: 'dismiss pop-up'
+          timeout: 10000
+      - tapOn: 'dismiss pop-up'
+- extendedWaitUntil:
+    visible: 'Smoke Party, Group info'
+    timeout: 10000
+- tapOn: 'Navigate up|Back'
+- runFlow: common/open-group.yaml

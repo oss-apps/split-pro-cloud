@@ -1,0 +1,54 @@
+# An expense in the seeded group with each way of splitting it. smoke.mjs checks what the server
+# stored for each.
+appId: app.splitpro
+---
+- runFlow: common/launch.yaml
+- runFlow: common/open-group.yaml
+
+- runFlow:
+    file: common/new-expense.yaml
+    env: { AMOUNT: '30', NAME: 'Smoke equal' }
+- assertVisible: '.*15\.00 each'
+- runFlow:
+    file: common/save-expense.yaml
+    env: { NAME: 'Smoke equal' }
+
+- runFlow:
+    file: common/new-expense.yaml
+    env: { AMOUNT: '50', NAME: 'Smoke exact' }
+- runFlow:
+    file: common/split.yaml
+    env: { MODE: 'Exact', MINE: '10', THEIRS: '40', CHECK: 'Remaining USD 0\.00.*' }
+- runFlow:
+    file: common/save-expense.yaml
+    env: { NAME: 'Smoke exact' }
+
+- runFlow:
+    file: common/new-expense.yaml
+    env: { AMOUNT: '80', NAME: 'Smoke percent' }
+- runFlow:
+    file: common/split.yaml
+    env: { MODE: 'Percent', MINE: '25', THEIRS: '75', CHECK: 'USD 60\.00' }
+- runFlow:
+    file: common/save-expense.yaml
+    env: { NAME: 'Smoke percent' }
+
+- runFlow:
+    file: common/new-expense.yaml
+    env: { AMOUNT: '42', NAME: 'Smoke shares' }
+- runFlow:
+    file: common/split.yaml
+    env: { MODE: 'Shares', MINE: '1', THEIRS: '2', CHECK: 'Total shares 3' }
+- runFlow:
+    file: common/save-expense.yaml
+    env: { NAME: 'Smoke shares' }
+
+- runFlow:
+    file: common/new-expense.yaml
+    env: { AMOUNT: '40', NAME: 'Smoke adjust' }
+- runFlow:
+    file: common/split.yaml
+    env: { MODE: 'Adjust', MINE: '0', THEIRS: '10', CHECK: 'USD 25\.00' }
+- runFlow:
+    file: common/save-expense.yaml
+    env: { NAME: 'Smoke adjust' }

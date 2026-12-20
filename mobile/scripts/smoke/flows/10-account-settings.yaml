@@ -1,0 +1,35 @@
+# Account settings: the default currency, and the app's language (German, then back to the phone's).
+appId: app.splitpro
+---
+- runFlow: common/launch.yaml
+- tapOn: 'Account'
+- tapOn: 'Default currency, USD'
+- extendedWaitUntil:
+    visible: 'Search currencies'
+    timeout: 10000
+- tapOn: 'Euro, EUR'
+- extendedWaitUntil:
+    visible: 'Default currency, EUR'
+    timeout: 10000
+- tapOn: 'Default currency, EUR'
+- extendedWaitUntil:
+    visible: 'Search currencies'
+    timeout: 10000
+- tapOn: 'US Dollar, USD'
+- extendedWaitUntil:
+    visible: 'Default currency, USD'
+    timeout: 10000
+
+- tapOn: 'Language, .*'
+- tapOn: 'Deutsch'
+- extendedWaitUntil:
+    visible: 'Handysprache.*'
+    timeout: 10000
+- tapOn: 'Handysprache.*'
+- extendedWaitUntil:
+    visible: 'Phone language.*'
+    timeout: 10000
+- tapOn: 'Navigate up|Back'
+- extendedWaitUntil:
+    visible: 'Edit details'
+    timeout: 10000

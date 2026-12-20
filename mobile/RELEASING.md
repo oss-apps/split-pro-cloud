@@ -78,9 +78,19 @@ The server and web app still deploy on every merge.
    "What's new", so keep it to plain sentences, at most 500 characters (Google Play's limit). The
    HTML comment at the end only tracks the included PRs and is removed. For a minor or major
    version, change the tag (e.g. `mobile-v1.1.0`) and the title.
-4. **Test before you publish.** Publishing ships: there is no approval step after it. Check the
-   changes on `main` first, e.g. with a `preview` build or a local run.
-5. **Publish the release.** The _Mobile release_ workflow first checks whether the native code
+4. **Run the smoke test on a Mac, on the commit you'll release** (the tip of `main`, pushed):
+
+   ```sh
+   node mobile/scripts/smoke/smoke.mjs
+   ```
+
+   It taps through every main flow on Android and iOS (see [Smoke test](#smoke-test)) and posts
+   the `mobile-smoke/ios` and `mobile-smoke/android` statuses on the commit. Publishing ships:
+   there is no approval step after it, and nothing is published without a pass on both platforms
+   for the exact commit within the last 6 hours.
+
+5. **Publish the release.** The workflow first checks that the iOS smoke test passed for the
+   tagged commit, then runs the Android one on CI, and stops if either didn't pass. Then it checks whether the native code
    changed since the current store builds (see [Over-the-air updates](#over-the-air-updates)). If
    it didn't, it publishes the release as an over-the-air update and stops there. Otherwise it
    builds both apps on EAS with that version, puts them on TestFlight and Play internal testing
@@ -141,6 +151,32 @@ The scripts the workflows use live in `mobile/scripts/release/` and run with pla
 install). Add `--dry-run` to print the API requests without sending them. Their tests run with
 `node --test mobile/scripts/release/release.test.mjs`.
 
+### Smoke test
+
+`node mobile/scripts/smoke/smoke.mjs` (from the repo root, on a clean checkout of the commit) is
+the one command to run before any release, update or store build. It builds release apps of the
+commit on this machine (never on EAS), runs every main flow with Maestro on a dedicated Android
+emulator and iOS simulator against a seeded local server, and checks what the server stored. The
+flows and how it works are in `scripts/smoke/README.md`.
+
+- **Time.** About 25 minutes the first time (cold native builds), then about 15: a minute of
+  JS-only builds per platform and 6 to 7 minutes of flows each. `--platform android` or
+  `--platform ios` runs one.
+- **Needs.** Xcode, the Android SDK with an emulator image, Java 17, Docker, `pnpm install` in
+  the root and in `mobile/`, and Maestro
+  (`curl -fsSL https://get.maestro.mobile.dev | MAESTRO_VERSION=2.14.0 bash`). It says what's
+  missing.
+- **The record.** A pass on a clean checkout writes a marker in the repo's git directory and posts
+  the `mobile-smoke/<platform>` commit status. A failed run, or one with uncommitted changes to
+  the app or server, records nothing.
+- **The gate.** `scripts/release/smoke-gate.mjs`. A pass counts for 6 hours
+  (`SMOKE_MAX_AGE_HOURS`). _Mobile release_ needs `mobile-smoke/ios` on the tagged commit before
+  it starts, runs the Android test itself (`.github/workflows/mobile-smoke.yml`, also on every
+  pull request that changes `mobile/`), and then needs both before the update or the store builds.
+  `ota.mjs publish` needs both too. iOS runs on a Mac because GitHub's macOS runners don't have
+  the Xcode the app builds with yet; the `mobile-smoke/ios` status can be made a required check
+  for pull requests in the branch rules.
+
 ### Over-the-air updates
 
 The apps include `expo-updates`, so JS-only changes can reach phones without a store review.
@@ -151,6 +187,16 @@ The apps include `expo-updates`, so JS-only changes can reach phones without a s
   native code and native config (native packages, config plugins, icons, splash, google-services
   file). An update only reaches builds with the same hash, so an update can't land on a binary
   missing the native code it needs. App version and build numbers aren't part of the hash.
+- **From your machine.** The workflow is the usual way. To publish an update by hand, use the
+  release script, never `eas update` directly: it refuses unless the smoke test passed for the
+  checked-out commit on both platforms (a marker on this machine or the commit statuses) and the
+  tree is clean, then runs `eas update` the way the workflow does. From `mobile/`, with the EAS env
+  loaded and `GOOGLE_SERVICES_JSON` set (see [Building and shipping by hand](#building-and-shipping-by-hand)):
+
+  ```sh
+  node scripts/release/ota.mjs publish --version 1.0.18 --notes-file notes.txt   # --dry-run first
+  ```
+
 - **How the workflow decides.** On publishing a `mobile-v*` release, the `decide` job computes the
   fingerprint of the tagged code (`eas fingerprint:generate --build-profile production`) and
   compares it with the runtime version of the latest finished production store build on each

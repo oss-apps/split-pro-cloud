@@ -1,0 +1,7 @@
+# Cold launch, signed in: the Balances tab.
+appId: app.splitpro
+---
+- launchApp
+- extendedWaitUntil:
+    visible: 'Search friends'
+    timeout: 60000

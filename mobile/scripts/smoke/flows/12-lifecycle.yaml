@@ -1,0 +1,28 @@
+# Background and foreground keep the screen; a relaunch starts signed in, and the app still answers.
+appId: app.splitpro
+---
+- runFlow: common/launch.yaml
+- tapOn: 'Groups'
+- extendedWaitUntil:
+    visible: 'Create group'
+    timeout: 10000
+- pressKey: Home
+- launchApp:
+    stopApp: false
+- extendedWaitUntil:
+    visible: 'Create group'
+    timeout: 20000
+- tapOn: 'Activity'
+- extendedWaitUntil:
+    visible: 'Your share'
+    timeout: 10000
+- stopApp
+- launchApp:
+    stopApp: false
+- extendedWaitUntil:
+    visible: 'Search friends'
+    timeout: 60000
+- tapOn: 'Account'
+- extendedWaitUntil:
+    visible: 'Edit details'
+    timeout: 10000

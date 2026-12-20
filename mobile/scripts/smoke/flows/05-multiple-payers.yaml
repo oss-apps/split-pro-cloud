@@ -1,0 +1,30 @@
+# An expense two people paid for: 90.00, I paid 60.00 and the friend 30.00, split equally.
+appId: app.splitpro
+---
+- runFlow: common/launch.yaml
+- runFlow: common/open-group.yaml
+- runFlow:
+    file: common/new-expense.yaml
+    env: { AMOUNT: '90', NAME: 'Smoke two payers' }
+- tapOn: '${USER_NAME}, You|You'
+- tapOn: 'Multiple people'
+- extendedWaitUntil:
+    visible: 'Who paid\?'
+    timeout: 10000
+- tapOn: 'What ${USER_NAME} paid'
+- inputText: '60'
+- tapOn: 'What ${FRIEND} paid'
+- inputText: '30'
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - hideKeyboard
+- assertVisible: 'Remaining USD 0\.00.*'
+- tapOn: 'Done'
+- extendedWaitUntil:
+    visible: '2 people'
+    timeout: 5000
+- runFlow:
+    file: common/save-expense.yaml
+    env: { NAME: 'Smoke two payers' }

@@ -1,0 +1,15 @@
+# iOS: opens SplitPro's quick actions from Spotlight. Its Top Hit icon is always in the same place,
+# unlike the home screen icon, which moves as Maestro reinstalls its runner app. The press lasts
+# 1.2s (a swipe that barely moves): Maestro's longPressOn holds for 3s, which starts editing the
+# home screen instead. The point is for the iPhone 17 Pro simulator the smoke test uses.
+appId: app.splitpro
+---
+- tapOn: 'Search'
+- inputText: 'SplitPro'
+- extendedWaitUntil:
+    visible: 'Top Hit'
+    timeout: 10000
+- swipe:
+    start: '64, 150'
+    end: '65, 151'
+    duration: 1200

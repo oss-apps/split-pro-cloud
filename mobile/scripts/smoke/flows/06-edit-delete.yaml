@@ -1,0 +1,62 @@
+# Edit an expense's description, then add one and delete it.
+appId: app.splitpro
+---
+- runFlow: common/launch.yaml
+- runFlow: common/open-group.yaml
+
+# Edit the newest expense (from flow 05).
+- runFlow:
+    file: common/open-first-expense.yaml
+    env: { NAME: 'Smoke two payers' }
+- tapOn: 'Edit expense|Edit'
+- extendedWaitUntil:
+    visible: 'Edit expense'
+    timeout: 10000
+- tapOn: 'Enter description'
+- eraseText
+- inputText: 'Smoke two payers edited'
+- hideKeyboard
+- tapOn: 'Save'
+- extendedWaitUntil:
+    visible: 'Smoke two payers edited'
+    timeout: 20000
+- tapOn: 'Navigate up|Back'
+- extendedWaitUntil:
+    visible: 'Settle up'
+    timeout: 10000
+
+# Add one and delete it.
+- runFlow:
+    file: common/new-expense.yaml
+    env: { AMOUNT: '12', NAME: 'Smoke to delete' }
+- runFlow:
+    file: common/save-expense.yaml
+    env: { NAME: 'Smoke to delete' }
+- runFlow:
+    file: common/open-first-expense.yaml
+    env: { NAME: 'Smoke to delete' }
+# "More": labelled on iOS; on Android it's the unlabelled menu button at the header's end.
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn: 'More'
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - tapOn:
+          point: '90%, 9%'
+- tapOn: 'Delete expense'
+- extendedWaitUntil:
+    visible: 'Delete this expense\?'
+    timeout: 5000
+- tapOn: 'DELETE|Delete'
+- extendedWaitUntil:
+    visible: 'Settle up'
+    timeout: 20000
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - assertNotVisible: 'Smoke to delete.*'
