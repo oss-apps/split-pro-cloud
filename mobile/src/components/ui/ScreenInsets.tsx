@@ -115,10 +115,15 @@ export const ScreenInsets: React.FC<{ children: React.ReactNode; fullBleed?: boo
         A provider measures the safe area of its own native view: this full-size one, unpadded.
         Last, so the screen's scroll view stays first in line: react-native-screens finds it by
         following first children (header scroll edge effects, scroll to top on tab re-tap).
+        It lies over the whole screen, so a plain View around it makes it ignore touches:
+        Android's SafeAreaProvider drops `pointerEvents` (its view manager doesn't apply the prop)
+        and would take every touch, the tab bar's too.
       */}
-      <SafeAreaProvider style={StyleSheet.absoluteFill} pointerEvents="none">
-        <Probe onChange={onChange} />
-      </SafeAreaProvider>
+      <View style={StyleSheet.absoluteFill} pointerEvents="none" collapsable={false}>
+        <SafeAreaProvider style={styles.fill}>
+          <Probe onChange={onChange} />
+        </SafeAreaProvider>
+      </View>
     </View>
   );
 };
