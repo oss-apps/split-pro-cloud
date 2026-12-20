@@ -170,14 +170,18 @@ const runFlows = ({ platform, device, maestro, outDir, attempt }) => {
     child.stderr.on('data', tee(process.stderr));
     child.on('close', (code) => {
       writeFileSync(path.join(outDir, `maestro-${attempt}.log`), output);
-      resolve({ passed: 0 === code, deviceLost: 0 !== code && DEVICE_LOST.test(output) });
+      resolve({
+        passed: 0 === code,
+        deviceLost: 0 !== code && DEVICE_LOST.test(output),
+        failedFlow: output.match(/\[Failed\] (\S+)/)?.[1],
+      });
     });
   });
 };
 
-const postStatus = (commit, platform, description) => {
+const postStatus = (commit, platform, state, description) => {
   if (!has('gh')) {
-    console.warn('gh is not installed; the pass is recorded locally only.');
+    console.warn('gh is not installed; the result is recorded on this machine only.');
     return;
   }
   const result = tryRun(
@@ -188,20 +192,35 @@ const postStatus = (commit, platform, description) => {
       'POST',
       `repos/${originRepo(repoRoot)}/statuses/${commit}`,
       '-f',
-      'state=success',
+      `state=${state}`,
       '-f',
       `context=${STATUS_CONTEXT(platform)}`,
       '-f',
-      `description=${description}`.slice(0, 140),
+      `description=${description.slice(0, 140)}`,
     ],
     { cwd: repoRoot },
   );
   if (result.ok) {
-    console.info(`Posted ${STATUS_CONTEXT(platform)} on ${commit.slice(0, 12)} to GitHub.`);
+    console.info(
+      `Posted ${STATUS_CONTEXT(platform)}: ${state} on ${commit.slice(0, 12)} to GitHub.`,
+    );
   } else {
     console.warn(
       `Couldn't post ${STATUS_CONTEXT(platform)} to GitHub (is the commit pushed?): ${result.stderr.trim()}`,
     );
+  }
+};
+
+/**
+ * Records a platform's result for the commit (marker file and, unless --no-report, the commit
+ * status). Only for a clean checkout: otherwise it isn't the commit's result.
+ */
+const recordResult = ({ commit, platform, passed, details, description, report }) => {
+  const state = passed ? 'success' : 'failure';
+  const file = writeMarker(commit, platform, state, details, { cwd: repoRoot });
+  console.info(`Recorded the ${platform} ${state} for ${commit.slice(0, 12)} in ${file}.`);
+  if (report) {
+    postStatus(commit, platform, state, description);
   }
 };
 
@@ -212,6 +231,30 @@ const main = async () => {
   process.env.ANDROID_HOME = androidHome();
   const commit = git('rev-parse', 'HEAD');
   const dirty = dirtyFiles();
+  const results = {};
+  try {
+    await runSmoke({ options, commit, dirty, results });
+  } catch (error) {
+    // A build or device that fails is a failed run for the platforms it didn't get to.
+    if (!dirty.length) {
+      options.platforms
+        .filter((platform) => !(platform in results))
+        .forEach((platform) =>
+          recordResult({
+            commit,
+            platform,
+            passed: false,
+            details: { error: error.message.slice(0, 500) },
+            description: `Didn't finish: ${error.message.split('\n')[0]}`,
+            report: options.report,
+          }),
+        );
+    }
+    throw error;
+  }
+};
+
+const runSmoke = async ({ options, commit, dirty, results }) => {
   const startedAt = new Date();
   const stamp = startedAt.toISOString().replace(/[:.]/g, '-');
   const outRoot = path.join(
@@ -251,7 +294,6 @@ const main = async () => {
 
   const maestro = maestroBin();
   const server = await startServer({ repoRoot, logFile: path.join(outRoot, 'server.log') });
-  const results = {};
   const stops = [server.stop];
   try {
     for (const platform of options.platforms) {
@@ -306,9 +348,23 @@ const main = async () => {
         device: deviceLabel,
         minutes,
         attempts: attempt,
+        failedFlow: flows.failedFlow ?? (serverProblems.length ? 'the server check' : undefined),
         outDir,
       };
       serverProblems.forEach((problem) => console.error(`✗ ${platform}: ${problem}`));
+      const r = results[platform];
+      if (!dirty.length) {
+        recordResult({
+          commit,
+          platform,
+          passed: r.passed,
+          details: { device: r.device, minutes: Number(r.minutes), attempts: r.attempts },
+          description: r.passed
+            ? `Passed on ${r.device} in ${r.minutes} min`
+            : `Failed on ${r.device}${r.failedFlow ? ` in ${r.failedFlow}` : ''}`,
+          report: options.report,
+        });
+      }
       log(
         `${platform}: ${results[platform].passed ? 'PASSED' : 'FAILED'} in ${minutes} min on ${deviceLabel}`,
       );
@@ -327,24 +383,6 @@ const main = async () => {
   );
 
   const passed = Object.entries(results).filter(([, r]) => r.passed);
-  if (!dirty.length) {
-    passed.forEach(([platform, r]) => {
-      const file = writeMarker(
-        commit,
-        platform,
-        {
-          device: r.device,
-          minutes: Number(r.minutes),
-          fingerprint: builds[platform].fingerprint,
-        },
-        { cwd: repoRoot },
-      );
-      console.info(`Recorded the ${platform} pass for ${commit.slice(0, 12)} in ${file}.`);
-      if (options.report) {
-        postStatus(commit, platform, `Passed on ${r.device} in ${r.minutes} min`);
-      }
-    });
-  }
 
   log(`Smoke test of ${commit.slice(0, 12)}:\n  ${summary.join('\n  ')}`);
   if (process.env.GITHUB_STEP_SUMMARY) {

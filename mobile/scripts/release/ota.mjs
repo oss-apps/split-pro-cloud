@@ -14,7 +14,7 @@
 //   node ota.mjs decide --builds builds.json --ios <hash> --android <hash> [--force-store-build]
 //   node ota.mjs message --version 1.0.3 --notes-file notes.txt
 //   node ota.mjs env --eas-json eas.json
-//   node ota.mjs gate --commit <sha> [--github] [--platforms android,ios]
+//   node ota.mjs gate --commit <sha> [--github] [--platforms android,ios] [--quiet]
 // `decide` prints `mode=update|build` and `reason=...` lines for $GITHUB_OUTPUT.
 // By hand (see RELEASING.md), from mobile/ on the commit to publish:
 //   node scripts/release/ota.mjs publish --version 1.0.18 --notes-file notes.txt [--dry-run]
@@ -28,8 +28,10 @@ import {
   checkSmoke,
   howToRun,
   maxAgeHours,
+  newestRecords,
   originRepo,
   readMarker,
+  recordsFromMarker,
   recordsFromStatuses,
 } from './smoke-gate.mjs';
 
@@ -203,48 +205,28 @@ const ghStatuses = (commit, repo) => {
 };
 
 /**
- * The smoke test records for `commit`: this machine's marker file and, with `github`, the
- * `mobile-smoke/*` commit statuses. Either counts, per platform; the newer wins.
+ * The newest smoke test result per platform for `commit`: this machine's marker file and, with
+ * `github`, the `mobile-smoke/*` commit statuses (newest wins, so a newer failure beats a pass).
  */
 export const smokeRecords = (commit, { github = false, repo, cwd } = {}) => {
-  const marker = readMarker(commit, { cwd });
-  const records = { ...marker?.platforms };
+  const local = recordsFromMarker(commit, readMarker(commit, { cwd }));
   const notes = [];
+  let remote = {};
   if (github) {
     const { statuses, error } = ghStatuses(commit, repo ?? originRepo(cwd));
     if (error) {
       notes.push(`Couldn't read the commit statuses from GitHub: ${error}`);
     }
-    Object.entries(recordsFromStatuses(statuses)).forEach(([platform, record]) => {
-      const local = records[platform];
-      if (!local || Date.parse(record.passedAt) > Date.parse(local.passedAt)) {
-        records[platform] = { ...record, fromGitHub: true };
-      }
-    });
+    remote = recordsFromStatuses(statuses);
   }
-  return { records, notes };
+  return { records: newestRecords(local, remote), notes };
 };
 
-/** checkSmoke for a commit, reading its records; GitHub statuses need no digest. */
+/** checkSmoke for a commit, reading its records. */
 export const gateCommit = ({ commit, github, repo, cwd, platforms, now = new Date() }) => {
   const { records, notes } = smokeRecords(commit, { github, repo, cwd });
-  const local = Object.fromEntries(Object.entries(records).filter(([, r]) => !r.fromGitHub));
-  const remote = Object.fromEntries(Object.entries(records).filter(([, r]) => r.fromGitHub));
-  const maxAge = maxAgeHours();
-  const result = (platform) => {
-    const fromLocal = checkSmoke({
-      commit,
-      records: local,
-      now,
-      maxAge,
-      requireDigest: true,
-      platforms: [platform],
-    });
-    if (fromLocal.ok || !remote[platform]) return fromLocal;
-    return checkSmoke({ commit, records: remote, now, maxAge, platforms: [platform] });
-  };
-  const problems = platforms.flatMap((platform) => result(platform).problems);
-  return { ok: 0 === problems.length, problems, notes };
+  const { ok, problems } = checkSmoke({ commit, records, now, maxAge: maxAgeHours(), platforms });
+  return { ok, problems, notes, records };
 };
 
 const mobileDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
@@ -286,7 +268,7 @@ const publish = (args) => {
   const gate = gateCommit({ commit, github: true, cwd: mobileDir, platforms: SMOKE_PLATFORMS });
   if (!gate.ok) {
     refuse([
-      `Not publishing ${commit.slice(0, 12)}: the smoke test hasn't passed for it on both platforms.`,
+      `Not publishing ${commit.slice(0, 12)}: the latest smoke test run didn't pass on both platforms.`,
       ...gate.problems.map((p) => `- ${p}`),
       ...gate.notes.map((n) => `  (${n})`),
       '',
@@ -374,8 +356,10 @@ const main = (argv) => {
     });
     gate.notes.forEach((note) => console.info(note));
     if (!gate.ok) {
-      gate.problems.forEach((problem) => console.error(`::error::${problem}`));
-      console.error(howToRun(commit));
+      // --quiet: a check whose "no" isn't an error (e.g. whether CI still has to run the test).
+      const quiet = args.includes('--quiet');
+      gate.problems.forEach((problem) => console.error(quiet ? problem : `::error::${problem}`));
+      if (!quiet) console.error(howToRun(commit));
       process.exit(1);
     }
     console.info(`Smoke test passed for ${commit.slice(0, 12)} on ${platforms.join(' and ')}.`);

@@ -1,11 +1,13 @@
 # The app's smoke test on Android: a release build of the commit, every main flow tapped through on
 # an emulator against a seeded local server (mobile/scripts/smoke, see mobile/RELEASING.md).
-# A pass posts the `mobile-smoke/android` commit status, which the release gate requires along with
-# `mobile-smoke/ios` from the run on a Mac (GitHub's macOS runners don't have the Xcode the app
-# needs yet).
+# Each run posts its result as the `mobile-smoke/android` commit status (success or failure); the
+# release gate takes the newest result per platform, with `mobile-smoke/ios` from the run on a Mac
+# (GitHub's macOS runners don't have the Xcode the app needs yet).
 #
-# Runs on pull requests that touch the app (on the PR's head commit), and from Mobile release on
-# the release tag before anything is published.
+# Runs on pull requests that touch the app (on the PR's head commit; a new push cancels the
+# previous run), and from Mobile release on the release tag. There, a fresh pass for the commit
+# from a Mac counts too: the job then skips the emulator, so after a CI failure that isn't the
+# app's, running the test locally and re-running the failed job lets the release go on.
 name: Mobile smoke
 
 on:
@@ -19,6 +21,10 @@ on:
         description: The tag or commit to test.
         required: true
         type: string
+      skip-if-passed:
+        description: Skip the emulator if the latest Android result for the commit is a fresh pass.
+        type: boolean
+        default: false
   workflow_dispatch:
     inputs:
       ref:
@@ -31,7 +37,7 @@ permissions:
   statuses: write
 
 concurrency:
-  group: mobile-smoke-${{ inputs.ref || github.event.pull_request.head.sha || github.ref }}
+  group: mobile-smoke-${{ github.event.pull_request.number && format('pr-{0}', github.event.pull_request.number) || inputs.ref || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
@@ -60,6 +66,9 @@ jobs:
       NEXT_TELEMETRY_DISABLED: '1'
       MAESTRO_VERSION: 2.14.0
       GH_TOKEN: ${{ github.token }}
+      # The emulator, as on the local SplitPro_Smoke one: the flows tap a few spots by position.
+      AVD_API: 36
+      AVD_PROFILE: pixel_9
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -67,57 +76,114 @@ jobs:
           ref: ${{ inputs.ref || github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
 
+      - name: Already passed for this commit
+        id: already
+        if: inputs.skip-if-passed
+        run: |
+          if node mobile/scripts/release/ota.mjs gate --commit "$(git rev-parse HEAD)" --github --platforms android --quiet; then
+            echo "passed=true" >> "$GITHUB_OUTPUT"
+            echo "The latest Android smoke test result for this commit is a fresh pass; not running it again." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
       # The web app (the test's server) installs with the root's pnpm, the app with mobile's.
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        if: steps.already.outputs.passed != 'true'
 
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        if: steps.already.outputs.passed != 'true'
         with:
           node-version: 24.24.0
           package-manager-cache: false
 
       - name: Install
+        if: steps.already.outputs.passed != 'true'
         run: |
           pnpm install --frozen-lockfile
           (cd mobile && npx -y pnpm@10.32.1 install --frozen-lockfile)
 
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        if: steps.already.outputs.passed != 'true'
         with:
           distribution: temurin
           java-version: 17
 
       - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+        if: steps.already.outputs.passed != 'true'
 
       - name: Install Maestro
+        if: steps.already.outputs.passed != 'true'
         run: |
           curl -fsSL https://get.maestro.mobile.dev | bash
           echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
 
       # Built before the emulator starts, so the emulator isn't waiting on Gradle.
       - name: Release build
+        if: steps.already.outputs.passed != 'true'
         run: node mobile/scripts/smoke/smoke.mjs --platform android --build-only --ci
         env:
           SMOKE_OUT_DIR: ${{ runner.temp }}/splitpro-smoke
 
       - name: Enable KVM
+        if: steps.already.outputs.passed != 'true'
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
+          ls -l /dev/kvm
 
-      # Same phone size as the local SplitPro_Smoke emulator (the flows tap a few spots by position).
-      - name: Smoke test on the emulator
+      # A booted emulator snapshot, cached: later runs start in seconds instead of minutes.
+      - name: Emulator cache
+        id: avd-cache
+        if: steps.already.outputs.passed != 'true'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.android/avd/*
+            ~/.android/adb*
+          key: avd-${{ env.AVD_API }}-google_apis-x86_64-${{ env.AVD_PROFILE }}-v1
+
+      - name: Create the emulator and its snapshot
+        if: steps.already.outputs.passed != 'true' && steps.avd-cache.outputs.cache-hit != 'true'
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         with:
-          api-level: 36
+          api-level: ${{ env.AVD_API }}
           target: google_apis
           arch: x86_64
-          profile: pixel_9
+          profile: ${{ env.AVD_PROFILE }}
           cores: 4
           ram-size: 4096M
+          force-avd-creation: false
           emulator-boot-timeout: 900
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          disable-animations: false
+          script: echo "Created the emulator snapshot."
+
+      - name: Smoke test on the emulator
+        if: steps.already.outputs.passed != 'true'
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: ${{ env.AVD_API }}
+          target: google_apis
+          arch: x86_64
+          profile: ${{ env.AVD_PROFILE }}
+          cores: 4
+          ram-size: 4096M
+          force-avd-creation: false
+          emulator-boot-timeout: 900
+          emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          disable-animations: true
           script: node mobile/scripts/smoke/smoke.mjs --platform android --skip-build --ci
         env:
           SMOKE_OUT_DIR: ${{ runner.temp }}/splitpro-smoke
+
+      - name: What now
+        if: failure() && inputs.skip-if-passed
+        run: |
+          {
+            echo "## The Android smoke test failed on CI"
+            echo "The logs and Maestro's screenshots of the failing step are in the \`mobile-smoke-android\` artifact."
+            echo "If the app is fine and CI's emulator isn't: run \`node mobile/scripts/smoke/smoke.mjs --platform android\` on a Mac on this commit, then re-run the failed jobs. A fresh pass from the Mac counts, so this job then skips the emulator."
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Logs and screenshots
         if: failure()

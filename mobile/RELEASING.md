@@ -166,16 +166,29 @@ flows and how it works are in `scripts/smoke/README.md`.
   the root and in `mobile/`, and Maestro
   (`curl -fsSL https://get.maestro.mobile.dev | MAESTRO_VERSION=2.14.0 bash`). It says what's
   missing.
-- **The record.** A pass on a clean checkout writes a marker in the repo's git directory and posts
-  the `mobile-smoke/<platform>` commit status. A failed run, or one with uncommitted changes to
-  the app or server, records nothing.
-- **The gate.** `scripts/release/smoke-gate.mjs`. A pass counts for 6 hours
-  (`SMOKE_MAX_AGE_HOURS`). _Mobile release_ needs `mobile-smoke/ios` on the tagged commit before
-  it starts, runs the Android test itself (`.github/workflows/mobile-smoke.yml`, also on every
-  pull request that changes `mobile/`), and then needs both before the update or the store builds.
-  `ota.mjs publish` needs both too. iOS runs on a Mac because GitHub's macOS runners don't have
-  the Xcode the app builds with yet; the `mobile-smoke/ios` status can be made a required check
-  for pull requests in the branch rules.
+- **The record.** Every run on a clean checkout records its result per platform, pass or fail:
+  a marker in the repo's git directory and the `mobile-smoke/<platform>` commit status. A run
+  with uncommitted changes to the app or server records nothing.
+- **The gate.** `scripts/release/smoke-gate.mjs`. It takes the newest result per platform from
+  the marker and the commit statuses, so a newer failure beats an older pass, and needs both to be
+  passes from the last 6 hours (`SMOKE_MAX_AGE_HOURS`). _Mobile release_ needs `mobile-smoke/ios`
+  on the tagged commit before it starts, runs the Android test itself
+  (`.github/workflows/mobile-smoke.yml`, also on every pull request that changes `mobile/`), and
+  needs both before the update or the store builds. `ota.mjs publish` needs both too. iOS runs on
+  a Mac because GitHub's macOS runners don't have the Xcode the app builds with yet; the
+  `mobile-smoke/ios` status can be made a required check for pull requests in the branch rules.
+
+#### If the Android smoke test fails on CI
+
+Open the run's `mobile-smoke-android` artifact (Maestro's log and a screenshot of the failing
+step). If the app is at fault, fix it and release again. If it's CI's emulator, not the app:
+
+1. On a Mac, on the tagged commit: `git checkout mobile-v<version> && node mobile/scripts/smoke/smoke.mjs --platform android`.
+   A pass posts `mobile-smoke/android`, newer than CI's failure.
+2. Re-run the failed jobs of the _Mobile release_ run (or run _Mobile release_ by hand with the
+   tag). The Android job sees the fresh pass and skips the emulator, and the release goes on.
+
+On a pull request, the same local run replaces a flaky CI result for that commit.
 
 ### Over-the-air updates
 

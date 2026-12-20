@@ -1,15 +1,17 @@
-// The release gate: nothing is published unless the smoke test (mobile/scripts/smoke) passed on
-// Android and iOS for the exact commit being published, within the last few hours.
+// The release gate: nothing is published unless the latest smoke test run (mobile/scripts/smoke)
+// passed on Android and on iOS for the exact commit being published, within the last few hours.
 //
-// A passing run leaves a record per platform in two places:
+// Every run on a clean checkout records its result (success or failure) per platform in two
+// places:
 // - a marker file in the repo's git directory (shared by its worktrees, never committed):
-//   <git common dir>/splitpro-smoke/<commit>.json, which `ota.mjs publish` reads locally;
-// - a GitHub commit status, `mobile-smoke/android` or `mobile-smoke/ios`, on that commit, which
-//   the release workflow and pull requests read. CI posts the Android one; the iOS one comes from
-//   the run on a Mac (see RELEASING.md).
-// Each marker record holds when it passed and a digest over the commit, platform and time, so a
-// marker copied or edited for another commit or time doesn't pass by accident (it's a guard
-// against mistakes, not a signature). No dependencies.
+//   <git common dir>/splitpro-smoke/<commit>.json;
+// - a GitHub commit status, `mobile-smoke/android` or `mobile-smoke/ios`, on that commit. CI posts
+//   the Android one (pull requests and Mobile release); a run on a Mac posts both.
+// The gate takes the newest result per platform from either place, so a newer failure beats an
+// older pass, and a fresh local pass counts as much as one from CI (for when CI's emulator
+// misbehaves). Each marker record has a digest over the commit, platform, result and time, so a
+// marker copied or edited for another commit doesn't count by accident (a guard against
+// mistakes, not a signature). No dependencies.
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -28,9 +30,9 @@ export const maxAgeHours = (env = process.env) => {
   return Number.isFinite(hours) && 0 < hours ? hours : DEFAULT_MAX_AGE_HOURS;
 };
 
-/** Digest of what a record vouches for; changing the commit, platform or time breaks it. */
-export const recordDigest = ({ commit, platform, passedAt }) =>
-  createHash('sha256').update(`splitpro-smoke:${commit}:${platform}:${passedAt}`).digest('hex');
+/** Digest of what a marker record says; changing the commit, platform, result or time breaks it. */
+export const recordDigest = ({ commit, platform, state, at }) =>
+  createHash('sha256').update(`splitpro-smoke:${commit}:${platform}:${state}:${at}`).digest('hex');
 
 export const gitCommonDir = (cwd = process.cwd()) =>
   path.resolve(
@@ -61,46 +63,85 @@ export const readMarker = (commit, { cwd, readFile = readFileSync } = {}) => {
   }
 };
 
-/** Records a passing platform for `commit` in the marker file, keeping the other platform's. */
-export const writeMarker = (commit, platform, details, { cwd, now = new Date() } = {}) => {
+/** Records a run's result (`success` or `failure`) for `commit` on `platform` in the marker. */
+export const writeMarker = (commit, platform, state, details, { cwd, now = new Date() } = {}) => {
   const file = markerPath(commit, cwd);
   const marker = readMarker(commit, { cwd }) ?? { commit, platforms: {} };
-  const passedAt = now.toISOString();
+  const at = now.toISOString();
   marker.platforms[platform] = {
     ...details,
-    passedAt,
-    digest: recordDigest({ commit, platform, passedAt }),
+    state,
+    at,
+    digest: recordDigest({ commit, platform, state, at }),
   };
   mkdirSync(path.dirname(file), { recursive: true });
   writeFileSync(file, `${JSON.stringify(marker, null, 2)}\n`);
   return file;
 };
 
+/** The marker's records whose digest checks out, as { platform: { state, at, source } }. */
+export const recordsFromMarker = (commit, marker) =>
+  Object.fromEntries(
+    Object.entries(marker?.platforms ?? {}).flatMap(([platform, record]) =>
+      record?.digest === recordDigest({ commit, platform, ...record })
+        ? [[platform, { state: record.state, at: record.at, source: 'this machine' }]]
+        : [],
+    ),
+  );
+
 /**
- * Whether each platform passed for `commit` within `maxAgeHours`. `records` maps platform to
- * { passedAt, digest? } (a marker entry or a commit status); `requireDigest` for marker files.
- * Returns { ok, problems: string[] }.
+ * The newest `mobile-smoke/*` result per platform from GitHub commit statuses (`gh api
+ * .../commits/<sha>/statuses`, newest first), as { platform: { state, at, source } }.
+ */
+export const recordsFromStatuses = (statuses) =>
+  Object.fromEntries(
+    SMOKE_PLATFORMS.flatMap((platform) => {
+      const latest = (Array.isArray(statuses) ? statuses : [])
+        .filter((s) => STATUS_CONTEXT(platform) === s?.context)
+        .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at))[0];
+      return latest
+        ? [[platform, { state: latest.state, at: latest.created_at, source: 'GitHub' }]]
+        : [];
+    }),
+  );
+
+/** Per platform, the newer of two sets of records. */
+export const newestRecords = (...sets) =>
+  Object.fromEntries(
+    SMOKE_PLATFORMS.flatMap((platform) => {
+      const newest = sets
+        .map((records) => records?.[platform])
+        .filter((record) => record?.at)
+        .sort((a, b) => Date.parse(b.at) - Date.parse(a.at))[0];
+      return newest ? [[platform, newest]] : [];
+    }),
+  );
+
+/**
+ * Whether the latest run on each platform passed for `commit` within `maxAge` hours. `records`
+ * maps platform to its newest { state, at }. Returns { ok, problems: string[] }.
  */
 export const checkSmoke = ({
   commit,
   records = {},
   now = new Date(),
   maxAge = DEFAULT_MAX_AGE_HOURS,
-  requireDigest = false,
   platforms = SMOKE_PLATFORMS,
 }) => {
   const problems = platforms.flatMap((platform) => {
     const name = NAMES[platform];
     const record = records[platform];
-    if (!record?.passedAt) {
-      return [`${name}: no passing smoke test for ${commit.slice(0, 12)}.`];
+    if (!record?.at) {
+      return [`${name}: no smoke test result for ${commit.slice(0, 12)}.`];
     }
-    if (requireDigest && record.digest !== recordDigest({ commit, platform, ...record })) {
-      return [`${name}: the smoke test record for ${commit.slice(0, 12)} doesn't check out.`];
-    }
-    const age = (now.getTime() - Date.parse(record.passedAt)) / 3_600_000;
+    const age = (now.getTime() - Date.parse(record.at)) / 3_600_000;
     if (!Number.isFinite(age) || age < -0.1) {
-      return [`${name}: the smoke test record has a bad time (${record.passedAt}).`];
+      return [`${name}: the smoke test result has a bad time (${record.at}).`];
+    }
+    if ('success' !== record.state) {
+      return [
+        `${name}: the latest smoke test run (${record.source ?? 'recorded'}, ${age.toFixed(1)} hours ago) didn't pass.`,
+      ];
     }
     if (age > maxAge) {
       return [
@@ -112,24 +153,11 @@ export const checkSmoke = ({
   return { ok: 0 === problems.length, problems };
 };
 
-/** Records from GitHub commit statuses (`gh api .../commits/<sha>/statuses`, newest first). */
-export const recordsFromStatuses = (statuses) =>
-  Object.fromEntries(
-    SMOKE_PLATFORMS.flatMap((platform) => {
-      const latest = (Array.isArray(statuses) ? statuses : []).find(
-        (s) => STATUS_CONTEXT(platform) === s?.context,
-      );
-      return latest && 'success' === latest.state
-        ? [[platform, { passedAt: latest.created_at ?? latest.updated_at }]]
-        : [];
-    }),
-  );
-
 export const howToRun = (commit) =>
   [
     `Run the smoke test on this commit (${commit.slice(0, 12)}) on a Mac with the Android SDK, Xcode and Docker:`,
     `  git checkout ${commit} && ${RUN_COMMAND}`,
-    'It builds release apps locally, runs every main flow on an Android emulator and an iOS simulator',
-    'against a seeded local server (about 30 minutes the first time, 18 after), and records the pass. See',
-    'mobile/RELEASING.md, "Smoke test".',
+    '(add --platform android or --platform ios for one). It builds release apps locally, runs every',
+    'main flow on an emulator and a simulator against a seeded local server (about 30 minutes the',
+    'first time, 18 after) and records the result. See mobile/RELEASING.md, "Smoke test".',
   ].join('\n');

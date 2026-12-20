@@ -5,8 +5,9 @@
 #    if another app release run is still going, or if the iOS smoke test hasn't passed for the
 #    tagged commit (the `mobile-smoke/ios` status from the run on a Mac).
 #    smoke-android / smoke-gate: the Android smoke test runs on the tagged commit
-#    (mobile-smoke.yml), then nothing below publishes unless both platforms passed for that exact
-#    commit within the last few hours (scripts/release/smoke-gate.mjs).
+#    (mobile-smoke.yml; skipped if a Mac already passed it, fresh), then nothing below publishes
+#    unless the latest result on both platforms is a pass for that exact commit within the last
+#    few hours (scripts/release/smoke-gate.mjs).
 # 2. decide: compares the native fingerprint of the tagged code with the runtime version of the
 #    latest production store build on each platform (scripts/release/ota.mjs). If both match,
 #    the release is JS-only and ota-update publishes it with Expo Update to the `production`
@@ -153,6 +154,8 @@ jobs:
     uses: ./.github/workflows/mobile-smoke.yml
     with:
       ref: ${{ inputs.tag || github.event.release.tag_name }}
+      # A fresh pass from a Mac counts: see "If the Android smoke test fails on CI" in RELEASING.md.
+      skip-if-passed: true
 
   # Both platforms passed the smoke test for the tagged commit, recently enough.
   smoke-gate:
@@ -178,6 +181,15 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: node mobile/scripts/release/ota.mjs gate --commit "$(git rev-parse HEAD)" --github
+
+      - name: Summary
+        if: failure()
+        run: |
+          {
+            echo "## Not published: the smoke test hasn't passed on both platforms for \`$TAG\`"
+            echo "- Run it on a Mac on the tagged commit: \`git checkout $TAG && node mobile/scripts/smoke/smoke.mjs\` (\`--platform android\` or \`--platform ios\` for one)."
+            echo "- When it passes, re-run the failed jobs of this run. A fresh pass from the Mac counts, so the Android job skips the emulator."
+          } >> "$GITHUB_STEP_SUMMARY"
 
   decide:
     needs: prepare
