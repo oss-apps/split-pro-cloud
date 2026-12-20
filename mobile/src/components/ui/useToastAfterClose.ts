@@ -2,6 +2,8 @@ import { type NativeStackNavigationProp, useNavigation } from 'expo-router';
 import { useCallback } from 'react';
 import { Platform } from 'react-native';
 
+import { getToastCount } from './Toast';
+
 /** Shows the toast anyway if the screen never reports the end of its closing animation. */
 const FALLBACK_MS = 1000;
 
@@ -28,13 +30,17 @@ export const useToastAfterClose = () => {
       }
 
       let shown = false;
+      // A toast shown meanwhile (e.g. another request's error) is newer: don't cover it.
+      const count = getToastCount();
       const showOnce = () => {
         if (shown) {
           return;
         }
         shown = true;
         unsubscribe();
-        show();
+        if (count === getToastCount()) {
+          show();
+        }
       };
       const unsubscribe = navigation.addListener('transitionEnd', (event) => {
         if (event.data.closing) {

@@ -22,6 +22,8 @@ interface ToastMessage {
 const useToastStore = create<{ current: ToastMessage | null }>()(() => ({ current: null }));
 
 let nextId = 0;
+/** Changes each time a toast is shown, to tell whether another one came since. */
+export const getToastCount = () => nextId;
 const show = (type: ToastType, message: string) => {
   nextId += 1;
   useToastStore.setState({ current: { id: nextId, type, message } });
