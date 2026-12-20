@@ -130,6 +130,6 @@ export const howToRun = (commit) =>
     `Run the smoke test on this commit (${commit.slice(0, 12)}) on a Mac with the Android SDK, Xcode and Docker:`,
     `  git checkout ${commit} && ${RUN_COMMAND}`,
     'It builds release apps locally, runs every main flow on an Android emulator and an iOS simulator',
-    'against a seeded local server (about 25 minutes the first time), and records the pass. See',
+    'against a seeded local server (about 30 minutes the first time, 18 after), and records the pass. See',
     'mobile/RELEASING.md, "Smoke test".',
   ].join('\n');

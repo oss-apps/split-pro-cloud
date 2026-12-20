@@ -159,9 +159,9 @@ commit on this machine (never on EAS), runs every main flow with Maestro on a de
 emulator and iOS simulator against a seeded local server, and checks what the server stored. The
 flows and how it works are in `scripts/smoke/README.md`.
 
-- **Time.** About 25 minutes the first time (cold native builds), then about 15: a minute of
-  JS-only builds per platform and 6 to 7 minutes of flows each. `--platform android` or
-  `--platform ios` runs one.
+- **Time.** About 30 minutes the first time (prebuild and cold native builds, about 6 minutes
+  per platform), then about 18: a minute or two of JS-only builds, then 7 to 8 minutes of flows
+  per platform. `--platform android` or `--platform ios` runs one.
 - **Needs.** Xcode, the Android SDK with an emulator image, Java 17, Docker, `pnpm install` in
   the root and in `mobile/`, and Maestro
   (`curl -fsSL https://get.maestro.mobile.dev | MAESTRO_VERSION=2.14.0 bash`). It says what's
