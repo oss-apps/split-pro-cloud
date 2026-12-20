@@ -192,4 +192,5 @@ jobs:
           name: mobile-smoke-android
           path: ${{ runner.temp }}/splitpro-smoke
           if-no-files-found: ignore
+          include-hidden-files: true
           retention-days: 14

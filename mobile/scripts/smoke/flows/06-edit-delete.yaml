@@ -35,18 +35,28 @@ appId: app.splitpro
 - runFlow:
     file: common/open-first-expense.yaml
     env: { NAME: 'Smoke to delete' }
-# "More": labelled on iOS; on Android it's the unlabelled menu button at the header's end.
-- runFlow:
-    when:
-      platform: iOS
+# "More": labelled on iOS; on Android an unlabelled menu button at the end of the header, after
+# "Edit expense" (once that shows, the header's buttons are there). Its menu has "Delete expense".
+- extendedWaitUntil:
+    visible: 'Edit expense|Edit'
+    timeout: 10000
+- retry:
+    maxRetries: 3
     commands:
-      - tapOn: 'More'
-- runFlow:
-    when:
-      platform: Android
-    commands:
-      - tapOn:
-          point: '90%, 9%'
+      - runFlow:
+          when:
+            platform: iOS
+          commands:
+            - tapOn: 'More'
+      - runFlow:
+          when:
+            platform: Android
+          commands:
+            - tapOn:
+                point: '90%, 9%'
+      - extendedWaitUntil:
+          visible: 'Delete expense'
+          timeout: 3000
 - tapOn: 'Delete expense'
 - extendedWaitUntil:
     visible: 'Delete this expense\?'

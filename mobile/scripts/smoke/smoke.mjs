@@ -156,6 +156,8 @@ const runFlows = ({ platform, device, maestro, outDir, attempt }) => {
     path.join(outDir, `report-${attempt}.xml`),
     '--debug-output',
     path.join(outDir, `debug-${attempt}`),
+    // Screenshots and logs straight in that folder, not a hidden .maestro one.
+    '--flatten-debug-output',
     path.join(here, 'flows'),
   ];
   log(`${platform}: running the flows (report: ${outDir})`);
