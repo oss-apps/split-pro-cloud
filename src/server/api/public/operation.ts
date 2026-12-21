@@ -27,6 +27,8 @@ export type Operation<I extends z.ZodObject = z.ZodObject, O extends z.ZodType =
   /** What it does, when to use it, its side effects */
   description: string;
   scope: 'read' | 'write';
+  /** For MCP hints. False for read-scope operations that still send something (send_feedback). */
+  readOnly?: boolean;
   /** Changes or removes something that exists, or is financial and irreversible */
   destructive: boolean;
   input: I;

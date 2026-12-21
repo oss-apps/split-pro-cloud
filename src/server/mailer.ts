@@ -130,6 +130,8 @@ export type FeedbackEmailDetails = {
   email: string;
   name: string | null;
   source: string;
+  /** The connected app's or API key's name, for feedback sent through the public API */
+  sourceName?: string | null;
   appVersion: string | null;
 };
 
@@ -146,7 +148,7 @@ export async function sendFeedbackEmail(
 
   const sender = feedback.name ?? feedback.email;
   const subject = `Feedback received on SplitPro from ${sender}`;
-  const version = feedback.appVersion ? ` ${feedback.appVersion}` : '';
+  const version = `${feedback.sourceName ? ` (${feedback.sourceName})` : ''}${feedback.appVersion ? ` ${feedback.appVersion}` : ''}`;
   const text = `Feedback created by ${sender} :\n\nFeedback: ${feedback.message}\n\nemail: ${feedback.email}\nsource: ${feedback.source}${version}\nfeedback id: ${feedback.id}`;
   const html = `<p>Feedback created by ${escapeHtml(sender)}:</p><p style="white-space: pre-wrap">${escapeHtml(feedback.message)}</p><p>email: ${escapeHtml(feedback.email)}<br/>source: ${escapeHtml(feedback.source + version)}<br/>feedback id: ${escapeHtml(feedback.id)}</p>`;
 

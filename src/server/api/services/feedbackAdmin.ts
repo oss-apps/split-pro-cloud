@@ -123,6 +123,7 @@ const toFeedbackJson = (feedback: FeedbackWithDetails) => ({
   updatedAt: feedback.updatedAt.toISOString(),
   status: feedback.status,
   source: feedback.source,
+  sourceName: feedback.sourceName,
   appVersion: feedback.appVersion,
   message: feedback.message,
   email: feedback.email,
