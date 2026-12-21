@@ -64,7 +64,7 @@ appId: app.splitpro
                   notVisible: 'Delete expense'
                 commands:
                   - tapOn:
-                      point: '90%, 5.7%'
+                      point: '90%, 6%' # Maestro only takes whole-number percentages
       - extendedWaitUntil:
           visible: 'Delete expense'
           timeout: 3000
