@@ -35,7 +35,6 @@
     "terms": "Conditions d’utilisation",
     "version": "Version {{version}}",
     "monthly_summary": "Récapitulatif mensuel",
-    "monthly_summary_hint": "Par e-mail, une fois par mois : ce que tu dois et ce qu'on te doit",
     "monthly_summary_failed": "Impossible d'enregistrer ce réglage. Réessaie.",
     "notifications_phone": "Téléphone"
   },

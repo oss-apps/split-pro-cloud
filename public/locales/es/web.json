@@ -10,7 +10,6 @@
     "logout": "Cerrar sesión",
     "monthly_summary": "Resumen mensual",
     "monthly_summary_failed": "No se pudo guardar el ajuste. Inténtalo de nuevo.",
-    "monthly_summary_hint": "Por correo, una vez al mes: lo que debes y lo que te deben",
     "name_placeholder": "Nombre",
     "name_required": "El nombre es obligatorio",
     "notifications": "Notificaciones",

@@ -33,7 +33,6 @@ const MonthlySummaryRow: React.FC = () => {
     <ListRow
       left={<SettingsIcon name={icons.mail} />}
       title={t('account.monthly_summary')}
-      subtitle={t('account.monthly_summary_hint')}
       right={
         stored ? (
           <Switch

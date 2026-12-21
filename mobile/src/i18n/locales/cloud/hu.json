@@ -35,7 +35,6 @@
     "terms": "Felhasználási feltételek",
     "version": "Verzió: {{version}}",
     "monthly_summary": "Havi összesítő",
-    "monthly_summary_hint": "E-mailben, havonta egyszer: mennyivel tartozol, és mennyivel tartoznak neked",
     "monthly_summary_failed": "Nem sikerült menteni a beállítást. Próbáld újra.",
     "notifications_phone": "Telefon"
   },

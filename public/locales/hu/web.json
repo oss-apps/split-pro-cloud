@@ -10,7 +10,6 @@
     "logout": "Kijelentkezés",
     "monthly_summary": "Havi összesítő",
     "monthly_summary_failed": "Nem sikerült menteni a beállítást. Próbáld újra.",
-    "monthly_summary_hint": "E-mailben, havonta egyszer: mennyivel tartozol, és mennyivel tartoznak neked",
     "name_placeholder": "Írd be a neved",
     "name_required": "Név megadása kötelező",
     "notifications": "Értesítések",

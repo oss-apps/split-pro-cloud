@@ -35,7 +35,6 @@
     "terms": "Warunki korzystania",
     "version": "Wersja {{version}}",
     "monthly_summary": "Miesięczne podsumowanie",
-    "monthly_summary_hint": "E-mailem, raz w miesiącu: ile jesteś winien i ile są winni Tobie",
     "monthly_summary_failed": "Nie udało się zapisać ustawienia. Spróbuj ponownie.",
     "notifications_phone": "Telefon"
   },

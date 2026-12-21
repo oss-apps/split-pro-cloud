@@ -35,7 +35,6 @@
     "terms": "Termini di servizio",
     "version": "Versione {{version}}",
     "monthly_summary": "Riepilogo mensile",
-    "monthly_summary_hint": "Via email, una volta al mese: quanto devi e quanto ti devono",
     "monthly_summary_failed": "Impossibile salvare l'impostazione. Riprova.",
     "notifications_phone": "Telefono"
   },

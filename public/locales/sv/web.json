@@ -10,7 +10,6 @@
     "logout": "Logga ut",
     "monthly_summary": "Månadssammanfattning",
     "monthly_summary_failed": "Det gick inte att spara inställningen. Försök igen.",
-    "monthly_summary_hint": "Via e-post, en gång i månaden: vad du är skyldig och vad du ska få tillbaka",
     "name_placeholder": "Ange namn",
     "name_required": "Namn krävs",
     "notifications": "Aviseringar",

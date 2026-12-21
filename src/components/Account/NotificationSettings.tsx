@@ -172,7 +172,6 @@ const MonthlySummaryRow = () => {
     <SwitchRow
       icon={<Mail className="h-5 w-5 shrink-0 text-brand" />}
       label={t('account.monthly_summary')}
-      hint={t('account.monthly_summary_hint')}
       checked={checked}
       busy={update.isLoading}
       onChange={(enabled) => update.mutate({ kind: 'MONTHLY_SUMMARY', channel: 'EMAIL', enabled })}

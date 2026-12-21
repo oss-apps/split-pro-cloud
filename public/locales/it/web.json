@@ -10,7 +10,6 @@
     "logout": "Esci",
     "monthly_summary": "Riepilogo mensile",
     "monthly_summary_failed": "Impossibile salvare l'impostazione. Riprova.",
-    "monthly_summary_hint": "Via email, una volta al mese: quanto devi e quanto ti devono",
     "name_placeholder": "Inserisci il nome",
     "name_required": "Il nome è obbligatorio",
     "notifications": "Notifiche",

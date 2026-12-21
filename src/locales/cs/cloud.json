@@ -224,7 +224,6 @@
   "account": {
     "api_access": "API a AI",
     "monthly_summary": "Měsíční přehled",
-    "monthly_summary_hint": "E-mailem jednou měsíčně: co dlužíš a co dluží ostatní tobě",
     "monthly_summary_failed": "Nastavení se nepodařilo uložit. Zkus to znovu.",
     "notifications": "Oznámení",
     "notifications_phone": "Telefon"

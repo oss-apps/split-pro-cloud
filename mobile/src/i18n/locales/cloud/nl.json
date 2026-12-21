@@ -35,7 +35,6 @@
     "terms": "Gebruiksvoorwaarden",
     "version": "Versie {{version}}",
     "monthly_summary": "Maandelijkse samenvatting",
-    "monthly_summary_hint": "Per e-mail, één keer per maand: wat je schuldig bent en wat je terugkrijgt",
     "monthly_summary_failed": "Kon de instelling niet opslaan. Probeer het opnieuw.",
     "notifications_phone": "Telefoon"
   },

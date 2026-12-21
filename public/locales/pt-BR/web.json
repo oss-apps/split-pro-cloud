@@ -10,7 +10,6 @@
     "logout": "Fazer logout",
     "monthly_summary": "Resumo mensal",
     "monthly_summary_failed": "Não foi possível salvar a configuração. Tente novamente.",
-    "monthly_summary_hint": "Por e-mail, uma vez por mês: o que você deve e o que te devem",
     "name_placeholder": "Insira o nome",
     "name_required": "O nome é obrigatório",
     "notifications": "Notificações",

@@ -35,7 +35,6 @@
     "terms": "Användarvillkor",
     "version": "Version {{version}}",
     "monthly_summary": "Månadssammanfattning",
-    "monthly_summary_hint": "Via e-post, en gång i månaden: vad du är skyldig och vad du ska få tillbaka",
     "monthly_summary_failed": "Det gick inte att spara inställningen. Försök igen.",
     "notifications_phone": "Telefon"
   },
