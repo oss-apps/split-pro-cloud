@@ -33,7 +33,10 @@
     "sign_out_confirm": "Vill du verkligen logga ut?",
     "support": "Support",
     "terms": "Användarvillkor",
-    "version": "Version {{version}}"
+    "version": "Version {{version}}",
+    "monthly_summary": "Månadssammanfattning",
+    "monthly_summary_failed": "Det gick inte att spara inställningen. Försök igen.",
+    "notifications_phone": "Telefon"
   },
   "activity": {
     "deleted": "<b>{{name}}</b> raderade utgiften <s>{{expense}}</s>",

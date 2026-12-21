@@ -8,8 +8,12 @@
     "follow_x": "Siga-nos no X",
     "import_splitwise": "Importar do Splitwise",
     "logout": "Fazer logout",
+    "monthly_summary": "Resumo mensal",
+    "monthly_summary_failed": "Não foi possível salvar a configuração. Tente novamente.",
     "name_placeholder": "Insira o nome",
     "name_required": "O nome é obrigatório",
+    "notifications": "Notificações",
+    "notifications_phone": "Celular",
     "sponsor": "Nos patrocine",
     "star_github": "Nos favorite no GitHub",
     "write_review": "Escreva uma avaliação"

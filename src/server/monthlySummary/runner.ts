@@ -1,0 +1,469 @@
+/**
+ * Sends the monthly balance summary email, on the recurring runner's pattern: a timer triggers
+ * ticks, and everything about who is due and what was sent lives in the database.
+ *
+ * - Off unless AppMetadata `monthly_summary_enabled` is "true" (the kill switch; missing = off).
+ * - Runs in the first days of each month (UTC) for the month before.
+ * - The first tick of a month snapshots the audience into `MonthlySummaryEmail` (one row per
+ *   person per month, keyed on both). Ticks then send the pending rows through useSend's batch
+ *   API, up to 100 per request, so a restart or a second instance picks up where it left off.
+ * - Sent at most once: each row is claimed (PENDING/FAILED -> SENDING) with a conditional update
+ *   before its batch goes out. A batch useSend certainly refused is retried a few times; one that
+ *   may have gone out (timeout, 5xx, a short answer) is marked UNCERTAIN and never retried.
+ * - A 429 waits as long as useSend's Retry-After says, then sends the same request again.
+ * - Failures are logged by code only and reported to Discord once per tick, never addresses.
+ */
+import { createHash, randomUUID } from 'node:crypto';
+
+import { MonthlySummaryStatus } from '@prisma/client';
+
+import { env } from '~/env';
+import { db } from '~/server/db';
+import {
+  NotificationChannel,
+  NotificationKind,
+  isNotificationEnabled,
+} from '~/server/notificationPreferences';
+import { sendToDiscord } from '~/server/service-notification';
+import {
+  type BatchResult,
+  type OutgoingEmail,
+  type SendBatchOptions,
+  USESEND_BATCH_LIMIT,
+  sendBatch as sendBatchViaUseSend,
+} from '~/server/usesend';
+
+import { type MonthlySummaryAudienceOptions, monthlySummaryAudienceSql } from './audience';
+import {
+  MAX_ATTEMPTS,
+  MONTHLY_SUMMARY_ENABLED_KEY,
+  type MonthlySummarySettings,
+  RETRY_AFTER_MS,
+  TICK_INTERVAL_MS,
+  readMonthlySummarySettings,
+  sendingMonth,
+} from './config';
+import { renderMonthlySummaryEmail } from './email';
+import { type MonthKey } from './month';
+import { isEmptySummary, loadMonthlySummary } from './summary';
+import { unsubscribeUrls } from './unsubscribe';
+
+/** The month whose audience was snapshotted, and the month whose totals were reported. */
+const PLANNED_MONTH_KEY = 'monthly_summary_planned_month';
+const REPORTED_MONTH_KEY = 'monthly_summary_reported_month';
+/** Held while a tick sends, so two instances never send side by side. */
+const LEASE_KEY = 'monthly_summary_lease';
+const LEASE_MS = 15 * 60 * 1000;
+
+const isStillEnabled = async () =>
+  'true' ===
+  (await db.appMetadata.findUnique({ where: { key: MONTHLY_SUMMARY_ENABLED_KEY } }))?.value.trim();
+
+/** Who to never send to: the app stores' reviewer demo accounts. */
+const excludedEmails = () =>
+  [env.REVIEW_LOGIN_EMAIL, env.REVIEWER_LOGIN_EMAIL].filter((email): email is string => !!email);
+
+export const audienceOptions = (
+  settings: MonthlySummarySettings,
+  month: MonthKey,
+  now: Date,
+): MonthlySummaryAudienceOptions => ({
+  activeWithinMonths: settings.activeWithinMonths,
+  month,
+  now,
+  excludeEmails: excludedEmails(),
+});
+
+const upsertMetadata = (key: string, value: string) =>
+  db.appMetadata.upsert({ where: { key }, create: { key, value }, update: { value } });
+
+const acquireLease = async (owner: string, now: Date) => {
+  const value = `${new Date(now.getTime() + LEASE_MS).toISOString()}|${owner}`;
+  const rows = await db.$queryRaw<{ value: string }[]>`
+    INSERT INTO "AppMetadata" ("key", "value", "updatedAt") VALUES (${LEASE_KEY}, ${value}, now())
+    ON CONFLICT ("key") DO UPDATE SET "value" = EXCLUDED."value", "updatedAt" = now()
+    WHERE split_part("AppMetadata"."value", '|', 1) < ${now.toISOString()}
+       OR split_part("AppMetadata"."value", '|', 2) = ${owner}
+    RETURNING "value"`;
+  return 0 < rows.length;
+};
+
+const releaseLease = (owner: string) => db.$executeRaw`
+  UPDATE "AppMetadata" SET "value" = '|', "updatedAt" = now()
+  WHERE "key" = ${LEASE_KEY} AND split_part("value", '|', 2) = ${owner}`;
+
+/** Snapshots the month's audience as PENDING rows. Safe to repeat: existing rows stay as they are. */
+export const planMonth = async (settings: MonthlySummarySettings, month: MonthKey, now: Date) => {
+  const inserted = await db.$executeRaw`
+    INSERT INTO "MonthlySummaryEmail" ("month", "userId", "status", "updatedAt")
+    SELECT ${month}, a."userId", 'PENDING'::"MonthlySummaryStatus", now()
+    FROM (${monthlySummaryAudienceSql(audienceOptions(settings, month, now))}) a
+    ON CONFLICT ("month", "userId") DO NOTHING`;
+  await upsertMetadata(PLANNED_MONTH_KEY, month);
+  return inserted;
+};
+
+type Candidate = { userId: number; status: MonthlySummaryStatus; attempts: number };
+
+/** A failure worth another try: refused for sure, tried fewer than MAX_ATTEMPTS times, a while ago. */
+const retryableWhere = (now: Date) => ({
+  status: MonthlySummaryStatus.FAILED,
+  attempts: { lt: MAX_ATTEMPTS },
+  // When it was last tried (set on claim).
+  sentAt: { lt: new Date(now.getTime() - RETRY_AFTER_MS) },
+});
+
+const nextCandidates = (month: MonthKey, now: Date, after: number) =>
+  db.monthlySummaryEmail.findMany({
+    where: {
+      month,
+      userId: { gt: after },
+      OR: [{ status: MonthlySummaryStatus.PENDING }, retryableWhere(now)],
+    },
+    orderBy: { userId: 'asc' },
+    select: { userId: true, status: true, attempts: true },
+    take: USESEND_BATCH_LIMIT,
+  });
+
+/** PENDING/FAILED -> SENDING, only if nobody else changed the row since it was read. */
+const claim = async (month: MonthKey, row: Candidate, now: Date) => {
+  const { count } = await db.monthlySummaryEmail.updateMany({
+    where: { month, userId: row.userId, status: row.status, attempts: row.attempts },
+    data: { status: MonthlySummaryStatus.SENDING, attempts: { increment: 1 }, sentAt: now },
+  });
+  return 1 === count;
+};
+
+/** Moves claimed rows on; only rows still SENDING, so nothing finished is ever overwritten. */
+const finish = (
+  month: MonthKey,
+  userIds: number[],
+  data: {
+    status: MonthlySummaryStatus;
+    reason?: string | null;
+    responseCode?: number | null;
+    sentAt?: Date | null;
+    attempts?: { decrement: number };
+  },
+) =>
+  db.monthlySummaryEmail.updateMany({
+    where: { month, userId: { in: userIds }, status: MonthlySummaryStatus.SENDING },
+    data,
+  });
+
+type Prepared =
+  | { kind: 'email'; userId: number; email: OutgoingEmail }
+  | { kind: 'skipped'; userId: number; reason: string };
+
+/** Renders one person's email, or says why they get none (unsubscribed or gone since planning). */
+const prepare = async (
+  month: MonthKey,
+  userId: number,
+  { appUrl, secret, from }: { appUrl: string; secret: string; from: string },
+): Promise<Prepared> => {
+  const user = await db.user.findUnique({
+    where: { id: userId },
+    select: { id: true, name: true, email: true, currency: true, deletedAt: true },
+  });
+  const unsubscribed = !(await isNotificationEnabled(
+    db,
+    userId,
+    NotificationKind.MONTHLY_SUMMARY,
+    NotificationChannel.EMAIL,
+  ));
+  if (!user?.email || null !== user.deletedAt || unsubscribed) {
+    return { kind: 'skipped', userId, reason: unsubscribed ? 'unsubscribed' : 'unreachable' };
+  }
+
+  const summary = await loadMonthlySummary(db, user, month);
+  if (isEmptySummary(summary)) {
+    return { kind: 'skipped', userId, reason: 'nothing-to-say' };
+  }
+
+  const urls = unsubscribeUrls(appUrl, userId, secret);
+  const rendered = await renderMonthlySummaryEmail({
+    summary,
+    month,
+    recipient: { name: user.name },
+    links: {
+      open: `${appUrl}/balances`,
+      unsubscribePage: urls.page,
+      unsubscribeOneClick: urls.oneClick,
+      logo: `${appUrl}/images/email/logo.png`,
+    },
+  });
+  return {
+    kind: 'email',
+    userId,
+    email: {
+      to: user.email,
+      from,
+      subject: rendered.subject,
+      html: rendered.html,
+      text: rendered.text,
+      headers: rendered.headers,
+    },
+  };
+};
+
+/** One key per batch and attempt: the same request sent again after a 429 never sends twice. */
+const idempotencyKey = (month: MonthKey, claimed: Candidate[]) =>
+  `monthly-summary:${month}:${createHash('sha256')
+    .update(claimed.map((row) => `${row.userId}.${row.attempts}`).join(','))
+    .digest('hex')}`;
+
+export type SendBatch = (
+  emails: OutgoingEmail[],
+  options: Pick<SendBatchOptions, 'idempotencyKey' | 'shouldContinue'>,
+) => Promise<BatchResult>;
+
+export type MonthlySummaryTickResult = {
+  skipped?: 'disabled' | 'outside-window' | 'busy' | 'not-configured';
+  month?: MonthKey;
+  planned?: number;
+  sent: number;
+  skippedPeople: number;
+  failed: number;
+  uncertain: number;
+  /** Stopped before the month was done: the switch was turned off, or a batch didn't go out. */
+  stoppedEarly?: 'disabled' | 'failed' | 'uncertain' | 'rate-limited';
+};
+
+const reportMonthIfDone = async (month: MonthKey, now: Date) => {
+  const reported = await db.appMetadata.findUnique({ where: { key: REPORTED_MONTH_KEY } });
+  if (month === reported?.value) {
+    return;
+  }
+  const counts = await db.monthlySummaryEmail.groupBy({
+    by: ['status'],
+    where: { month },
+    _count: { _all: true },
+  });
+  const count = (status: MonthlySummaryStatus) =>
+    counts.find((row) => row.status === status)?._count._all ?? 0;
+  const retryable = await db.monthlySummaryEmail.count({
+    where: { month, status: MonthlySummaryStatus.FAILED, attempts: { lt: MAX_ATTEMPTS } },
+  });
+  if (count(MonthlySummaryStatus.PENDING) || retryable) {
+    return;
+  }
+  await upsertMetadata(REPORTED_MONTH_KEY, month);
+  await sendToDiscord(
+    `Monthly summary ${month} done at ${now.toISOString()}: ${count(MonthlySummaryStatus.SENT)} sent, ${count(MonthlySummaryStatus.SKIPPED)} skipped, ${count(MonthlySummaryStatus.FAILED)} failed, ${count(MonthlySummaryStatus.UNCERTAIN)} uncertain, ${count(MonthlySummaryStatus.SENDING)} interrupted`,
+  ).catch(() => undefined);
+};
+
+const defaultSendBatch: SendBatch = (emails, options) =>
+  sendBatchViaUseSend(emails, { ...options, apiKey: env.UNSEND_API_KEY ?? '' });
+
+/**
+ * One tick: plans the month if needed, then sends every pending summary in batches. Safe to run
+ * on several instances at once and to stop at any point.
+ */
+export async function runMonthlySummaryTick({
+  now = new Date(),
+  sendBatch = defaultSendBatch,
+  appUrl = env.NEXTAUTH_URL,
+  secret = env.NEXTAUTH_SECRET,
+  from = env.FROM_EMAIL,
+  configured = !!env.UNSEND_API_KEY,
+}: {
+  now?: Date;
+  sendBatch?: SendBatch;
+  appUrl?: string;
+  secret?: string;
+  from?: string;
+  /** Whether useSend's API key is set. */
+  configured?: boolean;
+} = {}): Promise<MonthlySummaryTickResult> {
+  const result: MonthlySummaryTickResult = { sent: 0, skippedPeople: 0, failed: 0, uncertain: 0 };
+
+  const settings = await readMonthlySummarySettings(db);
+  if (!settings.enabled) {
+    return { ...result, skipped: 'disabled' };
+  }
+  const month = sendingMonth(now);
+  if (!month) {
+    return { ...result, skipped: 'outside-window' };
+  }
+  result.month = month;
+  if (!configured || !secret || !appUrl || !from) {
+    console.error(
+      'Monthly summary: UNSEND_API_KEY, FROM_EMAIL, NEXTAUTH_SECRET or NEXTAUTH_URL missing, not sending',
+    );
+    return { ...result, skipped: 'not-configured' };
+  }
+  const links = { appUrl: appUrl.replace(/\/+$/, ''), secret, from };
+
+  const owner = randomUUID();
+  if (!(await acquireLease(owner, now))) {
+    return { ...result, skipped: 'busy' };
+  }
+
+  let failure: { code: string; status?: number } | null = null;
+  try {
+    const planned = await db.appMetadata.findUnique({ where: { key: PLANNED_MONTH_KEY } });
+    if (month !== planned?.value) {
+      result.planned = await planMonth(settings, month, now);
+      console.info(`Monthly summary ${month}: ${result.planned} people in the audience`);
+    }
+
+    let after = 0;
+    while (!result.stoppedEarly) {
+      // Turning the switch off stops sending before the next batch.
+      if (!(await isStillEnabled())) {
+        result.stoppedEarly = 'disabled';
+        break;
+      }
+      // Keeps the lease for as long as batches go out; if another instance took it, let it send.
+      if (!(await acquireLease(owner, new Date()))) {
+        break;
+      }
+      const candidates = await nextCandidates(month, now, after);
+      if (!candidates.length) {
+        break;
+      }
+      after = candidates.at(-1)!.userId;
+
+      const claimed: Candidate[] = [];
+      for (const candidate of candidates) {
+        if (await claim(month, candidate, now)) {
+          claimed.push(candidate);
+        }
+      }
+
+      const emails: Extract<Prepared, { kind: 'email' }>[] = [];
+      for (const row of claimed) {
+        let prepared: Prepared;
+        try {
+          prepared = await prepare(month, row.userId, links);
+        } catch (error) {
+          // Nothing was sent yet, so it can be tried again later.
+          console.error(
+            `Monthly summary ${month}: user ${row.userId} not prepared`,
+            error instanceof Error && error.name,
+          );
+          await finish(month, [row.userId], {
+            status: MonthlySummaryStatus.FAILED,
+            reason: 'EINTERNAL',
+          });
+          result.failed += 1;
+          continue;
+        }
+        if ('skipped' === prepared.kind) {
+          await finish(month, [row.userId], {
+            status: MonthlySummaryStatus.SKIPPED,
+            reason: prepared.reason,
+            sentAt: null,
+          });
+          result.skippedPeople += 1;
+        } else {
+          emails.push(prepared);
+        }
+      }
+      if (!emails.length) {
+        continue;
+      }
+
+      const userIds = emails.map((prepared) => prepared.userId);
+      const outcome = await sendBatch(
+        emails.map((prepared) => prepared.email),
+        {
+          idempotencyKey: idempotencyKey(
+            month,
+            claimed.filter((row) => userIds.includes(row.userId)),
+          ),
+          shouldContinue: isStillEnabled,
+        },
+      );
+
+      if ('sent' === outcome.kind) {
+        await finish(month, userIds, {
+          status: MonthlySummaryStatus.SENT,
+          reason: null,
+          responseCode: null,
+        });
+        result.sent += userIds.length;
+      } else if ('rate-limited' === outcome.kind) {
+        // Nothing went out: back in the queue as it was, for the next tick.
+        await finish(month, userIds, {
+          status: MonthlySummaryStatus.PENDING,
+          attempts: { decrement: 1 },
+          sentAt: null,
+        });
+        result.stoppedEarly = 'rate-limited';
+      } else {
+        const status =
+          'failed' === outcome.kind ? MonthlySummaryStatus.FAILED : MonthlySummaryStatus.UNCERTAIN;
+        await finish(month, userIds, {
+          status,
+          reason: outcome.code,
+          responseCode: outcome.status ?? null,
+        });
+        result[outcome.kind] += userIds.length;
+        result.stoppedEarly = outcome.kind;
+        failure = { code: outcome.code, status: outcome.status };
+        console.error(
+          `Monthly summary ${month}: a batch of ${userIds.length} ${outcome.kind}`,
+          `${outcome.code}/${outcome.status ?? 'none'}`,
+        );
+      }
+    }
+
+    await reportMonthIfDone(month, now);
+  } finally {
+    await releaseLease(owner).catch(() => undefined);
+  }
+
+  if (failure) {
+    await sendToDiscord(
+      `Monthly summary ${month}: ${result.failed} failed, ${result.uncertain} uncertain this tick (code/status: ${failure.code}/${failure.status ?? 'none'}); stopped, the next tick retries what certainly wasn't sent`,
+    ).catch(() => undefined);
+  }
+
+  return result;
+}
+
+const RUNNER_STARTED = Symbol.for('splitpro.monthlySummaryRunner');
+
+/**
+ * Ticks shortly after startup and then every `intervalMs`, with jitter, like the recurring runner.
+ * Each tick returns at once unless the kill switch is on and it's the start of a month.
+ */
+export function startMonthlySummaryRunner(intervalMs = TICK_INTERVAL_MS) {
+  const state = globalThis as typeof globalThis & { [RUNNER_STARTED]?: boolean };
+  if (state[RUNNER_STARTED]) {
+    return;
+  }
+  state[RUNNER_STARTED] = true;
+
+  const jitter = () => Math.random() * Math.min(30_000, intervalMs / 10);
+  let isRunning = false;
+
+  const tick = async () => {
+    if (isRunning) {
+      return;
+    }
+    isRunning = true;
+    try {
+      const result = await runMonthlySummaryTick();
+      if (result.sent || result.failed || result.uncertain || result.planned) {
+        console.info('Monthly summary:', result);
+      }
+    } catch (error) {
+      console.error('Monthly summary: tick failed', error instanceof Error && error.name);
+    } finally {
+      isRunning = false;
+    }
+  };
+
+  const schedule = (delay: number) => {
+    setTimeout(() => {
+      tick()
+        .catch(console.error)
+        .finally(() => schedule(intervalMs + jitter()));
+    }, delay).unref();
+  };
+
+  schedule(Math.min(60_000, intervalMs) + jitter());
+}

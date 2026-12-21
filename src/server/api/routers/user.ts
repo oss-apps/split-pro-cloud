@@ -35,6 +35,13 @@ import { env } from '~/env';
 import { runBalanceTransaction } from '../services/balanceTransaction';
 import { submitFeedback, submitFeedbackInput } from '../services/feedbackService';
 import { getBalanceBreakdownWithFriend } from '../services/balanceBreakdown';
+import {
+  NotificationChannel,
+  NotificationKind,
+  getNotificationSettings,
+  isSupportedNotification,
+  setNotificationPreference,
+} from '~/server/notificationPreferences';
 import { getSpending, spendingInput } from '../services/spending';
 import {
   getPersonalStats,
@@ -74,6 +81,28 @@ export const userRouter = createTRPCRouter({
   me: protectedProcedure.query(async ({ ctx }) => {
     return ctx.session.user;
   }),
+
+  /** Notification settings for Account: each kind and channel, with defaults filled in. */
+  getNotificationPreferences: protectedProcedure.query(({ ctx }) =>
+    getNotificationSettings(db, ctx.session.user.id),
+  ),
+
+  setNotificationPreference: protectedProcedure
+    .input(
+      z
+        .object({
+          kind: z.nativeEnum(NotificationKind),
+          channel: z.nativeEnum(NotificationChannel),
+          enabled: z.boolean(),
+        })
+        .refine(({ kind, channel }) => isSupportedNotification(kind, channel), {
+          message: 'Unsupported notification',
+        }),
+    )
+    .mutation(async ({ ctx, input }) => {
+      await setNotificationPreference(db, ctx.session.user.id, input);
+      return getNotificationSettings(db, ctx.session.user.id);
+    }),
 
   getBalances: protectedProcedure.query(async ({ ctx }) => {
     const balancesRaw = await db.balance.findMany({

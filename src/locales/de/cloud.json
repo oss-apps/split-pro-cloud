@@ -219,7 +219,11 @@
     "settlements": "Ausgleichszahlungen"
   },
   "account": {
-    "api_access": "API & KI"
+    "api_access": "API & KI",
+    "monthly_summary": "Monatliche Übersicht",
+    "monthly_summary_failed": "Die Einstellung konnte nicht gespeichert werden. Bitte versuche es erneut.",
+    "notifications": "Benachrichtigungen",
+    "notifications_phone": "Telefon"
   },
   "api_access": {
     "title": "API & KI",

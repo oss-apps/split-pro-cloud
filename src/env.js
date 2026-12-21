@@ -34,6 +34,11 @@ export const env = createEnv({
     EMAIL_SERVER_PORT: z.string().optional(),
     EMAIL_SERVER_USER: z.string().optional(),
     EMAIL_SERVER_PASSWORD: z.string().optional(),
+    /**
+     * useSend API key (useSend was called Unsend), for the monthly summary email's batch sends.
+     * That email isn't sent when unset.
+     */
+    UNSEND_API_KEY: z.string().optional(),
     TURNSTILE_SECRET_KEY: z.string().optional(),
     TYPESAFE_API_KEY: z.string().trim().optional(),
     GOOGLE_CLIENT_ID: z.string().optional(),
@@ -149,6 +154,7 @@ export const env = createEnv({
     EMAIL_SERVER_PORT: process.env.EMAIL_SERVER_PORT,
     EMAIL_SERVER_USER: process.env.EMAIL_SERVER_USER,
     EMAIL_SERVER_PASSWORD: process.env.EMAIL_SERVER_PASSWORD,
+    UNSEND_API_KEY: process.env.UNSEND_API_KEY,
     NEXT_PUBLIC_TURNSTILE_SITE_KEY: process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY,
     TURNSTILE_SECRET_KEY: process.env.TURNSTILE_SECRET_KEY,
     TYPESAFE_API_KEY: process.env.TYPESAFE_API_KEY,
