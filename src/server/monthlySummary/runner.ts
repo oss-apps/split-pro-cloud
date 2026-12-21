@@ -32,6 +32,7 @@ import {
   MAX_ATTEMPTS,
   MAX_CONSECUTIVE_FAILURES,
   MIN_SEND_INTERVAL_MS,
+  MONTHLY_SUMMARY_ENABLED_KEY,
   type MonthlySummarySettings,
   RETRY_AFTER_MS,
   TICK_INTERVAL_MS,
@@ -49,6 +50,12 @@ const REPORTED_MONTH_KEY = 'monthly_summary_reported_month';
 /** Held while a tick sends, so two instances never double the sending rate. */
 const LEASE_KEY = 'monthly_summary_lease';
 const LEASE_MS = 15 * 60 * 1000;
+/** Sends between re-reads of the kill switch during a tick. */
+const KILL_SWITCH_CHECK_EVERY = 10;
+
+const isStillEnabled = async () =>
+  'true' ===
+  (await db.appMetadata.findUnique({ where: { key: MONTHLY_SUMMARY_ENABLED_KEY } }))?.value.trim();
 
 /** Who to never send to: the app stores' reviewer demo accounts. */
 const excludedEmails = () =>
@@ -394,6 +401,11 @@ export async function runMonthlySummaryTick({
         }
 
         if (MAX_CONSECUTIVE_FAILURES <= consecutiveFailures) {
+          result.stoppedEarly = true;
+          break;
+        }
+        // Turning the switch off stops a tick within a few seconds, not at its end.
+        if (0 === attempted % KILL_SWITCH_CHECK_EVERY && !(await isStillEnabled())) {
           result.stoppedEarly = true;
           break;
         }

@@ -163,7 +163,9 @@ const setup = async () => {
       ...options,
     });
 
+  const extraUserIds: number[] = [];
   const cleanup = async () => {
+    ids.push(...extraUserIds);
     await db.monthlySummaryEmail.deleteMany({ where: { userId: { in: ids } } });
     await db.appMetadata.deleteMany({
       where: {
@@ -201,6 +203,7 @@ const setup = async () => {
     rowOf,
     tick,
     cleanup,
+    extraUserIds,
   };
 };
 
@@ -423,6 +426,57 @@ void test(
         const row = await s.rowOf(people.bob.id);
         assert.equal(row?.status, 'SKIPPED');
         assert.equal(row?.reason, 'unsubscribed');
+      });
+
+      await t.test('turning the switch off stops a tick that is already sending', async () => {
+        const fillers = await Promise.all(
+          Array.from({ length: 12 }, (_, index) =>
+            s.db.user.create({
+              data: {
+                name: `Filler ${index}`,
+                email: `filler-${index}-${people.alice.email}`,
+                emailVerified: new Date(),
+              },
+            }),
+          ),
+        );
+        s.extraUserIds.push(...fillers.map((user) => user.id));
+        await s.db.monthlySummaryEmail.createMany({
+          data: fillers.map((user) => ({ month: s.summaryMonth, userId: user.id })),
+        });
+        // Give them something to say: a balance with Alice.
+        await s.db.balance.createMany({
+          data: fillers.map((user) => ({
+            userId: user.id,
+            friendId: people.alice.id,
+            currency: 'USD',
+            amount: 100,
+          })),
+        });
+
+        let sends = 0;
+        const result = await s.tick({
+          now: s.minutesLater(170),
+          send: async () => {
+            sends += 1;
+            if (5 === sends) {
+              await s.setSetting('monthly_summary_enabled', 'false');
+            }
+          },
+        });
+        assert.equal(sends, 10);
+        assert.equal(result.stoppedEarly, true);
+        assert.equal(
+          await s.db.monthlySummaryEmail.count({
+            where: {
+              month: s.summaryMonth,
+              userId: { in: fillers.map((user) => user.id) },
+              status: 'PENDING',
+            },
+          }),
+          2,
+        );
+        await s.setSetting('monthly_summary_enabled', 'true');
       });
 
       await t.test('the daily cap holds sending back', async () => {
