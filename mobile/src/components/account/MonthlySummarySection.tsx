@@ -39,6 +39,7 @@ export const MonthlySummarySection: React.FC = () => {
               disabled={update.isLoading}
               trackColor={{ true: colors.tint }}
               accessibilityLabel={t('account.monthly_summary')}
+              testID="monthly-summary-switch"
             />
           ) : (
             <Spinner />

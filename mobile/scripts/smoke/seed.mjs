@@ -87,7 +87,7 @@ const check = async () => {
   });
   const me = await prisma.user.findUnique({
     where: { email: SMOKE.email },
-    select: { currency: true },
+    select: { currency: true, emailPreference: { select: { monthlySummary: true } } },
   });
   process.stdout.write(`${JSON.stringify({ expenses, groups, me })}\n`);
 };
