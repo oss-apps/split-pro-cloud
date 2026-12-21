@@ -5,7 +5,7 @@ import { submitFeedback } from '~/server/api/services/feedbackService';
 import { defineOperation } from '../operation';
 import { consumeFeedbackLimit } from '../rateLimits';
 
-const THANKS = 'Thanks, we read everything and reply by email.';
+const THANKS = 'Sent to the SplitPro team.';
 
 /**
  * Feedback from the signed-in person to the SplitPro team, saved like feedback sent in the app.
@@ -15,7 +15,7 @@ export const sendFeedback = defineOperation({
   name: 'send_feedback',
   title: 'Send feedback to SplitPro',
   description:
-    "Sends feedback (a bug, an idea, a question) from the user to the SplitPro team, who reply by email to the user's account email. Before calling it, show the user the exact message you will send and call it only after they say yes. Write it in the user's own words. Don't include other people's names, amounts or expense details unless the user asked you to. At most 5 an hour.",
+    "Send feedback to the SplitPro team. Show the user the exact message first and send only after they say yes. Use their own words, and leave out other people's names, amounts, or expense details unless they asked.",
   scope: 'read',
   readOnly: false,
   destructive: false,
@@ -26,7 +26,7 @@ export const sendFeedback = defineOperation({
         .trim()
         .min(1)
         .max(4000)
-        .describe('The feedback, exactly as the user approved it'),
+        .describe('The exact feedback message the user approved, up to 4,000 characters.'),
     })
     .strict(),
   output: z.object({ id: z.string(), message: z.string() }),
