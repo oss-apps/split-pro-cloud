@@ -111,7 +111,8 @@ export const handleWellKnown = async (request: Request, path: string): Promise<R
       return json(200, {
         applinks: {
           apps: [],
-          // /balances: the monthly summary email's button opens the app when it's installed.
+          // /balances: the monthly summary email's button opens the app when it's installed. Server
+          // side only: the app's entitlement already covers applinks:splitpro.app.
           details: [{ appID: 'G5MR932BV5.app.splitpro', paths: ['/join-group*', '/balances'] }],
         },
       });

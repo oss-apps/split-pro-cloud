@@ -105,11 +105,7 @@ const appConfig = ({ config }: ConfigContext): ExpoConfig => ({
         action: 'VIEW',
         autoVerify: true,
         category: ['BROWSABLE', 'DEFAULT'],
-        data: [
-          { scheme: 'https', host: 'splitpro.app', pathPrefix: '/join-group' },
-          // The monthly summary email's button.
-          { scheme: 'https', host: 'splitpro.app', path: '/balances' },
-        ],
+        data: [{ scheme: 'https', host: 'splitpro.app', pathPrefix: '/join-group' }],
       },
     ],
   },

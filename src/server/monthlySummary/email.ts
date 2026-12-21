@@ -43,7 +43,11 @@ export const EMAIL_COLORS = {
 export type MonthlySummaryRecipient = { name: string | null };
 
 export type MonthlySummaryLinks = {
-  /** Opens the app if installed (universal / app link), the website otherwise. */
+  /**
+   * https://splitpro.app/balances. iOS opens the app when it's installed (the server's AASA lists
+   * the path; the app already claims the domain). Android opens the website: its App Links only
+   * cover /join-group, and adding a path changes the native fingerprint.
+   */
   open: string;
   unsubscribePage: string;
   unsubscribeOneClick: string;
