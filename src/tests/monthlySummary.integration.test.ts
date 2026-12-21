@@ -37,6 +37,11 @@ const setup = async () => {
     import('~/pages/api/email/unsubscribe'),
   ]);
 
+  // Saving an expense notifies the people in it. Never reach Expo or a push service from here: Expo
+  // would reject the made-up tokens below and the app would forget them, mid-test.
+  db.pushNotification.findMany = (async () => []) as unknown as typeof db.pushNotification.findMany;
+  db.devicePushToken.findMany = (async () => []) as unknown as typeof db.devicePushToken.findMany;
+
   // Activity is "added this month", so the summarised month is the real current one and the
   // runner's clock is early next month, inside the sending window.
   const realNow = new Date();
