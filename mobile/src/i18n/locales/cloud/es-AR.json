@@ -34,9 +34,10 @@
     "support": "Soporte",
     "terms": "Términos del servicio",
     "version": "Versión {{version}}",
-    "monthly_summary": "Resumen mensual por correo",
-    "monthly_summary_hint": "Una vez por mes: lo que debés y lo que te deben",
-    "monthly_summary_failed": "No se pudo guardar el ajuste. Intentá de nuevo."
+    "monthly_summary": "Resumen mensual",
+    "monthly_summary_hint": "Por correo, una vez por mes: lo que debés y lo que te deben",
+    "monthly_summary_failed": "No se pudo guardar el ajuste. Intentá de nuevo.",
+    "notifications_phone": "Teléfono"
   },
   "activity": {
     "deleted": "<b>{{name}}</b> eliminó el gasto <s>{{expense}}</s>",

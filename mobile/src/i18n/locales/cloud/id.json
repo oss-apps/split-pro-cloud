@@ -34,9 +34,10 @@
     "support": "Dukungan",
     "terms": "Ketentuan layanan",
     "version": "Versi {{version}}",
-    "monthly_summary": "Email ringkasan bulanan",
-    "monthly_summary_hint": "Sebulan sekali: utangmu dan uang yang harus dibayar ke kamu",
-    "monthly_summary_failed": "Gagal menyimpan pengaturan. Coba lagi."
+    "monthly_summary": "Ringkasan bulanan",
+    "monthly_summary_hint": "Lewat email, sebulan sekali: utangmu dan uang yang harus dibayar ke kamu",
+    "monthly_summary_failed": "Gagal menyimpan pengaturan. Coba lagi.",
+    "notifications_phone": "Ponsel"
   },
   "activity": {
     "deleted": "<b>{{name}}</b> menghapus pengeluaran <s>{{expense}}</s>",

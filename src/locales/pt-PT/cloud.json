@@ -224,9 +224,11 @@
   },
   "account": {
     "api_access": "API e IA",
-    "monthly_summary": "E-mail de resumo mensal",
-    "monthly_summary_hint": "Uma vez por mês: o que deves e o que te devem",
-    "monthly_summary_failed": "Não foi possível guardar a definição. Tenta novamente."
+    "monthly_summary": "Resumo mensal",
+    "monthly_summary_hint": "Por e-mail, uma vez por mês: o que deves e o que te devem",
+    "monthly_summary_failed": "Não foi possível guardar a definição. Tenta novamente.",
+    "notifications": "Notificações",
+    "notifications_phone": "Telemóvel"
   },
   "api_access": {
     "title": "API e IA",

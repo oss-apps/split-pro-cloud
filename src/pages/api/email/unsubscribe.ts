@@ -2,7 +2,11 @@ import { type NextApiRequest, type NextApiResponse } from 'next';
 
 import { env } from '~/env';
 import { db } from '~/server/db';
-import { setMonthlySummaryEmail } from '~/server/monthlySummary/preferences';
+import {
+  NotificationChannel,
+  NotificationKind,
+  setNotificationPreference,
+} from '~/server/notificationPreferences';
 import { UNSUBSCRIBE_PAGE_PATH, verifyUnsubscribeToken } from '~/server/monthlySummary/unsubscribe';
 
 const first = (value: unknown) => (Array.isArray(value) ? (value[0] as unknown) : value);
@@ -48,7 +52,11 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   try {
     // A removed row gets no email anyway.
     if (await db.user.findUnique({ where: { id: userId }, select: { id: true } })) {
-      await setMonthlySummaryEmail(db, userId, false);
+      await setNotificationPreference(db, userId, {
+        kind: NotificationKind.MONTHLY_SUMMARY,
+        channel: NotificationChannel.EMAIL,
+        enabled: false,
+      });
     }
   } catch {
     console.error('Monthly summary: unsubscribe failed for user', userId);

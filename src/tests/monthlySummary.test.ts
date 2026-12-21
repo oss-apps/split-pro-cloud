@@ -10,10 +10,16 @@ import {
 } from '~/server/monthlySummary/month';
 import {
   type FriendBalanceInput,
-  type GroupBalanceInput,
   buildMonthlySummary,
   isEmptySummary,
 } from '~/server/monthlySummary/summary';
+import {
+  NotificationChannel,
+  NotificationKind,
+  SUPPORTED_NOTIFICATIONS,
+  isSupportedNotification,
+  resolveNotificationSettings,
+} from '~/server/notificationPreferences';
 import {
   signUnsubscribeToken,
   unsubscribeUrls,
@@ -34,13 +40,6 @@ const friend = (
   ...extra,
 });
 
-const group = (
-  groupId: number,
-  currency: string,
-  amount: number,
-  groupName: string | null = `Group ${groupId}`,
-): GroupBalanceInput => ({ groupId, groupName, currency, amount });
-
 const NO_ACTIVITY = { expenses: 0, settlements: 0 };
 
 void describe('buildMonthlySummary', () => {
@@ -54,7 +53,6 @@ void describe('buildMonthlySummary', () => {
           friend(1, 'EUR', 4_000),
           friend(3, 'INR', -150_000),
         ],
-        groupBalances: [],
         activity: NO_ACTIVITY,
       });
 
@@ -76,7 +74,6 @@ void describe('buildMonthlySummary', () => {
           friend(4, 'AUD', 100),
           friend(5, 'GBP', 100),
         ],
-        groupBalances: [],
         activity: NO_ACTIVITY,
       });
       assert.deepEqual(
@@ -89,7 +86,6 @@ void describe('buildMonthlySummary', () => {
       const summary = buildMonthlySummary({
         preferredCurrency: 'USD',
         balances: [friend(1, 'USD', 500), friend(2, 'USD', -500)],
-        groupBalances: [],
         activity: NO_ACTIVITY,
       });
       assert.deepEqual(summary.totals, []);
@@ -97,57 +93,19 @@ void describe('buildMonthlySummary', () => {
       assert.equal(summary.people.length, 2);
       assert.equal(isEmptySummary(summary), false);
     });
-
-    void it('takes totals from friend balances only, so group balances are not counted twice', () => {
-      // Friend 1 owes 30 overall: 20 of it in group 7, 10 outside any group.
-      const summary = buildMonthlySummary({
-        preferredCurrency: 'USD',
-        balances: [friend(1, 'USD', 3_000)],
-        groupBalances: [group(7, 'USD', 2_000)],
-        activity: NO_ACTIVITY,
-      });
-      assert.deepEqual(summary.totals, [{ currency: 'USD', amount: 3_000 }]);
-      assert.deepEqual(summary.groups[0]?.amounts, [{ currency: 'USD', amount: 2_000 }]);
-    });
   });
 
-  void describe('people and groups', () => {
+  void describe('people', () => {
     void it('puts each friend on one line with one amount per currency', () => {
       const summary = buildMonthlySummary({
         preferredCurrency: 'EUR',
         balances: [friend(1, 'USD', -700), friend(1, 'EUR', 2_500)],
-        groupBalances: [],
         activity: NO_ACTIVITY,
       });
       assert.equal(summary.people.length, 1);
       assert.deepEqual(summary.people[0]?.amounts, [
         { currency: 'EUR', amount: 2_500 },
         { currency: 'USD', amount: -700 },
-      ]);
-    });
-
-    void it('sums a group over everyone in it, per currency, and leaves out settled groups', () => {
-      const summary = buildMonthlySummary({
-        preferredCurrency: 'USD',
-        balances: [friend(1, 'USD', 1_000), friend(2, 'USD', -400), friend(2, 'EUR', 300)],
-        groupBalances: [
-          group(7, 'USD', 1_000),
-          group(7, 'USD', -400),
-          group(7, 'EUR', 300),
-          group(8, 'USD', 200),
-          group(8, 'USD', -200),
-        ],
-        activity: NO_ACTIVITY,
-      });
-      assert.deepEqual(summary.groups, [
-        {
-          name: 'Group 7',
-          kind: 'group',
-          amounts: [
-            { currency: 'USD', amount: 600 },
-            { currency: 'EUR', amount: 300 },
-          ],
-        },
       ]);
     });
 
@@ -158,7 +116,6 @@ void describe('buildMonthlySummary', () => {
       const summary = buildMonthlySummary({
         preferredCurrency: 'USD',
         balances: [...balances, friend(8, 'EUR', 999_999)],
-        groupBalances: [],
         activity: NO_ACTIVITY,
       });
       assert.deepEqual(
@@ -168,33 +125,23 @@ void describe('buildMonthlySummary', () => {
       assert.equal(summary.morePeople, 3);
     });
 
-    void it('keeps a deleted friend in the totals without their name', () => {
+    void it('keeps a deleted friend in the totals but leaves them out of the list', () => {
       const summary = buildMonthlySummary({
         preferredCurrency: 'USD',
         balances: [
           friend(1, 'USD', 5_000, { friendName: null, friendDeleted: true }),
           friend(2, 'USD', 1_000),
+          ...[3, 4, 5, 6, 7].map((id) => friend(id, 'USD', 100 * id)),
         ],
-        groupBalances: [],
         activity: NO_ACTIVITY,
       });
-      assert.deepEqual(summary.totals, [{ currency: 'USD', amount: 6_000 }]);
-      assert.deepEqual(summary.people[0], {
-        name: null,
-        kind: 'deleted-person',
-        amounts: [{ currency: 'USD', amount: 5_000 }],
-      });
-    });
-
-    void it('hides the name of a group the reader left', () => {
-      const summary = buildMonthlySummary({
-        preferredCurrency: 'USD',
-        balances: [friend(1, 'USD', 1_000)],
-        groupBalances: [group(9, 'USD', 1_000, null)],
-        activity: NO_ACTIVITY,
-      });
-      assert.equal(summary.groups[0]?.kind, 'left-group');
-      assert.equal(summary.groups[0]?.name, null);
+      assert.deepEqual(summary.totals, [{ currency: 'USD', amount: 8_500 }]);
+      assert.deepEqual(
+        summary.people.map((line) => line.name),
+        ['Friend 2', 'Friend 7', 'Friend 6', 'Friend 5', 'Friend 4'],
+      );
+      // "and N more" counts only people who would be listed.
+      assert.equal(summary.morePeople, 1);
     });
   });
 
@@ -203,19 +150,16 @@ void describe('buildMonthlySummary', () => {
       const summary = buildMonthlySummary({
         preferredCurrency: 'USD',
         balances: [friend(1, 'USD', 0), friend(2, 'EUR', 0)],
-        groupBalances: [group(7, 'USD', 0)],
         activity: NO_ACTIVITY,
       });
       assert.equal(isEmptySummary(summary), true);
       assert.deepEqual(summary.people, []);
-      assert.deepEqual(summary.groups, []);
     });
 
     void it('is not empty when settled up but something happened in the month', () => {
       const summary = buildMonthlySummary({
         preferredCurrency: 'USD',
         balances: [],
-        groupBalances: [],
         activity: { expenses: 0, settlements: 1 },
       });
       assert.equal(isEmptySummary(summary), false);
@@ -232,19 +176,11 @@ void describe('renderMonthlySummaryEmail', () => {
   };
   const render = (
     balances: FriendBalanceInput[],
-    recipient: { name: string | null; invited: boolean; addedBy?: string | null } = {
-      name: 'Priya',
-      invited: false,
-    },
+    recipient: { name: string | null } = { name: 'Priya' },
     activity = NO_ACTIVITY,
   ) =>
     renderMonthlySummaryEmail({
-      summary: buildMonthlySummary({
-        preferredCurrency: 'USD',
-        balances,
-        groupBalances: [],
-        activity,
-      }),
+      summary: buildMonthlySummary({ preferredCurrency: 'USD', balances, activity }),
       month: '2026-12',
       recipient,
       links,
@@ -300,14 +236,12 @@ void describe('renderMonthlySummaryEmail', () => {
     assert.ok(text.includes('<img src=x onerror=alert(1)>'));
   });
 
-  void it('introduces SplitPro to someone a friend added', () => {
-    const { html, text } = render([friend(1, 'USD', -1_000)], {
-      name: null,
-      invited: true,
-      addedBy: 'Alex',
-    });
-    assert.ok(text.startsWith('Hi,\n\nAlex added you to SplitPro'));
-    assert.ok(html.includes('because Alex added this email address to SplitPro'));
+  void it('lists people without rules between rows, and has no groups section', () => {
+    const { html, text } = render([friend(1, 'USD', 1_000), friend(2, 'USD', -500)]);
+    assert.ok(!/border-(top|bottom)/.test(html));
+    assert.ok(!html.includes('Groups') && !text.includes('Groups'));
+    assert.ok(text.includes('- Friend 1: owes you USD 10.00'));
+    assert.ok(text.includes('You can also turn it off in Account settings.'));
   });
 
   void it('mentions the month only when something happened', () => {
@@ -358,6 +292,41 @@ void describe('months', () => {
     assert.equal(
       monthsBefore(new Date('2026-08-31T10:00:00Z'), 6).toISOString(),
       '2026-02-28T10:00:00.000Z',
+    );
+  });
+});
+
+void describe('notification preferences', () => {
+  const MONTHLY_EMAIL = {
+    kind: NotificationKind.MONTHLY_SUMMARY,
+    channel: NotificationChannel.EMAIL,
+  };
+
+  void it('has the monthly summary by email, on by default', () => {
+    assert.deepEqual(SUPPORTED_NOTIFICATIONS, [{ ...MONTHLY_EMAIL, enabled: true }]);
+    assert.deepEqual(resolveNotificationSettings([]), [{ ...MONTHLY_EMAIL, enabled: true }]);
+  });
+
+  void it('uses what someone chose over the default', () => {
+    assert.deepEqual(resolveNotificationSettings([{ ...MONTHLY_EMAIL, enabled: false }]), [
+      { ...MONTHLY_EMAIL, enabled: false },
+    ]);
+  });
+
+  void it('ignores kinds and channels that do not exist', () => {
+    assert.equal(
+      isSupportedNotification(NotificationKind.MONTHLY_SUMMARY, NotificationChannel.PUSH),
+      false,
+    );
+    assert.deepEqual(
+      resolveNotificationSettings([
+        {
+          kind: NotificationKind.MONTHLY_SUMMARY,
+          channel: NotificationChannel.PUSH,
+          enabled: false,
+        },
+      ]),
+      [{ ...MONTHLY_EMAIL, enabled: true }],
     );
   });
 });

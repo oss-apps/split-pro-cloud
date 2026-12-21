@@ -1,17 +1,25 @@
--- Monthly balance summary email: per-person email settings (no row = on; nothing is sent until
--- the `monthly_summary_enabled` AppMetadata switch is turned on) and the send log. Additive only:
--- two new tables and an enum, nothing existing changes.
+-- Notification preferences per person, kind and channel (no row = the default in code), and the
+-- monthly summary email's send log. Additive only: new enums and tables, nothing existing changes.
+-- Nothing is sent until the `monthly_summary_enabled` AppMetadata switch is turned on.
+
+-- CreateEnum
+CREATE TYPE "NotificationKind" AS ENUM ('MONTHLY_SUMMARY');
+
+-- CreateEnum
+CREATE TYPE "NotificationChannel" AS ENUM ('EMAIL', 'PUSH');
 
 -- CreateEnum
 CREATE TYPE "MonthlySummaryStatus" AS ENUM ('PENDING', 'SENDING', 'SENT', 'SKIPPED', 'FAILED', 'UNCERTAIN');
 
 -- CreateTable
-CREATE TABLE "EmailPreference" (
+CREATE TABLE "NotificationPreference" (
     "userId" INTEGER NOT NULL,
-    "monthlySummary" BOOLEAN NOT NULL DEFAULT true,
+    "kind" "NotificationKind" NOT NULL,
+    "channel" "NotificationChannel" NOT NULL,
+    "enabled" BOOLEAN NOT NULL,
     "updatedAt" TIMESTAMP(3) NOT NULL,
 
-    CONSTRAINT "EmailPreference_pkey" PRIMARY KEY ("userId")
+    CONSTRAINT "NotificationPreference_pkey" PRIMARY KEY ("userId","kind","channel")
 );
 
 -- CreateTable
@@ -36,7 +44,7 @@ CREATE INDEX "MonthlySummaryEmail_month_status_idx" ON "MonthlySummaryEmail"("mo
 CREATE INDEX "MonthlySummaryEmail_userId_idx" ON "MonthlySummaryEmail"("userId");
 
 -- AddForeignKey
-ALTER TABLE "EmailPreference" ADD CONSTRAINT "EmailPreference_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE "NotificationPreference" ADD CONSTRAINT "NotificationPreference_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "MonthlySummaryEmail" ADD CONSTRAINT "MonthlySummaryEmail_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;

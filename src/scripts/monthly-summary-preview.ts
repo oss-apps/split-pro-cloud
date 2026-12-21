@@ -10,11 +10,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
 import { renderMonthlySummaryEmail } from '~/server/monthlySummary/email';
-import {
-  type FriendBalanceInput,
-  type GroupBalanceInput,
-  buildMonthlySummary,
-} from '~/server/monthlySummary/summary';
+import { type FriendBalanceInput, buildMonthlySummary } from '~/server/monthlySummary/summary';
 
 const APP_URL = 'https://splitpro.app';
 const MONTH = '2026-12';
@@ -28,13 +24,10 @@ const person = (friendId: number, friendName: string | null, currency: string, a
     amount,
   }) satisfies FriendBalanceInput;
 
-const group = (groupId: number, groupName: string, currency: string, amount: number) =>
-  ({ groupId, groupName, currency, amount }) satisfies GroupBalanceInput;
-
 export const PREVIEW_CASES = [
   {
     id: '1-owes-one-currency',
-    recipient: { name: 'Sam', invited: false },
+    recipient: { name: 'Sam' },
     summary: buildMonthlySummary({
       preferredCurrency: 'GBP',
       balances: [
@@ -42,13 +35,12 @@ export const PREVIEW_CASES = [
         person(2, 'Tom Becker', 'GBP', -1_800),
         person(3, 'Jess', 'GBP', 600),
       ],
-      groupBalances: [group(10, 'Flat 3B', 'GBP', -3_050), group(10, 'Flat 3B', 'GBP', -1_800)],
       activity: { expenses: 6, settlements: 0 },
     }),
   },
   {
     id: '2-owed-two-currencies',
-    recipient: { name: 'Priya', invited: false },
+    recipient: { name: 'Priya' },
     summary: buildMonthlySummary({
       preferredCurrency: 'USD',
       balances: [
@@ -56,29 +48,22 @@ export const PREVIEW_CASES = [
         person(1, 'Alex Chen', 'EUR', 4_000),
         person(2, 'Maya Lopez', 'USD', 6_240),
         person(3, 'Jordan', 'USD', -2_500),
+        // A deleted account: counted in the totals, not listed.
         person(4, null, 'USD', 1_500),
         person(5, 'Sam Okafor', 'EUR', 5_500),
         person(6, 'Lena', 'USD', 900),
         person(7, 'Omar', 'EUR', -1_000),
-      ],
-      groupBalances: [
-        group(20, 'Lisbon trip', 'EUR', 4_000),
-        group(20, 'Lisbon trip', 'EUR', 5_500),
-        group(21, 'Apartment', 'USD', 12_000),
-        group(21, 'Apartment', 'USD', 6_240),
-        group(21, 'Apartment', 'USD', -2_500),
-        group(22, 'Book club', 'USD', -1_000),
+        person(8, 'Kai', 'USD', 450),
       ],
       activity: { expenses: 9, settlements: 2 },
     }),
   },
   {
-    id: '3-invited',
-    recipient: { name: null, invited: true, addedBy: 'Alex Chen' },
+    id: '3-new-user-owes',
+    recipient: { name: 'Nina' },
     summary: buildMonthlySummary({
-      preferredCurrency: 'USD',
-      balances: [person(1, 'Alex Chen', 'USD', -1_250), person(1, 'Alex Chen', 'EUR', -3_000)],
-      groupBalances: [group(20, 'Lisbon trip', 'EUR', -3_000)],
+      preferredCurrency: 'EUR',
+      balances: [person(1, 'Lucas Martin', 'EUR', -3_650)],
       activity: { expenses: 2, settlements: 0 },
     }),
   },

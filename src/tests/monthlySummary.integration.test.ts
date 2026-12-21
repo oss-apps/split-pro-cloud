@@ -1,25 +1,41 @@
 import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
 import { test } from 'node:test';
 
 const databaseUrl = process.env.TEST_DATABASE_URL;
+const SECRET = 'test-secret';
 
 const setup = async () => {
   assert.match(new URL(databaseUrl!).pathname, /test/i, 'Refusing to use a non-test database');
   process.env.DATABASE_URL = databaseUrl;
   process.env.SKIP_ENV_VALIDATION = '1';
+  process.env.NEXTAUTH_SECRET = SECRET;
 
-  const [prisma, { db }, { appRouter }, audience, summary, runner, month, preferences, mailer] =
-    await Promise.all([
-      import('@prisma/client'),
-      import('~/server/db'),
-      import('~/server/api/root'),
-      import('~/server/monthlySummary/audience'),
-      import('~/server/monthlySummary/summary'),
-      import('~/server/monthlySummary/runner'),
-      import('~/server/monthlySummary/month'),
-      import('~/server/monthlySummary/preferences'),
-      import('~/server/mailer'),
-    ]);
+  const [
+    prisma,
+    { db },
+    { appRouter },
+    audience,
+    summary,
+    runner,
+    month,
+    preferences,
+    mailer,
+    unsubscribe,
+    { default: unsubscribeHandler },
+  ] = await Promise.all([
+    import('@prisma/client'),
+    import('~/server/db'),
+    import('~/server/api/root'),
+    import('~/server/monthlySummary/audience'),
+    import('~/server/monthlySummary/summary'),
+    import('~/server/monthlySummary/runner'),
+    import('~/server/monthlySummary/month'),
+    import('~/server/notificationPreferences'),
+    import('~/server/mailer'),
+    import('~/server/monthlySummary/unsubscribe'),
+    import('~/pages/api/email/unsubscribe'),
+  ]);
 
   // Activity is "added this month", so the summarised month is the real current one and the
   // runner's clock is early next month, inside the sending window.
@@ -27,6 +43,7 @@ const setup = async () => {
   const summaryMonth = month.toMonthKey(realNow);
   const tickNow = new Date(Date.UTC(realNow.getUTCFullYear(), realNow.getUTCMonth() + 1, 2, 10));
   const minutesLater = (minutes: number) => new Date(tickNow.getTime() + minutes * 60_000);
+  const longAgo = new Date(realNow.getTime() - 90 * 24 * 3600 * 1000);
 
   // A domain the audience accepts (example.com, which other tests use, is left out).
   const suffix = `${Date.now()}-${Math.round(Math.random() * 1e6)}`;
@@ -35,11 +52,36 @@ const setup = async () => {
   type TestUser = { id: number; name: string | null; email: string | null };
   const createUser = (
     name: string,
-    { signedUp = true, email = emailOf(name.toLowerCase()) } = {},
+    {
+      signedUp = true,
+      email = emailOf(name.toLowerCase()),
+      createdAt = longAgo,
+    }: { signedUp?: boolean; email?: string; createdAt?: Date } = {},
   ) =>
     db.user.create({
-      data: { name, email, currency: 'USD', emailVerified: signedUp ? new Date() : null },
+      data: { name, email, currency: 'USD', createdAt, emailVerified: signedUp ? createdAt : null },
     });
+
+  const webPush = (userId: number, endpoint = `https://push.splitpro.invalid/${randomUUID()}`) =>
+    db.pushNotification.create({
+      data: {
+        userId,
+        subscription: JSON.stringify({ endpoint, keys: { p256dh: 'x', auth: 'y' } }),
+      },
+    });
+  const appPush = async (userId: number, expires: Date) => {
+    const session = await db.session.create({
+      data: { sessionToken: randomUUID(), userId, expires },
+    });
+    await db.devicePushToken.create({
+      data: {
+        userId,
+        token: `ExponentPushToken[${randomUUID()}]`,
+        platform: 'ios',
+        sessionId: session.id,
+      },
+    });
+  };
 
   const callerFor = (user: TestUser) =>
     appRouter.createCaller({
@@ -59,12 +101,7 @@ const setup = async () => {
       currency,
       userIds,
       groupId,
-    }: {
-      amount: number;
-      currency: string;
-      userIds: number[];
-      groupId?: number;
-    },
+    }: { amount: number; currency: string; userIds: number[]; groupId?: number },
   ) => {
     const share = amount / userIds.length;
     const input = {
@@ -84,6 +121,10 @@ const setup = async () => {
       : callerFor(payer).user.addOrEditExpense(input);
   };
 
+  // Alice has web push and Bob the app; Ivy signed up this month without notifications. Everyone
+  // else is left out for a reason: Carol never signed in, Dave deleted his account, Erin has
+  // nothing to say, Frank unsubscribed, Gina's address is a placeholder, Hank has no
+  // notifications, and Jack's app session expired.
   const alice = await createUser('Alice');
   const bob = await createUser('Bob');
   const carol = await createUser('Carol', { signedUp: false });
@@ -91,11 +132,23 @@ const setup = async () => {
   const erin = await createUser('Erin');
   const frank = await createUser('Frank');
   const gina = await createUser('Gina', { email: `gina-${suffix}@example.com` });
-  const people = { alice, bob, carol, dave, erin, frank, gina };
+  const hank = await createUser('Hank');
+  const ivy = await createUser('Ivy', { createdAt: realNow });
+  const jack = await createUser('Jack');
+  const people = { alice, bob, carol, dave, erin, frank, gina, hank, ivy, jack };
   const ids = Object.values(people).map((user) => user.id);
 
+  await webPush(alice.id);
+  await appPush(bob.id, new Date(realNow.getTime() + 30 * 24 * 3600 * 1000));
+  await webPush(erin.id);
+  await webPush(frank.id);
+  await webPush(gina.id);
+  await webPush(carol.id);
+  await appPush(jack.id, new Date(realNow.getTime() - 24 * 3600 * 1000));
+
+  const friends = [bob, carol, dave, frank, gina, hank, ivy, jack];
   await db.friendship.createMany({
-    data: [bob, carol, dave, frank, gina].flatMap((friend) => [
+    data: friends.flatMap((friend) => [
       { userId: alice.id, friendId: friend.id },
       { userId: friend.id, friendId: alice.id },
     ]),
@@ -107,7 +160,8 @@ const setup = async () => {
     data: [alice, bob, carol].map((user) => ({ groupId: lisbon.id, userId: user.id })),
   });
 
-  // Bob owes Alice USD 50 outside any group; Bob and Carol owe her EUR 30 each in Lisbon.
+  // Bob owes Alice USD 50 outside any group; Bob and Carol owe her EUR 30 each in Lisbon. Dave,
+  // Frank, Gina, Hank, Ivy and Jack owe her USD 20 or 5.
   await addExpense(alice, { amount: 100, currency: 'USD', userIds: [alice.id, bob.id] });
   await addExpense(alice, {
     amount: 90,
@@ -115,30 +169,31 @@ const setup = async () => {
     userIds: [alice.id, bob.id, carol.id],
     groupId: lisbon.id,
   });
-  // Dave owes Alice USD 20, then deletes his account (as account deletion leaves the row).
   await addExpense(alice, { amount: 40, currency: 'USD', userIds: [alice.id, dave.id] });
+  for (const friend of [frank, gina, hank, ivy, jack]) {
+    await addExpense(alice, { amount: 10, currency: 'USD', userIds: [alice.id, friend.id] });
+  }
   await db.user.update({
     where: { id: dave.id },
     data: { deletedAt: new Date(), name: null, email: null },
   });
-  // Frank owes Alice USD 5 and turned the email off. Gina's address can't receive mail.
-  await addExpense(alice, { amount: 10, currency: 'USD', userIds: [alice.id, frank.id] });
-  await preferences.setMonthlySummaryEmail(db, frank.id, false);
-  await addExpense(alice, { amount: 10, currency: 'USD', userIds: [alice.id, gina.id] });
+  await preferences.setNotificationPreference(db, frank.id, {
+    kind: preferences.NotificationKind.MONTHLY_SUMMARY,
+    channel: preferences.NotificationChannel.EMAIL,
+    enabled: false,
+  });
 
+  const RUNNER_KEYS = [
+    'monthly_summary_enabled',
+    'monthly_summary_active_months',
+    'monthly_summary_daily_limit',
+    'monthly_summary_planned_month',
+    'monthly_summary_reported_month',
+    'monthly_summary_lease',
+  ];
   // Start the month clean in case an earlier run of this file planned it.
   await db.monthlySummaryEmail.deleteMany({ where: { month: summaryMonth } });
-  await db.appMetadata.deleteMany({
-    where: {
-      key: {
-        in: [
-          'monthly_summary_planned_month',
-          'monthly_summary_reported_month',
-          'monthly_summary_lease',
-        ],
-      },
-    },
-  });
+  await db.appMetadata.deleteMany({ where: { key: { in: RUNNER_KEYS } } });
 
   const setSetting = (key: string, value: string) =>
     db.appMetadata.upsert({ where: { key }, create: { key, value }, update: { value } });
@@ -159,29 +214,48 @@ const setup = async () => {
       sendIntervalMs: 0,
       batchSize: 10_000,
       appUrl: 'https://splitpro.app',
-      secret: 'test-secret',
+      secret: SECRET,
       ...options,
     });
+
+  /** Calls the unsubscribe endpoint like a mail client's one-click POST. */
+  const oneClick = async (
+    userId: number,
+    token = unsubscribe.signUnsubscribeToken(userId, SECRET),
+  ) => {
+    const response = { status: 0, body: undefined as unknown };
+    const res = {
+      status: (code: number) => {
+        response.status = code;
+        return res;
+      },
+      json: (body: unknown) => {
+        response.body = body;
+        return res;
+      },
+      redirect: (code: number) => {
+        response.status = code;
+        return res;
+      },
+      setHeader: () => res,
+      end: () => res,
+    };
+    await unsubscribeHandler(
+      {
+        method: 'POST',
+        query: { u: String(userId), t: token },
+        body: { 'List-Unsubscribe': 'One-Click' },
+      } as never,
+      res as never,
+    );
+    return response;
+  };
 
   const extraUserIds: number[] = [];
   const cleanup = async () => {
     ids.push(...extraUserIds);
     await db.monthlySummaryEmail.deleteMany({ where: { userId: { in: ids } } });
-    await db.appMetadata.deleteMany({
-      where: {
-        key: {
-          in: [
-            'monthly_summary_enabled',
-            'monthly_summary_audience',
-            'monthly_summary_active_months',
-            'monthly_summary_daily_limit',
-            'monthly_summary_planned_month',
-            'monthly_summary_reported_month',
-            'monthly_summary_lease',
-          ],
-        },
-      },
-    });
+    await db.appMetadata.deleteMany({ where: { key: { in: RUNNER_KEYS } } });
     await db.group.delete({ where: { id: lisbon.id } });
     await db.user.deleteMany({ where: { id: { in: ids } } });
   };
@@ -190,7 +264,6 @@ const setup = async () => {
     db,
     audience,
     summary,
-    runner,
     mailer,
     preferences,
     people,
@@ -202,95 +275,174 @@ const setup = async () => {
     mine,
     rowOf,
     tick,
+    oneClick,
+    callerFor,
+    webPush,
     cleanup,
     extraUserIds,
   };
 };
 
 void test(
-  'monthly summary: audience, money and idempotent sending',
+  'monthly summary: audience, preferences, money and idempotent sending',
   { skip: !databaseUrl },
   async (t) => {
     const s = await setup();
     const { people } = s;
+    const MONTHLY_EMAIL = {
+      kind: s.preferences.NotificationKind.MONTHLY_SUMMARY,
+      channel: s.preferences.NotificationChannel.EMAIL,
+    };
 
     try {
       await t.test(
-        'the audience leaves out deleted, settled, unsubscribed and placeholder addresses',
+        'preferences default to on, and a choice is stored per kind and channel',
         async () => {
-          const options = { month: s.summaryMonth, now: s.tickNow, activeWithinMonths: 6 };
-          const signedUp = await s.audience.getMonthlySummaryAudience(s.db, {
-            ...options,
-            audience: 'signed-up',
-          });
-          const withInvited = await s.audience.getMonthlySummaryAudience(s.db, {
-            ...options,
-            audience: 'signed-up-and-invited',
-          });
-          const ours = (rows: { userId: number; invited: boolean }[]) =>
-            Object.entries(people)
-              .filter(([, user]) => rows.some((row) => row.userId === user.id))
-              .map(([name]) => name);
+          assert.deepEqual(await s.preferences.getNotificationSettings(s.db, people.alice.id), [
+            { ...MONTHLY_EMAIL, enabled: true },
+          ]);
+          assert.equal(
+            await s.db.notificationPreference.count({ where: { userId: people.alice.id } }),
+            0,
+          );
 
-          assert.deepEqual(ours(signedUp), ['alice', 'bob']);
-          assert.deepEqual(ours(withInvited), ['alice', 'bob', 'carol']);
-          assert.equal(withInvited.find((row) => row.userId === people.carol.id)?.invited, true);
-          assert.equal(withInvited.find((row) => row.userId === people.alice.id)?.invited, false);
-
-          // An activity cut-off in the future leaves everyone out.
-          const later = await s.audience.getMonthlySummaryAudience(s.db, {
-            ...options,
-            now: new Date(s.tickNow.getTime() + 400 * 24 * 3600 * 1000),
-            audience: 'signed-up-and-invited',
-          });
-          assert.deepEqual(ours(later), []);
+          const caller = s.callerFor(people.hank);
+          assert.deepEqual(await caller.user.getNotificationPreferences(), [
+            { ...MONTHLY_EMAIL, enabled: true },
+          ]);
+          assert.deepEqual(
+            await caller.user.setNotificationPreference({ ...MONTHLY_EMAIL, enabled: false }),
+            [{ ...MONTHLY_EMAIL, enabled: false }],
+          );
+          assert.deepEqual(
+            await caller.user.setNotificationPreference({ ...MONTHLY_EMAIL, enabled: true }),
+            [{ ...MONTHLY_EMAIL, enabled: true }],
+          );
+          await assert.rejects(
+            caller.user.setNotificationPreference({
+              kind: MONTHLY_EMAIL.kind,
+              channel: s.preferences.NotificationChannel.PUSH,
+              enabled: false,
+            }),
+          );
         },
       );
 
       await t.test(
-        'per-currency totals from real balances, with group and friend lines',
+        'the unsubscribe link writes the same preference, and only with a valid token',
+        async () => {
+          assert.equal((await s.oneClick(people.hank.id, 'A'.repeat(43))).status, 400);
+          assert.equal(
+            await s.preferences.isNotificationEnabled(
+              s.db,
+              people.hank.id,
+              MONTHLY_EMAIL.kind,
+              MONTHLY_EMAIL.channel,
+            ),
+            true,
+          );
+          assert.equal((await s.oneClick(people.hank.id)).status, 200);
+          const row = await s.db.notificationPreference.findUnique({
+            where: { userId_kind_channel: { userId: people.hank.id, ...MONTHLY_EMAIL } },
+          });
+          assert.equal(row?.enabled, false);
+          await s
+            .callerFor(people.hank)
+            .user.setNotificationPreference({ ...MONTHLY_EMAIL, enabled: true });
+        },
+      );
+
+      await t.test('turning web push off forgets only that browser subscription', async () => {
+        const caller = s.callerFor(people.hank);
+        await s.webPush(people.hank.id, 'https://push.splitpro.invalid/hank');
+        await caller.user.removePushNotification({
+          endpoint: 'https://push.splitpro.invalid/other',
+        });
+        assert.equal(await s.db.pushNotification.count({ where: { userId: people.hank.id } }), 1);
+        await caller.user.removePushNotification({
+          endpoint: 'https://push.splitpro.invalid/hank',
+        });
+        assert.equal(await s.db.pushNotification.count({ where: { userId: people.hank.id } }), 0);
+      });
+
+      await t.test(
+        'the audience: notifications on or new, signed in, with something to say',
+        async () => {
+          const members = await s.audience.getMonthlySummaryAudience(s.db, {
+            month: s.summaryMonth,
+            now: s.tickNow,
+            activeWithinMonths: 6,
+          });
+          const ours = Object.fromEntries(
+            Object.entries(people)
+              .map(([name, user]) => [name, members.find((row) => row.userId === user.id)] as const)
+              .filter(([, row]) => row),
+          );
+          assert.deepEqual(Object.keys(ours), ['alice', 'bob', 'ivy']);
+          assert.deepEqual(
+            {
+              webPush: ours.alice?.webPush,
+              nativePush: ours.alice?.nativePush,
+              newUser: ours.alice?.newUser,
+            },
+            { webPush: true, nativePush: false, newUser: false },
+          );
+          assert.equal(ours.bob?.nativePush, true);
+          assert.deepEqual(
+            {
+              webPush: ours.ivy?.webPush,
+              nativePush: ours.ivy?.nativePush,
+              newUser: ours.ivy?.newUser,
+            },
+            { webPush: false, nativePush: false, newUser: true },
+          );
+
+          // An activity cut-off in the future leaves everyone out.
+          const later = await s.audience.getMonthlySummaryAudience(s.db, {
+            month: s.summaryMonth,
+            now: new Date(s.tickNow.getTime() + 400 * 24 * 3600 * 1000),
+            activeWithinMonths: 6,
+          });
+          assert.ok(
+            !later.some((row) =>
+              [people.alice.id, people.bob.id, people.ivy.id].includes(row.userId),
+            ),
+          );
+        },
+      );
+
+      await t.test(
+        'per-currency totals from real balances; deleted people out of the list',
         async () => {
           const result = await s.summary.loadMonthlySummary(
             s.db,
             { id: people.alice.id, currency: 'USD' },
             s.summaryMonth,
           );
-          // USD: Bob 50 + Dave 20 + Frank 5 + Gina 5. EUR: Bob 30 + Carol 30. Never mixed.
+          // USD: Bob 50 + Dave 20 + five friends at 5. EUR: Bob 30 + Carol 30. Never mixed.
           assert.deepEqual(result.totals, [
-            { currency: 'USD', amount: 8_000 },
+            { currency: 'USD', amount: 9_500 },
             { currency: 'EUR', amount: 6_000 },
           ]);
           assert.deepEqual(
-            result.people.map((line) => [line.kind, line.name, line.amounts]),
+            result.people.map((line) => [line.name, line.amounts]),
             [
               [
-                'person',
                 'Bob',
                 [
                   { currency: 'USD', amount: 5_000 },
                   { currency: 'EUR', amount: 3_000 },
                 ],
               ],
-              ['deleted-person', null, [{ currency: 'USD', amount: 2_000 }]],
-              ['person', 'Frank', [{ currency: 'USD', amount: 500 }]],
-              ['person', 'Gina', [{ currency: 'USD', amount: 500 }]],
-              ['person', 'Carol', [{ currency: 'EUR', amount: 3_000 }]],
+              ['Frank', [{ currency: 'USD', amount: 500 }]],
+              ['Gina', [{ currency: 'USD', amount: 500 }]],
+              ['Hank', [{ currency: 'USD', amount: 500 }]],
+              ['Ivy', [{ currency: 'USD', amount: 500 }]],
             ],
           );
-          assert.deepEqual(result.groups, [
-            { name: 'Lisbon', kind: 'group', amounts: [{ currency: 'EUR', amount: 6_000 }] },
-          ]);
-          assert.deepEqual(result.activity, { expenses: 5, settlements: 0 });
-
-          const bob = await s.summary.loadMonthlySummary(
-            s.db,
-            { id: people.bob.id, currency: 'USD' },
-            s.summaryMonth,
-          );
-          assert.deepEqual(bob.totals, [
-            { currency: 'USD', amount: -5_000 },
-            { currency: 'EUR', amount: -3_000 },
-          ]);
+          // Jack and Carol; Dave (deleted) isn't counted.
+          assert.equal(result.morePeople, 2);
+          assert.deepEqual(result.activity, { expenses: 8, settlements: 0 });
 
           const erin = await s.summary.loadMonthlySummary(
             s.db,
@@ -320,7 +472,6 @@ void test(
       );
 
       await t.test('each person gets it once, however often the tick runs', async () => {
-        await s.setSetting('monthly_summary_audience', 'signed-up-and-invited');
         const first = await s.tick();
         assert.ok(first.planned && 3 <= first.planned);
         await s.tick();
@@ -329,22 +480,20 @@ void test(
         const mail = s.mine();
         assert.deepEqual(
           mail.map((m) => m.to).sort(),
-          [people.alice.email, people.bob.email, people.carol.email].sort(),
-        );
-        const toCarol = mail.find((m) => m.to === people.carol.email)!;
-        assert.ok(toCarol.text.includes('Alice added you to SplitPro'));
-        assert.match(
-          toCarol.headers['List-Unsubscribe'] ?? '',
-          new RegExp(`^<https://splitpro\\.app/api/email/unsubscribe\\?u=${people.carol.id}&t=`),
+          [people.alice.email, people.bob.email, people.ivy.email].sort(),
         );
         const toAlice = mail.find((m) => m.to === people.alice.email)!;
-        assert.ok(toAlice.text.includes("You're owed: USD 80.00, EUR 60.00"));
+        assert.ok(toAlice.text.includes("You're owed: USD 95.00, EUR 60.00"));
+        assert.match(
+          toAlice.headers['List-Unsubscribe'] ?? '',
+          new RegExp(`^<https://splitpro\\.app/api/email/unsubscribe\\?u=${people.alice.id}&t=`),
+        );
         assert.equal((await s.rowOf(people.alice.id))?.status, 'SENT');
       });
 
       await t.test('two instances ticking at once still send it once', async () => {
         await s.db.monthlySummaryEmail.update({
-          where: { month_userId: { month: s.summaryMonth, userId: people.carol.id } },
+          where: { month_userId: { month: s.summaryMonth, userId: people.ivy.id } },
           data: { status: 'PENDING', attempts: 0, sentAt: null },
         });
         const before = s.mine().length;
@@ -354,7 +503,7 @@ void test(
             .mine()
             .slice(before)
             .map((m) => m.to),
-          [people.carol.email],
+          [people.ivy.email],
         );
         assert.ok(results.some((result) => 'busy' === result.skipped));
       });
@@ -419,7 +568,7 @@ void test(
           where: { month_userId: { month: s.summaryMonth, userId: people.bob.id } },
           data: { status: 'PENDING', attempts: 0 },
         });
-        await callerForUnsubscribe(s, people.bob.id);
+        assert.equal((await s.oneClick(people.bob.id)).status, 200);
         const before = s.mine().length;
         await s.tick({ now: s.minutesLater(150) });
         assert.equal(s.mine().length, before);
@@ -489,10 +638,3 @@ void test(
     }
   },
 );
-
-/** Turns the email off the way the email's link does. */
-const callerForUnsubscribe = async (s: Awaited<ReturnType<typeof setup>>, userId: number) => {
-  await s.preferences.setMonthlySummaryEmail(s.db, userId, false);
-  const preference = await s.db.emailPreference.findUnique({ where: { userId } });
-  assert.equal(preference?.monthlySummary, false);
-};

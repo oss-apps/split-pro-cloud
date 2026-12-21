@@ -34,9 +34,10 @@
     "support": "Support",
     "terms": "Nutzungsbedingungen",
     "version": "Version {{version}}",
-    "monthly_summary": "Monatliche Übersicht per E-Mail",
-    "monthly_summary_hint": "Einmal im Monat: was du schuldest und was dir zusteht",
-    "monthly_summary_failed": "Die Einstellung konnte nicht gespeichert werden. Bitte versuche es erneut."
+    "monthly_summary": "Monatliche Übersicht",
+    "monthly_summary_hint": "Per E-Mail, einmal im Monat: was du schuldest und was dir zusteht",
+    "monthly_summary_failed": "Die Einstellung konnte nicht gespeichert werden. Bitte versuche es erneut.",
+    "notifications_phone": "Telefon"
   },
   "activity": {
     "deleted": "<b>{{name}}</b> hat die Ausgabe <s>{{expense}}</s> gelöscht",

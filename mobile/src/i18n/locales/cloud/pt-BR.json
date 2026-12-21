@@ -34,9 +34,10 @@
     "support": "Suporte",
     "terms": "Termos de serviço",
     "version": "Versão {{version}}",
-    "monthly_summary": "E-mail de resumo mensal",
-    "monthly_summary_hint": "Uma vez por mês: o que você deve e o que te devem",
-    "monthly_summary_failed": "Não foi possível salvar a configuração. Tente novamente."
+    "monthly_summary": "Resumo mensal",
+    "monthly_summary_hint": "Por e-mail, uma vez por mês: o que você deve e o que te devem",
+    "monthly_summary_failed": "Não foi possível salvar a configuração. Tente novamente.",
+    "notifications_phone": "Celular"
   },
   "activity": {
     "deleted": "<b>{{name}}</b> excluiu a despesa <s>{{expense}}</s>",

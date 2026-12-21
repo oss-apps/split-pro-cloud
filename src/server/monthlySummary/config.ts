@@ -4,18 +4,14 @@
  */
 import { type PrismaClient } from '@prisma/client';
 
-import { MONTHLY_SUMMARY_AUDIENCES, type MonthlySummaryAudience } from './audience';
 import { type MonthKey, previousMonthKey } from './month';
 
 /** "true" turns sending on. Missing or anything else: off. */
 export const MONTHLY_SUMMARY_ENABLED_KEY = 'monthly_summary_enabled';
-/** `signed-up` (default) or `signed-up-and-invited`; see `audience.ts`. */
-export const MONTHLY_SUMMARY_AUDIENCE_KEY = 'monthly_summary_audience';
 /** Activity cut-off in months (default 6); "0" or "none" for no cut-off. */
 export const MONTHLY_SUMMARY_ACTIVE_MONTHS_KEY = 'monthly_summary_active_months';
 /** Most emails sent per UTC day (default `DEFAULT_DAILY_LIMIT`). */
 export const MONTHLY_SUMMARY_DAILY_LIMIT_KEY = 'monthly_summary_daily_limit';
-export const DEFAULT_AUDIENCE: MonthlySummaryAudience = 'signed-up';
 export const DEFAULT_ACTIVE_MONTHS = 6;
 /**
  * Most emails a day, unless AppMetadata says otherwise. useSend's API (behind its SMTP relay)
@@ -39,7 +35,6 @@ export const MAX_CONSECUTIVE_FAILURES = 3;
 
 export type MonthlySummarySettings = {
   enabled: boolean;
-  audience: MonthlySummaryAudience;
   activeWithinMonths: number | null;
   dailyLimit: number;
 };
@@ -49,15 +44,11 @@ type Metadata = { key: string; value: string }[];
 /** Parses the AppMetadata settings; anything unexpected falls back to the safe default. */
 export const parseMonthlySummarySettings = (rows: Metadata): MonthlySummarySettings => {
   const value = (key: string) => rows.find((row) => row.key === key)?.value.trim();
-  const audience = value(MONTHLY_SUMMARY_AUDIENCE_KEY);
   const months = value(MONTHLY_SUMMARY_ACTIVE_MONTHS_KEY);
   const limit = Number(value(MONTHLY_SUMMARY_DAILY_LIMIT_KEY));
 
   return {
     enabled: 'true' === value(MONTHLY_SUMMARY_ENABLED_KEY),
-    audience: MONTHLY_SUMMARY_AUDIENCES.includes(audience as MonthlySummaryAudience)
-      ? (audience as MonthlySummaryAudience)
-      : DEFAULT_AUDIENCE,
     activeWithinMonths:
       'none' === months || '0' === months
         ? null
@@ -75,7 +66,6 @@ export const readMonthlySummarySettings = async (client: Pick<PrismaClient, 'app
         key: {
           in: [
             MONTHLY_SUMMARY_ENABLED_KEY,
-            MONTHLY_SUMMARY_AUDIENCE_KEY,
             MONTHLY_SUMMARY_ACTIVE_MONTHS_KEY,
             MONTHLY_SUMMARY_DAILY_LIMIT_KEY,
           ],

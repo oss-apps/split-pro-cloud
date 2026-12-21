@@ -34,9 +34,10 @@
     "support": "Support",
     "terms": "Användarvillkor",
     "version": "Version {{version}}",
-    "monthly_summary": "Månatlig sammanfattning via e-post",
-    "monthly_summary_hint": "En gång i månaden: vad du är skyldig och vad du ska få tillbaka",
-    "monthly_summary_failed": "Det gick inte att spara inställningen. Försök igen."
+    "monthly_summary": "Månadssammanfattning",
+    "monthly_summary_hint": "Via e-post, en gång i månaden: vad du är skyldig och vad du ska få tillbaka",
+    "monthly_summary_failed": "Det gick inte att spara inställningen. Försök igen.",
+    "notifications_phone": "Telefon"
   },
   "activity": {
     "deleted": "<b>{{name}}</b> raderade utgiften <s>{{expense}}</s>",

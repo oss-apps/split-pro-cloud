@@ -34,9 +34,10 @@
     "support": "Suporte",
     "terms": "Termos de serviço",
     "version": "Versão {{version}}",
-    "monthly_summary": "E-mail de resumo mensal",
-    "monthly_summary_hint": "Uma vez por mês: o que deves e o que te devem",
-    "monthly_summary_failed": "Não foi possível guardar a definição. Tenta novamente."
+    "monthly_summary": "Resumo mensal",
+    "monthly_summary_hint": "Por e-mail, uma vez por mês: o que deves e o que te devem",
+    "monthly_summary_failed": "Não foi possível guardar a definição. Tenta novamente.",
+    "notifications_phone": "Telemóvel"
   },
   "activity": {
     "deleted": "<b>{{name}}</b> eliminou a despesa <s>{{expense}}</s>",

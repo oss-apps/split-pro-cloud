@@ -220,9 +220,11 @@
   },
   "account": {
     "api_access": "API & AI",
-    "monthly_summary": "Email ringkasan bulanan",
-    "monthly_summary_hint": "Sebulan sekali: utangmu dan uang yang harus dibayar ke kamu",
-    "monthly_summary_failed": "Gagal menyimpan pengaturan. Coba lagi."
+    "monthly_summary": "Ringkasan bulanan",
+    "monthly_summary_hint": "Lewat email, sebulan sekali: utangmu dan uang yang harus dibayar ke kamu",
+    "monthly_summary_failed": "Gagal menyimpan pengaturan. Coba lagi.",
+    "notifications": "Notifikasi",
+    "notifications_phone": "Ponsel"
   },
   "api_access": {
     "title": "API & AI",

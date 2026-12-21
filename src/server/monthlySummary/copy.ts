@@ -19,11 +19,6 @@ export const MONTHLY_SUMMARY_COPY = {
 
   greeting: (name: string | null) => (name ? `Hi ${name},` : 'Hi,'),
   intro: (month: string) => `Here's where you stand at the end of ${month}.`,
-  /** For people a friend added who have never signed in. */
-  invitedIntro: (adder: string | null, month: string) =>
-    adder
-      ? `${adder} added you to SplitPro to keep track of what you share. Here's where you stand at the end of ${month}.`
-      : `Friends added you to SplitPro to keep track of what you share. Here's where you stand at the end of ${month}.`,
 
   youAreOwed: "You're owed",
   youOwe: 'You owe',
@@ -33,18 +28,10 @@ export const MONTHLY_SUMMARY_COPY = {
   settledUp: "You're all settled up.",
 
   people: 'People',
-  groups: 'Groups',
   /** Placed before the amount on a person's line. */
   friendOwesYou: 'owes you',
   youOweFriend: 'you owe',
-  /** Placed before the amount on a group's line. */
-  groupOwedToYou: "you're owed",
-  groupYouOwe: 'you owe',
   andMore: (count: number) => `and ${count} more`,
-  /** Someone who deleted their account (matches the app's "Deleted user"). */
-  deletedUser: 'Deleted user',
-  /** A group the reader has left but still has a balance in; its name isn't shown. */
-  groupYouLeft: 'A group you left',
 
   /** Only shown when something happened. */
   activity: (month: string, expenses: number, settlements: number) => {
@@ -59,10 +46,6 @@ export const MONTHLY_SUMMARY_COPY = {
 
   footer: {
     why: 'You get this once a month because you share expenses on SplitPro.',
-    whyInvited: (adder: string | null) =>
-      adder
-        ? `You get this once a month because ${adder} added this email address to SplitPro.`
-        : 'You get this once a month because a friend added this email address to SplitPro.',
     unsubscribe: 'Unsubscribe',
     settingsHint: 'You can also turn it off in Account settings.',
     signature: 'SplitPro',

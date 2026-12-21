@@ -20,13 +20,14 @@ import { env } from '~/env';
 import { db } from '~/server/db';
 import { MailNotSentError, type MonthlySummaryMail, sendMonthlySummaryMail } from '~/server/mailer';
 import { safeMailErrorDetails } from '~/server/mailErrors';
+import {
+  NotificationChannel,
+  NotificationKind,
+  isNotificationEnabled,
+} from '~/server/notificationPreferences';
 import { sendToDiscord } from '~/server/service-notification';
 
-import {
-  type MonthlySummaryAudienceOptions,
-  SIGNED_IN_SQL,
-  monthlySummaryAudienceSql,
-} from './audience';
+import { type MonthlySummaryAudienceOptions, monthlySummaryAudienceSql } from './audience';
 import {
   BATCH_SIZE,
   MAX_ATTEMPTS,
@@ -66,7 +67,6 @@ export const audienceOptions = (
   month: MonthKey,
   now: Date,
 ): MonthlySummaryAudienceOptions => ({
-  audience: settings.audience,
   activeWithinMonths: settings.activeWithinMonths,
   month,
   now,
@@ -164,16 +164,6 @@ const finish = (
     data: { status, ...extra },
   });
 
-/** The first person still on SplitPro who added them, for the invited intro. */
-const findAdder = async (userId: number) => {
-  const friendship = await db.friendship.findFirst({
-    where: { friendId: userId, userId: { not: userId }, user: { deletedAt: null } },
-    orderBy: { createdAt: 'asc' },
-    select: { user: { select: { name: true } } },
-  });
-  return friendship?.user.name ?? null;
-};
-
 type Outcome =
   | { kind: 'sent' }
   | { kind: 'skipped' }
@@ -198,11 +188,15 @@ const processOne = async (
       email: true,
       currency: true,
       deletedAt: true,
-      emailPreference: { select: { monthlySummary: true } },
     },
   });
   // They may have unsubscribed or deleted their account since the month was planned.
-  const unsubscribed = false === user?.emailPreference?.monthlySummary;
+  const unsubscribed = !(await isNotificationEnabled(
+    db,
+    userId,
+    NotificationKind.MONTHLY_SUMMARY,
+    NotificationChannel.EMAIL,
+  ));
   if (!user?.email || null !== user.deletedAt || unsubscribed) {
     await finish(month, userId, MonthlySummaryStatus.SKIPPED, {
       reason: unsubscribed ? 'unsubscribed' : 'unreachable',
@@ -220,14 +214,11 @@ const processOne = async (
     return { kind: 'skipped' };
   }
 
-  const [signedIn] = await db.$queryRaw<{ signedIn: boolean }[]>`
-    SELECT ${SIGNED_IN_SQL} AS "signedIn" FROM "User" u WHERE u."id" = ${userId}`;
-  const invited = !signedIn?.signedIn;
   const urls = unsubscribeUrls(appUrl, userId, secret);
   const email = renderMonthlySummaryEmail({
     summary,
     month,
-    recipient: { name: user.name, invited, addedBy: invited ? await findAdder(userId) : null },
+    recipient: { name: user.name },
     links: {
       open: `${appUrl}/balances`,
       unsubscribePage: urls.page,

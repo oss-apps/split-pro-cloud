@@ -34,9 +34,10 @@
     "support": "Podpora",
     "terms": "Podmínky služby",
     "version": "Verze {{version}}",
-    "monthly_summary": "E-mail s měsíčním přehledem",
-    "monthly_summary_hint": "Jednou měsíčně: co dlužíš a co dluží ostatní tobě",
-    "monthly_summary_failed": "Nastavení se nepodařilo uložit. Zkus to znovu."
+    "monthly_summary": "Měsíční přehled",
+    "monthly_summary_hint": "E-mailem jednou měsíčně: co dlužíš a co dluží ostatní tobě",
+    "monthly_summary_failed": "Nastavení se nepodařilo uložit. Zkus to znovu.",
+    "notifications_phone": "Telefon"
   },
   "activity": {
     "deleted": "<b>{{name}}</b> smazal(a) výdaj <s>{{expense}}</s>",

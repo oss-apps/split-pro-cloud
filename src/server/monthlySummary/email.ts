@@ -20,7 +20,6 @@ export const EMAIL_COLORS = {
     page: '#e9ebea',
     card: '#f8f9f8',
     inset: '#e1e3e1',
-    separator: '#d2d4d3',
     label: '#202221',
     secondary: '#5c615e',
     positive: '#226746',
@@ -31,7 +30,6 @@ export const EMAIL_COLORS = {
     page: '#242626',
     card: '#323534',
     inset: '#414543',
-    separator: '#535755',
     label: '#f6f7f5',
     secondary: '#b7bbb8',
     positive: '#98d2b4',
@@ -42,13 +40,7 @@ export const EMAIL_COLORS = {
   ink: '#202221',
 } as const;
 
-export type MonthlySummaryRecipient = {
-  name: string | null;
-  /** Never signed in: a friend added them. */
-  invited: boolean;
-  /** Who added them, for the invited intro. */
-  addedBy?: string | null;
-};
+export type MonthlySummaryRecipient = { name: string | null };
 
 export type MonthlySummaryLinks = {
   /** Opens the app if installed (universal / app link), the website otherwise. */
@@ -82,15 +74,7 @@ export const formatMoney = ({ currency, amount }: Money) =>
     maximumFractionDigits: 2,
   })}`;
 
-const lineName = (line: SummaryLine) => {
-  if ('deleted-person' === line.kind) {
-    return COPY.deletedUser;
-  }
-  if ('left-group' === line.kind) {
-    return COPY.groupYouLeft;
-  }
-  return line.name ?? COPY.deletedUser;
-};
+const amountLabel = (money: Money) => (0 < money.amount ? COPY.friendOwesYou : COPY.youOweFriend);
 
 /** A line's amounts by direction (owed to the reader first), each with its label once. */
 const directions = (line: SummaryLine) =>
@@ -99,15 +83,7 @@ const directions = (line: SummaryLine) =>
     line.amounts.filter((money) => 0 > money.amount),
   ]
     .filter((amounts) => amounts.length)
-    .map((amounts) => ({ label: amountLabel(line, amounts[0]!), amounts }));
-
-const amountLabel = (line: SummaryLine, money: Money) => {
-  const isGroup = 'group' === line.kind || 'left-group' === line.kind;
-  if (0 < money.amount) {
-    return isGroup ? COPY.groupOwedToYou : COPY.friendOwesYou;
-  }
-  return isGroup ? COPY.groupYouOwe : COPY.youOweFriend;
-};
+    .map((amounts) => ({ label: amountLabel(amounts[0]!), amounts }));
 
 export const monthlySummarySubject = (summary: MonthlySummary, month: MonthKey) => {
   const name = monthName(month);
@@ -122,14 +98,6 @@ export const monthlySummarySubject = (summary: MonthlySummary, month: MonthKey) 
     ? COPY.subject.owed(name, formatMoney(only))
     : COPY.subject.owe(name, formatMoney(only));
 };
-
-const introFor = (recipient: MonthlySummaryRecipient, month: MonthKey) =>
-  recipient.invited
-    ? COPY.invitedIntro(recipient.addedBy ?? null, monthName(month))
-    : COPY.intro(monthName(month));
-
-const whyFor = (recipient: MonthlySummaryRecipient) =>
-  recipient.invited ? COPY.footer.whyInvited(recipient.addedBy ?? null) : COPY.footer.why;
 
 const FONT = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif";
 const L = EMAIL_COLORS.light;
@@ -149,7 +117,6 @@ a { text-decoration: none; }
   .c-positive { color: ${D.positive} !important; }
   .c-negative { color: ${D.negative} !important; }
   .c-link { color: ${D.link} !important; }
-  .b-sep { border-color: ${D.separator} !important; }
 }
 @media (max-width: 480px) {
   .pad-card { padding: 20px 16px !important; }
@@ -158,6 +125,9 @@ a { text-decoration: none; }
 
 const moneyClass = (amount: number) => (0 < amount ? 'c-positive' : 'c-negative');
 const moneyColor = (amount: number) => (0 < amount ? L.positive : L.negative);
+
+const moneyHtml = (money: Money, weight = 600) =>
+  `<span class="${moneyClass(money.amount)}" style="color:${moneyColor(money.amount)};font-weight:${weight};font-variant-numeric:tabular-nums;">${escapeHtml(formatMoney(money))}</span>`;
 
 const totalsHtml = (summary: MonthlySummary) => {
   if (!summary.totals.length) {
@@ -178,48 +148,51 @@ ${amounts
 </td></tr>`
       : '';
 
-  const owed = summary.totals.filter((money) => 0 < money.amount);
-  const owe = summary.totals.filter((money) => 0 > money.amount);
-
   return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" class="bg-inset" style="background-color:${L.inset};border-radius:12px;margin:0 0 24px;">
 <tr><td style="padding:16px 16px 4px;">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
-${block(COPY.youAreOwed, owed)}
-${block(COPY.youOwe, owe)}
+${block(
+  COPY.youAreOwed,
+  summary.totals.filter((money) => 0 < money.amount),
+)}
+${block(
+  COPY.youOwe,
+  summary.totals.filter((money) => 0 > money.amount),
+)}
 </table>
 </td></tr>
 </table>`;
 };
 
-const linesHtml = (title: string, lines: SummaryLine[], more: number) => {
-  if (!lines.length) {
+/** The people behind the totals: no rules between rows, just spacing. */
+const peopleHtml = (summary: MonthlySummary) => {
+  if (!summary.people.length) {
     return '';
   }
-  const rows = lines
-    .map(
-      (line) => `<tr>
-<td class="c-label b-sep" valign="top" style="padding:10px 12px 10px 0;border-top:1px solid ${L.separator};font-size:15px;line-height:22px;color:${L.label};">${escapeHtml(lineName(line))}</td>
-<td class="b-sep" align="right" valign="top" style="padding:10px 0;border-top:1px solid ${L.separator};font-size:15px;line-height:22px;white-space:nowrap;">${directions(
-        line,
-      )
-        .flatMap(({ label, amounts }) =>
-          amounts.map(
+  const rows = summary.people
+    .map((line) => {
+      const amounts = directions(line)
+        .flatMap(({ label, amounts: same }) =>
+          same.map(
             (money, index) =>
-              `<div>${0 === index ? `<span class="c-secondary" style="color:${L.secondary};">${escapeHtml(label)}</span> ` : ''}<span class="${moneyClass(money.amount)}" style="color:${moneyColor(money.amount)};font-weight:600;font-variant-numeric:tabular-nums;">${escapeHtml(formatMoney(money))}</span></div>`,
+              `<div>${0 === index ? `<span class="c-secondary" style="color:${L.secondary};">${escapeHtml(label)}</span> ` : ''}${moneyHtml(money)}</div>`,
           ),
         )
-        .join('')}</td>
-</tr>`,
-    )
+        .join('');
+      return `<tr>
+<td class="c-label" valign="top" style="padding:6px 12px 6px 0;font-size:15px;line-height:22px;color:${L.label};">${escapeHtml(line.name)}</td>
+<td align="right" valign="top" style="padding:6px 0;font-size:15px;line-height:22px;white-space:nowrap;">${amounts}</td>
+</tr>`;
+    })
     .join('\n');
-  const moreRow = more
-    ? `<tr><td colspan="2" class="c-secondary b-sep" style="padding:10px 0 0;border-top:1px solid ${L.separator};font-size:14px;line-height:20px;color:${L.secondary};">${escapeHtml(COPY.andMore(more))}</td></tr>`
+  const more = summary.morePeople
+    ? `<tr><td colspan="2" class="c-secondary" style="padding:6px 0 0;font-size:14px;line-height:20px;color:${L.secondary};">${escapeHtml(COPY.andMore(summary.morePeople))}</td></tr>`
     : '';
 
-  return `<div class="c-secondary" style="margin:0 0 4px;font-size:13px;line-height:18px;font-weight:600;letter-spacing:0.04em;text-transform:uppercase;color:${L.secondary};">${escapeHtml(title)}</div>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 24px;">
+  return `<div class="c-secondary" style="margin:0 0 2px;font-size:13px;line-height:18px;font-weight:600;letter-spacing:0.04em;text-transform:uppercase;color:${L.secondary};">${escapeHtml(COPY.people)}</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 20px;">
 ${rows}
-${moreRow}
+${more}
 </table>`;
 };
 
@@ -238,8 +211,7 @@ export const renderMonthlySummaryEmail = ({
   const name = monthName(month);
   const activity = COPY.activity(name, summary.activity.expenses, summary.activity.settlements);
   const greeting = COPY.greeting(recipient.name);
-  const intro = introFor(recipient, month);
-  const why = whyFor(recipient);
+  const intro = COPY.intro(name);
 
   const html = `<!DOCTYPE html>
 <html lang="en">
@@ -267,8 +239,7 @@ export const renderMonthlySummaryEmail = ({
 <p class="c-label" style="margin:0 0 8px;font-size:16px;line-height:24px;color:${L.label};">${escapeHtml(greeting)}</p>
 <p class="c-label" style="margin:0 0 20px;font-size:16px;line-height:24px;color:${L.label};">${escapeHtml(intro)}</p>
 ${totalsHtml(summary)}
-${linesHtml(COPY.people, summary.people, summary.morePeople)}
-${linesHtml(COPY.groups, summary.groups, summary.moreGroups)}
+${peopleHtml(summary)}
 ${activity ? `<p class="c-secondary" style="margin:0 0 24px;font-size:15px;line-height:22px;color:${L.secondary};">${escapeHtml(activity)}</p>` : ''}
 <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
 <td align="center" style="border-radius:10px;background-color:${EMAIL_COLORS.signal};">
@@ -276,7 +247,7 @@ ${activity ? `<p class="c-secondary" style="margin:0 0 24px;font-size:15px;line-
 </td></tr></table>
 </td></tr>
 <tr><td align="center" class="c-secondary" style="padding:20px 16px 8px;font-size:13px;line-height:19px;color:${L.secondary};">
-${escapeHtml(why)}<br>
+${escapeHtml(COPY.footer.why)}<br>
 <a href="${escapeHtml(links.unsubscribePage)}" class="c-link" style="color:${L.link};text-decoration:underline;">${escapeHtml(COPY.footer.unsubscribe)}</a> &middot; ${escapeHtml(COPY.footer.settingsHint)}
 </td></tr>
 </table>
@@ -284,21 +255,6 @@ ${escapeHtml(why)}<br>
 </table>
 </body>
 </html>`;
-
-  const textLines = (title: string, lines: SummaryLine[], more: number) =>
-    lines.length
-      ? [
-          title,
-          ...lines.map(
-            (line) =>
-              `- ${lineName(line)}: ${directions(line)
-                .map(({ label, amounts }) => `${label} ${amounts.map(formatMoney).join(' + ')}`)
-                .join('; ')}`,
-          ),
-          ...(more ? [`- ${COPY.andMore(more)}`] : []),
-          '',
-        ]
-      : [];
 
   const owed = summary.totals.filter((money) => 0 < money.amount).map(formatMoney);
   const owe = summary.totals.filter((money) => 0 > money.amount).map(formatMoney);
@@ -314,13 +270,24 @@ ${escapeHtml(why)}<br>
         ]
       : [summary.hasBalances ? COPY.allSquare : COPY.settledUp]),
     '',
-    ...textLines(COPY.people, summary.people, summary.morePeople),
-    ...textLines(COPY.groups, summary.groups, summary.moreGroups),
+    ...(summary.people.length
+      ? [
+          COPY.people,
+          ...summary.people.map(
+            (line) =>
+              `- ${line.name}: ${directions(line)
+                .map(({ label, amounts }) => `${label} ${amounts.map(formatMoney).join(' + ')}`)
+                .join('; ')}`,
+          ),
+          ...(summary.morePeople ? [`- ${COPY.andMore(summary.morePeople)}`] : []),
+          '',
+        ]
+      : []),
     ...(activity ? [activity, ''] : []),
     `${COPY.button}: ${links.open}`,
     '',
     '--',
-    why,
+    COPY.footer.why,
     `${COPY.footer.unsubscribe}: ${links.unsubscribePage}`,
     COPY.footer.settingsHint,
   ].join('\n');

@@ -100,9 +100,11 @@
     "edit_details": "Edit details",
     "name_placeholder": "Enter your name",
     "api_access": "API & AI",
-    "monthly_summary": "Monthly summary email",
-    "monthly_summary_hint": "Once a month: what you owe and what you're owed",
-    "monthly_summary_failed": "Couldn't save this setting. Please try again."
+    "monthly_summary": "Monthly summary",
+    "monthly_summary_hint": "By email, once a month: what you owe and what you're owed",
+    "monthly_summary_failed": "Couldn't save this setting. Please try again.",
+    "notifications": "Notifications",
+    "notifications_phone": "Phone"
   },
   "feedback": {
     "required": "Feedback is required",

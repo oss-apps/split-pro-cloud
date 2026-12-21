@@ -1,6 +1,6 @@
 /**
- * What the monthly summary says about one person: their balances per currency, the people and
- * groups behind them, and what happened in the month. `buildMonthlySummary` is pure (unit tested);
+ * What the monthly summary says about one person: their balances per currency, the people behind
+ * them, and what happened in the month. `buildMonthlySummary` is pure (unit tested);
  * `loadMonthlySummary` reads its inputs from the database.
  *
  * Money rules, as in the app: amounts are integer cents, positive means the reader is owed, and
@@ -24,28 +24,16 @@ export type FriendBalanceInput = {
   amount: number;
 };
 
-/** A row (or sum of rows) of `GroupBalance` from the reader's side. */
-export type GroupBalanceInput = {
-  groupId: number;
-  /** Null when the reader is no longer in the group, so its name isn't shown. */
-  groupName: string | null;
-  currency: string;
-  amount: number;
-};
-
 export type SummaryInput = {
   /** The reader's preferred currency, listed first. */
   preferredCurrency: string;
   balances: FriendBalanceInput[];
-  groupBalances: GroupBalanceInput[];
   activity: { expenses: number; settlements: number };
   limit?: number;
 };
 
 export type SummaryLine = {
-  /** Null for a deleted user or a group the reader left: the email says so in words. */
-  name: string | null;
-  kind: 'person' | 'deleted-person' | 'group' | 'left-group';
+  name: string;
   /** One per currency, non-zero, in currency order. */
   amounts: Money[];
 };
@@ -55,10 +43,9 @@ export type MonthlySummary = {
   totals: Money[];
   /** Some balance isn't zero, even if the totals cancel out. */
   hasBalances: boolean;
+  /** Biggest first, capped. Deleted accounts are left out (their money stays in the totals). */
   people: SummaryLine[];
   morePeople: number;
-  groups: SummaryLine[];
-  moreGroups: number;
   activity: { expenses: number; settlements: number };
 };
 
@@ -123,7 +110,7 @@ const sortLines = (lines: SummaryLine[], order: Map<string, number>) => {
     return (
       rank(topA) - rank(topB) ||
       Math.abs(topB.amount) - Math.abs(topA.amount) ||
-      (a.name ?? '').localeCompare(b.name ?? '')
+      a.name.localeCompare(b.name)
     );
   });
 };
@@ -131,14 +118,13 @@ const sortLines = (lines: SummaryLine[], order: Map<string, number>) => {
 export const buildMonthlySummary = ({
   preferredCurrency,
   balances,
-  groupBalances,
   activity,
   limit = SUMMARY_LIST_LIMIT,
 }: SummaryInput): MonthlySummary => {
   const nonZero = balances.filter((balance) => 0 !== balance.amount);
   const order = currencyOrder(preferredCurrency, nonZero);
 
-  // `Balance` already includes group balances, so the totals come from it alone.
+  // `Balance` already includes what's owed in groups, so the totals come from it alone.
   const totals = sumBy(nonZero, () => 'all')
     .flatMap((entry) => entry.amounts)
     .sort(
@@ -148,20 +134,10 @@ export const buildMonthlySummary = ({
     );
 
   const people = sortLines(
-    sumBy(nonZero, (balance) => String(balance.friendId)).map(({ first, amounts }) => ({
-      name: first.friendDeleted ? null : first.friendName,
-      kind: first.friendDeleted ? ('deleted-person' as const) : ('person' as const),
-      amounts,
-    })),
-    order,
-  );
-
-  const groups = sortLines(
-    sumBy(groupBalances, (balance) => String(balance.groupId)).map(({ first, amounts }) => ({
-      name: first.groupName,
-      kind: null === first.groupName ? ('left-group' as const) : ('group' as const),
-      amounts,
-    })),
+    sumBy(
+      nonZero.filter((balance) => !balance.friendDeleted && null !== balance.friendName),
+      (balance) => String(balance.friendId),
+    ).map(({ first, amounts }) => ({ name: first.friendName ?? '', amounts })),
     order,
   );
 
@@ -170,13 +146,11 @@ export const buildMonthlySummary = ({
     hasBalances: 0 < nonZero.length,
     people: people.slice(0, limit),
     morePeople: Math.max(0, people.length - limit),
-    groups: groups.slice(0, limit),
-    moreGroups: Math.max(0, groups.length - limit),
     activity,
   };
 };
 
-type Db = Pick<PrismaClient, 'balance' | 'groupBalance' | 'group' | 'expense'>;
+type Db = Pick<PrismaClient, 'balance' | 'expense'>;
 
 /** Expenses and settle-ups the person is part of, added in the month and not deleted. */
 export const countMonthActivity = async (db: Db, userId: number, month: MonthKey) => {
@@ -199,7 +173,7 @@ export const loadMonthlySummary = async (
   user: { id: number; currency: string },
   month: MonthKey,
 ): Promise<MonthlySummary> => {
-  const [balances, groupBalances, activity] = await Promise.all([
+  const [balances, activity] = await Promise.all([
     db.balance.findMany({
       where: { userId: user.id, amount: { not: 0 } },
       select: {
@@ -209,27 +183,8 @@ export const loadMonthlySummary = async (
         friend: { select: { name: true, email: true, deletedAt: true } },
       },
     }),
-    db.groupBalance.groupBy({
-      by: ['groupId', 'currency'],
-      where: { userId: user.id, amount: { not: 0 } },
-      _sum: { amount: true },
-    }),
     countMonthActivity(db, user.id, month),
   ]);
-
-  const groups = groupBalances.length
-    ? await db.group.findMany({
-        where: { id: { in: [...new Set(groupBalances.map((balance) => balance.groupId))] } },
-        select: {
-          id: true,
-          name: true,
-          groupUsers: { where: { userId: user.id }, select: { userId: true } },
-        },
-      })
-    : [];
-  const groupName = new Map(
-    groups.map((group) => [group.id, group.groupUsers.length ? group.name : null]),
-  );
 
   return buildMonthlySummary({
     preferredCurrency: user.currency,
@@ -240,12 +195,6 @@ export const loadMonthlySummary = async (
       friendDeleted: null !== balance.friend.deletedAt,
       currency: balance.currency,
       amount: balance.amount,
-    })),
-    groupBalances: groupBalances.map((balance) => ({
-      groupId: balance.groupId,
-      groupName: groupName.get(balance.groupId) ?? null,
-      currency: balance.currency,
-      amount: balance._sum.amount ?? 0,
     })),
     activity,
   });

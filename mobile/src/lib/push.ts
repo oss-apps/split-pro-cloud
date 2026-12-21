@@ -178,8 +178,52 @@ export const disablePush = async (sessionToken: string) => {
 };
 
 /**
+ * The phone's notification permission was taken away in Settings: unregister this device, so the
+ * server knows it gets nothing. Not an opt-out: `syncPush` registers it again once allowed.
+ */
+export const dropPushIfNotAllowed = async (sessionToken: string) => {
+  if (!isPushSupported()) {
+    return;
+  }
+
+  const [permission, token] = await Promise.all([
+    Notifications.getPermissionsAsync(),
+    storage.getItem(TOKEN_KEY),
+  ]);
+
+  if (permission.granted || !token) {
+    return;
+  }
+
+  await createClient(sessionToken).user.unregisterPushToken.mutate({ token });
+  await storage.removeItem(TOKEN_KEY);
+};
+
+/**
+ * Back in the foreground: follows a permission change made in the phone's Settings. Unregisters
+ * if notifications were turned off there; registers again if they were turned back on and the
+ * user hadn't opted out in the app.
+ */
+export const syncPushOnForeground = async (sessionToken: string) => {
+  if (!isPushSupported()) {
+    return;
+  }
+
+  const permission = await Notifications.getPermissionsAsync();
+
+  if (!permission.granted) {
+    await dropPushIfNotAllowed(sessionToken);
+    return;
+  }
+
+  if (!(await storage.getItem(TOKEN_KEY))) {
+    await syncPush(sessionToken);
+  }
+};
+
+/**
  * Re-registers on launch when notifications are on, since the Expo token can change and another
- * account may have taken it over. Never prompts.
+ * account may have taken it over; unregisters when the phone no longer allows them. Never prompts.
  */
 export const syncPush = async (sessionToken: string) => {
   if (!isPushSupported() || (await readFlag(OPTED_OUT_KEY))) {
@@ -189,6 +233,7 @@ export const syncPush = async (sessionToken: string) => {
   const permission = await Notifications.getPermissionsAsync();
 
   if (!permission.granted) {
+    await dropPushIfNotAllowed(sessionToken);
     return;
   }
 

@@ -220,9 +220,11 @@
   },
   "account": {
     "api_access": "API et IA",
-    "monthly_summary": "E-mail récapitulatif mensuel",
-    "monthly_summary_hint": "Une fois par mois : ce que tu dois et ce qu'on te doit",
-    "monthly_summary_failed": "Impossible d'enregistrer ce réglage. Réessaie."
+    "monthly_summary": "Récapitulatif mensuel",
+    "monthly_summary_hint": "Par e-mail, une fois par mois : ce que tu dois et ce qu'on te doit",
+    "monthly_summary_failed": "Impossible d'enregistrer ce réglage. Réessaie.",
+    "notifications": "Notifications",
+    "notifications_phone": "Téléphone"
   },
   "api_access": {
     "title": "API et IA",

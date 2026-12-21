@@ -1,6 +1,7 @@
 /**
- * Dry run of the monthly summary email: how many people would get it under each audience option
- * and activity cut-off, and how many emails a day the batching would send. Sends nothing.
+ * Dry run of the monthly summary email: how many people would get it (signed in, with
+ * notifications on or new last month; see src/server/monthlySummary/audience.ts), under each
+ * activity cut-off, and how many emails a day the batching would send. Sends nothing.
  *
  *   DATABASE_URL=… pnpm monthly-summary:dry-run [--month YYYY-MM] [--daily-limit 2000]
  *
@@ -14,10 +15,7 @@
  */
 import { PrismaClient } from '@prisma/client';
 
-import {
-  MONTHLY_SUMMARY_AUDIENCES,
-  getMonthlySummaryAudience,
-} from '~/server/monthlySummary/audience';
+import { getMonthlySummaryAudience } from '~/server/monthlySummary/audience';
 import {
   BATCH_SIZE,
   MIN_SEND_INTERVAL_MS,
@@ -89,22 +87,23 @@ const main = async () => {
 
         const current = await readMonthlySummarySettings(tx);
         const counted = [];
-        for (const audience of MONTHLY_SUMMARY_AUDIENCES) {
-          for (const activeWithinMonths of CUT_OFFS) {
-            const members = await getMonthlySummaryAudience(tx, {
-              audience,
-              activeWithinMonths,
-              month,
-              now,
-              excludeEmails,
-            });
-            counted.push({
-              audience,
-              activeWithinMonths,
-              total: members.length,
-              invited: members.filter((member) => member.invited).length,
-            });
-          }
+        for (const activeWithinMonths of CUT_OFFS) {
+          const members = await getMonthlySummaryAudience(tx, {
+            activeWithinMonths,
+            month,
+            now,
+            excludeEmails,
+          });
+          counted.push({
+            activeWithinMonths,
+            total: members.length,
+            webPush: members.filter((member) => member.webPush).length,
+            nativePush: members.filter((member) => member.nativePush).length,
+            newUser: members.filter((member) => member.newUser).length,
+            newOnly: members.filter(
+              (member) => member.newUser && !member.webPush && !member.nativePush,
+            ).length,
+          });
         }
         return { settings: current, rows: counted };
       },
@@ -115,22 +114,26 @@ const main = async () => {
     const { byBatching, perDay } = sendsPerDay(dailyLimit);
 
     console.info(
-      `\nSettings now: sending ${settings.enabled ? 'ON' : 'off'}, audience ${settings.audience}, activity cut-off ${
+      `\nSettings now: sending ${settings.enabled ? 'ON' : 'off'}, activity cut-off ${
         null === settings.activeWithinMonths ? 'none' : `${settings.activeWithinMonths} months`
       }, daily limit ${n(settings.dailyLimit)}`,
     );
     console.info(
-      '\nWould get it (balance or activity in the month; not deleted, unsubscribed or undeliverable):',
+      '\nWould get it: signed in, with notifications on (web push or the app) or new since the month began;\n' +
+        'a balance or activity in the month; not deleted, unsubscribed or undeliverable.\n' +
+        'The reason columns overlap (someone can have web push and the app).',
     );
     console.table(
       rows.map((row) => {
         const schedule = sendingSchedule(row.total, dailyLimit);
         return {
-          audience: row.audience,
           'active within':
             null === row.activeWithinMonths ? 'any time' : `${row.activeWithinMonths} months`,
           people: n(row.total),
-          'of them invited': n(row.invited),
+          'web push': n(row.webPush),
+          'app push': n(row.nativePush),
+          'new users': n(row.newUser),
+          'new, no push': n(row.newOnly),
           'days to send': schedule.days.length,
           'left unsent': n(schedule.unsent),
         };
@@ -144,11 +147,7 @@ const main = async () => {
     console.info(
       `Daily limit ${n(dailyLimit)}: ${n(perDay)} emails per day (day 1 starts at ${SEND_START_HOUR_UTC}:00 UTC; the window is days 1-${SEND_WINDOW_DAYS}).`,
     );
-    const current = rows.find(
-      (row) =>
-        row.audience === settings.audience &&
-        row.activeWithinMonths === settings.activeWithinMonths,
-    );
+    const current = rows.find((row) => row.activeWithinMonths === settings.activeWithinMonths);
     if (current) {
       const schedule = sendingSchedule(current.total, dailyLimit);
       console.info(

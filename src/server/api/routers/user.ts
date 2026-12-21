@@ -27,7 +27,7 @@ import { randomUUID } from 'crypto';
 import { getDocumentUploadUrl, receiptBaseUrl, withSignedReceipt } from '~/server/storage';
 import { FILE_SIZE_LIMIT } from '~/lib/constants';
 import { sendInviteEmail } from '~/server/mailer';
-import { isValidPushSubscription, pushNotification } from '~/server/notification';
+import { getPushEndpoint, isValidPushSubscription, pushNotification } from '~/server/notification';
 import { DEVICE_PLATFORMS, isValidExpoPushToken } from '~/utils/expoPush';
 import { toFixedNumber, toUIString } from '~/utils/numbers';
 import { SplitwiseGroupSchema, SplitwiseUserSchema } from '~/types';
@@ -35,7 +35,13 @@ import { env } from '~/env';
 import { runBalanceTransaction } from '../services/balanceTransaction';
 import { submitFeedback, submitFeedbackInput } from '../services/feedbackService';
 import { getBalanceBreakdownWithFriend } from '../services/balanceBreakdown';
-import { setMonthlySummaryEmail } from '~/server/monthlySummary/preferences';
+import {
+  NotificationChannel,
+  NotificationKind,
+  getNotificationSettings,
+  isSupportedNotification,
+  setNotificationPreference,
+} from '~/server/notificationPreferences';
 import { getSpending, spendingInput } from '../services/spending';
 import {
   getPersonalStats,
@@ -76,20 +82,26 @@ export const userRouter = createTRPCRouter({
     return ctx.session.user;
   }),
 
-  /** Email settings for Account: for now only the monthly summary email (on by default). */
-  getEmailPreferences: protectedProcedure.query(async ({ ctx }) => {
-    const preference = await db.emailPreference.findUnique({
-      where: { userId: ctx.session.user.id },
-      select: { monthlySummary: true },
-    });
-    return { monthlySummaryEmail: preference?.monthlySummary ?? true };
-  }),
+  /** Notification settings for Account: each kind and channel, with defaults filled in. */
+  getNotificationPreferences: protectedProcedure.query(({ ctx }) =>
+    getNotificationSettings(db, ctx.session.user.id),
+  ),
 
-  setMonthlySummaryEmail: protectedProcedure
-    .input(z.object({ enabled: z.boolean() }))
+  setNotificationPreference: protectedProcedure
+    .input(
+      z
+        .object({
+          kind: z.nativeEnum(NotificationKind),
+          channel: z.nativeEnum(NotificationChannel),
+          enabled: z.boolean(),
+        })
+        .refine(({ kind, channel }) => isSupportedNotification(kind, channel), {
+          message: 'Unsupported notification',
+        }),
+    )
     .mutation(async ({ ctx, input }) => {
-      const preference = await setMonthlySummaryEmail(db, ctx.session.user.id, input.enabled);
-      return { monthlySummaryEmail: preference.monthlySummary };
+      await setNotificationPreference(db, ctx.session.user.id, input);
+      return getNotificationSettings(db, ctx.session.user.id);
     }),
 
   getBalances: protectedProcedure.query(async ({ ctx }) => {
@@ -577,6 +589,20 @@ export const userRouter = createTRPCRouter({
           subscription: input.subscription,
         },
       });
+    }),
+
+  /** This browser turned notifications off: forget its subscription if it's the one we keep. */
+  removePushNotification: protectedProcedure
+    .input(z.object({ endpoint: z.string().max(2000) }))
+    .mutation(async ({ input, ctx }) => {
+      const stored = await db.pushNotification.findUnique({
+        where: { userId: ctx.session.user.id },
+      });
+      if (stored && input.endpoint === getPushEndpoint(stored.subscription)) {
+        await db.pushNotification.deleteMany({
+          where: { userId: ctx.session.user.id, subscription: stored.subscription },
+        });
+      }
     }),
 
   /**

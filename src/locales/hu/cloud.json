@@ -223,9 +223,11 @@
   },
   "account": {
     "api_access": "API és MI",
-    "monthly_summary": "Havi összesítő e-mail",
-    "monthly_summary_hint": "Havonta egyszer: mennyivel tartozol, és mennyivel tartoznak neked",
-    "monthly_summary_failed": "Nem sikerült menteni a beállítást. Próbáld újra."
+    "monthly_summary": "Havi összesítő",
+    "monthly_summary_hint": "E-mailben, havonta egyszer: mennyivel tartozol, és mennyivel tartoznak neked",
+    "monthly_summary_failed": "Nem sikerült menteni a beállítást. Próbáld újra.",
+    "notifications": "Értesítések",
+    "notifications_phone": "Telefon"
   },
   "api_access": {
     "title": "API és MI",

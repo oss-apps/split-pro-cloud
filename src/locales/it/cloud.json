@@ -222,9 +222,11 @@
   },
   "account": {
     "api_access": "API e IA",
-    "monthly_summary": "Email di riepilogo mensile",
-    "monthly_summary_hint": "Una volta al mese: quanto devi e quanto ti devono",
-    "monthly_summary_failed": "Impossibile salvare l'impostazione. Riprova."
+    "monthly_summary": "Riepilogo mensile",
+    "monthly_summary_hint": "Via email, una volta al mese: quanto devi e quanto ti devono",
+    "monthly_summary_failed": "Impossibile salvare l'impostazione. Riprova.",
+    "notifications": "Notifiche",
+    "notifications_phone": "Telefono"
   },
   "api_access": {
     "title": "API e IA",
