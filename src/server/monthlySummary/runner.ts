@@ -11,7 +11,9 @@
  *   before its batch goes out. A batch useSend certainly refused is retried a few times; one that
  *   may have gone out (timeout, 5xx, a short answer) is marked UNCERTAIN and never retried.
  * - A 429 waits as long as useSend's Retry-After says, then sends the same request again.
- * - Failures are logged by code only and reported to Discord once per tick, never addresses.
+ * - Any batch that ends FAILED or UNCERTAIN pauses sending (AppMetadata `monthly_summary_paused`)
+ *   and is reported to Discord once. Nothing more goes out until someone deletes that row.
+ * - Failures are logged and reported by code only, never addresses.
  */
 import { createHash, randomUUID } from 'node:crypto';
 
@@ -54,6 +56,23 @@ const REPORTED_MONTH_KEY = 'monthly_summary_reported_month';
 /** Held while a tick sends, so two instances never send side by side. */
 const LEASE_KEY = 'monthly_summary_lease';
 const LEASE_MS = 15 * 60 * 1000;
+/**
+ * Set when a batch failed or may have gone out: what happened and when. Every tick does nothing
+ * while it exists; delete the row to resume.
+ */
+export const PAUSED_KEY = 'monthly_summary_paused';
+
+const isPaused = async () =>
+  null !== (await db.appMetadata.findUnique({ where: { key: PAUSED_KEY } }));
+
+/** Pauses sending. True only for the call that set it, so it's reported once. */
+const pause = async (reason: string) => {
+  const rows = await db.$queryRaw<{ key: string }[]>`
+    INSERT INTO "AppMetadata" ("key", "value", "updatedAt") VALUES (${PAUSED_KEY}, ${reason}, now())
+    ON CONFLICT ("key") DO NOTHING
+    RETURNING "key"`;
+  return 0 < rows.length;
+};
 
 const isStillEnabled = async () =>
   'true' ===
@@ -218,7 +237,7 @@ export type SendBatch = (
 ) => Promise<BatchResult>;
 
 export type MonthlySummaryTickResult = {
-  skipped?: 'disabled' | 'outside-window' | 'busy' | 'not-configured';
+  skipped?: 'disabled' | 'paused' | 'outside-window' | 'busy' | 'not-configured';
   month?: MonthKey;
   planned?: number;
   sent: number;
@@ -229,7 +248,9 @@ export type MonthlySummaryTickResult = {
   stoppedEarly?: 'disabled' | 'failed' | 'uncertain' | 'rate-limited';
 };
 
-const reportMonthIfDone = async (month: MonthKey, now: Date) => {
+type Notify = (message: string) => Promise<unknown>;
+
+const reportMonthIfDone = async (month: MonthKey, now: Date, notify: Notify) => {
   const reported = await db.appMetadata.findUnique({ where: { key: REPORTED_MONTH_KEY } });
   if (month === reported?.value) {
     return;
@@ -248,7 +269,7 @@ const reportMonthIfDone = async (month: MonthKey, now: Date) => {
     return;
   }
   await upsertMetadata(REPORTED_MONTH_KEY, month);
-  await sendToDiscord(
+  await notify(
     `Monthly summary ${month} done at ${now.toISOString()}: ${count(MonthlySummaryStatus.SENT)} sent, ${count(MonthlySummaryStatus.SKIPPED)} skipped, ${count(MonthlySummaryStatus.FAILED)} failed, ${count(MonthlySummaryStatus.UNCERTAIN)} uncertain, ${count(MonthlySummaryStatus.SENDING)} interrupted`,
   ).catch(() => undefined);
 };
@@ -267,6 +288,7 @@ export async function runMonthlySummaryTick({
   secret = env.NEXTAUTH_SECRET,
   from = env.FROM_EMAIL,
   configured = !!env.UNSEND_API_KEY,
+  notify = sendToDiscord,
 }: {
   now?: Date;
   sendBatch?: SendBatch;
@@ -275,12 +297,16 @@ export async function runMonthlySummaryTick({
   from?: string;
   /** Whether useSend's API key is set. */
   configured?: boolean;
+  notify?: Notify;
 } = {}): Promise<MonthlySummaryTickResult> {
   const result: MonthlySummaryTickResult = { sent: 0, skippedPeople: 0, failed: 0, uncertain: 0 };
 
   const settings = await readMonthlySummarySettings(db);
   if (!settings.enabled) {
     return { ...result, skipped: 'disabled' };
+  }
+  if (await isPaused()) {
+    return { ...result, skipped: 'paused' };
   }
   const month = sendingMonth(now);
   if (!month) {
@@ -300,7 +326,7 @@ export async function runMonthlySummaryTick({
     return { ...result, skipped: 'busy' };
   }
 
-  let failure: { code: string; status?: number } | null = null;
+  let pausedNow: string | null = null;
   try {
     const planned = await db.appMetadata.findUnique({ where: { key: PLANNED_MONTH_KEY } });
     if (month !== planned?.value) {
@@ -313,6 +339,9 @@ export async function runMonthlySummaryTick({
       // Turning the switch off stops sending before the next batch.
       if (!(await isStillEnabled())) {
         result.stoppedEarly = 'disabled';
+        break;
+      }
+      if (await isPaused()) {
         break;
       }
       // Keeps the lease for as long as batches go out; if another instance took it, let it send.
@@ -402,22 +431,22 @@ export async function runMonthlySummaryTick({
         });
         result[outcome.kind] += userIds.length;
         result.stoppedEarly = outcome.kind;
-        failure = { code: outcome.code, status: outcome.status };
-        console.error(
-          `Monthly summary ${month}: a batch of ${userIds.length} ${outcome.kind}`,
-          `${outcome.code}/${outcome.status ?? 'none'}`,
-        );
+        const reason = `${outcome.kind} ${outcome.code}/${outcome.status ?? 'none'} at ${new Date().toISOString()}`;
+        console.error(`Monthly summary ${month}: a batch of ${userIds.length} ${reason}; paused`);
+        if (await pause(reason)) {
+          pausedNow = reason;
+        }
       }
     }
 
-    await reportMonthIfDone(month, now);
+    await reportMonthIfDone(month, now, notify);
   } finally {
     await releaseLease(owner).catch(() => undefined);
   }
 
-  if (failure) {
-    await sendToDiscord(
-      `Monthly summary ${month}: ${result.failed} failed, ${result.uncertain} uncertain this tick (code/status: ${failure.code}/${failure.status ?? 'none'}); stopped, the next tick retries what certainly wasn't sent`,
+  if (pausedNow) {
+    await notify(
+      `Monthly summary ${month} paused: a batch of up to 100 ${pausedNow} (${result.failed} failed, ${result.uncertain} uncertain). Nothing more is sent until AppMetadata "${PAUSED_KEY}" is deleted.`,
     ).catch(() => undefined);
   }
 

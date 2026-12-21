@@ -16,6 +16,7 @@ const RUNNER_KEYS = [
   'monthly_summary_planned_month',
   'monthly_summary_reported_month',
   'monthly_summary_lease',
+  'monthly_summary_paused',
 ];
 
 const setup = async () => {
@@ -181,6 +182,8 @@ const setup = async () => {
       return result;
     };
 
+  /** What would have gone to Discord. */
+  const notified: string[] = [];
   const tick = (options: Parameters<typeof runner.runMonthlySummaryTick>[0] = {}) =>
     runner.runMonthlySummaryTick({
       now: tickNow,
@@ -189,8 +192,12 @@ const setup = async () => {
       secret: SECRET,
       from: 'SplitPro <hello@splitpro.app>',
       configured: true,
+      notify: async (message) => {
+        notified.push(message);
+      },
       ...options,
     });
+  const resume = () => db.appMetadata.deleteMany({ where: { key: 'monthly_summary_paused' } });
 
   const rowOf = (userId: number) =>
     db.monthlySummaryEmail.findUnique({ where: { month_userId: { month: summaryMonth, userId } } });
@@ -218,7 +225,9 @@ const setup = async () => {
     sent,
     mine,
     fakeUseSend,
+    notified,
     tick,
+    resume,
     rowOf,
     resetRow,
     cleanup,
@@ -296,56 +305,75 @@ void test('monthly summary email', { skip: !databaseUrl }, async (t) => {
       assert.equal((await s.rowOf(people.alice.id))?.status, 'SENT');
     });
 
-    await t.test('a batch that may have gone out is never sent again', async () => {
-      await s.resetRow(people.alice.id);
+    await t.test('a failed batch pauses sending until resumed, reported once', async () => {
+      await s.resetRow(people.bob.id);
+      await s.resetRow(people.ivy.id);
       const before = s.mine().length;
       const result = await s.tick({
         now: s.minutesLater(70),
+        sendBatch: s.fakeUseSend(() => ({ kind: 'failed', status: 403, code: 'FORBIDDEN' })),
+      });
+      assert.equal(result.stoppedEarly, 'failed');
+      const failed = await s.rowOf(people.bob.id);
+      assert.deepEqual(
+        [failed?.status, failed?.attempts, failed?.responseCode],
+        ['FAILED', 1, 403],
+      );
+
+      // Someone else is pending and Bob is due a retry, but nothing goes out while paused.
+      await s.resetRow(people.ivy.id);
+      const next = await s.tick({ now: s.minutesLater(110) });
+      assert.equal(next.skipped, 'paused');
+      assert.equal(s.mine().length, before);
+      assert.equal((await s.rowOf(people.ivy.id))?.status, 'PENDING');
+      assert.equal(s.notified.filter((message) => message.includes('paused')).length, 1);
+
+      // Deleting the row resumes: Bob's retry and Ivy go out.
+      await s.resume();
+      await s.tick({ now: s.minutesLater(120) });
+      assert.deepEqual(
+        s
+          .mine()
+          .slice(before)
+          .map((mail) => mail.to)
+          .sort(),
+        [people.bob.email, people.ivy.email].sort(),
+      );
+      const sent = await s.rowOf(people.bob.id);
+      assert.deepEqual([sent?.status, sent?.attempts], ['SENT', 2]);
+    });
+
+    await t.test('a batch that may have gone out pauses and is never sent again', async () => {
+      await s.resetRow(people.alice.id);
+      const before = s.mine().length;
+      const result = await s.tick({
+        now: s.minutesLater(130),
         sendBatch: s.fakeUseSend(() => ({ kind: 'uncertain', status: 502, code: 'HTTP_502' })),
       });
       assert.equal(result.stoppedEarly, 'uncertain');
       assert.equal((await s.rowOf(people.alice.id))?.status, 'UNCERTAIN');
+      assert.equal((await s.tick({ now: s.minutesLater(140) })).skipped, 'paused');
 
-      // Hours later, it still isn't sent again.
+      // Resumed hours later, it still isn't sent again.
+      await s.resume();
       await s.tick({ now: s.minutesLater(300) });
       assert.equal(s.mine().length, before + 1);
       assert.equal((await s.rowOf(people.alice.id))?.status, 'UNCERTAIN');
     });
 
     await t.test(
-      'a batch useSend refused is sent later; one it rate limited goes back',
+      'a rate-limited batch goes back without pausing or costing an attempt',
       async () => {
         await s.resetRow(people.bob.id);
-        await s.tick({
+        const result = await s.tick({
           now: s.minutesLater(310),
-          sendBatch: s.fakeUseSend(() => ({ kind: 'failed', status: 403, code: 'FORBIDDEN' })),
-        });
-        const failed = await s.rowOf(people.bob.id);
-        assert.deepEqual(
-          [failed?.status, failed?.attempts, failed?.responseCode],
-          ['FAILED', 1, 403],
-        );
-
-        // Too soon to retry; then rate limited (nothing sent, the attempt doesn't count); then sent.
-        await s.tick({ now: s.minutesLater(320) });
-        assert.equal((await s.rowOf(people.bob.id))?.status, 'FAILED');
-        await s.tick({
-          now: s.minutesLater(345),
           sendBatch: s.fakeUseSend(() => ({ kind: 'rate-limited' })),
         });
+        assert.equal(result.stoppedEarly, 'rate-limited');
         const limited = await s.rowOf(people.bob.id);
-        assert.deepEqual([limited?.status, limited?.attempts], ['PENDING', 1]);
-        const before = s.mine().length;
-        await s.tick({ now: s.minutesLater(350) });
-        const sent = await s.rowOf(people.bob.id);
-        assert.deepEqual([sent?.status, sent?.attempts], ['SENT', 2]);
-        assert.deepEqual(
-          s
-            .mine()
-            .slice(before)
-            .map((mail) => mail.to),
-          [people.bob.email],
-        );
+        assert.deepEqual([limited?.status, limited?.attempts], ['PENDING', 0]);
+        await s.tick({ now: s.minutesLater(315) });
+        assert.equal((await s.rowOf(people.bob.id))?.status, 'SENT');
       },
     );
   } finally {
