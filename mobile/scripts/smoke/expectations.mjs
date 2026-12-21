@@ -108,13 +108,6 @@ export const compareState = (state) => {
   if ('USD' !== state.me?.currency) {
     problems.push(`the default currency is ${state.me?.currency}, expected USD`);
   }
-  // Flow 10 turns the monthly summary email off.
-  const monthlyEmail = state.me?.notificationPreferences?.find(
-    (row) => 'MONTHLY_SUMMARY' === row.kind && 'EMAIL' === row.channel,
-  );
-  if (false !== monthlyEmail?.enabled) {
-    problems.push('the monthly summary email is still on, expected off');
-  }
   return problems;
 };
 

@@ -99,11 +99,7 @@
     "details_failed": "Error in updating details",
     "edit_details": "Edit details",
     "name_placeholder": "Enter your name",
-    "api_access": "API & AI",
-    "monthly_summary": "Monthly summary",
-    "monthly_summary_failed": "Couldn't save this setting. Please try again.",
-    "notifications": "Notifications",
-    "notifications_phone": "Phone"
+    "api_access": "API & AI"
   },
   "feedback": {
     "required": "Feedback is required",

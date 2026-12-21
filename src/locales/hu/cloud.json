@@ -222,11 +222,7 @@
     "settlements": "Kiegyenlítések"
   },
   "account": {
-    "api_access": "API és MI",
-    "monthly_summary": "Havi összesítő",
-    "monthly_summary_failed": "Nem sikerült menteni a beállítást. Próbáld újra.",
-    "notifications": "Értesítések",
-    "notifications_phone": "Telefon"
+    "api_access": "API és MI"
   },
   "api_access": {
     "title": "API és MI",

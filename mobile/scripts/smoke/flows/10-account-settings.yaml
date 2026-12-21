@@ -1,6 +1,4 @@
-# Account settings: the default currency, the app's language (German, then back to the phone's),
-# and Notifications: the phone switch is there, and the monthly summary email is turned off
-# (expectations.mjs checks the server has it).
+# Account settings: the default currency, and the app's language (German, then back to the phone's).
 appId: app.splitpro
 ---
 - runFlow: common/launch.yaml
@@ -35,20 +33,3 @@ appId: app.splitpro
 - extendedWaitUntil:
     visible: 'Edit details'
     timeout: 10000
-
-- scrollUntilVisible:
-    element:
-      id: 'monthly-summary-switch'
-    direction: DOWN
-- assertVisible:
-    id: 'phone-notifications-switch'
-- takeScreenshot: notifications-on
-- tapOn:
-    id: 'monthly-summary-switch'
-- extendedWaitUntil:
-    visible:
-      id: 'monthly-summary-switch'
-      checked: false
-      enabled: true
-    timeout: 10000
-- takeScreenshot: notifications-off

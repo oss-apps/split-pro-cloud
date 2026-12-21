@@ -1,17 +1,10 @@
 import * as Notifications from 'expo-notifications';
 import { router } from 'expo-router';
 import { useEffect } from 'react';
-import { AppState } from 'react-native';
 
 import { api } from '@/lib/api';
 import { hasPendingLink } from '@/lib/pendingLink';
-import {
-  configurePushHandler,
-  getPushRoute,
-  isPushSupported,
-  syncPush,
-  syncPushOnForeground,
-} from '@/lib/push';
+import { configurePushHandler, getPushRoute, isPushSupported, syncPush } from '@/lib/push';
 import { useAuthStore } from '@/store/authStore';
 
 configurePushHandler();
@@ -62,14 +55,6 @@ export const usePushNotifications = () => {
     }
 
     syncPush(sessionToken).catch(console.warn);
-
-    // Notifications may be turned off in the phone's Settings while the app is in the background.
-    const subscription = AppState.addEventListener('change', (state) => {
-      if ('active' === state) {
-        syncPushOnForeground(sessionToken).catch(console.warn);
-      }
-    });
-    return () => subscription.remove();
   }, [sessionToken]);
 
   useEffect(() => {

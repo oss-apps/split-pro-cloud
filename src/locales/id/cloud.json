@@ -219,11 +219,7 @@
     "settlements": "Pelunasan"
   },
   "account": {
-    "api_access": "API & AI",
-    "monthly_summary": "Ringkasan bulanan",
-    "monthly_summary_failed": "Gagal menyimpan pengaturan. Coba lagi.",
-    "notifications": "Notifikasi",
-    "notifications_phone": "Ponsel"
+    "api_access": "API & AI"
   },
   "api_access": {
     "title": "API & AI",

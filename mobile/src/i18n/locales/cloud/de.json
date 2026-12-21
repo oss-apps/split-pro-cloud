@@ -33,10 +33,7 @@
     "sign_out_confirm": "Möchtest du dich wirklich abmelden?",
     "support": "Support",
     "terms": "Nutzungsbedingungen",
-    "version": "Version {{version}}",
-    "monthly_summary": "Monatliche Übersicht",
-    "monthly_summary_failed": "Die Einstellung konnte nicht gespeichert werden. Bitte versuche es erneut.",
-    "notifications_phone": "Telefon"
+    "version": "Version {{version}}"
   },
   "activity": {
     "deleted": "<b>{{name}}</b> hat die Ausgabe <s>{{expense}}</s> gelöscht",

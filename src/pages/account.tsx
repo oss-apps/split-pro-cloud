@@ -24,7 +24,7 @@ import { api } from '~/utils/api';
 import { type NextPageWithUser } from '~/types';
 import { toast } from 'sonner';
 import { env } from '~/env';
-import { NotificationSettings } from '~/components/Account/NotificationSettings';
+import { SubscribeNotification } from '~/components/Account/SubscribeNotification';
 import { useState } from 'react';
 import { LoadingSpinner } from '~/components/ui/spinner';
 import { LanguagePicker } from '~/components/Account/LanguagePicker';
@@ -75,9 +75,6 @@ const AccountPage: NextPageWithUser = ({ user }) => {
                 <UpdateDetails defaultName={userQuery.data?.name ?? ''} />
               ) : null}
             </div>
-          </div>
-          <div className="mt-8">
-            <NotificationSettings />
           </div>
           <RowList className="mt-8">
             <WhatsNewAccountRow />
@@ -136,6 +133,7 @@ const AccountPage: NextPageWithUser = ({ user }) => {
             </Link>
             <SubmitFeedback />
             <LanguagePicker />
+            <SubscribeNotification />
             <Link href="https://www.producthunt.com/products/splitpro/reviews/new" target="_blank">
               <Button
                 variant="ghost"

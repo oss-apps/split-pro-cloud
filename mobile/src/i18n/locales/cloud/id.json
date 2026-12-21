@@ -33,10 +33,7 @@
     "sign_out_confirm": "Yakin ingin keluar?",
     "support": "Dukungan",
     "terms": "Ketentuan layanan",
-    "version": "Versi {{version}}",
-    "monthly_summary": "Ringkasan bulanan",
-    "monthly_summary_failed": "Gagal menyimpan pengaturan. Coba lagi.",
-    "notifications_phone": "Ponsel"
+    "version": "Versi {{version}}"
   },
   "activity": {
     "deleted": "<b>{{name}}</b> menghapus pengeluaran <s>{{expense}}</s>",

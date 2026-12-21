@@ -219,11 +219,7 @@
     "settlements": "Verrekeningen"
   },
   "account": {
-    "api_access": "API & AI",
-    "monthly_summary": "Maandelijkse samenvatting",
-    "monthly_summary_failed": "Kon de instelling niet opslaan. Probeer het opnieuw.",
-    "notifications": "Notificaties",
-    "notifications_phone": "Telefoon"
+    "api_access": "API & AI"
   },
   "api_access": {
     "title": "API & AI",

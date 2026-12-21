@@ -33,10 +33,7 @@
     "sign_out_confirm": "Tens a certeza de que queres terminar sessão?",
     "support": "Suporte",
     "terms": "Termos de serviço",
-    "version": "Versão {{version}}",
-    "monthly_summary": "Resumo mensal",
-    "monthly_summary_failed": "Não foi possível guardar a definição. Tenta novamente.",
-    "notifications_phone": "Telemóvel"
+    "version": "Versão {{version}}"
   },
   "activity": {
     "deleted": "<b>{{name}}</b> eliminou a despesa <s>{{expense}}</s>",

@@ -22,7 +22,7 @@ node mobile/scripts/smoke/smoke.mjs            # both platforms; --platform andr
 | `07-friend-settle-up` | A friend's page from Balances, settle up                                                                      |
 | `08-activity-search`  | Activity, and searching it                                                                                    |
 | `09-stats`            | Stats: week, month, year, tap a day's bar                                                                     |
-| `10-account-settings` | Default currency (sheet), language (German and back), monthly summary email off                               |
+| `10-account-settings` | Default currency (sheet), language (German and back)                                                          |
 | `11-invite-link`      | Open an invite link to another group: the app joins it and opens it                                           |
 | `12-lifecycle`        | Background and foreground, force-stop and relaunch signed in                                                  |
 | `13-quick-action`     | The home screen quick action (long-press the icon) opens a new expense                                        |

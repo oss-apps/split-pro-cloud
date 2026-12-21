@@ -33,10 +33,7 @@
     "sign_out_confirm": "Veux-tu vraiment te déconnecter ?",
     "support": "Assistance",
     "terms": "Conditions d’utilisation",
-    "version": "Version {{version}}",
-    "monthly_summary": "Récapitulatif mensuel",
-    "monthly_summary_failed": "Impossible d'enregistrer ce réglage. Réessaie.",
-    "notifications_phone": "Téléphone"
+    "version": "Version {{version}}"
   },
   "activity": {
     "deleted": "<b>{{name}}</b> a supprimé la dépense <s>{{expense}}</s>",

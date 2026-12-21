@@ -219,11 +219,7 @@
     "settlements": "Liquidaciones"
   },
   "account": {
-    "api_access": "API e IA",
-    "monthly_summary": "Resumen mensual",
-    "monthly_summary_failed": "No se pudo guardar la configuración. Inténtalo de nuevo.",
-    "notifications": "Notificaciones",
-    "notifications_phone": "Teléfono"
+    "api_access": "API e IA"
   },
   "api_access": {
     "title": "API e IA",

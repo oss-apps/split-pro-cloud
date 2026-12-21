@@ -27,7 +27,7 @@ import { randomUUID } from 'crypto';
 import { getDocumentUploadUrl, receiptBaseUrl, withSignedReceipt } from '~/server/storage';
 import { FILE_SIZE_LIMIT } from '~/lib/constants';
 import { sendInviteEmail } from '~/server/mailer';
-import { getPushEndpoint, isValidPushSubscription, pushNotification } from '~/server/notification';
+import { isValidPushSubscription, pushNotification } from '~/server/notification';
 import { DEVICE_PLATFORMS, isValidExpoPushToken } from '~/utils/expoPush';
 import { toFixedNumber, toUIString } from '~/utils/numbers';
 import { SplitwiseGroupSchema, SplitwiseUserSchema } from '~/types';
@@ -35,13 +35,6 @@ import { env } from '~/env';
 import { runBalanceTransaction } from '../services/balanceTransaction';
 import { submitFeedback, submitFeedbackInput } from '../services/feedbackService';
 import { getBalanceBreakdownWithFriend } from '../services/balanceBreakdown';
-import {
-  NotificationChannel,
-  NotificationKind,
-  getNotificationSettings,
-  isSupportedNotification,
-  setNotificationPreference,
-} from '~/server/notificationPreferences';
 import { getSpending, spendingInput } from '../services/spending';
 import {
   getPersonalStats,
@@ -81,28 +74,6 @@ export const userRouter = createTRPCRouter({
   me: protectedProcedure.query(async ({ ctx }) => {
     return ctx.session.user;
   }),
-
-  /** Notification settings for Account: each kind and channel, with defaults filled in. */
-  getNotificationPreferences: protectedProcedure.query(({ ctx }) =>
-    getNotificationSettings(db, ctx.session.user.id),
-  ),
-
-  setNotificationPreference: protectedProcedure
-    .input(
-      z
-        .object({
-          kind: z.nativeEnum(NotificationKind),
-          channel: z.nativeEnum(NotificationChannel),
-          enabled: z.boolean(),
-        })
-        .refine(({ kind, channel }) => isSupportedNotification(kind, channel), {
-          message: 'Unsupported notification',
-        }),
-    )
-    .mutation(async ({ ctx, input }) => {
-      await setNotificationPreference(db, ctx.session.user.id, input);
-      return getNotificationSettings(db, ctx.session.user.id);
-    }),
 
   getBalances: protectedProcedure.query(async ({ ctx }) => {
     const balancesRaw = await db.balance.findMany({
@@ -589,20 +560,6 @@ export const userRouter = createTRPCRouter({
           subscription: input.subscription,
         },
       });
-    }),
-
-  /** This browser turned notifications off: forget its subscription if it's the one we keep. */
-  removePushNotification: protectedProcedure
-    .input(z.object({ endpoint: z.string().max(2000) }))
-    .mutation(async ({ input, ctx }) => {
-      const stored = await db.pushNotification.findUnique({
-        where: { userId: ctx.session.user.id },
-      });
-      if (stored && input.endpoint === getPushEndpoint(stored.subscription)) {
-        await db.pushNotification.deleteMany({
-          where: { userId: ctx.session.user.id, subscription: stored.subscription },
-        });
-      }
     }),
 
   /**

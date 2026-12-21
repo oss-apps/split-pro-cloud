@@ -33,10 +33,7 @@
     "sign_out_confirm": "Vuoi davvero uscire?",
     "support": "Assistenza",
     "terms": "Termini di servizio",
-    "version": "Versione {{version}}",
-    "monthly_summary": "Riepilogo mensile",
-    "monthly_summary_failed": "Impossibile salvare l'impostazione. Riprova.",
-    "notifications_phone": "Telefono"
+    "version": "Versione {{version}}"
   },
   "activity": {
     "deleted": "<b>{{name}}</b> ha eliminato la spesa <s>{{expense}}</s>",

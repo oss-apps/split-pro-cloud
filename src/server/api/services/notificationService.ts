@@ -15,14 +15,7 @@ const sendToUsers = async (userIds: number[], pushData: NativePushData) => {
   const webPushData = { title: pushData.title, message: pushData.message };
 
   await Promise.all([
-    ...subscriptions.map(async (s) => {
-      // An expired subscription is dropped, so "has web push" stays true to what reaches someone.
-      if ('gone' === (await pushNotification(s.subscription, webPushData))) {
-        await db.pushNotification
-          .deleteMany({ where: { userId: s.userId, subscription: s.subscription } })
-          .catch(() => console.error('Error deleting an expired push subscription'));
-      }
-    }),
+    ...subscriptions.map((s) => pushNotification(s.subscription, webPushData)),
     sendExpoPushNotifications(deviceTokens, pushData),
   ]);
 };

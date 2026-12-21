@@ -222,11 +222,7 @@
     "settlements": "Rozliczenia"
   },
   "account": {
-    "api_access": "API i AI",
-    "monthly_summary": "Miesięczne podsumowanie",
-    "monthly_summary_failed": "Nie udało się zapisać ustawienia. Spróbuj ponownie.",
-    "notifications": "Powiadomienia",
-    "notifications_phone": "Telefon"
+    "api_access": "API i AI"
   },
   "api_access": {
     "title": "API i AI",

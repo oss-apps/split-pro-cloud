@@ -236,38 +236,6 @@ async function deliverMail(
   }
 }
 
-export type MonthlySummaryMail = {
-  to: string;
-  subject: string;
-  text: string;
-  html: string;
-  /** List-Unsubscribe and List-Unsubscribe-Post; useSend's SMTP relay passes them on. */
-  headers: Record<string, string>;
-};
-
-/**
- * Sends one monthly summary email with bounded timeouts. Throws `MailNotSentError` (code and SMTP
- * reply code only) so the runner can tell a certain failure, safe to retry, from an uncertain one.
- */
-export async function sendMonthlySummaryMail({
-  to,
-  subject,
-  text,
-  html,
-  headers,
-}: MonthlySummaryMail) {
-  const transporter = getBoundedTransporter();
-  if (!transporter) {
-    throw new MailNotSentError({ code: MAIL_NOT_CONFIGURED });
-  }
-
-  try {
-    await transporter.sendMail({ to, from: env.FROM_EMAIL, subject, text, html, headers });
-  } catch (error) {
-    throw new MailNotSentError(error);
-  }
-}
-
 async function sendMail(
   email: string,
   subject: string,

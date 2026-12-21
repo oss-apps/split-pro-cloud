@@ -219,11 +219,7 @@
     "settlements": "Kvittningar"
   },
   "account": {
-    "api_access": "API och AI",
-    "monthly_summary": "Månadssammanfattning",
-    "monthly_summary_failed": "Det gick inte att spara inställningen. Försök igen.",
-    "notifications": "Aviseringar",
-    "notifications_phone": "Telefon"
+    "api_access": "API och AI"
   },
   "api_access": {
     "title": "API och AI",
