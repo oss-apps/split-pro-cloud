@@ -219,7 +219,10 @@
     "settlements": "Kvittningar"
   },
   "account": {
-    "api_access": "API och AI"
+    "api_access": "API och AI",
+    "monthly_summary": "Månatlig sammanfattning via e-post",
+    "monthly_summary_hint": "En gång i månaden: vad du är skyldig och vad du ska få tillbaka",
+    "monthly_summary_failed": "Det gick inte att spara inställningen. Försök igen."
   },
   "api_access": {
     "title": "API och AI",

@@ -1,6 +1,9 @@
 {
   "cs": [
     "account.api_access",
+    "account.monthly_summary",
+    "account.monthly_summary_failed",
+    "account.monthly_summary_hint",
     "activity.by_category",
     "activity.deleted_expense",
     "activity.next_month",
@@ -327,6 +330,9 @@
   ],
   "de": [
     "account.api_access",
+    "account.monthly_summary",
+    "account.monthly_summary_failed",
+    "account.monthly_summary_hint",
     "activity.by_category",
     "activity.deleted_expense",
     "activity.next_month",
@@ -650,6 +656,9 @@
   ],
   "es": [
     "account.api_access",
+    "account.monthly_summary",
+    "account.monthly_summary_failed",
+    "account.monthly_summary_hint",
     "activity.by_category",
     "activity.deleted_expense",
     "activity.next_month",
@@ -973,6 +982,9 @@
   ],
   "es-AR": [
     "account.api_access",
+    "account.monthly_summary",
+    "account.monthly_summary_failed",
+    "account.monthly_summary_hint",
     "activity.by_category",
     "activity.deleted_expense",
     "activity.next_month",
@@ -1296,6 +1308,9 @@
   ],
   "es-MX": [
     "account.api_access",
+    "account.monthly_summary",
+    "account.monthly_summary_failed",
+    "account.monthly_summary_hint",
     "activity.by_category",
     "activity.deleted_expense",
     "activity.next_month",
@@ -1619,6 +1634,9 @@
   ],
   "fr": [
     "account.api_access",
+    "account.monthly_summary",
+    "account.monthly_summary_failed",
+    "account.monthly_summary_hint",
     "activity.by_category",
     "activity.deleted_expense",
     "activity.next_month",
@@ -1942,6 +1960,9 @@
   ],
   "hu": [
     "account.api_access",
+    "account.monthly_summary",
+    "account.monthly_summary_failed",
+    "account.monthly_summary_hint",
     "activity.by_category",
     "activity.deleted_expense",
     "activity.next_month",
@@ -2268,6 +2289,9 @@
   ],
   "id": [
     "account.api_access",
+    "account.monthly_summary",
+    "account.monthly_summary_failed",
+    "account.monthly_summary_hint",
     "activity.by_category",
     "activity.deleted_expense",
     "activity.next_month",
@@ -2591,6 +2615,9 @@
   ],
   "it": [
     "account.api_access",
+    "account.monthly_summary",
+    "account.monthly_summary_failed",
+    "account.monthly_summary_hint",
     "activity.by_category",
     "activity.deleted_expense",
     "activity.next_month",
@@ -2916,6 +2943,9 @@
   ],
   "nl": [
     "account.api_access",
+    "account.monthly_summary",
+    "account.monthly_summary_failed",
+    "account.monthly_summary_hint",
     "activity.by_category",
     "activity.deleted_expense",
     "activity.next_month",
@@ -3239,6 +3269,9 @@
   ],
   "pl": [
     "account.api_access",
+    "account.monthly_summary",
+    "account.monthly_summary_failed",
+    "account.monthly_summary_hint",
     "activity.by_category",
     "activity.deleted_expense",
     "activity.next_month",
@@ -3565,6 +3598,9 @@
   ],
   "pt-BR": [
     "account.api_access",
+    "account.monthly_summary",
+    "account.monthly_summary_failed",
+    "account.monthly_summary_hint",
     "activity.by_category",
     "activity.deleted_expense",
     "activity.next_month",
@@ -3888,6 +3924,9 @@
   ],
   "pt-PT": [
     "account.api_access",
+    "account.monthly_summary",
+    "account.monthly_summary_failed",
+    "account.monthly_summary_hint",
     "activity.by_category",
     "activity.deleted_expense",
     "activity.next_month",
@@ -4214,6 +4253,9 @@
   ],
   "sv": [
     "account.api_access",
+    "account.monthly_summary",
+    "account.monthly_summary_failed",
+    "account.monthly_summary_hint",
     "activity.by_category",
     "activity.deleted_expense",
     "activity.next_month",

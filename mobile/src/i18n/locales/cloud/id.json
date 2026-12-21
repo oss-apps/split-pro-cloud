@@ -33,7 +33,10 @@
     "sign_out_confirm": "Yakin ingin keluar?",
     "support": "Dukungan",
     "terms": "Ketentuan layanan",
-    "version": "Versi {{version}}"
+    "version": "Versi {{version}}",
+    "monthly_summary": "Email ringkasan bulanan",
+    "monthly_summary_hint": "Sebulan sekali: utangmu dan uang yang harus dibayar ke kamu",
+    "monthly_summary_failed": "Gagal menyimpan pengaturan. Coba lagi."
   },
   "activity": {
     "deleted": "<b>{{name}}</b> menghapus pengeluaran <s>{{expense}}</s>",

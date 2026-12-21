@@ -219,7 +219,10 @@
     "settlements": "Acertos"
   },
   "account": {
-    "api_access": "API e IA"
+    "api_access": "API e IA",
+    "monthly_summary": "E-mail de resumo mensal",
+    "monthly_summary_hint": "Uma vez por mês: o que você deve e o que te devem",
+    "monthly_summary_failed": "Não foi possível salvar a configuração. Tente novamente."
   },
   "api_access": {
     "title": "API e IA",

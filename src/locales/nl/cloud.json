@@ -219,7 +219,10 @@
     "settlements": "Verrekeningen"
   },
   "account": {
-    "api_access": "API & AI"
+    "api_access": "API & AI",
+    "monthly_summary": "Maandelijkse samenvatting per e-mail",
+    "monthly_summary_hint": "Eén keer per maand: wat je schuldig bent en wat je terugkrijgt",
+    "monthly_summary_failed": "Kon de instelling niet opslaan. Probeer het opnieuw."
   },
   "api_access": {
     "title": "API & AI",

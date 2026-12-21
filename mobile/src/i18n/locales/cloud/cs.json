@@ -33,7 +33,10 @@
     "sign_out_confirm": "Opravdu se chcete odhlásit?",
     "support": "Podpora",
     "terms": "Podmínky služby",
-    "version": "Verze {{version}}"
+    "version": "Verze {{version}}",
+    "monthly_summary": "E-mail s měsíčním přehledem",
+    "monthly_summary_hint": "Jednou měsíčně: co dlužíš a co dluží ostatní tobě",
+    "monthly_summary_failed": "Nastavení se nepodařilo uložit. Zkus to znovu."
   },
   "activity": {
     "deleted": "<b>{{name}}</b> smazal(a) výdaj <s>{{expense}}</s>",

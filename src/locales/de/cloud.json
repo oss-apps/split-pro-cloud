@@ -219,7 +219,10 @@
     "settlements": "Ausgleichszahlungen"
   },
   "account": {
-    "api_access": "API & KI"
+    "api_access": "API & KI",
+    "monthly_summary": "Monatliche Übersicht per E-Mail",
+    "monthly_summary_hint": "Einmal im Monat: was du schuldest und was dir zusteht",
+    "monthly_summary_failed": "Die Einstellung konnte nicht gespeichert werden. Bitte versuche es erneut."
   },
   "api_access": {
     "title": "API & KI",

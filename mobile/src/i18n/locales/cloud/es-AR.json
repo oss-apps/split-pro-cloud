@@ -33,7 +33,10 @@
     "sign_out_confirm": "¿Seguro que querés cerrar sesión?",
     "support": "Soporte",
     "terms": "Términos del servicio",
-    "version": "Versión {{version}}"
+    "version": "Versión {{version}}",
+    "monthly_summary": "Resumen mensual por correo",
+    "monthly_summary_hint": "Una vez por mes: lo que debés y lo que te deben",
+    "monthly_summary_failed": "No se pudo guardar el ajuste. Intentá de nuevo."
   },
   "activity": {
     "deleted": "<b>{{name}}</b> eliminó el gasto <s>{{expense}}</s>",

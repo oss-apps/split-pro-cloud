@@ -28,6 +28,9 @@ export async function register() {
           ? env.RECURRING_RUNNER_INTERVAL_SECONDS * 1000
           : undefined,
       );
+      // Does nothing until AppMetadata monthly_summary_enabled is "true".
+      const { startMonthlySummaryRunner } = await import('./server/monthlySummary/runner');
+      startMonthlySummaryRunner();
     }
   }
 }

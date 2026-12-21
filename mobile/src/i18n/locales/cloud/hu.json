@@ -33,7 +33,10 @@
     "sign_out_confirm": "Biztosan kijelentkezel?",
     "support": "Támogatás",
     "terms": "Felhasználási feltételek",
-    "version": "Verzió: {{version}}"
+    "version": "Verzió: {{version}}",
+    "monthly_summary": "Havi összesítő e-mail",
+    "monthly_summary_hint": "Havonta egyszer: mennyivel tartozol, és mennyivel tartoznak neked",
+    "monthly_summary_failed": "Nem sikerült menteni a beállítást. Próbáld újra."
   },
   "activity": {
     "deleted": "<b>{{name}}</b> törölte ezt a költséget: <s>{{expense}}</s>",

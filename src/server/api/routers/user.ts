@@ -35,6 +35,7 @@ import { env } from '~/env';
 import { runBalanceTransaction } from '../services/balanceTransaction';
 import { submitFeedback, submitFeedbackInput } from '../services/feedbackService';
 import { getBalanceBreakdownWithFriend } from '../services/balanceBreakdown';
+import { setMonthlySummaryEmail } from '~/server/monthlySummary/preferences';
 import { getSpending, spendingInput } from '../services/spending';
 import {
   getPersonalStats,
@@ -74,6 +75,22 @@ export const userRouter = createTRPCRouter({
   me: protectedProcedure.query(async ({ ctx }) => {
     return ctx.session.user;
   }),
+
+  /** Email settings for Account: for now only the monthly summary email (on by default). */
+  getEmailPreferences: protectedProcedure.query(async ({ ctx }) => {
+    const preference = await db.emailPreference.findUnique({
+      where: { userId: ctx.session.user.id },
+      select: { monthlySummary: true },
+    });
+    return { monthlySummaryEmail: preference?.monthlySummary ?? true };
+  }),
+
+  setMonthlySummaryEmail: protectedProcedure
+    .input(z.object({ enabled: z.boolean() }))
+    .mutation(async ({ ctx, input }) => {
+      const preference = await setMonthlySummaryEmail(db, ctx.session.user.id, input.enabled);
+      return { monthlySummaryEmail: preference.monthlySummary };
+    }),
 
   getBalances: protectedProcedure.query(async ({ ctx }) => {
     const balancesRaw = await db.balance.findMany({

@@ -33,7 +33,10 @@
     "sign_out_confirm": "Vuoi davvero uscire?",
     "support": "Assistenza",
     "terms": "Termini di servizio",
-    "version": "Versione {{version}}"
+    "version": "Versione {{version}}",
+    "monthly_summary": "Email di riepilogo mensile",
+    "monthly_summary_hint": "Una volta al mese: quanto devi e quanto ti devono",
+    "monthly_summary_failed": "Impossibile salvare l'impostazione. Riprova."
   },
   "activity": {
     "deleted": "<b>{{name}}</b> ha eliminato la spesa <s>{{expense}}</s>",

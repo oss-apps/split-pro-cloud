@@ -222,7 +222,10 @@
     "settlements": "Rozliczenia"
   },
   "account": {
-    "api_access": "API i AI"
+    "api_access": "API i AI",
+    "monthly_summary": "Miesięczne podsumowanie e-mailem",
+    "monthly_summary_hint": "Raz w miesiącu: ile jesteś winien i ile są winni Tobie",
+    "monthly_summary_failed": "Nie udało się zapisać ustawienia. Spróbuj ponownie."
   },
   "api_access": {
     "title": "API i AI",

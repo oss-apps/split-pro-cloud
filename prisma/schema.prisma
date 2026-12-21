@@ -77,6 +77,8 @@ model User {
     recurringExpenses   RecurringExpense[]
     devicePushTokens    DevicePushToken[]
     feedback            Feedback[]
+    emailPreference     EmailPreference?
+    monthlySummaries    MonthlySummaryEmail[]
 }
 
 model VerificationToken {
@@ -255,6 +257,54 @@ model RecurringExpense {
 
     @@index([status, nextOccurrenceAt])
     @@index([groupId])
+}
+
+/// A person's email settings, kept off "User" so they never travel with a friend's profile. No row
+/// means the defaults: every email on.
+model EmailPreference {
+    userId         Int      @id
+    /// The monthly balance summary email. Turned off in Account settings or by its unsubscribe link.
+    monthlySummary Boolean  @default(true)
+    updatedAt      DateTime @updatedAt
+    user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+enum MonthlySummaryStatus {
+    /// In this month's audience, not sent yet.
+    PENDING
+    /// Claimed by a runner and being sent. Left like this if the server stopped mid-send, and
+    /// never sent again, so nobody gets it twice.
+    SENDING
+    SENT
+    /// Nothing to say (all settled, no activity), unsubscribed, or no longer reachable.
+    SKIPPED
+    /// The mail server certainly didn't take it. Tried again a few times.
+    FAILED
+    /// The connection dropped mid-send, so it may have gone out. Never tried again.
+    UNCERTAIN
+}
+
+/// The monthly balance summary email, one row per person per month summarised: the audience
+/// snapshot, the send log, and what makes sending idempotent and resumable.
+model MonthlySummaryEmail {
+    /// The month summarised, as YYYY-MM in UTC (sent early the month after).
+    month        String
+    userId       Int
+    status       MonthlySummaryStatus @default(PENDING)
+    attempts     Int                  @default(0)
+    /// Why it was skipped, or nodemailer's error code of the last failure. Never an address.
+    reason       String?
+    /// The SMTP reply code of the last failure.
+    responseCode Int?
+    createdAt    DateTime             @default(now())
+    updatedAt    DateTime             @updatedAt
+    /// When it was last handed to the mail server (set on claim; null if skipped).
+    sentAt       DateTime?
+    user         User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+    @@id([month, userId])
+    @@index([month, status])
+    @@index([userId])
 }
 
 /// App-wide settings and runtime markers, by key.

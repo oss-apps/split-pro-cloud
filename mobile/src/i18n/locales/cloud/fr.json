@@ -33,7 +33,10 @@
     "sign_out_confirm": "Veux-tu vraiment te déconnecter ?",
     "support": "Assistance",
     "terms": "Conditions d’utilisation",
-    "version": "Version {{version}}"
+    "version": "Version {{version}}",
+    "monthly_summary": "E-mail récapitulatif mensuel",
+    "monthly_summary_hint": "Une fois par mois : ce que tu dois et ce qu'on te doit",
+    "monthly_summary_failed": "Impossible d'enregistrer ce réglage. Réessaie."
   },
   "activity": {
     "deleted": "<b>{{name}}</b> a supprimé la dépense <s>{{expense}}</s>",

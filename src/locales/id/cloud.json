@@ -219,7 +219,10 @@
     "settlements": "Pelunasan"
   },
   "account": {
-    "api_access": "API & AI"
+    "api_access": "API & AI",
+    "monthly_summary": "Email ringkasan bulanan",
+    "monthly_summary_hint": "Sebulan sekali: utangmu dan uang yang harus dibayar ke kamu",
+    "monthly_summary_failed": "Gagal menyimpan pengaturan. Coba lagi."
   },
   "api_access": {
     "title": "API & AI",

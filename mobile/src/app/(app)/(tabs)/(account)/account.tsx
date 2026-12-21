@@ -5,6 +5,7 @@ import React, { useCallback, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Linking, Platform, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 
+import { MonthlySummarySection } from '@/components/account/MonthlySummarySection';
 import { NotificationsSection } from '@/components/account/NotificationsSection';
 import { XLogo } from '@/components/account/XLogo';
 import { WhatsNewRow } from '@/components/account/WhatsNewRow';
@@ -198,6 +199,8 @@ const Account = () => {
       <WhatsNewRow />
 
       <NotificationsSection />
+
+      <MonthlySummarySection />
 
       <Section
         header={t('account.preferences')}

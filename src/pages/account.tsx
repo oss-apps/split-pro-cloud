@@ -25,6 +25,7 @@ import { type NextPageWithUser } from '~/types';
 import { toast } from 'sonner';
 import { env } from '~/env';
 import { SubscribeNotification } from '~/components/Account/SubscribeNotification';
+import { MonthlySummaryToggle } from '~/components/Account/MonthlySummaryToggle';
 import { useState } from 'react';
 import { LoadingSpinner } from '~/components/ui/spinner';
 import { LanguagePicker } from '~/components/Account/LanguagePicker';
@@ -134,6 +135,7 @@ const AccountPage: NextPageWithUser = ({ user }) => {
             <SubmitFeedback />
             <LanguagePicker />
             <SubscribeNotification />
+            <MonthlySummaryToggle />
             <Link href="https://www.producthunt.com/products/splitpro/reviews/new" target="_blank">
               <Button
                 variant="ghost"

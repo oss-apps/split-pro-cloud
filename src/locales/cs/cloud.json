@@ -222,7 +222,10 @@
     "settlements": "Vyrovnání"
   },
   "account": {
-    "api_access": "API a AI"
+    "api_access": "API a AI",
+    "monthly_summary": "E-mail s měsíčním přehledem",
+    "monthly_summary_hint": "Jednou měsíčně: co dlužíš a co dluží ostatní tobě",
+    "monthly_summary_failed": "Nastavení se nepodařilo uložit. Zkus to znovu."
   },
   "api_access": {
     "title": "API a AI",

@@ -219,7 +219,10 @@
     "settlements": "Liquidaciones"
   },
   "account": {
-    "api_access": "API e IA"
+    "api_access": "API e IA",
+    "monthly_summary": "Resumen mensual por correo",
+    "monthly_summary_hint": "Una vez por mes: lo que debés y lo que te deben",
+    "monthly_summary_failed": "No se pudo guardar el ajuste. Intentá de nuevo."
   },
   "api_access": {
     "title": "API e IA",
