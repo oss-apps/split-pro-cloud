@@ -64,9 +64,9 @@ const toTool = (op: Operation): Tool => {
     outputSchema: { ...toJsonSchema(op.output, 'output'), type: 'object' } as Tool['outputSchema'],
     annotations: {
       title: op.title,
-      readOnlyHint: 'read' === op.scope,
+      readOnlyHint: op.readOnly ?? 'read' === op.scope,
       destructiveHint: op.destructive,
-      idempotentHint: 'read' === op.scope,
+      idempotentHint: op.readOnly ?? 'read' === op.scope,
       openWorldHint: false,
     },
   };

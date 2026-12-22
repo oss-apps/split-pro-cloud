@@ -84,9 +84,13 @@ const findExisting = async (
  */
 export const submitFeedback = async (
   user: FeedbackSender,
-  input: SubmitFeedbackInput,
-  /** Where it came from when the client doesn't say: older app builds only send the message. */
-  fallbackSource: 'web' | 'mobile',
+  /** `sourceName` is set by the public API: the connected app's or the API key's name. */
+  input: SubmitFeedbackInput & { sourceName?: string },
+  /**
+   * Where it came from when the client doesn't say: older app builds only send the message. The
+   * public API passes `mcp` or `api`.
+   */
+  fallbackSource: 'web' | 'mobile' | 'mcp' | 'api',
   { db, notify }: Deps = defaultDeps,
 ): Promise<{ id: string; created: boolean }> => {
   const message = input.feedback.trim();
@@ -135,6 +139,7 @@ export const submitFeedback = async (
           name: sender.name,
           message,
           source: input.source ?? fallbackSource,
+          sourceName: input.sourceName ?? null,
           // An empty version is no version
           appVersion: input.appVersion ? input.appVersion : null,
           clientKey: input.clientKey ?? null,

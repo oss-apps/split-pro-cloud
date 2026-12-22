@@ -35,6 +35,14 @@ Members can send `PATCH /groups/{group_id}` with a new `name`, an `art_key` from
 { "name": "Summer trip", "art_key": "scenes/beach" }
 ```
 
+## Send feedback
+
+Send feedback to the SplitPro team with `POST /feedback` or the `send_feedback` MCP tool, using a `message` up to 4,000 characters. It works with read-only API keys. Limit: 5 an hour per account. Assistants show you the exact message and send it only after you say yes.
+
+```json
+{ "message": "Could CSV export include the group name?" }
+```
+
 ## Guides
 
 Before you start, read:

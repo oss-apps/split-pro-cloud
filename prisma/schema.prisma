@@ -484,8 +484,11 @@ model Feedback {
     email      String
     name       String?
     message    String
-    /// `web`, `ios`, `android`, `mobile` (older app builds that don't say which) or `import`
+    /// `web`, `ios`, `android`, `mobile` (older app builds that don't say which), `import`, `mcp`
+    /// (a connected app) or `api` (an API key)
     source     String
+    /// For `mcp` and `api`: the connected app's name, or `API key "<key name>"`
+    sourceName String?
     appVersion String?
     /// Sent by the app once per draft, so a retried submit doesn't save it twice
     clientKey  String?         @unique
