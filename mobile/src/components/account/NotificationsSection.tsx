@@ -1,4 +1,4 @@
-import { emptyCopy, emptyNotice } from '@/i18n/empty';
+import { emptyCopy } from '@/i18n/empty';
 import React, { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AppState, Linking, Switch } from 'react-native';
@@ -141,21 +141,9 @@ export const NotificationsSection: React.FC = () => {
   };
 
   const isUnsupported = 'unsupported' === state;
-  const isOff = 'disabled' === state || 'undetermined' === state;
 
   return (
-    <Section
-      header={t('notifications.title')}
-      footer={
-        isUnsupported
-          ? emptyNotice(t, 'notifications-unsupported')
-          : 'denied' === state
-            ? emptyNotice(t, 'notifications-denied')
-            : isOff
-              ? undefined
-              : t('notifications.hint')
-      }
-    >
+    <Section header={t('notifications.title')}>
       <ListRow
         left={<SettingsIcon name={icons.notifications} />}
         title={t('account.notifications_phone')}
