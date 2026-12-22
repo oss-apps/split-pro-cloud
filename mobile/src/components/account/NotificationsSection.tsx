@@ -3,7 +3,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AppState, Linking, Switch } from 'react-native';
 
-import { EmptyState, ListRow, Section, SettingsIcon, Spinner, icons, toast } from '@/components/ui';
+import { ListRow, Section, SettingsIcon, Spinner, icons, toast } from '@/components/ui';
 import { api } from '@/lib/api';
 import { confirmAction, showMessage } from '@/lib/dialogs';
 import { type PushState, disablePush, enablePush, getPushState } from '@/lib/push';
@@ -174,7 +174,6 @@ export const NotificationsSection: React.FC = () => {
           )
         }
       />
-      {isOff ? <EmptyState compact id="notifications-off" /> : null}
       <MonthlySummaryRow />
     </Section>
   );
