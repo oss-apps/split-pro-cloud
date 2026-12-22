@@ -1,0 +1,172 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+
+import {
+  signUnsubscribeToken,
+  unsubscribeUrls,
+  verifyUnsubscribeToken,
+} from '~/server/monthlySummary/unsubscribe';
+import { type OutgoingEmail, retryAfterMs, sendBatch } from '~/server/usesend';
+
+const SECRET = 'test-secret';
+
+void test('an unsubscribe link only works for the person it was made for', () => {
+  const token = signUnsubscribeToken(42, SECRET);
+  assert.equal(verifyUnsubscribeToken('42', token, SECRET), 42);
+
+  // Someone else's id with this token, or this id with someone else's token.
+  assert.equal(verifyUnsubscribeToken('43', token, SECRET), null);
+  assert.equal(verifyUnsubscribeToken('42', signUnsubscribeToken(43, SECRET), SECRET), null);
+  // Made with another secret, made up, tampered with, or the wrong shape.
+  assert.equal(verifyUnsubscribeToken('42', signUnsubscribeToken(42, 'other'), SECRET), null);
+  assert.equal(verifyUnsubscribeToken('42', 'A'.repeat(43), SECRET), null);
+  const flipped = `${token.slice(0, -1)}${'A' === token.at(-1) ? 'B' : 'A'}`;
+  assert.equal(verifyUnsubscribeToken('42', flipped, SECRET), null);
+  assert.equal(verifyUnsubscribeToken('42', `${token}x`, SECRET), null);
+  assert.equal(verifyUnsubscribeToken('042', token, SECRET), null);
+  assert.equal(verifyUnsubscribeToken(['42'], token, SECRET), null);
+  // No secret configured: nothing is valid.
+  assert.equal(verifyUnsubscribeToken('42', token, undefined), null);
+
+  const urls = unsubscribeUrls('https://splitpro.app/', 42, SECRET);
+  assert.equal(urls.page, `https://splitpro.app/unsubscribe?u=42&t=${token}`);
+  assert.equal(urls.oneClick, `https://splitpro.app/api/email/unsubscribe?u=42&t=${token}`);
+});
+
+const EMAILS: OutgoingEmail[] = [1, 2, 3].map((n) => ({
+  to: `person${n}@test.splitpro.app`,
+  from: 'SplitPro <hello@splitpro.app>',
+  subject: 'December on SplitPro',
+  html: '<p>Hi</p>',
+  text: 'Hi',
+}));
+
+type Call = { body: string; key: string | null };
+
+/** A fake useSend: answers each request with the next response, recording what was sent. */
+const fakeUseSend = (responses: (() => Response)[]) => {
+  const calls: Call[] = [];
+  const fetch = (async (_url: string, init: RequestInit) => {
+    calls.push({
+      body: String(init.body),
+      key: new Headers(init.headers).get('Idempotency-Key'),
+    });
+    const next = responses.shift();
+    if (!next) {
+      throw new Error('No more responses');
+    }
+    return next();
+  }) as unknown as typeof globalThis.fetch;
+  return { calls, fetch };
+};
+
+const ok = (count: number) => () =>
+  Response.json({ data: Array.from({ length: count }, (_, i) => ({ emailId: `email-${i}` })) });
+const tooMany = (retryAfter?: string) => () =>
+  Response.json(
+    { error: { code: 'RATE_LIMITED', message: 'Rate limit exceeded.' } },
+    { status: 429, headers: retryAfter ? { 'Retry-After': retryAfter } : {} },
+  );
+
+void test('a 429 waits as long as useSend says, then sends the same request again', async () => {
+  const { calls, fetch } = fakeUseSend([tooMany('2'), tooMany('1'), ok(3)]);
+  const waits: number[] = [];
+
+  const result = await sendBatch(EMAILS, {
+    apiKey: 'us_test',
+    idempotencyKey: 'batch-1',
+    fetch,
+    sleep: async (ms) => {
+      waits.push(ms);
+    },
+  });
+
+  assert.deepEqual(result, { kind: 'sent', emailIds: ['email-0', 'email-1', 'email-2'] });
+  assert.deepEqual(waits, [2000, 1000]);
+  assert.equal(calls.length, 3);
+  // The same body and idempotency key every time, so a retry can never send twice.
+  assert.ok(calls.every((call) => call.body === calls[0]?.body && 'batch-1' === call.key));
+  assert.equal((JSON.parse(calls[0]!.body) as unknown[]).length, 3);
+
+  // An HTTP date works too.
+  assert.equal(
+    retryAfterMs('Wed, 21 Oct 2026 07:28:05 GMT', Date.UTC(2026, 9, 21, 7, 28, 0)),
+    5000,
+  );
+});
+
+void test('a 429 that cannot be waited out sends nothing and says so', async () => {
+  const sleep = async () => {
+    throw new Error('should not wait');
+  };
+
+  // No Retry-After: nothing to go by, so no guessing.
+  const missing = fakeUseSend([tooMany()]);
+  assert.deepEqual(
+    await sendBatch(EMAILS, { apiKey: 'k', idempotencyKey: 'a', fetch: missing.fetch, sleep }),
+    { kind: 'rate-limited' },
+  );
+  // Longer than a run should hold on for.
+  const long = fakeUseSend([tooMany('3600')]);
+  assert.deepEqual(
+    await sendBatch(EMAILS, { apiKey: 'k', idempotencyKey: 'b', fetch: long.fetch, sleep }),
+    { kind: 'rate-limited' },
+  );
+  // The kill switch was turned off while waiting.
+  const off = fakeUseSend([tooMany('1')]);
+  assert.deepEqual(
+    await sendBatch(EMAILS, {
+      apiKey: 'k',
+      idempotencyKey: 'c',
+      fetch: off.fetch,
+      sleep,
+      shouldContinue: async () => false,
+    }),
+    { kind: 'rate-limited' },
+  );
+  assert.equal(missing.calls.length + long.calls.length + off.calls.length, 3);
+});
+
+void test('only a refusal is a failure; anything that may have gone out is uncertain', async () => {
+  const send = async (response: () => Response) =>
+    sendBatch(EMAILS, {
+      apiKey: 'k',
+      idempotencyKey: 'x',
+      fetch: fakeUseSend([response]).fetch,
+    });
+  const error = (status: number, code: string) => () =>
+    Response.json({ error: { code, message: '' } }, { status });
+
+  assert.deepEqual(await send(error(400, 'BAD_REQUEST')), {
+    kind: 'failed',
+    status: 400,
+    code: 'BAD_REQUEST',
+  });
+  assert.deepEqual(await send(error(403, 'FORBIDDEN')), {
+    kind: 'failed',
+    status: 403,
+    code: 'FORBIDDEN',
+  });
+  assert.equal((await send(error(500, 'INTERNAL_SERVER_ERROR'))).kind, 'uncertain');
+  assert.equal((await send(() => new Response('Bad gateway', { status: 502 }))).kind, 'uncertain');
+  // The same key still being processed.
+  assert.equal((await send(error(409, 'NOT_UNIQUE'))).kind, 'uncertain');
+  // 200 with fewer ids than emails: some may be missing, so none can be retried.
+  assert.deepEqual(await send(ok(2)), {
+    kind: 'uncertain',
+    status: 200,
+    code: 'PARTIAL_RESPONSE',
+  });
+
+  const thrown = (code: string) =>
+    sendBatch(EMAILS, {
+      apiKey: 'k',
+      idempotencyKey: 'x',
+      fetch: (async () => {
+        throw new TypeError('fetch failed', { cause: { code } });
+      }) as unknown as typeof fetch,
+    });
+  assert.equal((await thrown('ECONNREFUSED')).kind, 'failed');
+  assert.equal((await thrown('ECONNRESET')).kind, 'uncertain');
+  assert.equal((await thrown('UND_ERR_HEADERS_TIMEOUT')).kind, 'uncertain');
+});

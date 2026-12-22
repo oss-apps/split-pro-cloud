@@ -33,7 +33,10 @@
     "sign_out_confirm": "Weet je zeker dat je wilt uitloggen?",
     "support": "Ondersteuning",
     "terms": "Gebruiksvoorwaarden",
-    "version": "Versie {{version}}"
+    "version": "Versie {{version}}",
+    "monthly_summary": "Maandelijkse samenvatting",
+    "monthly_summary_failed": "Kon de instelling niet opslaan. Probeer het opnieuw.",
+    "notifications_phone": "Telefoon"
   },
   "activity": {
     "deleted": "<b>{{name}}</b> heeft de uitgave <s>{{expense}}</s> verwijderd",
