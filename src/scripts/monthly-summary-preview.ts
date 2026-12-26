@@ -1,6 +1,6 @@
 /**
  * Renders the monthly summary email for a few made-up people, without a database or useSend, to
- * review the design and the draft copy (src/server/monthlySummary/copy.ts). Sends nothing.
+ * review the design and the copy (src/server/monthlySummary/copy.ts). Sends nothing.
  *
  *   pnpm monthly-summary:preview [--out <dir>] [--logo <url>]
  *

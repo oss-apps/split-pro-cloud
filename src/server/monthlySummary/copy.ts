@@ -1,7 +1,7 @@
 /**
- * DRAFT COPY, NOT APPROVED. Every word of the monthly summary email (subject, HTML, text and
- * headers) and its unsubscribe page lives here and only here, so the final wording can be swapped
- * in one place. English only for now: the email goes out in English whatever the app language.
+ * Every word of the monthly summary email (subject, HTML and text) and its unsubscribe page lives
+ * here and only here, so the wording can be changed in one place. English only for now: the email
+ * goes out in English whatever the app language.
  *
  * Amounts arrive already formatted (e.g. "USD 182.40"), names already escaped where needed.
  */
@@ -10,12 +10,12 @@ export const MONTHLY_SUMMARY_COPY = {
   subject: {
     owed: (month: string, amount: string) => `${month} on SplitPro: you're owed ${amount}`,
     owe: (month: string, amount: string) => `${month} on SplitPro: you owe ${amount}`,
-    mixed: (month: string) => `${month} on SplitPro: here's where you stand`,
+    mixed: (month: string) => `${month} on SplitPro: your balances`,
     settled: (month: string) => `${month} on SplitPro: you're all settled up`,
   },
 
   /** The hidden preview line inbox lists show after the subject. */
-  preheader: (month: string) => `Your balances at the end of ${month}, and who they're with.`,
+  preheader: (month: string) => `Your balances at the end of ${month}.`,
 
   greeting: (name: string | null) => (name ? `Hi ${name},` : 'Hi,'),
   intro: (month: string) => `Here's where you stand at the end of ${month}.`,
@@ -45,7 +45,7 @@ export const MONTHLY_SUMMARY_COPY = {
   button: 'Open SplitPro',
 
   footer: {
-    why: 'You get this once a month because you share expenses on SplitPro.',
+    why: 'You get this once a month because you use SplitPro.',
     unsubscribe: 'Unsubscribe',
     settingsHint: 'You can also turn it off in Account settings.',
     signature: 'SplitPro',
@@ -54,11 +54,11 @@ export const MONTHLY_SUMMARY_COPY = {
   /** The page the footer link opens (src/pages/unsubscribe.tsx). */
   page: {
     title: 'Monthly summary email',
-    confirm: 'Stop getting the monthly summary of your SplitPro balances?',
+    confirm: 'Stop getting this email?',
     button: 'Unsubscribe',
-    done: "Done. You won't get the monthly summary email any more.",
-    doneHint: 'Changed your mind? Turn it back on in Account settings.',
-    invalid: 'This unsubscribe link is not valid. Turn the email off in Account settings instead.',
+    done: "You're unsubscribed.",
+    doneHint: 'You can turn it back on in Account settings.',
+    invalid: "This link isn't valid. Turn the email off in Account settings.",
     failed: 'Something went wrong. Please try again.',
     openApp: 'Open SplitPro',
   },

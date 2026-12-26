@@ -84,7 +84,7 @@ void test('the subject only says settled up when nobody owes anybody', () => {
 
   assert.equal(subject([]), "December on SplitPro: you're all settled up");
   // Owes one friend what another owes them: the email still lists both.
-  assert.equal(subject([1_000, -1_000]), "December on SplitPro: here's where you stand");
+  assert.equal(subject([1_000, -1_000]), 'December on SplitPro: your balances');
   assert.equal(subject([1_000, -400]), "December on SplitPro: you're owed USD 6.00");
 });
 

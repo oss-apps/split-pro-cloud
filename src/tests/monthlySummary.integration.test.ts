@@ -331,7 +331,7 @@ void test('monthly summary email', { skip: !databaseUrl }, async (t) => {
       assert.ok(results.some((result) => 'busy' === result.skipped));
       const toAlice = s.mine().find((mail) => mail.to === people.alice.email)!;
       // Owed in two currencies and owing in a third.
-      assert.match(toAlice.subject, / on SplitPro: here's where you stand$/);
+      assert.match(toAlice.subject, / on SplitPro: your balances$/);
       assert.match(
         toAlice.headers?.['List-Unsubscribe'] ?? '',
         new RegExp(`^<https://splitpro\\.app/api/email/unsubscribe\\?u=${people.alice.id}&t=`),
