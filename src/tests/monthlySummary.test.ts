@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
+import { type NextApiRequest, type NextApiResponse } from 'next';
+
 import { monthlySummarySubject } from '~/server/monthlySummary/email';
 import { buildMonthlySummary } from '~/server/monthlySummary/summary';
 import {
@@ -33,6 +35,34 @@ void test('an unsubscribe link only works for the person it was made for', () =>
   const urls = unsubscribeUrls('https://splitpro.app/', 42, SECRET);
   assert.equal(urls.page, `https://splitpro.app/unsubscribe?u=42&t=${token}`);
   assert.equal(urls.oneClick, `https://splitpro.app/api/email/unsubscribe?u=42&t=${token}`);
+});
+
+void test("analytics never gets an unsubscribe link's token", async (t) => {
+  process.env.SKIP_ENV_VALIDATION = '1';
+  const { default: handler } = await import('~/pages/api/stats/send');
+  const forwarded: string[] = [];
+  t.mock.method(globalThis, 'fetch', async (_url: string, init: RequestInit) => {
+    forwarded.push(String(init.body));
+    return new Response('{}');
+  });
+  const res = { setHeader: () => res, status: () => res, json: () => res, send: () => res };
+  const hit = (payload: { url: string; referrer: string }) =>
+    handler(
+      {
+        method: 'POST',
+        headers: {},
+        socket: {},
+        body: { type: 'event', payload },
+      } as unknown as NextApiRequest,
+      res as unknown as NextApiResponse,
+    );
+
+  const link = unsubscribeUrls('https://splitpro.app', 42, SECRET).page;
+  await hit({ url: link, referrer: '' });
+  await hit({ url: '/docs', referrer: link });
+  assert.deepEqual(forwarded, []);
+  await hit({ url: '/?utm_source=x', referrer: '' });
+  assert.equal(forwarded.length, 1);
 });
 
 void test('the subject only says settled up when nobody owes anybody', () => {

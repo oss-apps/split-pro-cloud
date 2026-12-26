@@ -2,6 +2,7 @@ import { type NextApiRequest, type NextApiResponse } from 'next';
 
 import { env } from '~/env';
 import { getClientIp } from '~/server/clientIp';
+import { UNSUBSCRIBE_PAGE_PATH } from '~/server/monthlySummary/paths';
 
 /**
  * Umami's collect endpoint, reached through the /stats/api/send rewrite. The hop happens on the
@@ -12,6 +13,13 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   if ('POST' !== req.method) {
     res.setHeader('Allow', 'POST');
     return res.status(405).end();
+  }
+
+  const body = JSON.stringify(req.body);
+  // An unsubscribe link carries its signed token in the URL, which the tracker reports as the page
+  // or as the referrer of the next one. Those hits stop here.
+  if (body?.includes(UNSUBSCRIBE_PAGE_PATH)) {
+    return res.status(200).json({});
   }
 
   // The tracker replays this token so Umami can skip re-resolving the session.
@@ -27,7 +35,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         'x-splitpro-client-ip': getClientIp(req),
         ...('string' === typeof cache && '' !== cache ? { 'x-umami-cache': cache } : {}),
       },
-      body: JSON.stringify(req.body),
+      body,
     });
 
     res.setHeader('Cache-Control', 'no-store');
