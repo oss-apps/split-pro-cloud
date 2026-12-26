@@ -10,7 +10,8 @@
  * - Sent at most once: each row is claimed (PENDING/FAILED -> SENDING) with a conditional update
  *   before its batch goes out. A batch useSend certainly refused is retried a few times; one that
  *   may have gone out (timeout, 5xx, a short answer) is marked UNCERTAIN and never retried.
- * - A 429 waits as long as useSend's Retry-After says, then sends the same request again.
+ * - A 429 waits as long as useSend's Retry-After says, then sends the same request again, unless
+ *   sending was switched off, paused or taken over meanwhile: then the batch goes back to PENDING.
  * - Any batch that ends FAILED or UNCERTAIN pauses sending (AppMetadata `monthly_summary_paused`)
  *   and is reported to Discord once. Nothing more goes out until someone deletes that row.
  * - Failures are logged and reported by code only, never addresses.
@@ -244,8 +245,8 @@ export type MonthlySummaryTickResult = {
   skippedPeople: number;
   failed: number;
   uncertain: number;
-  /** Stopped before the month was done: the switch was turned off, or a batch didn't go out. */
-  stoppedEarly?: 'disabled' | 'failed' | 'uncertain' | 'rate-limited';
+  /** Stopped before the month was done: told to (`mayContinue`), or a batch didn't go out. */
+  stoppedEarly?: 'stopped' | 'failed' | 'uncertain' | 'rate-limited';
 };
 
 type Notify = (message: string) => Promise<unknown>;
@@ -326,6 +327,10 @@ export async function runMonthlySummaryTick({
     return { ...result, skipped: 'busy' };
   }
 
+  /** Still switched on, not paused, and ours: renews the lease, unless another instance took it. */
+  const mayContinue = async () =>
+    (await isStillEnabled()) && !(await isPaused()) && (await acquireLease(owner, new Date()));
+
   let pausedNow: string | null = null;
   try {
     const planned = await db.appMetadata.findUnique({ where: { key: PLANNED_MONTH_KEY } });
@@ -336,16 +341,8 @@ export async function runMonthlySummaryTick({
 
     let after = 0;
     while (!result.stoppedEarly) {
-      // Turning the switch off stops sending before the next batch.
-      if (!(await isStillEnabled())) {
-        result.stoppedEarly = 'disabled';
-        break;
-      }
-      if (await isPaused()) {
-        break;
-      }
-      // Keeps the lease for as long as batches go out; if another instance took it, let it send.
-      if (!(await acquireLease(owner, new Date()))) {
+      if (!(await mayContinue())) {
+        result.stoppedEarly = 'stopped';
         break;
       }
       const candidates = await nextCandidates(month, now, after);
@@ -402,7 +399,7 @@ export async function runMonthlySummaryTick({
             month,
             claimed.filter((row) => userIds.includes(row.userId)),
           ),
-          shouldContinue: isStillEnabled,
+          shouldContinue: mayContinue,
         },
       );
 

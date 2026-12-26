@@ -41,7 +41,7 @@ export type BatchResult =
   | { kind: 'failed'; status?: number; code: string }
   /** Some or all may have gone out: never try again. */
   | { kind: 'uncertain'; status?: number; code: string }
-  /** Still rate limited after waiting as told, or told to wait too long. Nothing was sent. */
+  /** Still rate limited after waiting as told, told to wait too long, or stopped. Nothing was sent. */
   | { kind: 'rate-limited' };
 
 export type SendBatchOptions = {
@@ -51,7 +51,7 @@ export type SendBatchOptions = {
   baseUrl?: string;
   fetch?: typeof fetch;
   sleep?: (ms: number) => Promise<void>;
-  /** Asked before each wait for a 429; false stops (e.g. the kill switch was turned off). */
+  /** Asked after each wait for a 429, before sending again; false stops (e.g. the kill switch). */
   shouldContinue?: () => Promise<boolean>;
   now?: () => number;
 };
@@ -144,15 +144,13 @@ export const sendBatch = async (
 
     if (429 === response.status) {
       const wait = retryAfterMs(response.headers.get('Retry-After'), now());
-      if (
-        null === wait ||
-        MAX_RATE_LIMIT_WAIT_MS < wait ||
-        MAX_RATE_LIMIT_WAITS <= waits ||
-        !(await shouldContinue())
-      ) {
+      if (null === wait || MAX_RATE_LIMIT_WAIT_MS < wait || MAX_RATE_LIMIT_WAITS <= waits) {
         return { kind: 'rate-limited' };
       }
       await sleep(wait);
+      if (!(await shouldContinue())) {
+        return { kind: 'rate-limited' };
+      }
       continue;
     }
 

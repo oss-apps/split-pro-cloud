@@ -137,19 +137,7 @@ void test('a 429 that cannot be waited out sends nothing and says so', async () 
     await sendBatch(EMAILS, { apiKey: 'k', idempotencyKey: 'b', fetch: long.fetch, sleep }),
     { kind: 'rate-limited' },
   );
-  // The kill switch was turned off while waiting.
-  const off = fakeUseSend([tooMany('1')]);
-  assert.deepEqual(
-    await sendBatch(EMAILS, {
-      apiKey: 'k',
-      idempotencyKey: 'c',
-      fetch: off.fetch,
-      sleep,
-      shouldContinue: async () => false,
-    }),
-    { kind: 'rate-limited' },
-  );
-  assert.equal(missing.calls.length + long.calls.length + off.calls.length, 3);
+  assert.equal(missing.calls.length + long.calls.length, 2);
 });
 
 void test('only a refusal is a failure; anything that may have gone out is uncertain', async () => {

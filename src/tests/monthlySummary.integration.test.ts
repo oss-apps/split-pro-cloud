@@ -25,13 +25,14 @@ const setup = async () => {
   process.env.SKIP_ENV_VALIDATION = '1';
   process.env.NEXTAUTH_SECRET = SECRET;
 
-  const [prisma, { db }, { appRouter }, summary, runner, month] = await Promise.all([
+  const [prisma, { db }, { appRouter }, summary, runner, month, usesend] = await Promise.all([
     import('@prisma/client'),
     import('~/server/db'),
     import('~/server/api/root'),
     import('~/server/monthlySummary/summary'),
     import('~/server/monthlySummary/runner'),
     import('~/server/monthlySummary/month'),
+    import('~/server/usesend'),
   ]);
 
   // Saving an expense notifies the people in it: never reach a push service from here.
@@ -217,6 +218,7 @@ const setup = async () => {
   return {
     db,
     summary,
+    usesend,
     people,
     summaryMonth,
     minutesLater,
@@ -374,6 +376,32 @@ void test('monthly summary email', { skip: !databaseUrl }, async (t) => {
         assert.deepEqual([limited?.status, limited?.attempts], ['PENDING', 0]);
         await s.tick({ now: s.minutesLater(315) });
         assert.equal((await s.rowOf(people.bob.id))?.status, 'SENT');
+      },
+    );
+    await t.test(
+      'turned off during a 429 wait: nothing more is sent, the batch goes back',
+      async () => {
+        await s.resetRow(people.bob.id);
+        let requests = 0;
+        await s.tick({
+          now: s.minutesLater(320),
+          sendBatch: (emails, options) =>
+            s.usesend.sendBatch(emails, {
+              ...options,
+              apiKey: 'k',
+              fetch: async () => {
+                requests += 1;
+                return new Response('{}', { status: 429, headers: { 'Retry-After': '1' } });
+              },
+              sleep: async () => {
+                await s.setSwitch('false');
+              },
+            }),
+        });
+        assert.equal(requests, 1);
+        const row = await s.rowOf(people.bob.id);
+        assert.deepEqual([row?.status, row?.attempts], ['PENDING', 0]);
+        await s.setSwitch('true');
       },
     );
   } finally {
