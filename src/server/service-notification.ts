@@ -1,9 +1,10 @@
 import { env } from '~/env';
 
-export async function sendToDiscord(message: string) {
+/** Posts to Discord and says whether it was accepted. Throws if Discord can't be reached. */
+export async function sendToDiscord(message: string): Promise<boolean> {
   if (!env.DISCORD_WEBHOOK_URL) {
     console.error('Discord webhook URL is not configured');
-    return;
+    return false;
   }
 
   const webhookUrl = env.DISCORD_WEBHOOK_URL;
@@ -21,5 +22,5 @@ export async function sendToDiscord(message: string) {
     console.error('Failed to send message to Discord:', response.statusText);
   }
 
-  return;
+  return response.ok;
 }

@@ -8,8 +8,12 @@
     "follow_x": "Volg ons op X",
     "import_splitwise": "Importeren vanuit Splitwise",
     "logout": "Uitloggen",
+    "monthly_summary": "Maandelijkse samenvatting",
+    "monthly_summary_failed": "Kon de instelling niet opslaan. Probeer het opnieuw.",
     "name_placeholder": "Naam invoegen",
     "name_required": "Naam is vereist",
+    "notifications": "Notificaties",
+    "notifications_phone": "Telefoon",
     "sponsor": "Sponsor ons",
     "star_github": "Volg ons op GitHub",
     "write_review": "Schrijf een recensie"

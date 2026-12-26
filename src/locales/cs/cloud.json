@@ -222,7 +222,11 @@
     "settlements": "Vyrovnání"
   },
   "account": {
-    "api_access": "API a AI"
+    "api_access": "API a AI",
+    "monthly_summary": "Měsíční přehled",
+    "monthly_summary_failed": "Nastavení se nepodařilo uložit. Zkus to znovu.",
+    "notifications": "Oznámení",
+    "notifications_phone": "Telefon"
   },
   "api_access": {
     "title": "API a AI",

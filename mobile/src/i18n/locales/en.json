@@ -127,7 +127,10 @@
     "delete_deleting": "Deleting...",
     "delete_done": "Your account was deleted",
     "name_missing": "Enter your name.",
-    "delete_group_archived": "Will be archived"
+    "delete_group_archived": "Will be archived",
+    "monthly_summary": "Monthly summary",
+    "monthly_summary_failed": "Couldn't save this setting. Please try again.",
+    "notifications_phone": "Phone"
   },
   "balances": {
     "owed_to_you": "Owed to you",

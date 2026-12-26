@@ -219,7 +219,11 @@
     "settlements": "Remboursements"
   },
   "account": {
-    "api_access": "API et IA"
+    "api_access": "API et IA",
+    "monthly_summary": "Récapitulatif mensuel",
+    "monthly_summary_failed": "Impossible d'enregistrer ce réglage. Réessaie.",
+    "notifications": "Notifications",
+    "notifications_phone": "Téléphone"
   },
   "api_access": {
     "title": "API et IA",

@@ -221,7 +221,11 @@
     "settlements": "Saldi"
   },
   "account": {
-    "api_access": "API e IA"
+    "api_access": "API e IA",
+    "monthly_summary": "Riepilogo mensile",
+    "monthly_summary_failed": "Impossibile salvare l'impostazione. Riprova.",
+    "notifications": "Notifiche",
+    "notifications_phone": "Telefono"
   },
   "api_access": {
     "title": "API e IA",

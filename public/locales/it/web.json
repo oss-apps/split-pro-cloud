@@ -8,8 +8,12 @@
     "follow_x": "Seguici su X",
     "import_splitwise": "Importa da Splitwise",
     "logout": "Esci",
+    "monthly_summary": "Riepilogo mensile",
+    "monthly_summary_failed": "Impossibile salvare l'impostazione. Riprova.",
     "name_placeholder": "Inserisci il nome",
     "name_required": "Il nome è obbligatorio",
+    "notifications": "Notifiche",
+    "notifications_phone": "Telefono",
     "sponsor": "Supportaci",
     "star_github": "Dacci una stella su GitHub",
     "write_review": "Scrivi una recensione"

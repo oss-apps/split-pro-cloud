@@ -8,8 +8,12 @@
     "follow_x": "Nous suivre sur X",
     "import_splitwise": "Importer depuis Splitwise",
     "logout": "Déconnexion",
+    "monthly_summary": "Récapitulatif mensuel",
+    "monthly_summary_failed": "Impossible d'enregistrer ce réglage. Réessaie.",
     "name_placeholder": "Choisis ton pseudo",
     "name_required": "Un nom est requis",
+    "notifications": "Notifications",
+    "notifications_phone": "Téléphone",
     "sponsor": "Faire un don",
     "star_github": "Soutenir sur GitHub",
     "write_review": "Écrire un avis"

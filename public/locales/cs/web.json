@@ -8,8 +8,12 @@
     "follow_x": "Sledujte nás na X",
     "import_splitwise": "Import ze Splitwise",
     "logout": "Odhlásit se",
+    "monthly_summary": "Měsíční přehled",
+    "monthly_summary_failed": "Nastavení se nepodařilo uložit. Zkus to znovu.",
     "name_placeholder": "Zadejte jméno",
     "name_required": "Musí být zadáno jméno",
+    "notifications": "Oznámení",
+    "notifications_phone": "Telefon",
     "sponsor": "Podpořte nás",
     "star_github": "Ohodnoťte nás na GitHubu",
     "write_review": "Napište recenzi"
