@@ -200,6 +200,7 @@ const setup = async () => {
       configured: true,
       notify: async (message) => {
         notified.push(message);
+        return true;
       },
       ...options,
     });
@@ -459,6 +460,30 @@ void test('monthly summary email', { skip: !databaseUrl }, async (t) => {
       assert.equal((await s.tick({ now: s.minutesLater(340) })).skipped, 'paused');
       assert.equal(s.notified.length, alerts + 1);
       assert.match(s.notified.at(-1)!, /paused: .*1 failed/);
+    });
+
+    await t.test('a bad batch is alerted even if already paused, retrying the post', async () => {
+      await s.resume();
+      await s.resetRow(people.ivy.id);
+      const posts: string[] = [];
+      await s.tick({
+        now: s.minutesLater(350),
+        sendBatch: async () => {
+          // Another instance paused while this batch was on its way.
+          await s.db.appMetadata.create({
+            data: { key: 'monthly_summary_paused', value: 'earlier' },
+          });
+          return { kind: 'failed', status: 403, code: 'FORBIDDEN' };
+        },
+        // Discord refuses the first post.
+        notify: async (message) => 1 < posts.push(message),
+      });
+      assert.equal(posts.length, 2);
+      assert.match(posts[1]!, /paused: .*failed FORBIDDEN\/403/);
+      const paused = await s.db.appMetadata.findUnique({
+        where: { key: 'monthly_summary_paused' },
+      });
+      assert.equal(paused?.value, 'earlier');
     });
 
     await t.test('the window closing with people left is reported once, never sent', async () => {

@@ -13,7 +13,7 @@
  * - A 429 waits as long as useSend's Retry-After says, then sends the same request again, unless
  *   sending was switched off, paused or taken over meanwhile: then the batch goes back to PENDING.
  * - Any batch that ends FAILED or UNCERTAIN pauses sending (AppMetadata `monthly_summary_paused`)
- *   and is reported to Discord once. Nothing more goes out until someone deletes that row.
+ *   and is reported to Discord. Nothing more goes out until someone deletes that row.
  * - Discord gets the month's counts once: when nothing is left to send, or when the window closes
  *   with people left (even if paused or switched off by then). Rows a crash left SENDING may have
  *   gone out: they're counted, never retried.
@@ -70,13 +70,18 @@ export const PAUSED_KEY = 'monthly_summary_paused';
 const isPaused = async () =>
   null !== (await db.appMetadata.findUnique({ where: { key: PAUSED_KEY } }));
 
-/** Pauses sending. True only for the call that set it, so it's reported once. */
+/** Pauses sending, keeping an earlier pause as it is. Tries twice; false if it couldn't be saved. */
 const pause = async (reason: string) => {
-  const rows = await db.$queryRaw<{ key: string }[]>`
+  const save = () => db.$executeRaw`
     INSERT INTO "AppMetadata" ("key", "value", "updatedAt") VALUES (${PAUSED_KEY}, ${reason}, now())
-    ON CONFLICT ("key") DO NOTHING
-    RETURNING "key"`;
-  return 0 < rows.length;
+    ON CONFLICT ("key") DO NOTHING`;
+  try {
+    await save().catch(save);
+    return true;
+  } catch (error) {
+    console.error('Monthly summary: pause not saved', error instanceof Error && error.name);
+    return false;
+  }
 };
 
 const isStillEnabled = async () =>
@@ -254,7 +259,26 @@ export type MonthlySummaryTickResult = {
   stoppedEarly?: 'stopped' | 'failed' | 'uncertain' | 'rate-limited';
 };
 
-type Notify = (message: string) => Promise<unknown>;
+/** Posts an alert; false or a throw means it didn't arrive. */
+type Notify = (message: string) => Promise<boolean>;
+
+const ALERT_RETRY_MS = [1_000, 3_000, 9_000];
+
+/** Posts an alert, trying again a few times. Best effort: never throws. */
+const sendAlert = async (notify: Notify, message: string) => {
+  const post = () => notify(message).catch(() => false);
+  let delivered = await post();
+  for (const wait of ALERT_RETRY_MS) {
+    if (delivered) {
+      return;
+    }
+    await new Promise((resolve) => setTimeout(resolve, wait));
+    delivered = await post();
+  }
+  if (!delivered) {
+    console.error('Monthly summary: alert not delivered:', message);
+  }
+};
 
 const isReported = async (month: MonthKey) =>
   month === (await db.appMetadata.findUnique({ where: { key: REPORTED_MONTH_KEY } }))?.value;
@@ -291,9 +315,10 @@ const reportMonth = async (month: MonthKey, now: Date, notify: Notify, windowClo
   const headline = unsent
     ? `NOT finished: the send window closed with ${pending} pending and ${retryable} failed that could be retried`
     : `done at ${now.toISOString()}`;
-  await notify(
+  await sendAlert(
+    notify,
     `Monthly summary ${month} ${headline}. ${count(MonthlySummaryStatus.SENT)} sent, ${count(MonthlySummaryStatus.SKIPPED)} skipped, ${count(MonthlySummaryStatus.FAILED)} failed, ${count(MonthlySummaryStatus.UNCERTAIN)} uncertain, ${count(MonthlySummaryStatus.SENDING)} interrupted (may have gone out, not retried)`,
-  ).catch(() => undefined);
+  );
 };
 
 /** After the window: reports a month that was started but never reported. */
@@ -404,7 +429,7 @@ export async function runMonthlySummaryTick({
   const mayContinue = async () =>
     (await isStillEnabled()) && !(await isPaused()) && (await acquireLease(owner, new Date()));
 
-  let pausedNow: string | null = null;
+  let badBatch: { reason: string; paused: boolean } | null = null;
   try {
     const planned = await db.appMetadata.findUnique({ where: { key: PLANNED_MONTH_KEY } });
     if (month !== planned?.value) {
@@ -492,14 +517,13 @@ export async function runMonthlySummaryTick({
         });
         result.stoppedEarly = 'rate-limited';
       } else {
-        // Paused before anything else, so a crash from here on can't let the next batch out.
+        // Paused before the rows are updated, so a crash in between can't let the next batch out.
         const reason = `${outcome.kind} ${outcome.code}/${outcome.status ?? 'none'} at ${new Date().toISOString()}`;
-        console.error(`Monthly summary ${month}: a batch of ${userIds.length} ${reason}; paused`);
-        if (await pause(reason)) {
-          pausedNow = reason;
-        }
+        console.error(`Monthly summary ${month}: a batch of ${userIds.length} ${reason}; pausing`);
         result[outcome.kind] += userIds.length;
         result.stoppedEarly = outcome.kind;
+        // Always alerted, even if already paused or the pause can't be saved.
+        badBatch = { reason, paused: await pause(reason) };
         const status =
           'failed' === outcome.kind ? MonthlySummaryStatus.FAILED : MonthlySummaryStatus.UNCERTAIN;
         await finish(month, userIds, {
@@ -513,10 +537,15 @@ export async function runMonthlySummaryTick({
     await reportMonth(month, now, notify);
   } finally {
     await releaseLease(owner).catch(() => undefined);
-    if (pausedNow) {
-      await notify(
-        `Monthly summary ${month} paused: a batch of up to 100 ${pausedNow} (${result.failed} failed, ${result.uncertain} uncertain). Nothing more is sent until AppMetadata "${PAUSED_KEY}" is deleted.`,
-      ).catch(() => undefined);
+    if (badBatch) {
+      await sendAlert(
+        notify,
+        `Monthly summary ${month} ${badBatch.paused ? 'paused' : 'NOT paused'}: a batch of up to 100 ${badBatch.reason} (${result.failed} failed, ${result.uncertain} uncertain). ${
+          badBatch.paused
+            ? `Nothing more is sent until AppMetadata "${PAUSED_KEY}" is deleted.`
+            : `The pause couldn't be saved, so the next tick sends more: set AppMetadata "${MONTHLY_SUMMARY_ENABLED_KEY}" to "false" to stop it.`
+        }`,
+      );
     }
   }
 
