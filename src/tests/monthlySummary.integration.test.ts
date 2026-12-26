@@ -248,6 +248,7 @@ const setup = async () => {
     db,
     summary,
     usesend,
+    runner,
     people,
     summaryMonth,
     minutesLater,
@@ -483,6 +484,31 @@ void test('monthly summary email', { skip: !databaseUrl }, async (t) => {
       assert.match(s.notified.at(-1)!, / 1 interrupted/);
       assert.equal(s.mine().length, before);
       assert.equal((await s.rowOf(people.bob.id))?.status, 'SENDING');
+    });
+
+    await t.test('a test send is the real email to one address, and writes nothing', async () => {
+      const state = async () => [
+        await s.db.monthlySummaryEmail.findMany({ orderBy: { userId: 'asc' } }),
+        await s.db.appMetadata.findMany({ orderBy: { key: 'asc' } }),
+      ];
+      const before = await state();
+      const emails: OutgoingEmail[] = [];
+      await s.runner.sendTestSummary({
+        userId: people.alice.id,
+        to: 'owner@test.splitpro.app',
+        month: s.summaryMonth,
+        appUrl: 'https://splitpro.app',
+        secret: SECRET,
+        from: 'SplitPro <hello@splitpro.app>',
+        sendBatch: async (batch) => {
+          emails.push(...batch);
+          return { kind: 'sent', emailIds: ['email-1'] };
+        },
+      });
+      // What Alice got from the runner, except for the address.
+      const real = s.mine().find((mail) => mail.to === people.alice.email)!;
+      assert.deepEqual(emails, [{ ...real, to: 'owner@test.splitpro.app' }]);
+      assert.deepEqual(await state(), before);
     });
 
     await t.test('only a POST with a valid link unsubscribes', async () => {

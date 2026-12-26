@@ -183,8 +183,9 @@ type Prepared =
 const prepare = async (
   month: MonthKey,
   userId: number,
-  { appUrl, secret, from }: { appUrl: string; secret: string; from: string },
+  { appUrl: rawAppUrl, secret, from }: { appUrl: string; secret: string; from: string },
 ): Promise<Prepared> => {
+  const appUrl = rawAppUrl.replace(/\/+$/, '');
   const user = await db.user.findUnique({
     where: { id: userId },
     select: { id: true, name: true, email: true, currency: true, deletedAt: true },
@@ -321,6 +322,34 @@ const defaultSendBatch: SendBatch = (emails, options) =>
   sendBatchViaUseSend(emails, { ...options, apiKey: env.UNSEND_API_KEY ?? '' });
 
 /**
+ * Sends one person's real email, as a tick would build it now, to `to` instead of them. For the
+ * test-send script: reads only, so it changes nothing about who gets the month's email.
+ */
+export const sendTestSummary = async ({
+  userId,
+  to,
+  month,
+  sendBatch = defaultSendBatch,
+  ...links
+}: {
+  userId: number;
+  to: string;
+  month: MonthKey;
+  sendBatch?: SendBatch;
+  appUrl: string;
+  secret: string;
+  from: string;
+}) => {
+  const prepared = await prepare(month, userId, links);
+  if ('skipped' === prepared.kind) {
+    return prepared;
+  }
+  return sendBatch([{ ...prepared.email, to }], {
+    idempotencyKey: `monthly-summary-test:${randomUUID()}`,
+  });
+};
+
+/**
  * One tick: plans the month if needed, then sends every pending summary in batches. Safe to run
  * on several instances at once and to stop at any point.
  */
@@ -364,7 +393,7 @@ export async function runMonthlySummaryTick({
     );
     return { ...result, skipped: 'not-configured' };
   }
-  const links = { appUrl: appUrl.replace(/\/+$/, ''), secret, from };
+  const links = { appUrl, secret, from };
 
   const owner = randomUUID();
   if (!(await acquireLease(owner, now))) {
