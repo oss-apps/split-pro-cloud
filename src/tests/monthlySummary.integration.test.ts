@@ -6,6 +6,8 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { test } from 'node:test';
 
+import { type NextApiRequest, type NextApiResponse } from 'next';
+
 import { type BatchResult, type OutgoingEmail } from '~/server/usesend';
 
 const databaseUrl = process.env.TEST_DATABASE_URL;
@@ -25,15 +27,18 @@ const setup = async () => {
   process.env.SKIP_ENV_VALIDATION = '1';
   process.env.NEXTAUTH_SECRET = SECRET;
 
-  const [prisma, { db }, { appRouter }, summary, runner, month, usesend] = await Promise.all([
-    import('@prisma/client'),
-    import('~/server/db'),
-    import('~/server/api/root'),
-    import('~/server/monthlySummary/summary'),
-    import('~/server/monthlySummary/runner'),
-    import('~/server/monthlySummary/month'),
-    import('~/server/usesend'),
-  ]);
+  const [prisma, { db }, { appRouter }, summary, runner, month, usesend, unsubscribe, api] =
+    await Promise.all([
+      import('@prisma/client'),
+      import('~/server/db'),
+      import('~/server/api/root'),
+      import('~/server/monthlySummary/summary'),
+      import('~/server/monthlySummary/runner'),
+      import('~/server/monthlySummary/month'),
+      import('~/server/usesend'),
+      import('~/server/monthlySummary/unsubscribe'),
+      import('~/pages/api/email/unsubscribe'),
+    ]);
 
   // Saving an expense notifies the people in it: never reach a push service from here.
   db.pushNotification.findMany = (async () => []) as unknown as typeof db.pushNotification.findMany;
@@ -208,6 +213,30 @@ const setup = async () => {
       data: { status: 'PENDING', attempts: 0, sentAt: null },
     });
 
+  /** Calls the unsubscribe endpoint with a link's `u` and `t`. */
+  const callUnsubscribe = async (
+    method: string,
+    query: Record<string, string>,
+    body: Record<string, string> = {},
+  ) => {
+    const answer = { status: 0, location: '' };
+    const res = {
+      status: (status: number) => {
+        answer.status = status;
+        return res;
+      },
+      json: () => res,
+      redirect: (status: number, location: string) => Object.assign(answer, { status, location }),
+    };
+    await api.default(
+      { method, query, body } as unknown as NextApiRequest,
+      res as unknown as NextApiResponse,
+    );
+    return answer;
+  };
+  const isSubscribed = async (userId: number) =>
+    !(await db.notificationPreference.findFirst({ where: { userId, enabled: false } }));
+
   const cleanup = async () => {
     await db.monthlySummaryEmail.deleteMany({ where: { month: summaryMonth } });
     await db.appMetadata.deleteMany({ where: { key: { in: RUNNER_KEYS } } });
@@ -232,6 +261,9 @@ const setup = async () => {
     resume,
     rowOf,
     resetRow,
+    signUnsubscribeToken: unsubscribe.signUnsubscribeToken,
+    callUnsubscribe,
+    isSubscribed,
     cleanup,
   };
 };
@@ -451,6 +483,41 @@ void test('monthly summary email', { skip: !databaseUrl }, async (t) => {
       assert.match(s.notified.at(-1)!, / 1 interrupted/);
       assert.equal(s.mine().length, before);
       assert.equal((await s.rowOf(people.bob.id))?.status, 'SENDING');
+    });
+
+    await t.test('only a POST with a valid link unsubscribes', async () => {
+      const { alice, bob } = people;
+      const link = (id: number, signedFor = id) => ({
+        u: String(id),
+        t: s.signUnsubscribeToken(signedFor, SECRET),
+      });
+      const page = (id: number) => `/unsubscribe?u=${id}&t=${link(id).t}`;
+      const oneClick = { 'List-Unsubscribe': 'One-Click' };
+
+      // Link scanners open every link: a GET only leads to the confirm page.
+      assert.deepEqual(await s.callUnsubscribe('GET', link(alice.id)), {
+        status: 303,
+        location: page(alice.id),
+      });
+      // Someone else's token, a made-up one, or none.
+      for (const query of [
+        link(alice.id, bob.id),
+        { u: String(alice.id), t: 'A'.repeat(43) },
+        { u: String(alice.id) },
+      ]) {
+        assert.equal((await s.callUnsubscribe('POST', query, oneClick)).status, 400);
+      }
+      assert.equal(await s.isSubscribed(alice.id), true);
+
+      assert.equal((await s.callUnsubscribe('POST', link(alice.id), oneClick)).status, 200);
+      assert.equal(await s.isSubscribed(alice.id), false);
+      assert.equal(await s.isSubscribed(bob.id), true);
+
+      assert.deepEqual(await s.callUnsubscribe('POST', link(bob.id), { from: 'page' }), {
+        status: 303,
+        location: `${page(bob.id)}&done=1`,
+      });
+      assert.equal(await s.isSubscribed(bob.id), false);
     });
   } finally {
     await s.cleanup();
