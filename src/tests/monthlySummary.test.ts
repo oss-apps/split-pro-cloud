@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
+import { monthlySummarySubject } from '~/server/monthlySummary/email';
+import { buildMonthlySummary } from '~/server/monthlySummary/summary';
 import {
   signUnsubscribeToken,
   unsubscribeUrls,
@@ -31,6 +33,29 @@ void test('an unsubscribe link only works for the person it was made for', () =>
   const urls = unsubscribeUrls('https://splitpro.app/', 42, SECRET);
   assert.equal(urls.page, `https://splitpro.app/unsubscribe?u=42&t=${token}`);
   assert.equal(urls.oneClick, `https://splitpro.app/api/email/unsubscribe?u=42&t=${token}`);
+});
+
+void test('the subject only says settled up when nobody owes anybody', () => {
+  const subject = (amounts: number[]) =>
+    monthlySummarySubject(
+      buildMonthlySummary({
+        preferredCurrency: 'USD',
+        balances: amounts.map((amount, index) => ({
+          friendId: index,
+          friendName: `Friend ${index}`,
+          friendDeleted: false,
+          currency: 'USD',
+          amount,
+        })),
+        activity: { expenses: 1, settlements: 0 },
+      }),
+      '2026-12',
+    );
+
+  assert.equal(subject([]), "December on SplitPro: you're all settled up");
+  // Owes one friend what another owes them: the email still lists both.
+  assert.equal(subject([1_000, -1_000]), "December on SplitPro: here's where you stand");
+  assert.equal(subject([1_000, -400]), "December on SplitPro: you're owed USD 6.00");
 });
 
 const EMAILS: OutgoingEmail[] = [1, 2, 3].map((n) => ({

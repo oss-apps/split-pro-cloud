@@ -98,10 +98,11 @@ const directions = (line: SummaryLine) =>
 export const monthlySummarySubject = (summary: MonthlySummary, month: MonthKey) => {
   const name = monthName(month);
   const [only, ...rest] = summary.totals;
-  if (!only) {
+  if (!only && !summary.hasBalances) {
     return COPY.subject.settled(name);
   }
-  if (rest.length) {
+  // Several currencies, or balances that cancel out: no one amount says it, and nobody's settled.
+  if (!only || rest.length) {
     return COPY.subject.mixed(name);
   }
   return 0 < only.amount
