@@ -404,6 +404,54 @@ void test('monthly summary email', { skip: !databaseUrl }, async (t) => {
         await s.setSwitch('true');
       },
     );
+
+    await t.test('a crash while recording a failed batch still leaves it paused', async () => {
+      await s.resetRow(people.bob.id);
+      const { monthlySummaryEmail } = s.db;
+      const updateMany = monthlySummaryEmail.updateMany.bind(monthlySummaryEmail);
+      const alerts = s.notified.length;
+      await assert.rejects(
+        s.tick({
+          now: s.minutesLater(330),
+          sendBatch: async () => {
+            s.db.monthlySummaryEmail.updateMany = (() => {
+              throw new Error('crashed');
+            }) as unknown as typeof updateMany;
+            return { kind: 'failed', status: 403, code: 'FORBIDDEN' };
+          },
+        }),
+      );
+      s.db.monthlySummaryEmail.updateMany = updateMany;
+      assert.equal((await s.rowOf(people.bob.id))?.status, 'SENDING');
+      assert.equal((await s.tick({ now: s.minutesLater(340) })).skipped, 'paused');
+      assert.equal(s.notified.length, alerts + 1);
+      assert.match(s.notified.at(-1)!, /paused: .*1 failed/);
+    });
+
+    await t.test('the window closing with people left is reported once, never sent', async () => {
+      // Bob is still SENDING from the crash above, and Ivy never got her turn.
+      await s.resetRow(people.ivy.id);
+      await s.db.appMetadata.deleteMany({ where: { key: 'monthly_summary_reported_month' } });
+      const before = s.mine().length;
+      const alerts = s.notified.length;
+      const dayNine = s.minutesLater(7 * 24 * 60);
+
+      // Claimed within the lease (`updatedAt` is the real time): it might still be going out.
+      await s.db.monthlySummaryEmail.updateMany({
+        where: { userId: people.bob.id },
+        data: { updatedAt: dayNine },
+      });
+      await s.tick({ now: dayNine });
+      assert.equal(s.notified.length, alerts);
+
+      await s.tick({ now: s.minutesLater(7 * 24 * 60 + 20) });
+      await s.tick({ now: s.minutesLater(7 * 24 * 60 + 40) });
+      assert.equal(s.notified.length, alerts + 1);
+      assert.match(s.notified.at(-1)!, /window closed with 1 pending and 0 failed/);
+      assert.match(s.notified.at(-1)!, / 1 interrupted/);
+      assert.equal(s.mine().length, before);
+      assert.equal((await s.rowOf(people.bob.id))?.status, 'SENDING');
+    });
   } finally {
     await s.cleanup();
     await s.db.$disconnect();

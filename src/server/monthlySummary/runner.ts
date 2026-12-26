@@ -14,6 +14,9 @@
  *   sending was switched off, paused or taken over meanwhile: then the batch goes back to PENDING.
  * - Any batch that ends FAILED or UNCERTAIN pauses sending (AppMetadata `monthly_summary_paused`)
  *   and is reported to Discord once. Nothing more goes out until someone deletes that row.
+ * - Discord gets the month's counts once: when nothing is left to send, or when the window closes
+ *   with people left (even if paused or switched off by then). Rows a crash left SENDING may have
+ *   gone out: they're counted, never retried.
  * - Failures are logged and reported by code only, never addresses.
  */
 import { createHash, randomUUID } from 'node:crypto';
@@ -43,6 +46,7 @@ import {
   type MonthlySummarySettings,
   RETRY_AFTER_MS,
   TICK_INTERVAL_MS,
+  closedMonth,
   readMonthlySummarySettings,
   sendingMonth,
 } from './config';
@@ -251,9 +255,12 @@ export type MonthlySummaryTickResult = {
 
 type Notify = (message: string) => Promise<unknown>;
 
-const reportMonthIfDone = async (month: MonthKey, now: Date, notify: Notify) => {
-  const reported = await db.appMetadata.findUnique({ where: { key: REPORTED_MONTH_KEY } });
-  if (month === reported?.value) {
+const isReported = async (month: MonthKey) =>
+  month === (await db.appMetadata.findUnique({ where: { key: REPORTED_MONTH_KEY } }))?.value;
+
+/** Reports the month once: when nothing is left to send, or with what is once its window closed. */
+const reportMonth = async (month: MonthKey, now: Date, notify: Notify, windowClosed = false) => {
+  if (await isReported(month)) {
     return;
   }
   const counts = await db.monthlySummaryEmail.groupBy({
@@ -266,13 +273,48 @@ const reportMonthIfDone = async (month: MonthKey, now: Date, notify: Notify) => 
   const retryable = await db.monthlySummaryEmail.count({
     where: { month, status: MonthlySummaryStatus.FAILED, attempts: { lt: MAX_ATTEMPTS } },
   });
-  if (count(MonthlySummaryStatus.PENDING) || retryable) {
+  // Claimed within the lease: may still be on its way, so wait for the next tick to count it.
+  const inFlight = await db.monthlySummaryEmail.count({
+    where: {
+      month,
+      status: MonthlySummaryStatus.SENDING,
+      updatedAt: { gte: new Date(now.getTime() - LEASE_MS) },
+    },
+  });
+  const pending = count(MonthlySummaryStatus.PENDING);
+  const unsent = pending + retryable;
+  if (inFlight || (unsent && !windowClosed)) {
     return;
   }
   await upsertMetadata(REPORTED_MONTH_KEY, month);
+  const headline = unsent
+    ? `NOT finished: the send window closed with ${pending} pending and ${retryable} failed that could be retried`
+    : `done at ${now.toISOString()}`;
   await notify(
-    `Monthly summary ${month} done at ${now.toISOString()}: ${count(MonthlySummaryStatus.SENT)} sent, ${count(MonthlySummaryStatus.SKIPPED)} skipped, ${count(MonthlySummaryStatus.FAILED)} failed, ${count(MonthlySummaryStatus.UNCERTAIN)} uncertain, ${count(MonthlySummaryStatus.SENDING)} interrupted`,
+    `Monthly summary ${month} ${headline}. ${count(MonthlySummaryStatus.SENT)} sent, ${count(MonthlySummaryStatus.SKIPPED)} skipped, ${count(MonthlySummaryStatus.FAILED)} failed, ${count(MonthlySummaryStatus.UNCERTAIN)} uncertain, ${count(MonthlySummaryStatus.SENDING)} interrupted (may have gone out, not retried)`,
   ).catch(() => undefined);
+};
+
+/** After the window: reports a month that was started but never reported. */
+const reportClosedMonth = async (now: Date, notify: Notify) => {
+  const month = closedMonth(now);
+  if (
+    !month ||
+    (await isReported(month)) ||
+    !(await db.monthlySummaryEmail.findFirst({ where: { month }, select: { userId: true } }))
+  ) {
+    return;
+  }
+  // The lease keeps this from running beside a last tick still sending, or another instance's report.
+  const owner = randomUUID();
+  if (!(await acquireLease(owner, now))) {
+    return;
+  }
+  try {
+    await reportMonth(month, now, notify, true);
+  } finally {
+    await releaseLease(owner).catch(() => undefined);
+  }
 };
 
 const defaultSendBatch: SendBatch = (emails, options) =>
@@ -301,6 +343,8 @@ export async function runMonthlySummaryTick({
   notify?: Notify;
 } = {}): Promise<MonthlySummaryTickResult> {
   const result: MonthlySummaryTickResult = { sent: 0, skippedPeople: 0, failed: 0, uncertain: 0 };
+
+  await reportClosedMonth(now, notify);
 
   const settings = await readMonthlySummarySettings(db);
   if (!settings.enabled) {
@@ -419,6 +463,14 @@ export async function runMonthlySummaryTick({
         });
         result.stoppedEarly = 'rate-limited';
       } else {
+        // Paused before anything else, so a crash from here on can't let the next batch out.
+        const reason = `${outcome.kind} ${outcome.code}/${outcome.status ?? 'none'} at ${new Date().toISOString()}`;
+        console.error(`Monthly summary ${month}: a batch of ${userIds.length} ${reason}; paused`);
+        if (await pause(reason)) {
+          pausedNow = reason;
+        }
+        result[outcome.kind] += userIds.length;
+        result.stoppedEarly = outcome.kind;
         const status =
           'failed' === outcome.kind ? MonthlySummaryStatus.FAILED : MonthlySummaryStatus.UNCERTAIN;
         await finish(month, userIds, {
@@ -426,25 +478,17 @@ export async function runMonthlySummaryTick({
           reason: outcome.code,
           responseCode: outcome.status ?? null,
         });
-        result[outcome.kind] += userIds.length;
-        result.stoppedEarly = outcome.kind;
-        const reason = `${outcome.kind} ${outcome.code}/${outcome.status ?? 'none'} at ${new Date().toISOString()}`;
-        console.error(`Monthly summary ${month}: a batch of ${userIds.length} ${reason}; paused`);
-        if (await pause(reason)) {
-          pausedNow = reason;
-        }
       }
     }
 
-    await reportMonthIfDone(month, now, notify);
+    await reportMonth(month, now, notify);
   } finally {
     await releaseLease(owner).catch(() => undefined);
-  }
-
-  if (pausedNow) {
-    await notify(
-      `Monthly summary ${month} paused: a batch of up to 100 ${pausedNow} (${result.failed} failed, ${result.uncertain} uncertain). Nothing more is sent until AppMetadata "${PAUSED_KEY}" is deleted.`,
-    ).catch(() => undefined);
+    if (pausedNow) {
+      await notify(
+        `Monthly summary ${month} paused: a batch of up to 100 ${pausedNow} (${result.failed} failed, ${result.uncertain} uncertain). Nothing more is sent until AppMetadata "${PAUSED_KEY}" is deleted.`,
+      ).catch(() => undefined);
+    }
   }
 
   return result;
@@ -454,7 +498,8 @@ const RUNNER_STARTED = Symbol.for('splitpro.monthlySummaryRunner');
 
 /**
  * Ticks shortly after startup and then every `intervalMs`, with jitter, like the recurring runner.
- * Each tick returns at once unless the kill switch is on and it's the start of a month.
+ * Each tick returns at once unless the kill switch is on and it's the start of a month, or a month
+ * is left to report.
  */
 export function startMonthlySummaryRunner(intervalMs = TICK_INTERVAL_MS) {
   const state = globalThis as typeof globalThis & { [RUNNER_STARTED]?: boolean };

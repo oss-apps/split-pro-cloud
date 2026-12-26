@@ -58,3 +58,7 @@ export const sendingMonth = (now: Date): MonthKey | null => {
   }
   return previousMonthKey(now);
 };
+
+/** The month whose sending window has closed, or null while it's open or still to come. */
+export const closedMonth = (now: Date): MonthKey | null =>
+  SEND_WINDOW_DAYS < now.getUTCDate() ? previousMonthKey(now) : null;
