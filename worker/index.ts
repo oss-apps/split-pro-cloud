@@ -20,11 +20,15 @@ const PAGE_LOAD = 2000;
 const fetchShell = (path: string) => fetch(path, { cache: 'no-store', credentials: 'omit' });
 
 const keepShell = async (path: string, response: Response) => {
-  const buildId =
-    response.ok && !response.redirected && shellBuildOf(await response.clone().text());
-  if (BUILD_ID === buildId) {
+  if (500 <= response.status) {
+    return; // A server in trouble doesn't tell which version it has
+  }
+  const isOurs =
+    response.ok && !response.redirected && BUILD_ID === shellBuildOf(await response.clone().text());
+  if (isOurs) {
     await (await caches.open(SHELLS)).put(path, response);
-  } else if (buildId) {
+  } else {
+    // Another build, whatever its page is now: a shell, server-rendered, redirected or gone
     await caches.delete(SHELLS);
   }
 };
@@ -32,7 +36,8 @@ const keepShell = async (path: string, response: Response) => {
 const openPage = async (event: FetchEvent, path: string) => {
   const { cache, referrer } = event.request;
   const shell = await caches.match(path, { cacheName: SHELLS }).catch(() => undefined);
-  // Reloads, and full page loads from inside the app, are how a page gets to a new version
+  // Full page loads from inside the app, location.reload() too, always get the current version. So do
+  // the browser's own reloads, except in Safari: there they look like opening the page.
   const wantsServer = 'no-cache' === cache || referrer.startsWith(self.location.origin);
   if (shell && !wantsServer) {
     event.waitUntil(

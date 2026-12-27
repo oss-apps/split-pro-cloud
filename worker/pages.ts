@@ -1,8 +1,8 @@
 /**
- * The app's pages whose HTML can be the same empty shell for everyone. Which of them are, the build
- * decides: a page with getServerSideProps is not, and always comes from the server.
+ * The app's pages, whose HTML is the same empty shell for everyone. All must be static: an answer
+ * that is not a shell means a new version, and deletes the shells.
  */
-const APP_PAGES = [
+export const APP_PAGES = [
   '/balances',
   '/balances/[friendId]',
   '/balances/[friendId]/expenses/[expenseId]',

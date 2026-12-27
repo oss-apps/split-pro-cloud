@@ -157,9 +157,15 @@ const config = {
     /** @type {{ buildId: string, dev: boolean, isServer: boolean, webpack: any }} */
     { buildId, dev, isServer, webpack },
   ) {
-    // For src/pages/api/build-id.ts, and worker/index.ts: next-pwa passes these on to it
+    if (isServer) {
+      // For src/pages/api/build-id.ts
+      webpackConfig.plugins.push(
+        new webpack.DefinePlugin({ 'process.env.APP_BUILD_ID': JSON.stringify(buildId) }),
+      );
+    }
+    // Tells worker/index.ts which build it belongs to: next-pwa passes these on to it
     webpackConfig.plugins.push(
-      new webpack.DefinePlugin({ 'process.env.APP_BUILD_ID': JSON.stringify(buildId) }),
+      new webpack.DefinePlugin({ 'process.env.BUILD_ID': JSON.stringify(buildId) }),
     );
     if (!isServer && !dev) {
       hideMiddlewareFromBrowser(webpackConfig);

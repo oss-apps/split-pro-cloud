@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
+import { existsSync, readFileSync } from 'node:fs';
 import test from 'node:test';
 
-import { SHELL_PATHS, shellBuildOf, shellPathOf } from '../../worker/pages';
+import { APP_PAGES, SHELL_PATHS, shellBuildOf, shellPathOf } from '../../worker/pages';
 
 void test('each address of an app page opens from that page’s shell', () => {
   assert.equal(shellPathOf('/balances'), '/balances');
@@ -35,4 +36,16 @@ void test('only a page without server data is a shell, and it names its build', 
   assert.equal(shellBuildOf(html({ buildId: 'a-1_B', nextExport: true })), 'a-1_B');
   assert.equal(shellBuildOf(html({ buildId: 'a-1_B', gssp: true })), undefined);
   assert.equal(shellBuildOf('<h1>Down for maintenance</h1>'), undefined);
+});
+
+void test('every page opened from a shell is static, or each visit would delete the shells', () => {
+  APP_PAGES.forEach((page) => {
+    const file = [`src/pages${page}.tsx`, `src/pages${page}/index.tsx`].find((f) => existsSync(f));
+    assert.ok(file, `${page} is gone`);
+    assert.doesNotMatch(
+      readFileSync(file, 'utf8'),
+      /^export .*getServerSideProps|\.getInitialProps =/m,
+      page,
+    );
+  });
 });
