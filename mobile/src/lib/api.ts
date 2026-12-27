@@ -1,4 +1,4 @@
-import { TRPCClientError, type TRPCLink, httpBatchLink, splitLink } from '@trpc/client';
+import { type TRPCLink, httpBatchLink, splitLink } from '@trpc/client';
 import { createTRPCReact } from '@trpc/react-query';
 import { type inferRouterInputs, type inferRouterOutputs } from '@trpc/server';
 import superjson from 'superjson';
@@ -47,10 +47,6 @@ export const createTrpcClient = () =>
     transformer: superjson as unknown as AppRouter['_def']['_config']['transformer'],
     links: [link],
   });
-
-export const isUnauthorizedError = (error: unknown) =>
-  error instanceof TRPCClientError &&
-  ('UNAUTHORIZED' === error.data?.code || 401 === error.data?.httpStatus);
 
 /** e.g. `RouterOutputs['user']['getBalances']` */
 export type RouterInputs = inferRouterInputs<AppRouter>;

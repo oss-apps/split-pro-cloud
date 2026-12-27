@@ -79,6 +79,8 @@ export const SelectUserOrGroup: React.FC = () => {
   // A group can't be combined with other people.
   const showGroups = 1 === participants.length && !!groups?.length;
   const isLoading = friendsQuery.isLoading || groupsQuery.isLoading;
+  // A failed refresh keeps the list it already had.
+  const failed = [friendsQuery, groupsQuery].filter((query) => query.isError && !query.data);
 
   const onInvite = (sendInviteEmail: boolean) => {
     setNameOrEmail(email);
@@ -176,7 +178,14 @@ export const SelectUserOrGroup: React.FC = () => {
         </Section>
       ) : null}
 
-      {!isLoading && !isEmail && !friends?.length && !groups?.length ? (
+      {!isLoading && failed.length ? (
+        <EmptyState
+          id="people-error"
+          compact
+          error={failed[0]?.error}
+          onAction={() => failed.forEach((query) => void query.refetch())}
+        />
+      ) : !isLoading && !isEmail && !friends?.length && !groups?.length ? (
         <EmptyState
           id={email ? 'participant-search' : 'participant-new'}
           compact

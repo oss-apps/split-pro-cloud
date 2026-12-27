@@ -43,7 +43,7 @@ const AddMembers = () => {
   const afterClose = useToastAfterClose();
   const groupId = useGroupIdParam();
   const utils = api.useUtils();
-  const { group, notFound } = useGroupDetails(groupId);
+  const { query: groupQuery, group, notFound } = useGroupDetails(groupId);
   const friendsQuery = api.user.getFriends.useQuery();
   const addMembersMutation = api.group.addMembers.useMutation();
   const inviteFriendMutation = api.user.inviteFriend.useMutation();
@@ -53,6 +53,11 @@ const AddMembers = () => {
   const searchBar = useRef<SearchBarCommands>(null);
   const [query, setQuery] = useState('');
   const submitGuard = useSubmitGuard();
+
+  const retryFailed = () =>
+    [groupQuery, friendsQuery]
+      .filter((query) => query.isError && !query.data)
+      .forEach((query) => void query.refetch());
 
   const isSaving = addMembersMutation.isLoading || inviteFriendMutation.isLoading;
 
@@ -105,11 +110,15 @@ const AddMembers = () => {
     </>
   );
 
-  if (notFound) {
+  if (notFound || (!group && groupQuery.isError)) {
     return (
       <Screen edges={[]} background="grouped">
         {header}
-        <EmptyState id="group-missing" />
+        <EmptyState
+          id={notFound ? 'group-missing' : 'group-error'}
+          error={groupQuery.error}
+          onAction={notFound ? undefined : retryFailed}
+        />
       </Screen>
     );
   }
@@ -231,6 +240,12 @@ const AddMembers = () => {
         <View style={styles.loading}>
           <Spinner />
         </View>
+      );
+    }
+
+    if (friendsQuery.isError && !friendsQuery.data) {
+      return (
+        <EmptyState id="people-error" compact error={friendsQuery.error} onAction={retryFailed} />
       );
     }
 

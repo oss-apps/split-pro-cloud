@@ -228,14 +228,18 @@ const DefaultSplitEditor: React.FC<{ group: GroupDetails }> = ({ group }) => {
 /** Sets the split new expenses in the group start with, like the web's `GroupDefaultSplit`. */
 const DefaultSplitScreen = () => {
   const groupId = useGroupIdParam();
-  const { group, notFound } = useGroupDetails(groupId);
+  const { query, group, notFound } = useGroupDetails(groupId);
 
   return (
     <>
-      {notFound ? (
+      {notFound || (!group && query.isError) ? (
         <Screen edges={[]} background="grouped">
           <ModalHeader onCancel={close} />
-          <EmptyState id="group-missing" />
+          <EmptyState
+            id={notFound ? 'group-missing' : 'group-error'}
+            error={query.error}
+            onAction={notFound ? undefined : () => void query.refetch()}
+          />
         </Screen>
       ) : group ? (
         <DefaultSplitEditor group={group} />

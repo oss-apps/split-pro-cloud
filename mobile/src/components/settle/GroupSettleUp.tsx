@@ -136,7 +136,8 @@ export const GroupSettleUp: React.FC<{ groupId: number; friendId?: number }> = (
     );
   }
 
-  if (groupQuery.isError || !groupQuery.data) {
+  // A failed refresh keeps the form, with what was typed.
+  if (!groupQuery.data) {
     return (
       <>
         <SettleHeader title={title} />

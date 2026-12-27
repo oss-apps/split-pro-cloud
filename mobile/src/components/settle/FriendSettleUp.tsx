@@ -162,7 +162,8 @@ export const FriendSettleUp: React.FC<{ friendId: number }> = ({ friendId }) => 
 
   const friend = friendQuery.data;
 
-  if (breakdownQuery.isError || friendQuery.isError || !friend) {
+  // A failed refresh keeps the form, with what was typed.
+  if (!breakdownQuery.data || !friend) {
     return (
       <>
         <SettleHeader title={title} />

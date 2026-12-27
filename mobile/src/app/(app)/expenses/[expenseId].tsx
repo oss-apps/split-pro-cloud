@@ -3,6 +3,7 @@ import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Platform, RefreshControl, ScrollView, StyleSheet } from 'react-native';
 
+import { useCurrentUser } from '@/components/expense';
 import { ExpenseDetails } from '@/components/expense-detail/ExpenseDetails';
 import { usePaneInsets } from '@/components/twoPane/paneInsets';
 import { usePaneNavigation } from '@/components/twoPane/paneNavigation';
@@ -40,7 +41,7 @@ export const ExpenseDetail: React.FC<{ expenseId: string }> = ({ expenseId }) =>
   // In a right pane nothing hides the spinner of a refetch in the background: show it for a pull.
   const [pulled, setPulled] = useState(false);
   const utils = api.useUtils();
-  const meQuery = api.user.me.useQuery();
+  const userId = useCurrentUser()?.id;
   const expenseQuery = api.user.getExpenseDetails.useQuery({ expenseId });
   const deleteMutation = api.user.deleteExpense.useMutation();
 
@@ -55,7 +56,6 @@ export const ExpenseDetail: React.FC<{ expenseId: string }> = ({ expenseId }) =>
     : expenseQuery.isLoading
       ? listed
       : undefined;
-  const userId = meQuery.data?.id;
   const canChange = !!expense && undefined !== userId && canChangeExpense(expense, userId);
 
   const onDelete = () => {
