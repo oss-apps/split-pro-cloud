@@ -71,27 +71,30 @@ const SwitchRow = ({
 );
 
 /**
- * This browser's push notifications, as the "Enable/Disable notification" row did before: the same
- * subscribe and unsubscribe, now as a switch.
+ * This browser's push notifications. Only one browser per user gets them, the last to turn them on,
+ * so the switch is on when the server has this browser's subscription, not just when it has one.
  */
 const PhoneRow = () => {
   const { t } = useTranslation();
   const webPushPublicKey = useAppStore((s) => s.webPushPublicKey);
   const updatePushSubscription = api.user.updatePushNotification.useMutation();
-  const [isSubscribed, setIsSubscribed] = useState<boolean | null>(null);
+  const utils = api.useUtils();
+  /** This browser's subscription: null without one, undefined until we know. */
+  const [endpoint, setEndpoint] = useState<string | null>();
+  const savedEndpoint = api.user.getPushEndpoint.useQuery(undefined, { enabled: !!endpoint });
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     if ('undefined' === typeof window || !('serviceWorker' in navigator)) {
-      setIsSubscribed(false);
+      setEndpoint(null);
       return;
     }
     navigator.serviceWorker.ready
       .then((reg) => reg.pushManager.getSubscription())
-      .then((sub) => setIsSubscribed(!!sub))
+      .then((sub) => setEndpoint(sub?.endpoint ?? null))
       .catch((error) => {
         console.error(error);
-        setIsSubscribed(false);
+        setEndpoint(null);
       });
   }, []);
 
@@ -112,8 +115,9 @@ const PhoneRow = () => {
           userVisibleOnly: true,
           applicationServerKey: base64ToUint8Array(webPushPublicKey),
         });
-        setIsSubscribed(true);
-        updatePushSubscription.mutate({ subscription: JSON.stringify(sub) });
+        await updatePushSubscription.mutateAsync({ subscription: JSON.stringify(sub) });
+        utils.user.getPushEndpoint.setData(undefined, sub.endpoint);
+        setEndpoint(sub.endpoint);
       } catch {
         toast.error(t('notifications.subscribe_failed'));
       }
@@ -128,7 +132,7 @@ const PhoneRow = () => {
       const sub = await reg.pushManager.getSubscription();
       if (sub) {
         await sub.unsubscribe();
-        setIsSubscribed(false);
+        setEndpoint(null);
       }
     } catch {
       toast.error(t('notifications.unsubscribe_failed'));
@@ -139,11 +143,19 @@ const PhoneRow = () => {
     return null;
   }
 
+  const isOn = endpoint
+    ? undefined === savedEndpoint.data
+      ? null
+      : savedEndpoint.data === endpoint
+    : undefined === endpoint
+      ? null
+      : false;
+
   return (
     <SwitchRow
       icon={<Smartphone className="h-5 w-5 shrink-0 text-brand" />}
       label={t('account.notifications_phone')}
-      checked={isSubscribed}
+      checked={isOn}
       busy={busy}
       onChange={(checked) => {
         setBusy(true);

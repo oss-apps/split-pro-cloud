@@ -27,7 +27,7 @@ import { randomUUID } from 'crypto';
 import { getDocumentUploadUrl, receiptBaseUrl, withSignedReceipt } from '~/server/storage';
 import { FILE_SIZE_LIMIT } from '~/lib/constants';
 import { sendInviteEmail } from '~/server/mailer';
-import { isValidPushSubscription, pushNotification } from '~/server/notification';
+import { getPushEndpoint, isValidPushSubscription, pushNotification } from '~/server/notification';
 import { DEVICE_PLATFORMS, isValidExpoPushToken } from '~/utils/expoPush';
 import { toFixedNumber, toUIString } from '~/utils/numbers';
 import { SplitwiseGroupSchema, SplitwiseUserSchema } from '~/types';
@@ -566,6 +566,15 @@ export const userRouter = createTRPCRouter({
 
       return friend;
     }),
+
+  /**
+   * The endpoint of the one browser that gets this user's notifications (the last to turn them on),
+   * so the others can tell they don't.
+   */
+  getPushEndpoint: protectedProcedure.query(async ({ ctx }) => {
+    const saved = await db.pushNotification.findUnique({ where: { userId: ctx.session.user.id } });
+    return saved && getPushEndpoint(saved.subscription);
+  }),
 
   updatePushNotification: protectedProcedure
     .input(
