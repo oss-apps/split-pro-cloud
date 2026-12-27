@@ -15,6 +15,11 @@ import { create } from 'zustand';
 
 import { AddExpenseForm } from '@/components/add-expense/AddExpenseForm';
 import { getFormSnapshot } from '@/components/add-expense/formChanges';
+import {
+  EDIT_SEED_QUERY_OPTIONS,
+  SEED_QUERY_OPTIONS,
+  freshSeed,
+} from '@/components/add-expense/seedQuery';
 import { useSaveExpense } from '@/components/add-expense/useSaveExpense';
 import { usePaneInsets } from '@/components/twoPane/paneInsets';
 import { usePaneNavigation } from '@/components/twoPane/paneNavigation';
@@ -27,9 +32,6 @@ import { isTwoPaneNow } from '@/lib/twoPane';
 import { getEditFormState, isCurrentForm, useAddExpenseStore } from '@/store/addExpenseStore';
 import { type AddParams, isMovingLayouts, movedForm } from '@/store/paneStore';
 import { colors, spacing } from '@/theme/tokens';
-
-// Refetching these would re-seed the form and wipe what the user entered, e.g. after switching apps.
-const SEED_QUERY_OPTIONS = { refetchOnWindowFocus: false, refetchOnReconnect: false } as const;
 
 type SeedKey = 'group' | 'friend' | 'expense';
 
@@ -171,8 +173,9 @@ export const AddExpense: React.FC<{ params: AddParams }> = ({ params }) => {
   );
   const expenseQuery = api.user.getExpenseDetails.useQuery(
     { expenseId: expenseId ?? '' },
-    { enabled: !!expenseId, ...SEED_QUERY_OPTIONS },
+    { enabled: !!expenseId, ...EDIT_SEED_QUERY_OPTIONS },
   );
+  const expense = freshSeed(expenseQuery);
 
   const target = groupId ? groupQuery : friendQuery;
   const checked = target.isFetchedAfterMount && !target.isFetching;
@@ -231,7 +234,6 @@ export const AddExpense: React.FC<{ params: AddParams }> = ({ params }) => {
   }, [form, friendQuery.data, currentUser, canSeedTarget]);
 
   useEffect(() => {
-    const expense = expenseQuery.data;
     if (!canSeed('expense') || !expense || expense.id !== expenseId) {
       return;
     }
@@ -239,7 +241,7 @@ export const AddExpense: React.FC<{ params: AddParams }> = ({ params }) => {
     useAddExpenseStore.setState(getEditFormState(expense));
     markSeeded('expense');
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [form, expenseQuery.data, currentUser]);
+  }, [form, expense, currentUser]);
 
   const isReady = !!currentUser && isFormReady;
   const snapshot = useAddExpenseStore(getFormSnapshot);
