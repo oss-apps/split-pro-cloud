@@ -18,7 +18,7 @@
     "postinstall": "prisma generate",
     "generate": "prisma generate",
     "lint": "next lint",
-    "test": "tsx --test --test-concurrency=1 src/tests/*.test.ts",
+    "test": "LC_ALL=en_US.UTF-8 tsx --test --test-concurrency=1 src/tests/*.test.ts",
     "reconcile:balances": "tsx src/scripts/reconcile-balances.ts",
     "monthly-summary:dry-run": "tsx src/scripts/monthly-summary-dry-run.ts",
     "monthly-summary:preview": "tsx src/scripts/monthly-summary-preview.ts",

@@ -25,6 +25,11 @@ export type AmountInputOptions = {
   currency?: string;
   /** Defaults to the browser's or phone's, like the amounts shown. */
   locale?: string;
+  /**
+   * Set where amounts are stored in the currency's smallest unit as Intl has it (Quick Split).
+   * Whole dinars for IQD, so there `1,500` can't be 1.5: that would be stored as 2.
+   */
+  inMinorUnits?: boolean;
 };
 
 export type AmountParts = {
@@ -158,7 +163,7 @@ const GROUPED = /^[1-9]\d{0,2}( \d{2,3})* \d{3}$/;
 /** Reads an amount by the rules above. Null when it isn't one, or could be a different one. */
 export const readAmount = (
   text: string,
-  { currency, locale }: AmountInputOptions = {},
+  { currency, locale, inMinorUnits }: AmountInputOptions = {},
 ): AmountParts | null => {
   const stripped = stripSignAndCurrency(text, currency);
   if (!stripped) {
@@ -210,7 +215,8 @@ export const readAmount = (
   if (thousands) {
     const isGroup = first === groupSeparator(locale);
     if (hasThreeDecimals) {
-      return isGroup ? null : withDecimal(first);
+      const isStorable = !inMinorUnits || 0 !== fractionDigits(currency);
+      return isGroup || !isStorable ? null : withDecimal(first);
     }
     return isGroup || (currency && 0 === fractionDigits(currency)) ? thousands : null;
   }

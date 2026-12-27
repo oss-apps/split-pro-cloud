@@ -277,12 +277,12 @@ export const SplitEditorSheet: React.FC = () => {
           selectedIndex={SPLIT_TYPES.indexOf(editableType)}
           // The selected segment on Android, behind the label; iOS draws the system control.
           tintColor={colors.tintContainer as string}
-          enabled={!isWaitingForInvite}
+          // An unreadable value counts as 0: another type would start from a valid split without it.
+          enabled={!isWaitingForInvite && readable}
           onChange={({ nativeEvent }) => {
             const type = SPLIT_TYPES[nativeEvent.selectedSegmentIndex];
-            if (type && type !== splitType) {
+            if (type && type !== splitType && readable) {
               haptics.selection();
-              setReadable(true);
               setSplitType(type);
             }
           }}

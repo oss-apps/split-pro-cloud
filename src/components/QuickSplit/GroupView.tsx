@@ -21,6 +21,7 @@ import {
   allocate,
   currencySymbol,
   formatMoney,
+  isUnreadableInput,
   parseAmount,
   toInputAmount,
 } from '~/lib/tools/money';
@@ -32,7 +33,6 @@ import {
   isExpenseValid,
 } from '~/lib/tools/settleUp';
 import type { QuickSplitData } from '~/server/api/routers/quickSplit';
-import { isUnreadableAmount } from '~/utils/amountInput';
 import { api } from '~/utils/api';
 
 export const MAX_PEOPLE = 20;
@@ -533,7 +533,7 @@ const ExpenseForm: React.FC<{
     ...('exact' === mode ? { exact } : {}),
   };
   // An amount that can't be read counts as 0, which would leave its person out of the split.
-  const isInvalid = (text = '') => isUnreadableAmount(text, { currency });
+  const isInvalid = (text = '') => isUnreadableInput(text, currency);
   const hasUnreadable = 'exact' === mode && people.some((p) => isInvalid(exactInputs[p.id]));
   const valid =
     !disabled && !hasUnreadable && isExpenseValid(expense) && people.some((p) => p.id === paidBy);
@@ -630,6 +630,10 @@ const ExpenseForm: React.FC<{
               label="How to split"
               value={mode}
               onChange={(next) => {
+                // It counts as 0, so the other mode would start from a split without its person
+                if (hasUnreadable) {
+                  return;
+                }
                 if ('exact' === next && 0 === assigned && amount && selected.length) {
                   setExactInputs(
                     Object.fromEntries(

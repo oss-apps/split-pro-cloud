@@ -3,7 +3,7 @@ import { describe, it } from 'node:test';
 
 import { parseReceiptTotal } from '~/components/Site/receipt';
 import { CURRENCIES } from '~/lib/currency';
-import { parseAmount, toInputAmount } from '~/lib/tools/money';
+import { isUnreadableInput, parseAmount, toInputAmount } from '~/lib/tools/money';
 import {
   type AmountInputOptions,
   enterAmount,
@@ -83,6 +83,15 @@ void describe('reading typed and pasted amounts', () => {
     assert.equal(parseAmount('1,500', 'KWD', US), 0);
     assert.equal(parseAmount('1,500', 'USD', US), 150_000);
     assert.equal(parseAmount('1.500', 'JPY', US), 1500);
+    // Stored in whole dinars: read as 1.5 it would become 2
+    [US, DE, 'en-IN', 'ar-IQ', 'fr-FR'].forEach((locale) =>
+      ['1,500', '1.500', '12.500'].forEach((text) => {
+        assert.equal(parseAmount(text, 'IQD', locale), 0, `${text} in ${locale}`);
+        assert.equal(isUnreadableInput(text, 'IQD', locale), true, `${text} in ${locale}`);
+      }),
+    );
+    assert.equal(parseAmount('25,000,000', 'IQD', US), 25_000_000);
+    assert.equal(isUnreadableInput('', 'IQD', US), false);
     assert.equal(parseAmount('1.005', 'USD', US), 0);
     assert.equal(parseAmount('0.125', 'USD', US), 13);
     assert.equal(parseAmount('-5', 'USD', US), 0);

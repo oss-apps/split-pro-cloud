@@ -2,7 +2,7 @@
  * Money helpers for the public calculators. Amounts are integers in the currency's minor unit
  * (cents for USD, yen for JPY), so every split adds back up to the exact total.
  */
-import { fractionDigits, readAmount, toAmountText } from '~/utils/amountInput';
+import { fractionDigits, isUnreadableAmount, readAmount, toAmountText } from '~/utils/amountInput';
 
 export const minorUnitFactor = (currency: string) => 10 ** fractionDigits(currency);
 
@@ -11,7 +11,7 @@ export const minorUnitFactor = (currency: string) => 10 ** fractionDigits(curren
  * rounding halves up. Empty, unreadable or negative input is 0.
  */
 export const parseAmount = (value: string, currency: string, locale?: string) => {
-  const parts = readAmount(value, { currency, locale });
+  const parts = readAmount(value, { currency, locale, inMinorUnits: true });
   if (!parts || parts.negative) {
     return 0;
   }
@@ -20,6 +20,10 @@ export const parseAmount = (value: string, currency: string, locale?: string) =>
   const minor = BigInt(`${parts.whole}${fraction.slice(0, digits)}`);
   return Number(minor + ('5' <= fraction.charAt(digits) ? 1n : 0n));
 };
+
+/** Whether `parseAmount` gives 0 because the text can't be read, not because it is empty. */
+export const isUnreadableInput = (value: string, currency: string, locale?: string) =>
+  isUnreadableAmount(value, { currency, locale, inMinorUnits: true });
 
 export const formatMoney = (minor: number, currency: string) => {
   const factor = minorUnitFactor(currency);

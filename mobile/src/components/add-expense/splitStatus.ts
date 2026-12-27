@@ -58,7 +58,12 @@ const isMoneySplit = (splitType: SplitType) =>
  * share a comma is always the decimal point (`33,333`): they have no thousands. Null when it can't
  * be read, so it must be fixed before the split is used.
  */
-export const parseSplitValue = (text: string, splitType: SplitType, currency: string) => {
+export const parseSplitValue = (
+  text: string,
+  splitType: SplitType,
+  currency: string,
+  locale?: string,
+) => {
   const trimmed = text.trim();
   if ('' === trimmed) {
     return 0;
@@ -68,7 +73,7 @@ export const parseSplitValue = (text: string, splitType: SplitType, currency: st
     return /^(\d+[.,]?\d*|[.,]\d+)$/.test(trimmed) ? Number(trimmed.replace(',', '.')) : null;
   }
 
-  const value = parseAmountText(trimmed, { currency });
+  const value = parseAmountText(trimmed, { currency, locale });
   return null === value ? null : parseFloat(value.toFixed(2));
 };
 

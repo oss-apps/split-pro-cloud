@@ -23,6 +23,8 @@ import { type AmountKey, applyAmountKey, isRefundText, toggleAmountSign } from '
 import { parseSplitValue } from './splitStatus';
 
 const EMPTY = { amountStr: '', amount: 0 };
+/** For amounts written with a point, whatever locale the tests run in. */
+const EN: AmountInputOptions = { locale: 'en-US' };
 
 /** Types a text key by key: each key hands the field what it holds plus the key. */
 const typeText = (text: string, options?: AmountInputOptions) =>
@@ -55,7 +57,7 @@ test('full amounts typed key by key keep their size, in every locale and currenc
 });
 
 test('a split adjustment pasted with thousands keeps its size', () => {
-  const read = (text: string) => parseSplitValue(text, SplitType.ADJUSTMENT, 'USD');
+  const read = (text: string) => parseSplitValue(text, SplitType.ADJUSTMENT, 'USD', 'en-US');
   assert.equal(read('1,234.50'), 1234.5);
   assert.equal(read('12,5'), 12.5);
   assert.equal(read(''), 0);
@@ -71,9 +73,9 @@ test('a comma is always the decimal point in a percentage or a share', () => {
 });
 
 test('shows the amount grouped, keeping its decimals as typed', () => {
-  assert.equal(groupAmountText('-12345678.90'), '-12,345,678.90');
+  assert.equal(groupAmountText('-12345678.90', EN), '-12,345,678.90');
   for (const value of ['', '-', '0.', '.5', '8.00', '1234.', '-1234.50']) {
-    assert.equal(groupAmountText(value).replaceAll(',', ''), value);
+    assert.equal(groupAmountText(value, EN).replaceAll(',', ''), value);
   }
 });
 
@@ -95,13 +97,14 @@ test('the iPad keypad types the decimal point of the locale', () => {
  */
 const typed = (keys: AmountKey[], start = '') =>
   keys.reduce(
-    (text, key) => enterAmount('delete' === key ? text.slice(0, -1) : `${text}${key}`).amountStr,
+    (text, key) =>
+      enterAmount('delete' === key ? text.slice(0, -1) : `${text}${key}`, EN).amountStr,
     start,
   );
 
 /** The same keys pressed on the iPad keypad, through `applyAmountKey`. */
 const pressed = (keys: AmountKey[], start = '') =>
-  keys.reduce((text, key) => enterAmount(applyAmountKey(text, key)).amountStr, start);
+  keys.reduce((text, key) => enterAmount(applyAmountKey(text, key, EN), EN).amountStr, start);
 
 const keysOf = (text: string) =>
   [...text].map((char) => ('<' === char ? 'delete' : char) as AmountKey);
@@ -130,7 +133,7 @@ test('the iPad keypad gives exactly the amount typing the same keys does', () =>
     const keypad = pressed(keysOf(keys));
     assert.equal(keypad, typed(keysOf(keys)), keys);
     assert.equal(keypad, text, keys);
-    assert.equal(toInteger(enterAmount(keypad).amount), cents, keys);
+    assert.equal(toInteger(enterAmount(keypad, EN).amount), cents, keys);
   }
 });
 
@@ -138,18 +141,59 @@ test('the iPad keypad keeps a refund a refund', () => {
   const refund = toggleAmountSign('');
   assert.equal(pressed(keysOf('25.5'), refund), typed(keysOf('25.5'), refund));
   assert.equal(pressed(keysOf('25.5'), refund), '-25.5');
-  assert.equal(toInteger(enterAmount(pressed(keysOf('25.5'), refund)).amount), -2550);
+  assert.equal(toInteger(enterAmount(pressed(keysOf('25.5'), refund), EN).amount), -2550);
   assert.equal(pressed(keysOf('<'), '-7'), '-');
-  assert.equal(enterAmount(pressed(keysOf('<'), '-7')).amount, 0);
+  assert.equal(enterAmount(pressed(keysOf('<'), '-7'), EN).amount, 0);
   // Typed on a keyboard with a real minus sign
   assert.ok(isRefundText('−7'));
   assert.equal(toggleAmountSign('−7'), '7');
 });
 
+test('the refund toggle flips a pasted amount without changing its size', () => {
+  const cases: [text: string, currency: string, value: number][] = [
+    ['$-12', 'USD', -12],
+    ['-$12', 'USD', -12],
+    ['$-1,234.56', 'USD', -1234.56],
+    ['$12', 'USD', 12],
+    ['\u200e-12.50', 'USD', -12.5],
+    ['kr.500', 'DKK', 500],
+    ['1,234', 'USD', 1234],
+  ];
+  for (const [text, currency, value] of cases) {
+    const options = { currency, locale: 'en-US' };
+    assert.equal(isRefundText(text, options), 0 > value, text);
+    const once = toggleAmountSign(text, options);
+    assert.equal(isRefundText(once, options), 0 < value, text);
+    assert.equal(enterAmount(once, options).amount, -value, text);
+    assert.equal(enterAmount(toggleAmountSign(once, options), options).amount, value, text);
+  }
+  assert.equal(toggleAmountSign('-'), '');
+});
+
+test('the keypad edits what it typed like a keyboard, in every locale and currency', () => {
+  for (const locale of TYPED_LOCALES) {
+    for (const currency of TYPED_CURRENCIES) {
+      const options = { locale, currency };
+      for (const keys of ['1.234<', '1.234<<5', '12.345<<<<', '-1.234<', '1234.567<']) {
+        const start = keys.startsWith('-') ? '-' : '';
+        const decimal = applyAmountKey('', '.', options);
+        const list = keysOf(keys.replace('-', ''));
+        const keypad = list.reduce((text, key) => applyAmountKey(text, key, options), start);
+        const keyboard = list.reduce(
+          (text, key) =>
+            'delete' === key ? text.slice(0, -1) : text + ('.' === key ? decimal : key),
+          start,
+        );
+        assert.equal(keypad, keyboard, `${keys} ${currency} in ${locale}`);
+      }
+    }
+  }
+});
+
 test('every keypad key adds what its label says, or deletes the last character', () => {
   const digits = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'] as const;
-  for (const digit of digits) assert.equal(applyAmountKey('1', digit), `1${digit}`);
-  assert.equal(applyAmountKey('1', '.'), '1.');
-  assert.equal(applyAmountKey('12.5', 'delete'), '12.');
+  for (const digit of digits) assert.equal(applyAmountKey('1', digit, EN), `1${digit}`);
+  assert.equal(applyAmountKey('1', '.', EN), '1.');
+  assert.equal(applyAmountKey('12.5', 'delete', EN), '12.');
   assert.equal(applyAmountKey('', 'delete'), '');
 });

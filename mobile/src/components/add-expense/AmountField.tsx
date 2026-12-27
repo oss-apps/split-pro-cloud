@@ -64,7 +64,7 @@ export const AmountField = forwardRef<
     haptics.selection();
     addOrUpdateParticipant({ ...person, splitShare: 0 === person.splitShare ? 1 : 0 });
   };
-  const isRefund = isRefundText(amountStr);
+  const isRefund = isRefundText(amountStr, { currency });
   const { width, fontScale } = useWindowDimensions();
   const [focused, setFocused] = useState(false);
   // Keep grouping out of the editable value so the caret never jumps across a separator.
@@ -108,7 +108,7 @@ export const AmountField = forwardRef<
           style={styles.refund}
           onPress={() => {
             haptics.selection();
-            onChangeAmount(toggleAmountSign(amountStr));
+            onChangeAmount(toggleAmountSign(amountStr, { currency }));
           }}
           accessibilityLabel={t('expense.toggle_refund')}
           accessibilityRole="switch"
