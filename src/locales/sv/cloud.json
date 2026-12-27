@@ -77,7 +77,8 @@
     "percentage_sum": "Procentsatserna måste bli 100 % tillsammans.",
     "share_range": "Använd ett värde från 0 till 1 000 000.",
     "paid_sum": "De betalda beloppen måste bli utgiftens belopp",
-    "repeating_one_payer": "Återkommande utgifter kan bara ha en betalare tills vidare"
+    "repeating_one_payer": "Återkommande utgifter kan bara ha en betalare tills vidare",
+    "no_other_person": "Lägg till minst en person att dela med."
   },
   "expense": {
     "delete_failed": "Det gick inte att radera utgiften",

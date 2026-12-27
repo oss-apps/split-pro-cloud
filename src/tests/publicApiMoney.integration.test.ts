@@ -10,6 +10,7 @@ import { SplitType, type User } from '@prisma/client';
 import fc from 'fast-check';
 
 import { type ApiExpense } from '~/server/api/public/serialize';
+import { NO_OTHER_PERSON_MESSAGE } from '~/utils/splits';
 import { setupPublicApi } from './helpers/publicApi';
 
 const SPLIT_TYPE = {
@@ -197,6 +198,14 @@ void test(
           category: 'general',
           ...toSave,
         };
+        // Just one person outside a group: only the API takes it, and it moves no money
+        if (!c.inGroup && 1 === c.members.length) {
+          await assert.rejects(web.user.addOrEditExpense(common), {
+            message: NO_OTHER_PERSON_MESSAGE,
+          });
+          assert.deepEqual(delta(before, afterApi), []);
+          return;
+        }
         const saved = (
           c.inGroup
             ? await web.group.addOrEditExpense({ ...common, groupId: group.id })

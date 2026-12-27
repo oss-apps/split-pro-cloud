@@ -17,7 +17,12 @@ import {
 } from '~/utils/multiPayer';
 import { getBalanceRows } from '~/utils/expenseFlows';
 import { toFixedNumber, toInteger } from '~/utils/numbers';
-import { InvalidExpenseError, assertGroupSettlement } from '~/utils/splits';
+import {
+  InvalidExpenseError,
+  NO_OTHER_PERSON_MESSAGE,
+  assertGroupSettlement,
+  isMissingOtherPerson,
+} from '~/utils/splits';
 import { captureSettlementAllocations, restoreSettlementAllocations } from './balanceProjection';
 import { runBalanceTransaction } from './balanceTransaction';
 import { assertGroupNotArchived } from './groupArchiveGuard';
@@ -53,6 +58,7 @@ export type ExpenseInput = {
   supportsMultiPayer?: boolean;
   /** Where a new expense came from, when not the app. */
   source?: ExpenseWriteExtras['source'];
+  allowOnePerson?: ExpenseWriteExtras['allowOnePerson'];
 };
 
 /**
@@ -62,6 +68,12 @@ export type ExpenseInput = {
  */
 export type ExpenseWriteExtras = {
   source?: { source: string; sourceName: string | null };
+  /**
+   * Accepts an expense outside a group with only one person. Refused by default: in the app it means
+   * the last friend was removed by accident. API clients list who is in it, and some use it to log
+   * expenses of their own.
+   */
+  allowOnePerson?: boolean;
   inTransaction?: (tx: Prisma.TransactionClient, expenseId: string) => Promise<void>;
   /**
    * Edits only: the expense's `updatedAt` when the caller read it. If it changed since, the edit
@@ -122,13 +134,17 @@ const getBalancedParticipants = (groupId: number | null, input: ExpenseInput) =>
       throw new InvalidExpenseError(MULTI_PAYER_UPDATE_MESSAGE);
     }
 
-    return toStoredParticipants({
+    const participants = toStoredParticipants({
       amount: input.amount,
       paidBy: input.paidBy,
       participants: input.participants,
       payers,
       splitType: input.splitType,
     });
+    if (!input.allowOnePerson && isMissingOtherPerson(groupId, participants)) {
+      throw new InvalidExpenseError(NO_OTHER_PERSON_MESSAGE);
+    }
+    return participants;
   });
 
 const REPEATING_MULTI_PAYER_MESSAGE = 'Repeating expenses can only have one payer for now';
@@ -381,6 +397,7 @@ export async function createGroupExpense(
     {
       ...multiPayer,
       source: extras?.source,
+      allowOnePerson: extras?.allowOnePerson,
       paidBy,
       name,
       category,
@@ -417,6 +434,7 @@ export async function addUserExpense(
     {
       ...multiPayer,
       source: extras?.source,
+      allowOnePerson: extras?.allowOnePerson,
       paidBy,
       name,
       category,
@@ -605,10 +623,11 @@ export async function editExpense(
   fileKey?: string,
   recurrence?: RecurrenceInput | null,
   multiPayer?: MultiPayerOptions,
-  extras?: Pick<ExpenseWriteExtras, 'inTransaction' | 'expectedUpdatedAt'>,
+  extras?: Pick<ExpenseWriteExtras, 'inTransaction' | 'expectedUpdatedAt' | 'allowOnePerson'>,
 ) {
   const input: ExpenseInput = {
     ...multiPayer,
+    allowOnePerson: extras?.allowOnePerson,
     paidBy,
     name,
     category,

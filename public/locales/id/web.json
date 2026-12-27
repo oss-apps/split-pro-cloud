@@ -234,6 +234,7 @@
     "include_one_member": "Ikutkan minimal satu anggota.",
     "include_or_leave_out": "Ikutkan atau keluarkan setiap anggota.",
     "members_changed": "Anggota kelompok berubah. Muat ulang dan coba lagi.",
+    "no_other_person": "Tambahkan minimal satu orang untuk berbagi.",
     "paid_sum": "Jumlah yang dibayar harus sama dengan jumlah pengeluaran",
     "percentage_sum": "Total persentase harus 100%.",
     "repeating_one_payer": "Untuk saat ini, pengeluaran berulang hanya bisa punya satu pembayar",

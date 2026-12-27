@@ -234,6 +234,7 @@
     "include_one_member": "Legalább egy tagot vegyél bele.",
     "include_or_leave_out": "Minden tagot vegyél bele vagy hagyj ki.",
     "members_changed": "A csoport tagjai megváltoztak. Töltsd újra az oldalt, és próbáld újra.",
+    "no_other_person": "Adj hozzá legalább egy személyt, akivel megosztod.",
     "paid_sum": "A kifizetett összegeknek ki kell adniuk a kiadás összegét",
     "percentage_sum": "A százalékok összegének 100%-nak kell lennie.",
     "repeating_one_payer": "Az ismétlődő kiadásoknak egyelőre csak egy fizetője lehet",

@@ -77,7 +77,8 @@
     "percentage_sum": "Le percentuali devono sommare 100%.",
     "share_range": "Usa un valore da 0 a 1.000.000.",
     "paid_sum": "Gli importi pagati devono fare l'importo della spesa",
-    "repeating_one_payer": "Per ora le spese ricorrenti possono avere un solo pagante"
+    "repeating_one_payer": "Per ora le spese ricorrenti possono avere un solo pagante",
+    "no_other_person": "Aggiungi almeno una persona con cui dividere."
   },
   "expense": {
     "delete_failed": "Impossibile eliminare la spesa",

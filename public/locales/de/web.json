@@ -234,6 +234,7 @@
     "include_one_member": "Nimm mindestens ein Mitglied auf.",
     "include_or_leave_out": "Nimm jedes Mitglied auf oder lass es weg.",
     "members_changed": "Die Gruppenmitglieder haben sich geändert. Lade neu und versuch es noch einmal.",
+    "no_other_person": "Füge mindestens eine Person hinzu, mit der geteilt wird.",
     "paid_sum": "Die bezahlten Beträge müssen den Betrag der Ausgabe ergeben",
     "percentage_sum": "Die Prozente müssen zusammen 100 % ergeben.",
     "repeating_one_payer": "Wiederkehrende Ausgaben können vorerst nur eine zahlende Person haben",

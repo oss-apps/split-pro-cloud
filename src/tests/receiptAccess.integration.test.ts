@@ -58,6 +58,7 @@ void test(
       assert.ok(url.searchParams.has('X-Amz-Signature'));
       assert.equal(url.searchParams.get('X-Amz-Expires'), '600');
       const other = caller(outsider);
+      await db.friendship.create({ data: { userId: outsider.id, friendId: owner.id } });
       await assert.rejects(other.user.getExpenseDetails({ expenseId }), { code: 'NOT_FOUND' });
       const upload = await viewer.user.getUploadUrl({
         fileName: 'test.jpg',
@@ -72,7 +73,10 @@ void test(
           currency: 'USD',
           splitType: 'EQUAL',
           paidBy: outsider.id,
-          participants: [{ userId: outsider.id, amount: 0 }],
+          participants: [
+            { userId: outsider.id, amount: 0.5 },
+            { userId: owner.id, amount: -0.5 },
+          ],
           fileKey: upload.key,
         }),
         { code: 'BAD_REQUEST', message: 'Invalid receipt' },

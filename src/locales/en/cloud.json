@@ -201,7 +201,8 @@
     "give_one_share": "Give at least one member a share.",
     "amount_too_large": "This amount is too large. Amounts and balances can be at most {max}.",
     "paid_sum": "Paid amounts must add up to the expense amount",
-    "repeating_one_payer": "Repeating expenses can only have one payer for now"
+    "repeating_one_payer": "Repeating expenses can only have one payer for now",
+    "no_other_person": "Add at least one person to split with."
   },
   "categories": {
     "general": "General",

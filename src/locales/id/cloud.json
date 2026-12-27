@@ -77,7 +77,8 @@
     "percentage_sum": "Total persentase harus 100%.",
     "share_range": "Gunakan nilai dari 0 sampai 1.000.000.",
     "paid_sum": "Jumlah yang dibayar harus sama dengan jumlah pengeluaran",
-    "repeating_one_payer": "Untuk saat ini, pengeluaran berulang hanya bisa punya satu pembayar"
+    "repeating_one_payer": "Untuk saat ini, pengeluaran berulang hanya bisa punya satu pembayar",
+    "no_other_person": "Tambahkan minimal satu orang untuk berbagi."
   },
   "expense": {
     "delete_failed": "Gagal menghapus pengeluaran",

@@ -74,6 +74,14 @@ async function checkEmailSignIn(req: NextApiRequest, res: NextApiResponse) {
 }
 
 export default async function auth(req: NextApiRequest, res: NextApiResponse) {
+  // The code sign-in URL has the email in it; browsers must not keep it on disk.
+  res.setHeader('Cache-Control', 'no-store');
+
+  if ('POST' === req.method && 'signout' === req.query.nextauth?.[0]) {
+    // Older versions let the browser keep API answers (balances, friends) in its own cache.
+    res.setHeader('Clear-Site-Data', '"cache"');
+  }
+
   if (!(await checkEmailSignIn(req, res))) {
     return;
   }

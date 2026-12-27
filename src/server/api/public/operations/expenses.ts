@@ -458,6 +458,7 @@ export const createExpense = defineOperation({
       inTransaction: (tx: Prisma.TransactionClient, id: string) => Promise<void>,
     ) => ({
       source: getExpenseSource(ctx.principal),
+      allowOnePerson: true,
       inTransaction,
     });
     return runWrite(
@@ -660,7 +661,7 @@ export const editExpenseOp = defineOperation({
           undefined,
           { payers: money.payers, supportsMultiPayer: true },
           // Computed from the version read above: refused if it changed since
-          { inTransaction, expectedUpdatedAt: expense.updatedAt },
+          { inTransaction, allowOnePerson: true, expectedUpdatedAt: expense.updatedAt },
         ),
       (saved) => ({ expense: saved }),
     ) as Promise<{ expense: ApiExpense }>;

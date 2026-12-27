@@ -77,7 +77,8 @@
     "percentage_sum": "Percentages moeten samen 100% zijn.",
     "share_range": "Gebruik een waarde van 0 tot 1.000.000.",
     "paid_sum": "De betaalde bedragen moeten optellen tot het bedrag van de uitgave",
-    "repeating_one_payer": "Terugkerende uitgaven kunnen voorlopig maar één betaler hebben"
+    "repeating_one_payer": "Terugkerende uitgaven kunnen voorlopig maar één betaler hebben",
+    "no_other_person": "Voeg minstens één persoon toe om mee te delen."
   },
   "expense": {
     "delete_failed": "Uitgave verwijderen mislukt",

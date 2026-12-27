@@ -234,6 +234,7 @@
     "include_one_member": "Inclus au moins un membre.",
     "include_or_leave_out": "Inclus ou exclus chaque membre.",
     "members_changed": "Les membres du groupe ont changé. Recharge la page et réessaie.",
+    "no_other_person": "Ajoute au moins une personne avec qui partager.",
     "paid_sum": "Les montants payés doivent faire le montant de la dépense",
     "percentage_sum": "Le total des pourcentages doit faire 100 %.",
     "repeating_one_payer": "Les dépenses récurrentes ne peuvent avoir qu'un seul payeur pour l'instant",
