@@ -43,25 +43,33 @@ export const CreateGroup: React.FC<{ children: React.ReactNode }> = ({ children 
   // Set right away, unlike `isLoading`, and held until the new group's page opens.
   const submitting = useRef(false);
 
-  async function onGroupSubmit(values: z.infer<typeof groupSchema>) {
+  function onGroupSubmit(values: z.infer<typeof groupSchema>) {
     if (submitting.current) {
       return;
     }
 
     submitting.current = true;
-    try {
-      const group = await createGroup.mutateAsync({ name: values.name, currency: groupCurrency });
-      rememberCurrency(group.defaultCurrency);
-      utils.group.getAllGroupsWithBalances.refetch().catch(console.error);
-      await router
-        .push(`/groups/${group.id}`)
-        .then(() => setDrawerOpen(false))
-        .catch(console.error);
-    } catch {
-      toast.error(t('common.something_went_wrong'));
-    } finally {
-      submitting.current = false;
-    }
+    // These callbacks don't run once the user has left the page, so it can't pull them back.
+    createGroup.mutate(
+      { name: values.name, currency: groupCurrency },
+      {
+        onSuccess: (data) => {
+          rememberCurrency(data.defaultCurrency);
+          utils.group.getAllGroupsWithBalances.refetch().catch(console.error);
+          router
+            .push(`/groups/${data.id}`)
+            .then(() => setDrawerOpen(false))
+            .catch(console.error)
+            .finally(() => {
+              submitting.current = false;
+            });
+        },
+        onError: () => {
+          submitting.current = false;
+          toast.error(t('common.something_went_wrong'));
+        },
+      },
+    );
   }
 
   return (
