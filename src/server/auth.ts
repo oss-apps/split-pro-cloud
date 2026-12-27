@@ -292,6 +292,25 @@ const SplitProPrismaAdapter = (...args: Parameters<typeof PrismaAdapter>): Adapt
 
 export const authAdapter = SplitProPrismaAdapter(db);
 
+// NextAuth decides whether to register or link by email after signIn. Require proof of
+// the mapped address for both, while allowing a known provider ID to sign in on its own.
+export const canSignInWithOAuth = async (
+  { provider, providerAccountId }: Pick<AdapterAccount, 'provider' | 'providerAccountId'>,
+  profile: { email?: string; email_verified?: unknown } | undefined,
+  email: string | null | undefined,
+) => {
+  if (
+    // Google documents a boolean but has sent the string 'true'; Apple's path accepts both too.
+    (true === profile?.email_verified || 'true' === profile?.email_verified) &&
+    email &&
+    profile.email?.toLowerCase() === email.toLowerCase()
+  ) {
+    return true;
+  }
+
+  return !!(await authAdapter.getUserByAccount!({ provider, providerAccountId }));
+};
+
 /**
  * The session the app sees, for both cookie sessions and native app bearer sessions.
  */
