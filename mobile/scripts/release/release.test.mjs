@@ -3,9 +3,11 @@
  * native code matches the store builds (else a store build, also whenever in doubt), store notes
  * that skip "none", the version taken from the tag, and secrets never logged.
  */
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 import { describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
@@ -15,6 +17,7 @@ import { decideFromBuildsFile, decideRelease, latestStoreBuilds } from './ota.mj
 import {
   checkSmoke,
   newestRecords,
+  readMarker,
   recordDigest,
   recordsFromMarker,
   recordsFromStatuses,
@@ -286,6 +289,115 @@ describe('store notes', () => {
     assert.deepEqual(extractWhatsNew("## What's new\n\nNone of the screens freeze anymore.\n"), [
       'None of the screens freeze anymore.',
     ]);
+  });
+});
+
+describe('smoke test: --skip-build', () => {
+  it('should record a pass only for the commit the app was built from', (t) => {
+    // The real smoke.mjs in a throwaway repo, with stand-ins for the build, server and devices.
+    const repo = mkdtempSync(path.join(tmpdir(), 'splitpro-smoke-'));
+    t.after(() => rmSync(repo, { recursive: true, force: true }));
+    const write = (file, text) => {
+      mkdirSync(path.dirname(path.join(repo, file)), { recursive: true });
+      writeFileSync(path.join(repo, file), text);
+    };
+    const scripts = fileURLToPath(new URL('..', import.meta.url));
+    cpSync(scripts, path.join(repo, 'mobile/scripts'), { recursive: true });
+    const apk = 'mobile/android/app/build/outputs/apk/release/app-release.apk';
+    write(
+      'mobile/scripts/smoke/native.mjs',
+      `import { cpSync, mkdirSync } from 'node:fs';
+      import path from 'node:path';
+      export const buildApp = (mobileDir) => {
+        const artifact = path.join(mobileDir, '..', '${apk}');
+        mkdirSync(path.dirname(artifact), { recursive: true });
+        cpSync(path.join(mobileDir, 'app.txt'), artifact);
+        return { artifact };
+      };`,
+    );
+    write(
+      'mobile/scripts/smoke/server.mjs',
+      'export const startServer = async () => ({ stop() {} });',
+    );
+    write('mobile/scripts/smoke/seed.mjs', '');
+    write('mobile/scripts/smoke/expectations.mjs', 'export const verifyServerState = () => [];');
+    write(
+      'mobile/scripts/smoke/devices.mjs',
+      `export const androidHome = () => process.env.ANDROID_HOME;
+      export const androidDevice = async () => ({ serial: 'fake', stop() {} });
+      export const installAndroid = () => {};
+      export const iosDevice = () => {};
+      export const installIos = () => {};`,
+    );
+    write('sdk/platform-tools/adb', '');
+    write('node_modules/x', '');
+    write('mobile/node_modules/x', '');
+    write('.gitignore', 'node_modules\nmobile/android\nsdk\nout\n');
+
+    const git = (...args) =>
+      execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...args], {
+        cwd: repo,
+        encoding: 'utf8',
+      }).trim();
+    const commitApp = (text) => {
+      write('mobile/app.txt', text);
+      git('add', '.');
+      git('commit', '-qm', text);
+      return git('rev-parse', 'HEAD');
+    };
+    const smoke = (...args) => {
+      const run = spawnSync(
+        process.execPath,
+        [
+          path.join(repo, 'mobile/scripts/smoke/smoke.mjs'),
+          '--platform',
+          'android',
+          '--no-report',
+          ...args,
+        ],
+        {
+          cwd: repo,
+          encoding: 'utf8',
+          env: {
+            ...process.env,
+            ANDROID_HOME: path.join(repo, 'sdk'),
+            JAVA_HOME: repo,
+            MAESTRO_BIN: '/usr/bin/true',
+            SMOKE_DATABASE_URL: 'unused',
+            SMOKE_OUT_DIR: path.join(repo, 'out'),
+            GITHUB_STEP_SUMMARY: '',
+          },
+        },
+      );
+      return run.stdout + run.stderr;
+    };
+    const recorded = (commit) => readMarker(commit, { cwd: repo })?.platforms.android.state;
+    const refused = (commit) => {
+      assert.match(smoke('--skip-build'), /isn't known to be from/);
+      assert.equal(recorded(commit), undefined);
+    };
+
+    git('init', '-q');
+    const built = commitApp('one');
+    smoke('--build-only');
+    assert.equal(recorded(built), undefined);
+    const log = smoke('--skip-build');
+    assert.equal(recorded(built), 'success', log);
+
+    // The app is still the last commit's.
+    refused(commitApp('two'));
+    // Built with uncommitted changes that are gone now.
+    write('mobile/app.txt', 'uncommitted');
+    smoke('--build-only');
+    git('checkout', '-q', '.');
+    refused(git('rev-parse', 'HEAD'));
+    // Built from this commit, then replaced by another build.
+    const replaced = commitApp('three');
+    smoke('--build-only');
+    write(apk, 'another build');
+    refused(replaced);
+    smoke();
+    assert.equal(recorded(replaced), 'success');
   });
 });
 

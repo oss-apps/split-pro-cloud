@@ -9,7 +9,8 @@
 // Options:
 //   --platform <p>   android, ios or all (default: all; iOS needs a Mac)
 //   --build-only     only build the release app(s), e.g. before CI starts the emulator
-//   --skip-build     reuse the last build (only when nothing changed since)
+//   --skip-build     reuse the last build; refused unless it's from this commit (with uncommitted
+//                    changes any build will do, as nothing is recorded)
 //   --no-report      don't post the result as a GitHub commit status
 //   --keep           leave the server, emulator and simulator running afterwards
 //   --ci             CI mode: use the running emulator and the x86_64 ABI
@@ -22,6 +23,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { STATUS_CONTEXT, originRepo, writeMarker } from '../release/smoke-gate.mjs';
+import { clearStamp, isBuildOf, stampBuild } from './build-stamp.mjs';
 import { flowEnv } from './config.mjs';
 import { androidDevice, androidHome, installAndroid, iosDevice, installIos } from './devices.mjs';
 import { buildApp } from './native.mjs';
@@ -74,6 +76,26 @@ const dirtyFiles = () =>
   )
     .split('\n')
     .filter(Boolean);
+
+/** Whether the checkout is still exactly `commit`: it can change while a build or the flows run. */
+const isCleanAt = (commit) => commit === git('rev-parse', 'HEAD') && !dirtyFiles().length;
+
+const ARTIFACTS = {
+  android: path.join(mobileDir, 'android/app/build/outputs/apk/release/app-release.apk'),
+  ios: path.join(mobileDir, 'ios/build/Build/Products/Release-iphonesimulator/SplitPro.app'),
+};
+
+/** Before anything runs, so a refusal records nothing: it says nothing about the commit. */
+const checkEarlierBuilds = (platforms, commit, dirty) =>
+  platforms.forEach((platform) => {
+    const artifact = ARTIFACTS[platform];
+    if (!existsSync(artifact)) throw new Error(`No earlier ${platform} build at ${artifact}.`);
+    if (!dirty.length && !isBuildOf(artifact, commit)) {
+      throw new Error(
+        `--skip-build: the ${platform} build at ${artifact} isn't known to be from ${commit.slice(0, 12)}. Run without --skip-build.`,
+      );
+    }
+  });
 
 const findJava = () => {
   if (process.env.JAVA_HOME) return process.env.JAVA_HOME;
@@ -233,6 +255,7 @@ const main = async () => {
   process.env.ANDROID_HOME = androidHome();
   const commit = git('rev-parse', 'HEAD');
   const dirty = dirtyFiles();
+  if (options.skipBuild) checkEarlierBuilds(options.platforms, commit, dirty);
   const results = {};
   try {
     await runSmoke({ options, commit, dirty, results });
@@ -276,18 +299,20 @@ const runSmoke = async ({ options, commit, dirty, results }) => {
   const builds = {};
   for (const platform of options.platforms) {
     if (options.skipBuild) {
-      const artifact =
-        'android' === platform
-          ? path.join(mobileDir, 'android/app/build/outputs/apk/release/app-release.apk')
-          : path.join(mobileDir, 'ios/build/Build/Products/Release-iphonesimulator/SplitPro.app');
-      if (!existsSync(artifact)) throw new Error(`No earlier ${platform} build at ${artifact}.`);
-      builds[platform] = { artifact, fingerprint: null };
+      builds[platform] = { artifact: ARTIFACTS[platform], fingerprint: null };
       continue;
     }
+    clearStamp(ARTIFACTS[platform]);
     builds[platform] = buildApp(mobileDir, platform, {
       abi: options.ci ? 'x86_64' : 'arm64' === process.arch ? 'arm64-v8a' : 'x86_64',
       logFile: path.join(outRoot, `${platform}-build.log`),
     });
+    if (!dirty.length) {
+      if (!isCleanAt(commit)) {
+        throw new Error(`The checkout changed during the ${platform} build. Run it again.`);
+      }
+      stampBuild(builds[platform].artifact, commit);
+    }
   }
   if (options.buildOnly) {
     log('Built. Run again without --build-only (with --skip-build) to test.');
@@ -355,7 +380,11 @@ const runSmoke = async ({ options, commit, dirty, results }) => {
       };
       serverProblems.forEach((problem) => console.error(`✗ ${platform}: ${problem}`));
       const r = results[platform];
-      if (!dirty.length) {
+      if (r.passed && !dirty.length && !isCleanAt(commit)) {
+        console.warn(
+          `${platform}: the checkout changed during the run, so the pass isn't recorded.`,
+        );
+      } else if (!dirty.length) {
         recordResult({
           commit,
           platform,
