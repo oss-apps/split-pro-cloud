@@ -1,0 +1,29 @@
+# Throwaway: runs the smoke workflow the way Mobile release does, without releasing anything.
+name: Scratch gate
+on: pull_request
+permissions:
+  contents: read
+jobs:
+  smoke-android:
+    permissions:
+      contents: read
+      statuses: write
+    uses: ./.github/workflows/mobile-smoke.yml
+    with:
+      ref: 6bd732cd529d5011e20b8fd59425784d1ae7bd37
+      skip-if-passed: true
+  smoke-gate:
+    needs: smoke-android
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      statuses: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: 6bd732cd529d5011e20b8fd59425784d1ae7bd37
+          persist-credentials: false
+          sparse-checkout: mobile/scripts/release
+      - run: node mobile/scripts/release/ota.mjs gate --commit "$(git rev-parse HEAD)" --github --platforms android
+        env:
+          GH_TOKEN: ${{ github.token }}
