@@ -335,9 +335,14 @@ describe('store notes', () => {
     ]) {
       assert.deepEqual(extractWhatsNew(body), [], String(body));
     }
-    assert.deepEqual(extractWhatsNew("## What's new\n\nNone of the screens freeze anymore.\n"), [
+    for (const line of [
       'None of the screens freeze anymore.',
-    ]);
+      'No-fee settle ups.',
+      'No-one gets left out of a group invite.',
+      'No more freezing on launch.',
+    ]) {
+      assert.deepEqual(extractWhatsNew(`## What's new\n\n- ${line}\n`), [line]);
+    }
   });
 });
 
