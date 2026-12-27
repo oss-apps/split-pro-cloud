@@ -27,6 +27,7 @@ import { translatePayersPaid } from '~/utils/payerText';
 import { toSignedUIString, toUIString } from '~/utils/numbers';
 import { SHARE_TONE_CLASS, getNetForUser, getNetShareLabel } from '~/utils/expenseLabels';
 import Link from 'next/link';
+import { LongList } from '~/components/ui/long-list';
 import { RowList } from '~/components/ui/row-list';
 import { CategoryIcon } from '~/components/ui/categoryIcons';
 import { useAppConfig } from '~/hooks/useAppConfig';
@@ -443,83 +444,88 @@ const BalancePage: NextPageWithUser = ({ user }) => {
         {expenseSearch.isFiltering && !expenseSearch.filtered?.length ? (
           <EmptyState id="group-search" onAction={expenseSearch.clear} />
         ) : null}
-        {expenseSearch.filtered?.map((e, index, expenses) => {
-          const youPaid = e.paidBy === user.id;
-          const isSettlement = e.splitType === SplitType.SETTLEMENT;
-          const receiver = isSettlement
-            ? e.expenseParticipants.find((p) => p.userId !== e.paidBy)
-            : undefined;
-          const yourShare = getNetShareLabel(getNetForUser(e, user.id));
+        <LongList key={expenseSearch.listKey} items={expenseSearch.filtered ?? []}>
+          {(e, index, expenses) => {
+            const youPaid = e.paidBy === user.id;
+            const isSettlement = e.splitType === SplitType.SETTLEMENT;
+            const receiver = isSettlement
+              ? e.expenseParticipants.find((p) => p.userId !== e.paidBy)
+              : undefined;
+            const yourShare = getNetShareLabel(getNetForUser(e, user.id));
 
-          return (
-            <Fragment key={e.id}>
-              {isNewMonth(e.expenseDate, expenses[index - 1]?.expenseDate) ? (
-                <MonthHeader date={e.expenseDate} />
-              ) : null}
-              <Link
-                href={`/groups/${groupId}/expenses/${e.id}`}
-                className="flex items-center justify-between gap-2 px-2 py-2"
-              >
-                {/* min-w-0 lets a long "… and 2 others paid …" line wrap instead of overlapping */}
-                <div className="flex min-w-0 items-center gap-4">
-                  <DateColumn date={e.expenseDate} />
-                  <div>
-                    <CategoryIcon category={e.category} className="h-5 w-5 text-muted-foreground" />
-                  </div>
-                  <div>
-                    {!isSettlement ? (
-                      <p className="flex items-center gap-1 text-sm lg:text-base">
-                        <span className="max-w-[180px] truncate lg:max-w-md">{e.name}</span>
-                        {e.recurringId ? <RepeatIcon /> : null}
-                      </p>
-                    ) : null}
-                    <p
-                      className={`flex text-left ${isSettlement ? 'text-sm text-muted-foreground' : 'text-xs text-muted-foreground'}`}
-                    >
-                      <span className="text-[10px]">{isSettlement ? '  🎉  ' : null}</span>
-                      {(() => {
-                        const amount = `${e.currency} ${toSignedUIString(e.amount)}`;
-                        const name = e.paidByUser.name ?? e.paidByUser.email;
-                        if (!receiver) {
-                          return (
-                            translatePayersPaid(t, e.expenseParticipants, user.id, amount) ??
-                            (youPaid
-                              ? t('expense.you_paid', { amount })
-                              : t('expense.user_paid', { name, amount }))
-                          );
-                        }
-                        if (youPaid) {
-                          return t('group.you_paid_to', {
-                            receiver: receiver.user.name ?? receiver.user.email,
-                            amount,
-                          });
-                        }
-                        return receiver.userId === user.id
-                          ? t('group.user_paid_you', { name, amount })
-                          : t('group.user_paid_to', {
-                              name,
+            return (
+              <Fragment key={e.id}>
+                {isNewMonth(e.expenseDate, expenses[index - 1]?.expenseDate) ? (
+                  <MonthHeader date={e.expenseDate} />
+                ) : null}
+                <Link
+                  href={`/groups/${groupId}/expenses/${e.id}`}
+                  className="flex items-center justify-between gap-2 px-2 py-2"
+                >
+                  {/* min-w-0 lets a long "… and 2 others paid …" line wrap instead of overlapping */}
+                  <div className="flex min-w-0 items-center gap-4">
+                    <DateColumn date={e.expenseDate} />
+                    <div>
+                      <CategoryIcon
+                        category={e.category}
+                        className="h-5 w-5 text-muted-foreground"
+                      />
+                    </div>
+                    <div>
+                      {!isSettlement ? (
+                        <p className="flex items-center gap-1 text-sm lg:text-base">
+                          <span className="max-w-[180px] truncate lg:max-w-md">{e.name}</span>
+                          {e.recurringId ? <RepeatIcon /> : null}
+                        </p>
+                      ) : null}
+                      <p
+                        className={`flex text-left ${isSettlement ? 'text-sm text-muted-foreground' : 'text-xs text-muted-foreground'}`}
+                      >
+                        <span className="text-[10px]">{isSettlement ? '  🎉  ' : null}</span>
+                        {(() => {
+                          const amount = `${e.currency} ${toSignedUIString(e.amount)}`;
+                          const name = e.paidByUser.name ?? e.paidByUser.email;
+                          if (!receiver) {
+                            return (
+                              translatePayersPaid(t, e.expenseParticipants, user.id, amount) ??
+                              (youPaid
+                                ? t('expense.you_paid', { amount })
+                                : t('expense.user_paid', { name, amount }))
+                            );
+                          }
+                          if (youPaid) {
+                            return t('group.you_paid_to', {
                               receiver: receiver.user.name ?? receiver.user.email,
                               amount,
                             });
-                      })()}{' '}
-                    </p>
-                  </div>
-                </div>
-                {isSettlement ? null : (
-                  <div className="min-w-10 shrink-0">
-                    <div className={`text-right text-xs ${SHARE_TONE_CLASS[yourShare.tone]}`}>
-                      {t(`share.${yourShare.kind}`)}
-                    </div>
-                    <div className={`text-right ${SHARE_TONE_CLASS[yourShare.tone]}`}>
-                      <span className="font-light ">{e.currency}</span>{' '}
-                      {toUIString(yourShare.amount)}
+                          }
+                          return receiver.userId === user.id
+                            ? t('group.user_paid_you', { name, amount })
+                            : t('group.user_paid_to', {
+                                name,
+                                receiver: receiver.user.name ?? receiver.user.email,
+                                amount,
+                              });
+                        })()}{' '}
+                      </p>
                     </div>
                   </div>
-                )}
-              </Link>
-            </Fragment>
-          );
-        })}
+                  {isSettlement ? null : (
+                    <div className="min-w-10 shrink-0">
+                      <div className={`text-right text-xs ${SHARE_TONE_CLASS[yourShare.tone]}`}>
+                        {t(`share.${yourShare.kind}`)}
+                      </div>
+                      <div className={`text-right ${SHARE_TONE_CLASS[yourShare.tone]}`}>
+                        <span className="font-light ">{e.currency}</span>{' '}
+                        {toUIString(yourShare.amount)}
+                      </div>
+                    </div>
+                  )}
+                </Link>
+              </Fragment>
+            );
+          }}
+        </LongList>
         {groupDetailQuery.data &&
         !expensesQuery.data &&
         (expensesQuery.isError || expensesQuery.isPaused) ? (

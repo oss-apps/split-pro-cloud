@@ -1,5 +1,6 @@
 import { EmptyState } from '~/components/EmptyState';
 import Router from 'next/router';
+import { LongList } from '~/components/ui/long-list';
 import { RowList } from '~/components/ui/row-list';
 import Head from 'next/head';
 import MainLayout from '~/components/Layout/MainLayout';
@@ -91,56 +92,58 @@ const ActivityPage: NextPageWithUser = ({ user }) => {
                 ) : !expensesQuery.data?.length ? (
                   <EmptyState id="activity-new" onAction={() => void Router.push('/add')} />
                 ) : null}
-                {expensesQuery.data?.map((e, index, expenses) => (
-                  <Fragment key={e.expenseId}>
-                    <Link
-                      href={`${e.expense.groupId ? `/groups/${e.expense.groupId}/` : '/'}expenses/${e.expenseId}`}
-                      className="flex  gap-2"
-                    >
-                      <div className="mt-1">
-                        <UserAvatar user={e.expense.paidByUser} size={30} />
-                      </div>
-                      <div>
-                        {e.expense.deletedByUser ? (
-                          <p className="text-destructive opacity-70">
-                            <ActivitySentence expense={e.expense} userId={user.id} />
-                          </p>
-                        ) : (
-                          <p className="text-foreground">
-                            <ActivitySentence expense={e.expense} userId={user.id} />
-                            {e.expense.splitType !== SplitType.SETTLEMENT &&
-                            e.expense.recurringId ? (
-                              <RepeatIcon className="ml-1 inline align-[-1px]" />
-                            ) : null}
-                          </p>
-                        )}
-
-                        <div>
-                          {getPaymentString(
-                            t,
-                            user,
-                            e.expense.amount,
-                            e.expense.paidBy,
-                            e.amount,
-                            e.expense.splitType === SplitType.SETTLEMENT,
-                            e.expense.currency,
-                            !!e.expense.deletedBy,
-                          )}
+                <LongList items={expensesQuery.data ?? []}>
+                  {(e, index, expenses) => (
+                    <Fragment key={e.expenseId}>
+                      <Link
+                        href={`${e.expense.groupId ? `/groups/${e.expense.groupId}/` : '/'}expenses/${e.expenseId}`}
+                        className="flex  gap-2"
+                      >
+                        <div className="mt-1">
+                          <UserAvatar user={e.expense.paidByUser} size={30} />
                         </div>
-                        <p className="text-xs text-muted-foreground">
-                          {formatShortDate(
-                            e.expense.expenseDate,
-                            undefined,
-                            dateLocale(i18n.language),
+                        <div>
+                          {e.expense.deletedByUser ? (
+                            <p className="text-destructive opacity-70">
+                              <ActivitySentence expense={e.expense} userId={user.id} />
+                            </p>
+                          ) : (
+                            <p className="text-foreground">
+                              <ActivitySentence expense={e.expense} userId={user.id} />
+                              {e.expense.splitType !== SplitType.SETTLEMENT &&
+                              e.expense.recurringId ? (
+                                <RepeatIcon className="ml-1 inline align-[-1px]" />
+                              ) : null}
+                            </p>
                           )}
-                        </p>
-                      </div>
-                    </Link>
-                    {isFeedAdPosition(index, expenses.length, true) ? (
-                      <AdSlot listGap="gap-4" index={index} />
-                    ) : null}
-                  </Fragment>
-                ))}
+
+                          <div>
+                            {getPaymentString(
+                              t,
+                              user,
+                              e.expense.amount,
+                              e.expense.paidBy,
+                              e.amount,
+                              e.expense.splitType === SplitType.SETTLEMENT,
+                              e.expense.currency,
+                              !!e.expense.deletedBy,
+                            )}
+                          </div>
+                          <p className="text-xs text-muted-foreground">
+                            {formatShortDate(
+                              e.expense.expenseDate,
+                              undefined,
+                              dateLocale(i18n.language),
+                            )}
+                          </p>
+                        </div>
+                      </Link>
+                      {isFeedAdPosition(index, expenses.length, true) ? (
+                        <AdSlot listGap="gap-4" index={index} />
+                      ) : null}
+                    </Fragment>
+                  )}
+                </LongList>
               </>
             )}
           </RowList>
