@@ -20,8 +20,10 @@ import {
   getDefaultSelection,
   getSettleUpDestinations,
   getSettleableCurrencies,
+  readSettleUpAmount,
   resolveSelection,
 } from '~/utils/settleUp';
+import { toAmountText } from '~/utils/amountInput';
 import { parseDateInput } from '~/utils/dates';
 import { type DraftKey, keyForDraft } from '~/utils/draftKey';
 import { type TFunction } from 'i18next';
@@ -57,8 +59,8 @@ export const SettleUp: React.FC<{
   const selectedDestination = 'ok' === resolved.status ? resolved.destination : undefined;
   // With only "All balances" there is nothing to choose, unless that choice was dropped.
   const showDestinations = destinations.some((d) => 'all' !== d.id) || !selectedDestination;
-  const value = parseFloat(amount);
-  const canSave = !!breakdown && !!selectedDestination && Number.isFinite(value) && 0 < value;
+  const { value } = readSettleUpAmount(amount, { currency });
+  const canSave = !!breakdown && !!selectedDestination && 0 < value;
 
   // Balances can change while the drawer is open. Never pay a different destination than the one
   // that was picked: drop the choice and ask again.
@@ -72,7 +74,7 @@ export const SettleUp: React.FC<{
 
   function selectDestination(destination: SettleUpDestination | SettleUpSelection | undefined) {
     setSelection(destination ? { id: destination.id, amount: destination.amount } : undefined);
-    setAmount(destination ? toFixedNumber(Math.abs(destination.amount)).toString() : '');
+    setAmount(destination ? toAmountText(toFixedNumber(Math.abs(destination.amount))) : '');
     setSelectionChanged(false);
   }
 
