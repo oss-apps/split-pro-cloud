@@ -109,6 +109,10 @@ const hideMiddlewareFromBrowser = (
   definitions[key] = '[]';
 };
 
+if (process.env.TURBOPACK && 'production' === process.env.NODE_ENV) {
+  throw new Error('Build with webpack: Turbopack skips the webpack() changes in next.config.js');
+}
+
 const config = {
   reactStrictMode: true,
   async headers() {
@@ -150,8 +154,15 @@ const config = {
   transpilePackages: ['geist'],
   webpack(
     /** @type {any} */ webpackConfig,
-    /** @type {{ dev: boolean, isServer: boolean }} */ { dev, isServer },
+    /** @type {{ buildId: string, dev: boolean, isServer: boolean, webpack: any }} */
+    { buildId, dev, isServer, webpack },
   ) {
+    if (isServer) {
+      // For src/pages/api/build-id.ts
+      webpackConfig.plugins.push(
+        new webpack.DefinePlugin({ 'process.env.APP_BUILD_ID': JSON.stringify(buildId) }),
+      );
+    }
     if (!isServer && !dev) {
       hideMiddlewareFromBrowser(webpackConfig);
     }
