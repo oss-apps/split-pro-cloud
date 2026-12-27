@@ -22,8 +22,8 @@ import { Avatar, ListRow, Sheet, SheetHeader, Text } from '@/components/ui';
 import { haptics } from '@/lib/haptics';
 import {
   type Participant,
+  canSwitchSplitType,
   getUnreadableSplit,
-  hasUnreadableSplit,
   isSplitWaitingForInvite,
   useAddExpenseStore,
 } from '@/store/addExpenseStore';
@@ -84,15 +84,8 @@ const SplitInputs: React.FC<{
   const canSplitScreenClosed = useAddExpenseStore((s) => s.canSplitScreenClosed);
   const { addOrUpdateParticipant } = useAddExpenseStore((s) => s.actions);
   const unreadable = useAddExpenseStore(useShallow(getUnreadableSplit));
-  const [texts, setTexts] = useState<Record<string, string>>(() =>
-    Object.fromEntries(
-      participants.map((participant) => [
-        participant.id,
-        // One that couldn't be read is still there to fix when the editor opens again
-        unreadable[participant.id] ?? getSplitInputText(participant, splitType),
-      ]),
-    ),
-  );
+  // Only what was typed here: everyone else's value is the form's, which a returning invite changes
+  const [texts, setTexts] = useState<Record<string, string>>({});
 
   const statusText = useStatusText(getSplitStatus(splitType, participants, amount), currency);
   const isEqual = SplitType.EQUAL === splitType;
@@ -162,7 +155,7 @@ const SplitInputs: React.FC<{
                   <View style={styles.valueField}>
                     {prefix ? <Text color="secondaryLabel">{prefix}</Text> : null}
                     <TextInput
-                      // Someone whose invite returned while this is open has no text here yet
+                      // One that couldn't be read is still there to fix when the editor opens again
                       value={
                         texts[participant.id] ??
                         unreadable[participant.id] ??
@@ -255,7 +248,7 @@ export const SplitEditorSheet: React.FC = () => {
   const { setSplitType, setSplitScreenOpen } = useAddExpenseStore((s) => s.actions);
   const keyboardHeight = useKeyboardRoom();
 
-  const readable = !useAddExpenseStore(hasUnreadableSplit);
+  const canSwitchType = useAddExpenseStore(canSwitchSplitType);
   const { canConfirm, canDismiss } = useAddExpenseStore(useShallow(getSplitEditorClosing));
 
   const editableType = SplitType.SETTLEMENT === splitType ? SplitType.EQUAL : splitType;
@@ -283,11 +276,10 @@ export const SplitEditorSheet: React.FC = () => {
           selectedIndex={SPLIT_TYPES.indexOf(editableType)}
           // The selected segment on Android, behind the label; iOS draws the system control.
           tintColor={colors.tintContainer as string}
-          // An unreadable value counts as 0: another type would start from a valid split without it.
-          enabled={!isWaitingForInvite && readable}
+          enabled={canSwitchType}
           onChange={({ nativeEvent }) => {
             const type = SPLIT_TYPES[nativeEvent.selectedSegmentIndex];
-            if (type && type !== splitType && readable) {
+            if (type && type !== splitType && canSwitchType) {
               haptics.selection();
               setSplitType(type);
             }
@@ -309,7 +301,12 @@ export const SplitEditorSheet: React.FC = () => {
           isWaitingForInvite ? styles.disabled : null,
         ]}
       >
-        <SplitInputs key={splitType} splitType={editableType} disabled={isWaitingForInvite} />
+        <SplitInputs
+          // Starts over once an invite returned: its value may have gone to someone in the form
+          key={`${splitType}-${isWaitingForInvite}`}
+          splitType={editableType}
+          disabled={isWaitingForInvite}
+        />
       </ScrollView>
     </Sheet>
   );

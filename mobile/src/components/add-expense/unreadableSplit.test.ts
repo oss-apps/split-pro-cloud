@@ -149,11 +149,11 @@ const setAmount = (amount: number) => {
 
 SPLIT_TYPES.forEach((splitType) =>
   test(`${splitType}: the editor closes with an amount over the limit, and Save refuses it`, () => {
+    openEditor(splitType);
+    assert.equal(state().splitType, splitType);
     for (const amount of [25_000_000, -25_000_000]) {
       setAmount(amount);
       actions.setCurrency('IDR');
-      openEditor(splitType);
-      assert.equal(state().splitType, splitType);
       assert.equal(state().canSplitScreenClosed, false);
       assert.deepEqual(closing(), { canConfirm: true, canDismiss: true });
       assert.deepEqual(getSaveProblem(state()), { reason: 'amount_too_large', field: 'amount' });
@@ -162,9 +162,9 @@ SPLIT_TYPES.forEach((splitType) =>
 );
 
 test('a refused value keeps the editor open until it is fixed, also over the limit', () => {
+  openEditor(SplitType.SHARE);
   for (const amount of [3000, 25_000_000]) {
     setAmount(amount);
-    openEditor(SplitType.SHARE);
     type(friend.id, '1.2.3');
     assert.deepEqual(closing(), { canConfirm: false, canDismiss: false });
     type(friend.id, '');
@@ -172,6 +172,20 @@ test('a refused value keeps the editor open until it is fixed, also over the lim
     type(friend.id, '1');
     assert.deepEqual(closing(), { canConfirm: true, canDismiss: true });
   }
+});
+
+test('changing the split type over the limit, then lowering the amount, saves the right shares', () => {
+  setAmount(50_000_000);
+  openEditor(SplitType.PERCENTAGE);
+  openEditor(SplitType.EQUAL);
+  dismiss();
+  assert.deepEqual(getSaveProblem(state()), { reason: 'amount_too_large', field: 'amount' });
+  setAmount(5_000_000);
+  assert.equal(getSaveProblem(state()), undefined);
+  assert.deepEqual(getExpenseToSave(state()).participants, [
+    { userId: me.id, amount: 2_500_000 },
+    { userId: friend.id, amount: -2_500_000 },
+  ]);
 });
 
 test('while an invite is pending the editor can be dismissed, whatever is in it', () => {
@@ -197,13 +211,12 @@ test('in every state the editor can be closed, unless it shows a refused value t
               actions.resetState();
               actions.setDescription('Dinner');
               people.slice(1).forEach((person) => actions.addOrUpdateParticipant(person));
-              setAmount(amount);
               if (SplitType.SETTLEMENT === splitType) {
                 useAddExpenseStore.setState({ splitType });
-                actions.setAmount(amount);
               } else {
                 actions.setSplitType(splitType);
               }
+              setAmount(amount);
               if (SplitType.EQUAL === splitType) {
                 state().participants.forEach((p, index) =>
                   actions.addOrUpdateParticipant({

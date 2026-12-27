@@ -1,5 +1,6 @@
 import {
   type Participant,
+  canSwitchSplitType,
   formatSplitShare,
   getRemainingPercentage,
   isSplitWaitingForInvite,
@@ -13,7 +14,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs';
 import { Input } from '../ui/input';
 import { useState } from 'react';
 import { SplitType } from '@prisma/client';
-import { toFixedNumber, toInteger, toSignedUIString } from '~/utils/numbers';
+import { isAmountWithinLimit, toFixedNumber, toInteger, toSignedUIString } from '~/utils/numbers';
 import { translateMessage } from '~/utils/i18nMessages';
 import { useTranslation } from 'react-i18next';
 import { PaidBySection } from './PaidBySection';
@@ -23,6 +24,9 @@ export const SplitTypeSection: React.FC = () => {
   const canSplitScreenClosed = useAddExpenseStore((s) => s.canSplitScreenClosed);
   const splitType = useAddExpenseStore((s) => s.splitType);
   const splitScreenOpen = useAddExpenseStore((s) => s.splitScreenOpen);
+  // No split of an amount over the limit is ever complete, so nothing in there could fix it. Saving
+  // is off until the amount is lowered.
+  const isAmountTooLarge = useAddExpenseStore((s) => !isAmountWithinLimit(s.amount));
 
   const { setSplitScreenOpen } = useAddExpenseStore((s) => s.actions);
 
@@ -43,7 +47,7 @@ export const SplitTypeSection: React.FC = () => {
         shouldCloseOnAction
         dismissible={false}
         actionTitle={t('common.save')}
-        actionDisabled={!canSplitScreenClosed}
+        actionDisabled={!canSplitScreenClosed && !isAmountTooLarge}
         open={splitScreenOpen}
         onOpenChange={(open) => setSplitScreenOpen(open)}
       >
@@ -57,6 +61,7 @@ const SplitExpenseForm: React.FC = () => {
   const { t, i18n } = useTranslation();
   const splitType = useAddExpenseStore((s) => s.splitType);
   const isWaitingForInvite = useAddExpenseStore(isSplitWaitingForInvite);
+  const canSwitchType = useAddExpenseStore(canSwitchSplitType);
   const { setSplitType } = useAddExpenseStore((s) => s.actions);
 
   return (
@@ -72,19 +77,19 @@ const SplitExpenseForm: React.FC = () => {
         onValueChange={(v) => setSplitType(v as SplitType)}
       >
         <TabsList className="w-full justify-between">
-          <TabsTrigger className="text-xs" value={SplitType.EQUAL}>
+          <TabsTrigger className="text-xs" disabled={!canSwitchType} value={SplitType.EQUAL}>
             <Equal className="h-5 w-5" />
           </TabsTrigger>
-          <TabsTrigger className="text-xs" value={SplitType.PERCENTAGE}>
+          <TabsTrigger className="text-xs" disabled={!canSwitchType} value={SplitType.PERCENTAGE}>
             <Percent className="h-5 w-5" />
           </TabsTrigger>
-          <TabsTrigger className="text-xs" value={SplitType.EXACT}>
+          <TabsTrigger className="text-xs" disabled={!canSwitchType} value={SplitType.EXACT}>
             <DollarSign className="h-5 w-5" />
           </TabsTrigger>
-          <TabsTrigger className="text-xs" value={SplitType.SHARE}>
+          <TabsTrigger className="text-xs" disabled={!canSwitchType} value={SplitType.SHARE}>
             <BarChart2 className="h-5 w-5" />
           </TabsTrigger>
-          <TabsTrigger className="text-xs" value={SplitType.ADJUSTMENT}>
+          <TabsTrigger className="text-xs" disabled={!canSwitchType} value={SplitType.ADJUSTMENT}>
             <Plus className="h-5 w-5" />
           </TabsTrigger>
         </TabsList>

@@ -17,7 +17,13 @@ import { type DraftKey, keyForDraft } from '~/utils/draftKey';
 import { computeOwedCents, isValidOwed } from '~/utils/exactSplit';
 import { type Payer, getPrimaryPayer, getStoredPayers } from '~/utils/multiPayer';
 import { toAnchoredAmounts, toExpenseInput } from '~/utils/multiPayerSplit';
-import { MAX_AMOUNT_CENTS, sumHundredths, toFixedNumber, toInteger } from '~/utils/numbers';
+import {
+  MAX_AMOUNT_CENTS,
+  isAmountWithinLimit,
+  sumHundredths,
+  toFixedNumber,
+  toInteger,
+} from '~/utils/numbers';
 import { InvalidExpenseError } from '~/utils/splits';
 
 export type Participant = User & { amount?: number; splitShare?: number };
@@ -462,6 +468,34 @@ export const isSplitWaitingForInvite = (state: Pick<AddExpenseState, 'pendingInv
   0 < Object.keys(state.pendingInviteSplit).length;
 
 /**
+ * Whether the split type can be changed. The new split is built from what everyone owes now, so not
+ * while that isn't known: a value can't be read, or the amounts are too large to be stored and are
+ * held as 0 (see `calculateParticipantSplit`). Built from those, the payer would owe everything.
+ */
+export const canSwitchSplitType = (
+  state: Pick<
+    AddExpenseState,
+    | 'amount'
+    | 'participants'
+    | 'splitType'
+    | 'canSplitScreenClosed'
+    | 'unreadableSplit'
+    | 'pendingInviteSplit'
+  >,
+) => {
+  const isHeldAsZero =
+    0 !== state.amount &&
+    !state.canSplitScreenClosed &&
+    state.participants.every((p) => 0 === toInteger(p.amount ?? 0));
+  return (
+    isAmountWithinLimit(state.amount) &&
+    !isHeldAsZero &&
+    !hasUnreadableSplit(state) &&
+    !isSplitWaitingForInvite(state)
+  );
+};
+
+/**
  * An invite whose placeholder left the form when a group was selected has returned. Its value goes
  * to the invitee if they are in the form (e.g. a group member) and have no value of their own,
  * else it is dropped. Nobody is added to the form.
@@ -575,8 +609,7 @@ export const useAddExpenseStore = create<AddExpenseState>()((set) => ({
     setAmountStr: (amountStr) => set({ amountStr }),
     setSplitType: (splitType) =>
       set((state) => {
-        // The new split would be built from the 0 an unreadable value counts as
-        if (isSplitWaitingForInvite(state) || hasUnreadableSplit(state)) {
+        if (!canSwitchSplitType(state)) {
           return {};
         }
 
