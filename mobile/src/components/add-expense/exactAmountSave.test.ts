@@ -1,6 +1,6 @@
 /**
- * An exact amount that wasn't entered must not be saved as 0, although what was entered adds up.
- * Pressing Save checks `getSaveProblem` first (useSaveExpense).
+ * Exact amounts chosen before the amount: nothing is filled in that wasn't typed, a blank is 0, and
+ * they are saved only when they add up. Pressing Save checks `getSaveProblem` first (useSaveExpense).
  */
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
@@ -32,14 +32,16 @@ test('exact amounts are refused while none was entered', () => {
 });
 
 [0, 1].forEach((index) =>
-  test(`an exact amount for only person ${index} is refused until the other has a 0`, () => {
-    enterSplitText(state().participants[index]!, '100');
+  test(`the amount typed for person ${index} is saved once it adds up, with the other blank`, () => {
+    enterSplitText(state().participants[index]!, '60');
     assert.deepEqual(getSaveProblem(state()), SPLIT_MISMATCH);
     // Done is off, but the editor can still be left
     assert.deepEqual(getSplitEditorClosing(state()), { canConfirm: false, canDismiss: true });
 
-    enterSplitText(state().participants[1 - index]!, '0');
+    enterSplitText(state().participants[index]!, '100');
+    assert.equal(state().participants[1 - index]!.splitShare, undefined);
     assert.equal(getSaveProblem(state()), undefined);
+    assert.equal(getSplitEditorClosing(state()).canConfirm, true);
     assert.deepEqual(
       getExpenseToSave(state()).participants.map((p) => p.amount),
       0 === index ? [0, 0] : [100, -100],

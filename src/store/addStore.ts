@@ -342,10 +342,6 @@ const splitWithParticipants = (
 
 const isInSplit = (participant: Participant) => 0 !== participant.splitShare;
 
-/** Whether someone's exact amount wasn't entered. A 0 was, and only then do they owe nothing. */
-const isExactAmountMissing = (participants: Array<Participant>, splitType: SplitType) =>
-  SplitType.EXACT === splitType && participants.some((p) => undefined === p.splitShare);
-
 /** Whether the values are those of an even split between whoever is in it, so nothing was typed. */
 const isEvenSplit = (participants: Array<Participant>, splitType: SplitType) => {
   const values = participants.filter(isInSplit).map((p) => p.splitShare);
@@ -719,9 +715,14 @@ export const useAddExpenseStore = create<AddExpenseState>()((set) => ({
           return {};
         }
 
-        // Without an amount nobody owes anything to work the new values out from, nor while someone's
-        // exact amount is still to be entered
-        if (0 === state.amount || isExactAmountMissing(state.participants, state.splitType)) {
+        // Without an amount nobody owes anything to work the new values out from. The same while exact
+        // amounts don't add up yet because someone has no value.
+        if (
+          0 === state.amount ||
+          (SplitType.EXACT === state.splitType &&
+            !state.canSplitScreenClosed &&
+            state.participants.some((p) => undefined === p.splitShare))
+        ) {
           const participants = convertSplitValues(state.participants, state.splitType, splitType);
           return withEditSnapshot(state, {
             splitType,
@@ -1061,8 +1062,7 @@ const computeNets = (
   return {
     nets,
     fits,
-    canSplitScreenClosed:
-      result.canSplitScreenClosed && !isExactAmountMissing(participants, splitType),
+    canSplitScreenClosed: result.canSplitScreenClosed,
     tooLarge: !fits || (!result.canSplitScreenClosed && !!result.tooLarge),
   };
 };

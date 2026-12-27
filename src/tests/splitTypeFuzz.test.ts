@@ -6,8 +6,8 @@
  * so with nothing typed the split was uneven, and someone without a value was left out. There the
  * split must be the even one worked out here, and stay even when people are added or removed.
  * An even split on the screen is one with nothing typed, whoever made it so.
- * Also, exact amounts must all be entered, and even percentages that lose someone stay even, where
- * main had them add up to less than 100.
+ * Also, even percentages that lose someone stay even, where main had them add up to less than 100.
+ * Exact amounts are never filled in without an amount, and saved only when they add up.
  *
  * After such a difference one run continues with main's store on the same screen, so everything after
  * it is compared too. The other never copies a value: it compares again once both must be the same.
@@ -188,7 +188,7 @@ const FOUND: [Step[], number][] = [
   [[type(SHARE), change(0, 3), type(EQUAL), { do: 'add', person: 2 }], 1],
   [[type(EXACT), change(1, 30), type(EQUAL)], 1],
   [[change(2, 0), type(ADJUSTMENT), change(1, 5), type(EQUAL)], 2],
-  // An exact amount for one of two
+  // An exact amount for one of two, with the other blank or a 0
   [[type(EXACT), change(0, 100), amounts(100)], 1],
   [[type(EXACT), amounts(90), change(1, 90), change(0, 0)], 1],
   // An invite in even percentages that is someone already there, or fails
@@ -310,17 +310,24 @@ const run = (copiesValues: boolean) => {
           );
           assert.deepEqual(ours, theirs, 'values');
         }
-        if (EXACT === splitType && valuesOf(pr).some(([, value]) => undefined === value)) {
-          // Main read an exact amount that wasn't entered as 0. The stored amount of an expense that
-          // is edited brings back its stored split, where all are entered.
-          (0 === amount ? [100, 90, 30, 0.05] : [amount]).forEach((entered) => {
-            const isStored = current.matchesEditSnapshot({
-              ...current.useAddExpenseStore.getState(),
-              amount: entered,
-            });
-            assert.deepEqual(saveWith(pr, entered), isStored ? saveWith(main, entered) : 'refused');
+        if (EXACT === splitType) {
+          // Saved only when what was entered adds up in whole cents, with a blank as 0
+          const isInCents = valuesOf(pr).every(
+            ([, value = 0]) => value === Number(value.toFixed(2)),
+          );
+          const entered = valuesOf(pr).reduce((sum, [, value]) => sum + toInteger(value ?? 0), 0);
+          [...(0 === amount ? [100, 90, 30, 0.05] : [amount]), entered / 100].forEach((total) => {
+            // The stored amount of an expense that is edited brings back its stored split
+            const next = { ...current.useAddExpenseStore.getState(), amount: total };
+            if (0 !== total && !current.matchesEditSnapshot(next)) {
+              const addsUp = isInCents && entered === Math.abs(toInteger(total));
+              assert.equal(
+                'refused' !== saveWith(pr, total),
+                addsUp,
+                `exact ${entered} of ${total}`,
+              );
+            }
           });
-          return;
         }
         // Selecting a group keeps a split changed by hand, which main's may not have been
         const isSameType = splitType === stateOf(main).splitType;
@@ -413,7 +420,8 @@ const run = (copiesValues: boolean) => {
         }
         const values = valuesOf(pr);
         const hasNoValue = values.some(([, value]) => undefined === value);
-        const isWorkedOut = 0 !== amount && !(EXACT === from && hasNoValue);
+        const isWorkedOut =
+          0 !== amount && !(EXACT === from && hasNoValue && !before.canSplitScreenClosed);
         act((store) => stateOf(store).actions.setSplitType(to));
         if (isWorkedOut) {
           // From what everyone owes, by the same code

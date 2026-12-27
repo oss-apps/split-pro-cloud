@@ -1,7 +1,7 @@
 /**
- * Pressing Save on the web's real form page. An exact amount that wasn't entered must not be saved
- * as 0, although what was entered adds up. The app's save is tested in mobile's
- * exactAmountSave.test.ts.
+ * Pressing Save on the web's real form page, after choosing exact amounts before the amount. Nothing
+ * is filled in that wasn't typed, a blank is 0, and it is saved only when the amounts add up. The
+ * app's save is tested in mobile's exactAmountSave.test.ts.
  */
 import assert from 'node:assert/strict';
 import { beforeEach, describe, it, mock } from 'node:test';
@@ -94,12 +94,13 @@ void describe('saving exact amounts on the web', () => {
 
   [0, 1].forEach(
     (index) =>
-      void it(`opens the split instead when only person ${index} has an amount, until the other has a 0`, async () => {
-        enter(index, 100);
+      void it(`saves the amount typed for person ${index} once it adds up, with the other blank`, async () => {
+        enter(index, 60);
         assert.equal(await pressSave(), undefined);
         assert.equal(state().splitScreenOpen, true);
 
-        enter(1 - index, 0);
+        enter(index, 100);
+        assert.equal(state().participants[1 - index]!.splitShare, undefined);
         assert.deepEqual(
           await pressSave(),
           0 === index
