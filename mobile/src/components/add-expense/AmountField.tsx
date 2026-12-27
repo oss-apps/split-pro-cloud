@@ -11,6 +11,12 @@ import {
   View,
 } from 'react-native';
 
+import {
+  enterAmount,
+  groupAmountText,
+  isUnreadableAmount,
+  leaveAmountText,
+} from '~/utils/amountInput';
 import { MAX_AMOUNT_CENTS, toInteger, toUIString } from '~/utils/numbers';
 
 import { Icon, Text, icons } from '@/components/ui';
@@ -21,13 +27,7 @@ import { PHONE_COLUMN } from '@/lib/twoPaneRule';
 import { isSplitWaitingForInvite, useAddExpenseStore } from '@/store/addExpenseStore';
 import { colors, layout, radii, spacing } from '@/theme/tokens';
 
-import {
-  applyAmountKey,
-  groupAmountInput,
-  parseAmountInput,
-  sanitizeAmountInput,
-  toggleAmountSign,
-} from './amountInput';
+import { applyAmountKey, isRefundText, toggleAmountSign } from './amountInput';
 import { AmountKeypad } from './AmountKeypad';
 import { getSplitStatus } from './splitStatus';
 
@@ -64,11 +64,11 @@ export const AmountField = forwardRef<
     haptics.selection();
     addOrUpdateParticipant({ ...person, splitShare: 0 === person.splitShare ? 1 : 0 });
   };
-  const isRefund = amountStr.startsWith('-');
+  const isRefund = isRefundText(amountStr, { currency });
   const { width, fontScale } = useWindowDimensions();
   const [focused, setFocused] = useState(false);
   // Keep grouping out of the editable value so the caret never jumps across a separator.
-  const displayed = focused ? amountStr : groupAmountInput(amountStr);
+  const displayed = focused ? amountStr : groupAmountText(amountStr, { currency });
   const mark = currencyMark(currency, 'USD' === currency);
   const placeholder = t('expense.amount_hero_placeholder');
   const fontSize = Math.min(
@@ -82,9 +82,9 @@ export const AmountField = forwardRef<
   const digitStyle = [styles.amount, { fontSize }];
 
   const onChangeAmount = (text: string) => {
-    const cleaned = sanitizeAmountInput(text);
-    setAmountStr(cleaned);
-    setAmount(parseAmountInput(cleaned));
+    const entered = enterAmount(text, { currency });
+    setAmountStr(entered.amountStr);
+    setAmount(entered.amount);
   };
 
   const amountBlock = (
@@ -108,7 +108,7 @@ export const AmountField = forwardRef<
           style={styles.refund}
           onPress={() => {
             haptics.selection();
-            onChangeAmount(toggleAmountSign(amountStr));
+            onChangeAmount(toggleAmountSign(amountStr, { currency }));
           }}
           accessibilityLabel={t('expense.toggle_refund')}
           accessibilityRole="switch"
@@ -141,7 +141,10 @@ export const AmountField = forwardRef<
               ref={ref}
               value={displayed}
               onFocus={() => setFocused(true)}
-              onBlur={() => setFocused(false)}
+              onBlur={() => {
+                setFocused(false);
+                setAmountStr(leaveAmountText(amountStr, { currency }));
+              }}
               onChangeText={onChangeAmount}
               selectionColor={colors.tint}
               cursorColor={colors.tint}
@@ -154,7 +157,9 @@ export const AmountField = forwardRef<
                 digitStyle,
                 styles.input,
                 focused && 'android' === Platform.OS && styles.androidEditor,
-                isAmountTooLarge ? styles.invalid : null,
+                isAmountTooLarge || isUnreadableAmount(amountStr, { currency })
+                  ? styles.invalid
+                  : null,
               ]}
             />
           </View>
@@ -203,7 +208,7 @@ export const AmountField = forwardRef<
       <AmountKeypad
         // The latest amount, not this render's: taps can come faster than renders.
         onKey={(key) =>
-          onChangeAmount(applyAmountKey(useAddExpenseStore.getState().amountStr, key))
+          onChangeAmount(applyAmountKey(useAddExpenseStore.getState().amountStr, key, { currency }))
         }
       />
     </View>

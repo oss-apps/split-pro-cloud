@@ -4,7 +4,12 @@ import { isAmountWithinLimit, toInteger } from '~/utils/numbers';
 import { getPayersDifference } from '~/utils/payerDraft';
 import { isSettlementBetweenTwo } from '~/utils/splits';
 
-import { hasNoPayer, hasUnresolvedInvite, type useAddExpenseStore } from '@/store/addExpenseStore';
+import {
+  hasNoPayer,
+  hasUnreadableSplit,
+  hasUnresolvedInvite,
+  type useAddExpenseStore,
+} from '@/store/addExpenseStore';
 
 type AddExpenseState = ReturnType<typeof useAddExpenseStore.getState>;
 
@@ -32,6 +37,7 @@ type SaveValidationState = Pick<
   | 'splitType'
   | 'manualSplit'
   | 'pendingInviteSplit'
+  | 'unreadableSplit'
   | 'paidBy'
   | 'payers'
 >;
@@ -86,7 +92,8 @@ export const getSaveProblem = (state: SaveValidationState): SaveProblem | undefi
     return { reason: 'payers_mismatch', field: 'payers' };
   }
 
-  if (!state.canSplitScreenClosed) {
+  // A value that can't be read counts as 0, which can add up without what was typed.
+  if (!state.canSplitScreenClosed || hasUnreadableSplit(state)) {
     return SplitType.EQUAL === state.splitType
       ? { reason: 'nobody_in_split', field: 'split' }
       : { reason: 'split_mismatch', field: 'split' };

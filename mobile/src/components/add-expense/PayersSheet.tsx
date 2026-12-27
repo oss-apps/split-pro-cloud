@@ -40,6 +40,7 @@ const PayersSheetContent: React.FC<{ open: boolean }> = ({ open }) => {
     amountCents,
     draft,
     participants.filter((p) => !isPendingInvite(p)).map((p) => p.id),
+    currency,
   );
   const money = (cents: number) => `${currency} ${toUIString(cents)}`;
 

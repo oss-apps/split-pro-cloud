@@ -3,6 +3,7 @@ import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet } from 'react-native';
 
+import { toAmountText } from '~/utils/amountInput';
 import { toFixedNumber } from '~/utils/numbers';
 
 import { ModalHeader, Text, toast } from '@/components/ui';
@@ -15,14 +16,14 @@ import { useSubmitGuard } from '@/lib/useSubmitGuard';
 import { layout, spacing } from '@/theme/tokens';
 
 /** The amount field's text for a balance in cents, e.g. `1250` → `12.5`. */
-export const toAmountInput = (cents: number) => toFixedNumber(Math.abs(cents)).toString();
+export const toAmountInput = (cents: number) => toAmountText(toFixedNumber(Math.abs(cents)));
 
 /**
  * Validates what was typed. `value` is in major units (e.g. 12.5): the expense mutations take
  * amounts like the web's forms do, and the server stores them as cents.
  */
-export const readAmount = (text: string) => {
-  const cents = parseMoneyInput(text);
+export const readAmount = (text: string, currency?: string) => {
+  const cents = parseMoneyInput(text, currency);
   return null === cents ? null : toFixedNumber(cents);
 };
 

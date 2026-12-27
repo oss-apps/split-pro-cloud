@@ -33,6 +33,7 @@ import { CategoryIcons } from '../ui/categoryIcons';
 import Link from 'next/link';
 import { CURRENCIES } from '~/lib/currency';
 import { env } from '~/env';
+import { enterAmount, isUnreadableAmount, leaveAmountText } from '~/utils/amountInput';
 import { AMOUNT_TOO_LARGE_MESSAGE, isAmountWithinLimit } from '~/utils/numbers';
 import {
   InvalidExpenseError,
@@ -116,6 +117,7 @@ export const AddOrEditExpensePage: React.FC<{
       ) ?? t('add.default_split_used')
     : undefined;
   const isAmountTooLarge = !isAmountWithinLimit(amount);
+  const isAmountInvalid = isAmountTooLarge || isUnreadableAmount(amtStr, { currency });
   const hasPendingInvite = useAddExpenseStore(hasUnresolvedInvite);
   const isWaitingForInvite = useAddExpenseStore(isSplitWaitingForInvite);
   // The payer left the expense and nobody was chosen since: never save with someone picked silently.
@@ -131,9 +133,9 @@ export const AddOrEditExpensePage: React.FC<{
     isFileUploading;
 
   function onUpdateAmount(amt: string) {
-    const _amt = amt.replace(',', '.');
-    setAmountStr(_amt);
-    setAmount(Number(_amt) || 0);
+    const entered = enterAmount(amt, { currency });
+    setAmountStr(entered.amountStr);
+    setAmount(entered.amount);
   }
 
   function onCancel() {
@@ -448,12 +450,17 @@ export const AddOrEditExpensePage: React.FC<{
 
               <Input
                 placeholder={t('add.amount_placeholder')}
-                className="text-lg placeholder:text-sm"
+                className={cn(
+                  'text-lg placeholder:text-sm',
+                  isAmountInvalid ? 'border-destructive' : '',
+                )}
                 type="text"
                 inputMode="decimal"
                 value={amtStr}
                 onChange={(e) => onUpdateAmount(e.target.value)}
-                aria-invalid={isAmountTooLarge}
+                // Shows how the amount was read, e.g. "1,500" as 1500
+                onBlur={() => setAmountStr(leaveAmountText(amtStr, { currency }))}
+                aria-invalid={isAmountInvalid}
               />
             </div>
             {isAmountTooLarge ? (

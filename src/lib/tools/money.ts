@@ -2,62 +2,28 @@
  * Money helpers for the public calculators. Amounts are integers in the currency's minor unit
  * (cents for USD, yen for JPY), so every split adds back up to the exact total.
  */
-
-const fractionDigitsCache = new Map<string, number>();
-
-export const fractionDigits = (currency: string) => {
-  const cached = fractionDigitsCache.get(currency);
-  if (undefined !== cached) {
-    return cached;
-  }
-  let digits = 2;
-  try {
-    digits =
-      new Intl.NumberFormat('en', { style: 'currency', currency }).resolvedOptions()
-        .maximumFractionDigits ?? 2;
-  } catch {
-    digits = 2;
-  }
-  fractionDigitsCache.set(currency, digits);
-  return digits;
-};
+import { fractionDigits, isUnreadableAmount, readAmount, toAmountText } from '~/utils/amountInput';
 
 export const minorUnitFactor = (currency: string) => 10 ** fractionDigits(currency);
 
 /**
- * Turns "1,234.50", "1.234,50", "12,5" or "12" into a plain decimal string. With both separators,
- * the last one is the decimal point. A lone separator repeated, or a single comma followed by
- * exactly three digits, is a thousands separator.
+ * Parses user input into minor units by the rules shared with the app (~/utils/amountInput),
+ * rounding halves up. Empty, unreadable or negative input is 0.
  */
-const normalizeDecimal = (value: string) => {
-  const cleaned = value.replace(/[^\d.,]/g, '');
-  const lastDot = cleaned.lastIndexOf('.');
-  const lastComma = cleaned.lastIndexOf(',');
-  if (-1 !== lastDot && -1 !== lastComma) {
-    const decimal = lastDot > lastComma ? '.' : ',';
-    const thousands = '.' === decimal ? ',' : '.';
-    return cleaned.split(thousands).join('').replace(decimal, '.');
+export const parseAmount = (value: string, currency: string, locale?: string) => {
+  const parts = readAmount(value, { currency, locale, inMinorUnits: true });
+  if (!parts || parts.negative) {
+    return 0;
   }
-  const separator = -1 !== lastDot ? '.' : -1 !== lastComma ? ',' : null;
-  if (!separator) {
-    return cleaned;
-  }
-  const parts = cleaned.split(separator);
-  const isThousands = 2 < parts.length || (',' === separator && 3 === (parts[1] ?? '').length);
-  return isThousands ? parts.join('') : parts.join('.');
+  const digits = fractionDigits(currency);
+  const fraction = (parts.fraction ?? '').padEnd(digits + 1, '0');
+  const minor = BigInt(`${parts.whole}${fraction.slice(0, digits)}`);
+  return Number(minor + ('5' <= fraction.charAt(digits) ? 1n : 0n));
 };
 
-/** Parses user input into minor units. Invalid or negative input is 0. */
-export const parseAmount = (value: string, currency: string) => {
-  if (value.trim().startsWith('-')) {
-    return 0;
-  }
-  const number = Number.parseFloat(normalizeDecimal(value));
-  if (!Number.isFinite(number) || number < 0) {
-    return 0;
-  }
-  return Math.round(number * minorUnitFactor(currency));
-};
+/** Whether `parseAmount` gives 0 because the text can't be read, not because it is empty. */
+export const isUnreadableInput = (value: string, currency: string, locale?: string) =>
+  isUnreadableAmount(value, { currency, locale, inMinorUnits: true });
 
 export const formatMoney = (minor: number, currency: string) => {
   const factor = minorUnitFactor(currency);
@@ -104,14 +70,14 @@ export const allocate = (total: number, weights: readonly number[]) => {
   return parts;
 };
 
-/** Minor units back to a plain number for an input field, like 12345 → "123.45". */
-export const toInputAmount = (minor: number, currency: string) => {
+/** Minor units back to a number for an input field, like 12345 → "123.45" ("123,45" in de-DE). */
+export const toInputAmount = (minor: number, currency: string, locale?: string) => {
   if (!minor) {
     return '';
   }
   const digits = fractionDigits(currency);
   const fixed = (minor / 10 ** digits).toFixed(digits);
-  return digits ? fixed.replace(/\.?0+$/, '') : fixed;
+  return toAmountText(digits ? fixed.replace(/\.?0+$/, '') : fixed, locale);
 };
 
 export const currencySymbol = (currency: string) => {

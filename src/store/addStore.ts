@@ -6,6 +6,7 @@ import {
   type User,
 } from '@prisma/client';
 import { create } from 'zustand';
+import { toAmountText } from '~/utils/amountInput';
 import {
   type DefaultSplit,
   getGroupDefaultSplit,
@@ -16,7 +17,13 @@ import { type DraftKey, keyForDraft } from '~/utils/draftKey';
 import { computeOwedCents, isValidOwed } from '~/utils/exactSplit';
 import { type Payer, getPrimaryPayer, getStoredPayers } from '~/utils/multiPayer';
 import { toAnchoredAmounts, toExpenseInput } from '~/utils/multiPayerSplit';
-import { MAX_AMOUNT_CENTS, sumHundredths, toFixedNumber, toInteger } from '~/utils/numbers';
+import {
+  MAX_AMOUNT_CENTS,
+  isAmountWithinLimit,
+  sumHundredths,
+  toFixedNumber,
+  toInteger,
+} from '~/utils/numbers';
 import { InvalidExpenseError } from '~/utils/splits';
 
 export type Participant = User & { amount?: number; splitShare?: number };
@@ -79,6 +86,12 @@ interface AddExpenseState {
    */
   pendingInviteSplit: Record<number, number>;
   defaultSplitHint: DefaultSplitHint | undefined;
+  /**
+   * Split values typed in the app that can't be read as an amount, as typed, by user id. They count
+   * as 0 in the split, so it can't be saved or changed to another type until they are fixed (see
+   * `getUnreadableSplit`).
+   */
+  unreadableSplit: { splitType: SplitType; texts: Record<number, string> } | undefined;
   category: string;
   categoryTouched: boolean;
   nameOrEmail: string;
@@ -126,6 +139,8 @@ interface AddExpenseState {
     /** Splits with everyone in the group, using its default split unless the split was touched. */
     selectGroup: (group: Group, members: Array<User>) => void;
     addOrUpdateParticipant: (user: Participant) => void;
+    /** Keeps a split value that can't be read, as typed. Without a text, it was fixed. */
+    setUnreadableSplit: (userId: number, text?: string) => void;
     /** Starts over with these people, split equally between all of them. */
     setParticipants: (participants: Array<Participant>) => void;
     removeParticipant: (userId: number) => void;
@@ -408,6 +423,38 @@ const applyManualSplit = (
   );
 };
 
+/** The split values that can't be read, by user id, of the people and split type in the form. */
+export const getUnreadableSplit = (
+  state: Pick<AddExpenseState, 'unreadableSplit' | 'splitType' | 'participants'>,
+): Record<number, string> => {
+  const { unreadableSplit } = state;
+  if (unreadableSplit?.splitType !== state.splitType) {
+    return {};
+  }
+  return Object.fromEntries(
+    Object.entries(unreadableSplit.texts).filter(([id]) =>
+      state.participants.some((p) => p.id === Number(id)),
+    ),
+  );
+};
+
+export const hasUnreadableSplit = (state: Parameters<typeof getUnreadableSplit>[0]) =>
+  0 < Object.keys(getUnreadableSplit(state)).length;
+
+/** Moves someone's unreadable value to who replaced them, or drops it when they left the form. */
+const moveUnreadableSplit = (
+  unreadableSplit: AddExpenseState['unreadableSplit'],
+  fromId: number,
+  toId?: number,
+): AddExpenseState['unreadableSplit'] => {
+  const text = unreadableSplit?.texts[fromId];
+  if (!unreadableSplit || undefined === text) {
+    return unreadableSplit;
+  }
+  const { [fromId]: _, ...texts } = unreadableSplit.texts;
+  return { ...unreadableSplit, texts: undefined === toId ? texts : { ...texts, [toId]: text } };
+};
+
 /** Whether an invite in the form or in its split hasn't returned yet, so it can't be saved. */
 export const hasUnresolvedInvite = (
   state: Pick<AddExpenseState, 'participants' | 'manualSplit' | 'pendingInviteSplit'>,
@@ -419,6 +466,23 @@ export const hasUnresolvedInvite = (
 /** Whether the split waits for an invite that left the form, so it can't be changed yet. */
 export const isSplitWaitingForInvite = (state: Pick<AddExpenseState, 'pendingInviteSplit'>) =>
   0 < Object.keys(state.pendingInviteSplit).length;
+
+/**
+ * Whether the split type can be changed. The new split is built from what everyone owes now, so not
+ * while that isn't known: a value can't be read, or the amount, a share or what someone gets back
+ * is too large to be stored. Without an amount the values are kept as they are.
+ */
+export const canSwitchSplitType = (
+  state: Pick<
+    AddExpenseState,
+    'amount' | 'participants' | 'splitType' | 'paidBy' | 'unreadableSplit' | 'pendingInviteSplit'
+  >,
+) =>
+  !hasUnreadableSplit(state) &&
+  !isSplitWaitingForInvite(state) &&
+  (0 === state.amount ||
+    (isAmountWithinLimit(state.amount) &&
+      !computeNets(state.amount, state.participants, state.splitType, state.paidBy).tooLarge));
 
 /**
  * An invite whose placeholder left the form when a group was selected has returned. Its value goes
@@ -439,7 +503,10 @@ const resolvePendingInvite = (
   const { manualSplit } = state;
   const isParticipant = state.participants.some((p) => p.id === user.id);
   if (!manualSplit || !isParticipant || undefined !== manualSplit.shares[user.id]) {
-    return { pendingInviteSplit };
+    return {
+      pendingInviteSplit,
+      unreadableSplit: moveUnreadableSplit(state.unreadableSplit, placeholderId),
+    };
   }
 
   const withInvitee = { ...manualSplit, shares: { ...manualSplit.shares, [user.id]: value } };
@@ -447,6 +514,7 @@ const resolvePendingInvite = (
     ...applyManualSplit(state, withInvitee, state.participants),
     manualSplit: withInvitee,
     pendingInviteSplit,
+    unreadableSplit: moveUnreadableSplit(state.unreadableSplit, placeholderId, user.id),
   };
 };
 
@@ -462,6 +530,19 @@ const getGroupCurrency = (state: AddExpenseState, group: Group | undefined) => {
   return currency ?? state.currency;
 };
 
+/**
+ * The amount's text once the currency is `currency`. What was typed may read as another amount in
+ * it (`1.500` is 1.5 in USD and 1500 in JPY), so it becomes the amount as it is saved, in cents.
+ */
+const getAmountStr = (state: AddExpenseState, currency: string) => {
+  // An empty field stays empty, and a refund's minus stays without an amount yet
+  if (currency === state.currency || /^[-−]?$/.test(state.amountStr)) {
+    return state.amountStr;
+  }
+  const amount = toFixedNumber(toInteger(state.amount));
+  return amount ? toAmountText(amount) : '';
+};
+
 export const useAddExpenseStore = create<AddExpenseState>()((set) => ({
   amount: 0,
   amountStr: '',
@@ -475,6 +556,7 @@ export const useAddExpenseStore = create<AddExpenseState>()((set) => ({
   manualSplit: undefined,
   pendingInviteSplit: {},
   defaultSplitHint: undefined,
+  unreadableSplit: undefined,
   category: 'general',
   categoryTouched: false,
   nameOrEmail: '',
@@ -516,7 +598,7 @@ export const useAddExpenseStore = create<AddExpenseState>()((set) => ({
     setAmountStr: (amountStr) => set({ amountStr }),
     setSplitType: (splitType) =>
       set((state) => {
-        if (isSplitWaitingForInvite(state)) {
+        if (!canSwitchSplitType(state)) {
           return {};
         }
 
@@ -524,6 +606,7 @@ export const useAddExpenseStore = create<AddExpenseState>()((set) => ({
         if (0 === state.amount) {
           return {
             splitType,
+            unreadableSplit: undefined,
             ...touchSplit(state.participants, splitType),
             ...calculateParticipantSplit(state.amount, state.participants, splitType, state.paidBy),
           };
@@ -539,6 +622,7 @@ export const useAddExpenseStore = create<AddExpenseState>()((set) => ({
 
         return withEditSnapshot(state, {
           splitType,
+          unreadableSplit: undefined,
           splitTypeSource: source,
           ...touchSplit(participants, splitType),
           ...calculateParticipantSplit(state.amount, participants, splitType, state.paidBy),
@@ -550,9 +634,11 @@ export const useAddExpenseStore = create<AddExpenseState>()((set) => ({
           return { group, defaultSplitHint: undefined };
         }
 
+        const currency = getGroupCurrency(s, group);
         return withEditSnapshot(s, {
           group,
-          currency: getGroupCurrency(s, group),
+          currency,
+          amountStr: getAmountStr(s, currency),
           defaultSplitHint: undefined,
         });
       }),
@@ -568,6 +654,7 @@ export const useAddExpenseStore = create<AddExpenseState>()((set) => ({
           ...members.filter((member) => member.id !== currentUser.id),
         ];
         const state = { ...s, group, currency: getGroupCurrency(s, group) };
+        const amountStr = getAmountStr(s, state.currency);
         // Pending invites aren't group members. Their values wait for the invite to return.
         const { manualSplit, pendingInviteSplit } = takePendingInvites(
           s.manualSplit,
@@ -584,6 +671,7 @@ export const useAddExpenseStore = create<AddExpenseState>()((set) => ({
           return {
             group,
             currency: state.currency,
+            amountStr,
             manualSplit,
             pendingInviteSplit,
             ...splitWithParticipants(
@@ -602,6 +690,7 @@ export const useAddExpenseStore = create<AddExpenseState>()((set) => ({
         return {
           group,
           currency: state.currency,
+          amountStr,
           manualSplit,
           pendingInviteSplit,
           ...splitWithParticipants(
@@ -638,6 +727,18 @@ export const useAddExpenseStore = create<AddExpenseState>()((set) => ({
           ...touchSplit(participants, state.splitType),
         };
       }),
+    setUnreadableSplit: (userId, text) =>
+      set((state) => {
+        const texts =
+          state.unreadableSplit?.splitType === state.splitType ? state.unreadableSplit.texts : {};
+        const { [userId]: _, ...others } = texts;
+        return {
+          unreadableSplit: {
+            splitType: state.splitType,
+            texts: undefined === text ? others : { ...others, [userId]: text },
+          },
+        };
+      }),
     setParticipants: (_participants) =>
       set((state) => {
         // The new form is split equally between everyone, whatever the split was before (e.g. the
@@ -655,6 +756,9 @@ export const useAddExpenseStore = create<AddExpenseState>()((set) => ({
           manualSplit: removed
             ? moveInManualSplit(state.manualSplit, removed.id)
             : state.manualSplit,
+          unreadableSplit: removed
+            ? moveUnreadableSplit(state.unreadableSplit, removed.id)
+            : state.unreadableSplit,
         };
       });
     },
@@ -662,8 +766,9 @@ export const useAddExpenseStore = create<AddExpenseState>()((set) => ({
       set((state) => {
         const manualSplit = moveInManualSplit(state.manualSplit, userId);
         const pendingInviteSplit = withoutPendingInvite(state.pendingInviteSplit, userId);
+        const unreadableSplit = moveUnreadableSplit(state.unreadableSplit, userId);
         if (!state.participants.some((p) => p.id === userId)) {
-          return { manualSplit, pendingInviteSplit };
+          return { manualSplit, pendingInviteSplit, unreadableSplit };
         }
 
         return {
@@ -673,6 +778,7 @@ export const useAddExpenseStore = create<AddExpenseState>()((set) => ({
           ),
           manualSplit,
           pendingInviteSplit,
+          unreadableSplit,
         };
       });
     },
@@ -704,9 +810,21 @@ export const useAddExpenseStore = create<AddExpenseState>()((set) => ({
             fromId,
             isAlreadyParticipant ? undefined : user.id,
           ),
+          unreadableSplit: moveUnreadableSplit(
+            state.unreadableSplit,
+            fromId,
+            isAlreadyParticipant ? undefined : user.id,
+          ),
         };
       }),
-    setCurrency: (currency) => set((s) => withEditSnapshot(s, { currency, currencyTouched: true })),
+    setCurrency: (currency) =>
+      set((s) =>
+        withEditSnapshot(s, {
+          currency,
+          currencyTouched: true,
+          amountStr: getAmountStr(s, currency),
+        }),
+      ),
     setPreferredCurrency: (preferredCurrency) => set({ preferredCurrency }),
     setCategory: (category) => set({ category, categoryTouched: true }),
     setNameOrEmail: (nameOrEmail) => set({ nameOrEmail, showFriends: nameOrEmail.length > 0 }),
@@ -788,6 +906,7 @@ export const useAddExpenseStore = create<AddExpenseState>()((set) => ({
         manualSplit: undefined,
         pendingInviteSplit: {},
         defaultSplitHint: undefined,
+        unreadableSplit: undefined,
         fileKey: undefined,
         isFileUploading: false,
         category: 'general',
@@ -818,6 +937,28 @@ export function getRemainingPercentage(participants: Array<Participant>) {
   return (10_000 - sumHundredths(participants.map((p) => p.splitShare ?? 0))) / 100;
 }
 
+/** What everyone is owed (+) or owes (-) in cents, and whether any of it is too large to store. */
+const computeNets = (
+  amount: number,
+  participants: Array<Participant>,
+  splitType: SplitType,
+  paidBy: User | undefined,
+) => {
+  const amountCents = toInteger(amount);
+  const result = computeOwedCents(amountCents, participants, splitType, paidBy?.id);
+  const nets = participants.map((p, index) =>
+    p.id === paidBy?.id ? amountCents - result.owed[index]! : 0 - result.owed[index]!,
+  );
+  // A net beyond int4 can't be saved (an adjustment can make the payer's exceed the amount).
+  const fits = nets.every((net) => Math.abs(net) <= MAX_AMOUNT_CENTS);
+  return {
+    nets,
+    fits,
+    canSplitScreenClosed: result.canSplitScreenClosed,
+    tooLarge: !fits || (!result.canSplitScreenClosed && !!result.tooLarge),
+  };
+};
+
 /**
  * The participant amounts (major units) for a split: what each person is owed (+) or owes (-)
  * with `paidBy` paying the amount. The shares come from the exact calculator in
@@ -832,18 +973,7 @@ export function calculateParticipantSplit(
 ) {
   if (amount === 0) return { participants, canSplitScreenClosed: true };
 
-  const amountCents = toInteger(amount);
-  const { owed, canSplitScreenClosed } = computeOwedCents(
-    amountCents,
-    participants,
-    splitType,
-    paidBy?.id,
-  );
-  const nets = participants.map((p, index) =>
-    p.id === paidBy?.id ? amountCents - owed[index]! : 0 - owed[index]!,
-  );
-  // A net beyond int4 can't be saved (an adjustment can make the payer's exceed the amount).
-  const fits = nets.every((net) => Math.abs(net) <= MAX_AMOUNT_CENTS);
+  const { nets, fits, canSplitScreenClosed } = computeNets(amount, participants, splitType, paidBy);
 
   return {
     participants: participants.map((p, index) => ({
@@ -930,7 +1060,7 @@ export const getEditFormState = (expense: ExpenseToEdit) => {
 
   return {
     amount,
-    amountStr: amount.toString(),
+    amountStr: toAmountText(amount),
     canSplitScreenClosed: true,
     category: expense.category,
     categoryTouched: true,
@@ -942,6 +1072,7 @@ export const getEditFormState = (expense: ExpenseToEdit) => {
     manualSplit: undefined,
     pendingInviteSplit: {},
     defaultSplitHint: undefined,
+    unreadableSplit: undefined,
     description: expense.name,
     expenseDate: expense.expenseDate,
     recurrence,

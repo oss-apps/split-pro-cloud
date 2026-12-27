@@ -3,8 +3,9 @@
  * Never do float math on amounts: keep cents end to end and use these helpers, which wrap the web's
  * ../src/utils/numbers.ts so both apps format and parse the same way.
  */
+import { parseHundredths } from '~/utils/amountInput';
 import { compactMoney } from '~/utils/compactMoney';
-import { isAmountWithinLimit, toInteger, toSignedUIString, toUIString } from '~/utils/numbers';
+import { MAX_AMOUNT_CENTS, toSignedUIString, toUIString } from '~/utils/numbers';
 
 export { type Currency, compactMoney, currencyMark, getCurrency } from '~/utils/compactMoney';
 
@@ -20,21 +21,10 @@ export const compactSignedMoney = (cents: number, currency: string) =>
   `${0 > cents ? '−' : ''}${compactMoney(cents, currency)}`;
 
 /**
- * Parses what the user typed (e.g. `12.5` or `12,50`) into cents. Returns `null` for anything that
- * isn't a positive amount the server can store.
+ * Parses what the user typed (e.g. `12.5`, `12,50` or `1,234.50`) into cents, by the rules shared
+ * with the web. Returns `null` for anything that isn't a positive amount the server can store.
  */
-export const parseMoneyInput = (text: string): number | null => {
-  const normalized = text.trim().replace(/\s/g, '').replace(',', '.');
-
-  if (!/^\d*\.?\d{0,2}$/.test(normalized) || '' === normalized || '.' === normalized) {
-    return null;
-  }
-
-  const value = Number(normalized);
-
-  if (!Number.isFinite(value) || 0 >= value || !isAmountWithinLimit(value)) {
-    return null;
-  }
-
-  return toInteger(value);
+export const parseMoneyInput = (text: string, currency?: string): number | null => {
+  const cents = parseHundredths(text, { currency });
+  return null === cents || 0n >= cents || BigInt(MAX_AMOUNT_CENTS) < cents ? null : Number(cents);
 };

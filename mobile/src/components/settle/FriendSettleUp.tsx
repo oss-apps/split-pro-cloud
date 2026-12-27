@@ -62,7 +62,7 @@ export const FriendSettleUp: React.FC<{ friendId: number }> = ({ friendId }) => 
   const selectionChanged = 'stale' === resolved.status;
   // With only "All balances" there is nothing to choose, unless that choice was dropped.
   const showDestinations = destinations.some((d) => 'all' !== d.id) || !selectedDestination;
-  const value = readAmount(amount);
+  const value = readAmount(amount, currency);
   const isSaving = addExpenseMutation.isLoading || addGroupExpenseMutation.isLoading;
 
   const selectDestination = (destination: SettleUpDestination | SettleUpSelection | undefined) => {

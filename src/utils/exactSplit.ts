@@ -54,8 +54,12 @@ export type SplitInput = { id: number; splitShare?: number };
 export type OwedResult =
   /** `owed` is in cents, signed like the amount, in the order of the input. */
   | { canSplitScreenClosed: true; owed: number[] }
-  /** The split doesn't add up: `owed` is each ideal share rounded on its own, for display. */
-  | { canSplitScreenClosed: false; owed: number[] };
+  /**
+   * The split doesn't add up: `owed` is each ideal share rounded on its own, for display. With
+   * `tooLarge`, a share is more than can be stored and `owed` is 0 for everyone: it says nothing
+   * about what they owe, so nothing may be worked out from it.
+   */
+  | { canSplitScreenClosed: false; owed: number[]; tooLarge?: true };
 
 /**
  * Ideal shares of `abs` cents, as rationals, and whether the inputs make a complete split
@@ -197,15 +201,20 @@ export const computeOwedCents = (
   splitType: SplitType,
   payerId?: number,
 ): OwedResult => {
+  const nothing: OwedResult = {
+    canSplitScreenClosed: false,
+    owed: participants.map(() => 0),
+    tooLarge: true,
+  };
   if (!Number.isSafeInteger(amountCents)) {
-    return { canSplitScreenClosed: false, owed: participants.map(() => 0) };
+    return nothing;
   }
   const amount = BigInt(amountCents);
   const sign = 0n > amount ? -1n : 1n;
   const abs = amount * sign;
   const shares = getIdealShares(abs, participants, splitType, payerId);
   if (!shares) {
-    return { canSplitScreenClosed: false, owed: participants.map(() => 0) };
+    return nothing;
   }
 
   // Beyond int4 nothing can be saved: show nothing rather than a number that can't be stored.
@@ -214,10 +223,8 @@ export const computeOwedCents = (
       ? null
       : cents.map((c) => Number(c * sign) || 0);
   if (!shares.complete || 0 === participants.length || MAX_CENTS < abs) {
-    return {
-      canSplitScreenClosed: false,
-      owed: signed(shares.ideals.map(roundAlone)) ?? participants.map(() => 0),
-    };
+    const owed = signed(shares.ideals.map(roundAlone));
+    return owed ? { canSplitScreenClosed: false, owed } : nothing;
   }
 
   const owed = signed(
@@ -228,9 +235,7 @@ export const computeOwedCents = (
       0n > amount,
     ),
   );
-  return owed
-    ? { canSplitScreenClosed: true, owed }
-    : { canSplitScreenClosed: false, owed: participants.map(() => 0) };
+  return owed ? { canSplitScreenClosed: true, owed } : nothing;
 };
 
 /**

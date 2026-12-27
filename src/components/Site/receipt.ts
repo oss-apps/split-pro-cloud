@@ -1,19 +1,18 @@
 import { SplitType } from '@prisma/client';
 
+import { parseHundredths } from '~/utils/amountInput';
 import { computeOwedCents } from '~/utils/exactSplit';
 
 /** The homepage's "last cent" receipt: an equal split with the app's own split calculator. */
 
 export const RECEIPT_NAMES = ['Alex', 'Finn', 'Mia', 'Jo', 'Sam'] as const;
 
-/** A total like "100", "100.5" or "99,99" (up to 999999.99) in cents, or null. */
-export const parseReceiptTotal = (value: string) => {
-  const normalized = value.trim().replace(',', '.');
-  if (!/^\d{1,6}(\.\d{0,2})?$/.test(normalized)) {
-    return null;
-  }
-  const [units = '0', fraction = ''] = normalized.split('.');
-  return Number(units) * 100 + Number(fraction.padEnd(2, '0'));
+const MAX_RECEIPT_CENTS = 99_999_999n;
+
+/** A total like "100", "100.5" or "1,234.50" (up to 999999.99) in cents, or null. */
+export const parseReceiptTotal = (value: string, currency: string) => {
+  const cents = parseHundredths(value, { currency });
+  return null === cents || MAX_RECEIPT_CENTS < cents ? null : Number(cents);
 };
 
 /**

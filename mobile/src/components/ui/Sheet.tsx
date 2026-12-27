@@ -27,6 +27,11 @@ export interface SheetProps {
    * of `useSafeAreaInsets().bottom`, so it scrolls to the sheet's bottom edge.
    */
   size?: 'fit' | keyof typeof SNAP_POINTS;
+  /**
+   * Whether swiping down, tapping outside and Android's back button close the sheet. Defaults to
+   * true; when off, it only closes through `visible`.
+   */
+  dismissible?: boolean;
   /** Horizontal padding for the content. Defaults to true; turn off for edge-to-edge lists. */
   padded?: boolean;
   children: React.ReactNode;
@@ -43,6 +48,7 @@ export const Sheet: React.FC<SheetProps> = ({
   title,
   onDismiss,
   size = 'fit',
+  dismissible = true,
   padded = true,
   children,
 }) => {
@@ -63,7 +69,7 @@ export const Sheet: React.FC<SheetProps> = ({
     <BottomSheet
       index={visible ? 0 : -1}
       snapPoints={snapPoints}
-      enablePanDownToClose
+      enablePanDownToClose={dismissible}
       backgroundStyle={{ backgroundColor }}
       onClose={() => {
         setMounted(false);

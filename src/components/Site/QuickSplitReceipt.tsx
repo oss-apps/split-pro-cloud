@@ -39,7 +39,7 @@ export const QuickSplitReceipt: React.FC<{ intro: React.ReactNode }> = ({ intro 
   const create = api.quickSplit.create.useMutation();
   const saveExpense = api.quickSplit.saveExpense.useMutation();
 
-  const cents = parseReceiptTotal(total);
+  const cents = parseReceiptTotal(total, currency);
   const shares = null === cents ? null : splitReceipt(cents, people);
   const chosen = names.slice(0, people).map((name) => name.trim());
   const namesProblem = chosen.some((name) => !name)
@@ -116,7 +116,6 @@ export const QuickSplitReceipt: React.FC<{ intro: React.ReactNode }> = ({ intro 
           type="text"
           inputMode="decimal"
           autoComplete="off"
-          maxLength={9}
           value={total}
           aria-invalid={null === cents}
           aria-describedby={`${id}-receipt`}
