@@ -131,8 +131,9 @@ const EnglishOnly: React.FC<{ children: React.ReactNode }> = ({ children }) => {
 
 // NextAuth's default callback is absolute; our sign-in page accepts only local paths.
 const redirectToSignIn = () => {
-  // Offline, nobody could be asked. The page reloads when the connection is back.
+  // Offline, nobody could be asked: only a spinner shows, and next-auth doesn't ask again.
   if (!window.navigator.onLine) {
+    window.addEventListener('online', () => window.location.reload(), { once: true });
     return;
   }
   const { pathname, search, hash } = window.location;

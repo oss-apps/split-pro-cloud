@@ -32,6 +32,14 @@ export const PREFETCH = { retry: 3 };
 export const api = createTRPCNext<AppRouter>({
   config() {
     return {
+      queryClientConfig: {
+        defaultOptions: {
+          // Offline a save fails at once, like any lost connection. By default it would wait and be
+          // sent once back online, even if the person has since left the page or saved it again.
+          mutations: { networkMode: 'always' },
+        },
+      },
+
       /**
        * Transformer used for data de-serialization from the server.
        *

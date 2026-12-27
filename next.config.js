@@ -17,6 +17,9 @@ import defaultCaching from 'next-pwa/cache.js';
 // eslint-disable-next-line @typescript-eslint/no-unsafe-call
 const withPwa = pwa({
   dest: 'public',
+  // It would wipe what is being typed. React Query asks for the data again by itself, and _app.tsx
+  // reloads a page that opened offline.
+  reloadOnOnline: false,
   // Signed-in answers, the app consent page (it shows your email), receipts and profile pictures
   // must not stay on the device: they would outlive the session.
   runtimeCaching: [
