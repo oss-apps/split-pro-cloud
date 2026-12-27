@@ -7,16 +7,19 @@ import { CURRENCIES } from '~/lib/currency';
  * phone. Text that is clear on its own is read as written in any locale:
  * - with two kinds of separator the last one is the decimal point: `1,234.50`, `1.234,50`;
  * - a repeated separator only groups thousands: `1,234,567`, `12,34,567`.
- * A single comma or point is the decimal point if it is the locale's. If it isn't, it groups
- * thousands when followed by exactly three digits (`1,500` in en-US), and is a decimal point typed
- * the other way when followed by one or two (`12,50` in en-US) or after a zero (`0,125`).
- * A currency without decimals (JPY) has no decimal point, so there `1.500` is always 1500.
+ * A single comma or point followed by one or two digits is always the decimal point, whatever the
+ * locale: many people type `12,50` on a phone or browser set to English.
  *
- * Anything else, e.g. `1,2345` or `1.2.3`, is null, never a guess: the magnitude of an amount must
- * not change silently.
+ * A single one followed by exactly three digits (`1,500`, `12.500`) could be either, a thousandfold
+ * apart. It is read only when one rule applies and not the other: it is what the locale groups
+ * thousands with (`1,500` for USD in en-US), or the currency has three decimals (`12.500` for TND in
+ * fr-FR). A currency without decimals (JPY) has no decimal point, so there it is thousands.
+ *
+ * Anything else, e.g. `12.500` for EUR in fr-FR, `1,2345` in en-US or `1.2.3`, is null, never a
+ * guess: the magnitude of an amount must not change silently.
  */
 export type AmountInputOptions = {
-  /** Its decimals and symbols count; without it, a number with 2 decimals (e.g. a percentage). */
+  /** Its decimals and symbols count; without it, an amount with 2 decimals. */
   currency?: string;
   /** Defaults to the browser's or phone's, like the amounts shown. */
   locale?: string;
@@ -29,6 +32,9 @@ export type AmountParts = {
   /** Digits after the decimal point: undefined without one, empty for `12.`. */
   fraction?: string;
 };
+
+/** ISO 4217's currencies with three decimals. Browsers say IQD has none, but it is written so. */
+const THREE_DECIMALS = new Set(['BHD', 'IQD', 'JOD', 'KWD', 'LYD', 'OMR', 'TND']);
 
 const fractionDigitsCache = new Map<string, number>();
 
@@ -54,9 +60,11 @@ export const fractionDigits = (currency: string) => {
 export const decimalSeparator = (locale?: string) =>
   (1.5).toLocaleString(locale).includes(',') ? ',' : '.';
 
-const groupSeparator = (locale?: string) =>
-  /^\d+(\D)/.exec((1_234_567).toLocaleString(locale))?.[1] ??
-  (',' === decimalSeparator(locale) ? '.' : ',');
+/** What the locale groups thousands with, whatever digits it writes: `٬` in ar-KW. */
+const groupSeparator = (locale?: string) => {
+  const [one, ...rest] = (1_111_111).toLocaleString(locale);
+  return rest.find((char) => char !== one);
+};
 
 /** Removes the sign, and the currency's own code or symbol from either end. */
 const stripSignAndCurrency = (text: string, currency?: string) => {
@@ -132,16 +140,21 @@ export const readAmount = (
   }
 
   // A single comma or point.
-  const decimals = currency ? fractionDigits(currency) : 2;
-  const grouped = withoutDecimal(first);
-  if (first === decimalSeparator(locale)) {
-    return 0 === decimals && grouped ? grouped : withDecimal(first);
-  }
-  if (grouped) {
-    return grouped;
+  const hasThreeDecimals = !!currency && THREE_DECIMALS.has(currency.toUpperCase());
+  const thousands = withoutDecimal(first);
+  if (thousands) {
+    const isGroup = first === groupSeparator(locale);
+    if (hasThreeDecimals) {
+      return isGroup ? null : withDecimal(first);
+    }
+    return isGroup || (currency && 0 === fractionDigits(currency)) ? thousands : null;
   }
   const [whole = '', fraction = ''] = digits.split(first);
-  return fraction.length <= Math.max(2, decimals) || /^0*$/.test(whole) ? withDecimal(first) : null;
+  const isDecimal =
+    first === decimalSeparator(locale) ||
+    fraction.length <= (hasThreeDecimals ? 3 : 2) ||
+    /^0*$/.test(whole);
+  return isDecimal ? withDecimal(first) : null;
 };
 
 /** The amount in major units, or null when it can't be read. */
@@ -189,11 +202,10 @@ export const ungroupAmountText = (text: string, options?: AmountInputOptions) =>
 /** The same amount with the locale's thousands separators, keeping the decimals as typed. */
 export const groupAmountText = (text: string, options?: AmountInputOptions) => {
   const parts = readAmount(text, options);
+  const separator = groupSeparator(options?.locale) ?? '';
+  // One that isn't read back (`٬`) would be, as a space
+  const group = /^[.,\s'’]$/.test(separator) ? separator : '\u00a0';
   return parts
-    ? join(
-        parts,
-        parts.whole.replace(/\B(?=(\d{3})+$)/g, groupSeparator(options?.locale)),
-        options?.locale,
-      )
+    ? join(parts, parts.whole.replace(/\B(?=(\d{3})+$)/g, group), options?.locale)
     : text;
 };

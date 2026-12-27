@@ -459,6 +459,19 @@ const getGroupCurrency = (state: AddExpenseState, group: Group | undefined) => {
   return currency ?? state.currency;
 };
 
+/**
+ * The amount's text once the currency is `currency`. What was typed may read as another amount in
+ * it (`1.500` is 1.5 in USD and 1500 in JPY), so it becomes the amount as it is saved, in cents.
+ */
+const getAmountStr = (state: AddExpenseState, currency: string) => {
+  // An empty field stays empty, and a refund's minus stays without an amount yet
+  if (currency === state.currency || /^[-−]?$/.test(state.amountStr)) {
+    return state.amountStr;
+  }
+  const amount = toFixedNumber(toInteger(state.amount));
+  return amount ? toAmountText(amount) : '';
+};
+
 export const useAddExpenseStore = create<AddExpenseState>()((set) => ({
   amount: 0,
   amountStr: '',
@@ -546,9 +559,11 @@ export const useAddExpenseStore = create<AddExpenseState>()((set) => ({
           return { group, defaultSplitHint: undefined };
         }
 
+        const currency = getGroupCurrency(s, group);
         return withEditSnapshot(s, {
           group,
-          currency: getGroupCurrency(s, group),
+          currency,
+          amountStr: getAmountStr(s, currency),
           defaultSplitHint: undefined,
         });
       }),
@@ -564,6 +579,7 @@ export const useAddExpenseStore = create<AddExpenseState>()((set) => ({
           ...members.filter((member) => member.id !== currentUser.id),
         ];
         const state = { ...s, group, currency: getGroupCurrency(s, group) };
+        const amountStr = getAmountStr(s, state.currency);
         // Pending invites aren't group members. Their values wait for the invite to return.
         const { manualSplit, pendingInviteSplit } = takePendingInvites(
           s.manualSplit,
@@ -580,6 +596,7 @@ export const useAddExpenseStore = create<AddExpenseState>()((set) => ({
           return {
             group,
             currency: state.currency,
+            amountStr,
             manualSplit,
             pendingInviteSplit,
             ...splitWithParticipants(
@@ -598,6 +615,7 @@ export const useAddExpenseStore = create<AddExpenseState>()((set) => ({
         return {
           group,
           currency: state.currency,
+          amountStr,
           manualSplit,
           pendingInviteSplit,
           ...splitWithParticipants(
@@ -703,7 +721,14 @@ export const useAddExpenseStore = create<AddExpenseState>()((set) => ({
           ),
         };
       }),
-    setCurrency: (currency) => set((s) => withEditSnapshot(s, { currency, currencyTouched: true })),
+    setCurrency: (currency) =>
+      set((s) =>
+        withEditSnapshot(s, {
+          currency,
+          currencyTouched: true,
+          amountStr: getAmountStr(s, currency),
+        }),
+      ),
     setPreferredCurrency: (preferredCurrency) => set({ preferredCurrency }),
     setCategory: (category) => set({ category, categoryTouched: true }),
     setNameOrEmail: (nameOrEmail) => set({ nameOrEmail, showFriends: nameOrEmail.length > 0 }),

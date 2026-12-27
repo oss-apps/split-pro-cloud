@@ -53,18 +53,23 @@ const isMoneySplit = (splitType: SplitType) =>
   SplitType.EXACT === splitType || SplitType.ADJUSTMENT === splitType;
 
 /**
- * A typed split value as the form stores it, read like every amount (~/utils/amountInput): empty
- * text counts as 0, and money is rounded to cents, like the web's inputs. Null when it can't be
- * read, so it must be fixed before the split is used.
+ * A typed split value as the form stores it. Empty text counts as 0. Money is read like every
+ * amount (~/utils/amountInput) and rounded to cents, like the web's inputs. In a percentage or
+ * share a comma is always the decimal point (`33,333`): they have no thousands. Null when it can't
+ * be read, so it must be fixed before the split is used.
  */
 export const parseSplitValue = (text: string, splitType: SplitType, currency: string) => {
-  if ('' === text.trim()) {
+  const trimmed = text.trim();
+  if ('' === trimmed) {
     return 0;
   }
 
-  const isMoney = isMoneySplit(splitType);
-  const value = parseAmountText(text, isMoney ? { currency } : undefined);
-  return null !== value && isMoney ? parseFloat(value.toFixed(2)) : value;
+  if (!isMoneySplit(splitType)) {
+    return /^(\d+[.,]?\d*|[.,]\d+)$/.test(trimmed) ? Number(trimmed.replace(',', '.')) : null;
+  }
+
+  const value = parseAmountText(trimmed, { currency });
+  return null === value ? null : parseFloat(value.toFixed(2));
 };
 
 /** The text a split input starts with. Exact amounts show as stored, the others rounded. */

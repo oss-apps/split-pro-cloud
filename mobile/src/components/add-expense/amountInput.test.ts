@@ -3,7 +3,13 @@ import { test } from 'node:test';
 
 import { SplitType } from '@prisma/client';
 
-import { groupAmountText, ungroupAmountText } from '~/utils/amountInput';
+import {
+  AMOUNT_CASES,
+  CASE_LOCALES,
+  COMMA_DECIMALS,
+  expectedIn,
+} from '~/tests/fixtures/amountCases';
+import { groupAmountText, isUnreadableAmount, ungroupAmountText } from '~/utils/amountInput';
 import { toInteger } from '~/utils/numbers';
 
 import {
@@ -38,6 +44,42 @@ test('a split adjustment pasted with thousands keeps its size', () => {
   assert.equal(read('1,2345'), null);
 });
 
+test('a comma is always the decimal point in a percentage or a share', () => {
+  assert.equal(parseSplitValue('33,333', SplitType.PERCENTAGE, 'USD'), 33.333);
+  assert.equal(parseSplitValue('33.333', SplitType.PERCENTAGE, 'USD'), 33.333);
+  assert.equal(parseSplitValue('1,5', SplitType.SHARE, 'JPY'), 1.5);
+  assert.equal(parseSplitValue('', SplitType.SHARE, 'USD'), 0);
+  assert.equal(parseSplitValue('1,2,3', SplitType.SHARE, 'USD'), null);
+});
+
+test('the table of amounts reads the same in the app, pasted', () => {
+  AMOUNT_CASES.forEach((amountCase) =>
+    CASE_LOCALES.forEach((locale, index) => {
+      const { text, currency } = amountCase;
+      const options = { currency, locale };
+      const expected = expectedIn(amountCase, index);
+      const field = sanitizeAmountInput(text, options);
+      const message = `${currency} "${text}" in ${locale}`;
+      assert.equal(parseAmountInput(field, options), expected ?? 0, message);
+      assert.equal(isUnreadableAmount(field, options), null === expected, message);
+    }),
+  );
+});
+
+test('typing a decimal comma shows every key as typed, in every locale', () => {
+  for (const locale of [...CASE_LOCALES, 'de-CH', 'en-ZA', 'pt-BR']) {
+    for (const { text } of COMMA_DECIMALS) {
+      const options = { currency: 'USD', locale };
+      [...text].reduce((field, char) => {
+        const next = sanitizeAmountInput(field + char, options);
+        assert.equal(next, field + char, locale);
+        assert.equal(parseAmountInput(next, options), Number(next.replace(',', '.')), locale);
+        return next;
+      }, '');
+    }
+  }
+});
+
 test('a decimal comma, partial input and trailing zeroes survive editing', () => {
   assert.equal(parseAmountInput(sanitizeAmountInput('8,5')), 8.5);
   for (const value of ['', '-', '0.', '.5', '8.00', '1234.', '-1234.50']) {
@@ -56,15 +98,39 @@ test('typing key by key ends at the amount shown, in the locale of the phone', (
   };
   assert.deepEqual(type('1,234,567', 'en-US'), ['1,234,567', 1234567]);
   assert.deepEqual(type('1.234,56', 'de-DE'), ['1.234,56', 1234.56]);
-  // A third decimal is dropped, not turned into thousands
-  assert.deepEqual(type('1.234', 'en-US'), ['1.23', 1.23]);
-  assert.deepEqual(type('1,234', 'de-DE'), ['1,23', 1.23]);
+  // Could be thousands typed on a phone set to another language: refused, not cut to 1.23
+  assert.deepEqual(type('1.234', 'en-US'), ['1.234', 0]);
+  assert.deepEqual(type('1,234', 'de-DE'), ['1,234', 0]);
   assert.deepEqual(type('1,234', 'en-US', 'JPY'), ['1,234', 1234]);
+});
+
+test('a point the locale does not group with never types thousands', () => {
+  const type = (text: string, locale: string, currency: string) => {
+    const options = { locale, currency };
+    const field = [...text].reduce(
+      (current, char) => sanitizeAmountInput(current + char, options),
+      '',
+    );
+    // Leaving the field rewrites its text, and shows it grouped: the amount stays
+    const left = ungroupAmountText(field, options);
+    assert.equal(parseAmountInput(left, options), parseAmountInput(field, options), field);
+    return parseAmountInput(field, options);
+  };
+  for (const locale of ['fr-FR', 'fr-CH', 'pl-PL', 'en-ZA', 'pt-PT', 'sv-SE']) {
+    assert.equal(type('12.50', locale, 'EUR'), 12.5, locale);
+    // Unreadable, which shows as invalid and can't be saved
+    assert.equal(type('12.500', locale, 'EUR'), 0, locale);
+    assert.equal(type('12.500', locale, 'TND'), 12.5, locale);
+    assert.equal(type('12.500', locale, 'JPY'), 12500, locale);
+    assert.equal(type('12,500', locale, 'EUR'), 0, locale);
+  }
+  assert.equal(type('1,500', 'ar-KW', 'KWD'), 1.5);
+  assert.equal(type('12.500', 'de-DE', 'EUR'), 12500);
 });
 
 test('the iPad keypad types the decimal point of the locale', () => {
   const options = { locale: 'de-DE', currency: 'EUR' };
-  const field = (['1', '.', '2', '3', '4'] as const).reduce(
+  const field = (['1', '.', '2', '3'] as const).reduce(
     (text, key) => sanitizeAmountInput(applyAmountKey(text, key, options), options),
     '',
   );
@@ -96,7 +162,9 @@ test('the iPad keypad gives exactly the amount typing the same keys does', () =>
   const cases: [keys: string, text: string, cents: number][] = [
     ['60', '60', 6000],
     ['12.34', '12.34', 1234],
-    ['12.345', '12.34', 1234],
+    // Could be 12,345: refused
+    ['12.345', '12.345', 0],
+    ['12.345<', '12.34', 1234],
     ['0.05', '0.05', 5],
     ['.5', '.5', 50],
     ['..5', '.5', 50],

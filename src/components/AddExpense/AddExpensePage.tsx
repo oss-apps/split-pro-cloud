@@ -113,6 +113,7 @@ export const AddOrEditExpensePage: React.FC<{
       ) ?? t('add.default_split_used')
     : undefined;
   const isAmountTooLarge = !isAmountWithinLimit(amount);
+  const isAmountInvalid = isAmountTooLarge || isUnreadableAmount(amtStr, { currency });
   const hasPendingInvite = useAddExpenseStore(hasUnresolvedInvite);
   const isWaitingForInvite = useAddExpenseStore(isSplitWaitingForInvite);
   // The payer left the expense and nobody was chosen since: never save with someone picked silently.
@@ -450,14 +451,17 @@ export const AddOrEditExpensePage: React.FC<{
 
               <Input
                 placeholder={t('add.amount_placeholder')}
-                className="text-lg placeholder:text-sm"
+                className={cn(
+                  'text-lg placeholder:text-sm',
+                  isAmountInvalid ? 'border-destructive' : '',
+                )}
                 type="text"
                 inputMode="decimal"
                 value={amtStr}
                 onChange={(e) => onUpdateAmount(e.target.value)}
                 // Shows how the amount was read, e.g. "1,500" as 1500
                 onBlur={() => setAmountStr(ungroupAmountText(amtStr, { currency }))}
-                aria-invalid={isAmountTooLarge || isUnreadableAmount(amtStr, { currency })}
+                aria-invalid={isAmountInvalid}
               />
             </div>
             {isAmountTooLarge ? (

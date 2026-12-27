@@ -533,9 +533,8 @@ const ExpenseForm: React.FC<{
     ...('exact' === mode ? { exact } : {}),
   };
   // An amount that can't be read counts as 0, which would leave its person out of the split.
-  const hasUnreadable =
-    'exact' === mode &&
-    people.some((p) => isUnreadableAmount(exactInputs[p.id] ?? '', { currency }));
+  const isInvalid = (text = '') => isUnreadableAmount(text, { currency });
+  const hasUnreadable = 'exact' === mode && people.some((p) => isInvalid(exactInputs[p.id]));
   const valid =
     !disabled && !hasUnreadable && isExpenseValid(expense) && people.some((p) => p.id === paidBy);
 
@@ -582,7 +581,11 @@ const ExpenseForm: React.FC<{
                   placeholder="0.00"
                   value={amountInput}
                   onChange={setAmountInput}
-                  className="h-11 pl-9 text-base font-medium"
+                  aria-invalid={isInvalid(amountInput)}
+                  className={cn(
+                    'h-11 pl-9 text-base font-medium',
+                    isInvalid(amountInput) && 'border-destructive',
+                  )}
                 />
               </div>
             </div>
@@ -698,7 +701,11 @@ const ExpenseForm: React.FC<{
                             : all.filter((x) => x !== p.id),
                         );
                       }}
-                      className="pl-8 text-right"
+                      aria-invalid={isInvalid(exactInputs[p.id])}
+                      className={cn(
+                        'pl-8 text-right',
+                        isInvalid(exactInputs[p.id]) && 'border-destructive',
+                      )}
                     />
                   </div>
                 </div>
