@@ -1,5 +1,6 @@
 import { EmptyState } from '~/components/EmptyState';
 import { SplitType } from '@prisma/client';
+import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/router';
 import React from 'react';
 import { nanoid } from 'nanoid';
@@ -49,6 +50,7 @@ import { PayersMismatch } from './PaidBySection';
 import { AdSlot } from '../Ads/AdSlot';
 import { useRecentCurrencies } from '~/hooks/useRecentCurrencies';
 import { SPLIT_WAITING_MESSAGE } from '~/utils/defaultSplit';
+import { DEFAULT_CURRENCY_SAVE, updateWaitingSave } from '~/utils/waitingSave';
 import { translateDefaultSplitNote, translateMessage } from '~/utils/i18nMessages';
 import { useCurrencyName } from '~/hooks/useCurrencyName';
 import { useTranslation } from 'react-i18next';
@@ -104,7 +106,11 @@ export const AddOrEditExpensePage: React.FC<{
 
   const addExpenseMutation = api.user.addOrEditExpense.useMutation();
   const addGroupExpenseMutation = api.group.addOrEditExpense.useMutation();
-  const updateProfile = api.user.updateUserDetail.useMutation({ networkMode: 'online' });
+  const queryClient = useQueryClient();
+  const updateProfile = api.user.updateUserDetail.useMutation({
+    networkMode: 'online',
+    meta: DEFAULT_CURRENCY_SAVE,
+  });
   const { recent: recentCurrencyCodes, remember: rememberCurrency } = useRecentCurrencies();
 
   const router = useRouter();
@@ -281,7 +287,9 @@ export const AddOrEditExpensePage: React.FC<{
       value={`${framework.code}-${framework.name}-${currencyName(framework.code, framework.name)}`}
       onSelect={(currentValue) => {
         const _currency = currentValue.split('-')[0]?.toUpperCase() ?? 'USD';
-        updateProfile.mutate({ currency: _currency });
+        if (!updateWaitingSave(queryClient, DEFAULT_CURRENCY_SAVE, { currency: _currency })) {
+          updateProfile.mutate({ currency: _currency });
+        }
 
         setCurrency(_currency);
         setPreferredCurrency(_currency);
