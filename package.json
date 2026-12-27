@@ -21,7 +21,6 @@
     "lint": "next lint",
     "test": "tsx --test --test-concurrency=1 src/tests/*.test.ts",
     "reconcile:balances": "tsx src/scripts/reconcile-balances.ts",
-    "repair:balances": "tsx src/scripts/repair-balances.ts",
     "monthly-summary:dry-run": "tsx src/scripts/monthly-summary-dry-run.ts",
     "monthly-summary:preview": "tsx src/scripts/monthly-summary-preview.ts",
     "monthly-summary:test-send": "tsx src/scripts/monthly-summary-test-send.ts",
