@@ -300,7 +300,8 @@ export const canSignInWithOAuth = async (
   email: string | null | undefined,
 ) => {
   if (
-    true === profile?.email_verified &&
+    // Google documents a boolean but has sent the string 'true'; Apple's path accepts both too.
+    (true === profile?.email_verified || 'true' === profile?.email_verified) &&
     email &&
     profile.email?.toLowerCase() === email.toLowerCase()
   ) {

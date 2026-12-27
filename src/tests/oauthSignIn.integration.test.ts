@@ -21,7 +21,8 @@ void test(
         canSignInWithOAuth(account, profile, email);
       assert.equal(await check({ email }), false);
       assert.equal(await check({ email, email_verified: false }), false);
-      assert.equal(await check({ email, email_verified: 'true' }), false);
+      assert.equal(await check({ email, email_verified: 'true' }), true);
+      assert.equal(await check({ email, email_verified: 'false' }), false);
       assert.equal(await check({ email: 'other@example.com', email_verified: true }), false);
       assert.equal(await check({ email: email.toUpperCase(), email_verified: true }), true);
 
