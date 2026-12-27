@@ -437,15 +437,14 @@ const addPerson = (state: AddExpenseState, user: User) => {
 };
 
 /**
- * The people left without `userId`. Even percentages are worked out again when they lose a part, or
- * they wouldn't add up to 100 anymore. Those changed by hand stay as they are.
+ * The people left without `userId`. Without an amount, even percentages are worked out again when
+ * they lose a part, or they wouldn't add up to 100 anymore. With one they stay as they are: whoever
+ * is added next starts at 0, and a split that adds up would be saved with them owing nothing.
  */
-const withoutPerson = (
-  { participants, splitType }: Pick<AddExpenseState, 'participants' | 'splitType'>,
-  userId: number,
-) => {
+const withoutPerson = ({ amount, participants, splitType }: AddExpenseState, userId: number) => {
   const people = participants.filter((p) => p.id !== userId);
-  return SplitType.PERCENTAGE === splitType &&
+  return 0 === amount &&
+    SplitType.PERCENTAGE === splitType &&
     participants.some((p) => p.id === userId && isInSplit(p)) &&
     isEvenSplit(participants, splitType)
     ? fromEqualShares(toEqualShares(people), splitType)

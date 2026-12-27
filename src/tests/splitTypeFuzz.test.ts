@@ -6,8 +6,12 @@
  * so with nothing typed the split was uneven, and someone without a value was left out. There the
  * split must be the even one worked out here, and stay even when people are added or removed.
  * An even split on the screen is one with nothing typed, whoever made it so.
- * Also, even percentages that lose someone stay even, where main had them add up to less than 100.
+ * Also without an amount, even percentages that lose someone stay even, where main had them add up to
+ * less than 100.
  * Exact amounts are never filled in without an amount, and saved only when they add up.
+ *
+ * With an amount nothing may differ: from the same form, every step must lead to the same form as in
+ * main's store. Only leaving exact amounts that aren't complete, with some blank, is left out.
  *
  * After such a difference one run continues with main's store on the same screen, so everything after
  * it is compared too. The other never copies a value: it compares again once both must be the same.
@@ -47,6 +51,7 @@ const STORED: [SplitType, number[]][] = [
   [EXACT, [3000, 6000, 0]],
   [SHARE, [3000, 6000]],
   [PERCENTAGE, [2250, 6750]],
+  [PERCENTAGE, [4500, 4500]],
 ];
 const loadStored = (store: Store, [splitType, owed]: (typeof STORED)[number]) => {
   const amount = owed.reduce((sum, cents) => sum + cents, 0);
@@ -205,6 +210,36 @@ const FOUND: [Step[], number][] = [
     ],
     1,
   ],
+  // Even percentages that lose someone after the amount, and someone new
+  [
+    [
+      { do: 'add', person: 1 },
+      amounts(100),
+      type(PERCENTAGE),
+      { do: 'remove', person: 1 },
+      { do: 'add', person: 2 },
+    ],
+    0,
+  ],
+  [[amounts(90), type(PERCENTAGE), { do: 'remove', person: 2 }, { do: 'add', person: 3 }], 2],
+  [
+    [
+      { do: 'edit', stored: [PERCENTAGE, [4500, 4500]] },
+      { do: 'remove', person: 1 },
+      { do: 'add', person: 2 },
+    ],
+    0,
+  ],
+  [
+    [
+      type(PERCENTAGE),
+      { do: 'invite', person: 2 },
+      amounts(90),
+      { do: 'fail', person: 2 },
+      { do: 'add', person: 3 },
+    ],
+    1,
+  ],
   // Exact thirds stay as they are when someone without a part leaves
   [[amounts(1234.56), type(PERCENTAGE), { do: 'add', person: 3 }, { do: 'remove', person: 3 }], 2],
   // Everyone unticked, and someone added to adjustments of 0
@@ -243,6 +278,7 @@ const run = (copiesValues: boolean) => {
   const seen = {
     compared: 0,
     saved: 0,
+    likeMain: 0,
     even: 0,
     rebalanced: 0,
     typedKept: 0,
@@ -267,7 +303,26 @@ const run = (copiesValues: boolean) => {
       let isIdentical = true;
       let setByHand = new Set<number>();
 
-      const act = (action: (store: Store) => void) => both.forEach(action);
+      /**
+       * Does it in both stores. With an amount, main's store must also end up with the same form when
+       * it starts from this one, whatever came before.
+       */
+      const act = (action: (store: Store) => void, isLikeMain = 0 !== stateOf(pr).amount) => {
+        let expected: object | undefined;
+        if (isLikeMain) {
+          const before = stateOf(main);
+          const { actions } = before;
+          main.useAddExpenseStore.setState({ ...stateOf(pr), actions });
+          action(main);
+          expected = { ...stateOf(main), actions: undefined };
+          main.useAddExpenseStore.setState(before, true);
+          seen.likeMain += 1;
+        }
+        both.forEach(action);
+        if (expected) {
+          assert.deepEqual({ ...stateOf(pr), actions: undefined }, expected, 'not as on main');
+        }
+      };
       const readIsIn = () => {
         isIn = new Map(valuesOf(isSame ? main : pr).map(([id, value]) => [id, 0 !== value]));
       };
@@ -389,12 +444,18 @@ const run = (copiesValues: boolean) => {
         seen.even += 1;
         differ();
       };
-      /** Someone leaves. Even percentages that lose a part are worked out again, no other value. */
+      /**
+       * Someone leaves. Without an amount, even percentages that lose a part are worked out again. No
+       * other value changes.
+       */
       const leave = (id: number, action: (store: Store) => void) => {
-        const { splitType } = stateOf(pr);
+        const { amount, splitType } = stateOf(pr);
         const values = valuesOf(pr);
         const isRebalanced =
-          PERCENTAGE === splitType && isIn.get(id) && isEvenScreen(splitType, values);
+          0 === amount &&
+          PERCENTAGE === splitType &&
+          isIn.get(id) &&
+          isEvenScreen(splitType, values);
         act(action);
         isIn.delete(id);
         if (isRebalanced) {
@@ -422,7 +483,7 @@ const run = (copiesValues: boolean) => {
         const hasNoValue = values.some(([, value]) => undefined === value);
         const isWorkedOut =
           0 !== amount && !(EXACT === from && hasNoValue && !before.canSplitScreenClosed);
-        act((store) => stateOf(store).actions.setSplitType(to));
+        act((store) => stateOf(store).actions.setSplitType(to), isWorkedOut);
         if (isWorkedOut) {
           // From what everyone owes, by the same code
           setByHand = new Set();

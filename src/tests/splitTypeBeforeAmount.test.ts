@@ -265,19 +265,40 @@ void describe('changing the split type before entering an amount', () => {
       ['failed', () => actions.removeParticipant(invite.id)],
       ['removed last', () => actions.removeLastParticipant()],
     ];
-    leave.forEach(([how, invited]) =>
+    leave.forEach(([how, invited]) => {
+      start(friend);
+      actions.setSplitType(SplitType.PERCENTAGE);
+      actions.addOrUpdateParticipant(invite);
+      assert.deepEqual(shares(), [33.34, 33.33, 33.33]);
+      invited();
+      actions.setAmount(100);
+      assert.deepEqual(shares(), [50, 50], how);
+      assert.deepEqual(saved(), [50, -50], how);
+    });
+  });
+
+  void it('refuses even percentages that lose someone after the amount, also with someone new', () => {
+    const invite = { ...third, id: -9 };
+    const cases: [(typeof me)[], () => void][] = [
+      [[], () => actions.addOrUpdateParticipant(friend)],
+      [[friend], () => actions.addOrUpdateParticipant(invite)],
+    ];
+    cases.forEach(([others, addLast]) =>
       [true, false].forEach((isAmountFirst) => {
-        start(friend);
-        actions.setSplitType(SplitType.PERCENTAGE);
-        actions.addOrUpdateParticipant(invite);
-        assert.deepEqual(shares(), [33.34, 33.33, 33.33]);
-        if (isAmountFirst) {
-          actions.setAmount(100);
+        start(...others);
+        if (!isAmountFirst) {
+          actions.setSplitType(SplitType.PERCENTAGE);
         }
-        invited();
-        actions.setAmount(100);
-        assert.deepEqual(shares(), [50, 50], how);
-        assert.deepEqual(saved(), [50, -50], how);
+        addLast();
+        actions.setAmount(90);
+        actions.setSplitType(SplitType.PERCENTAGE);
+        assert.equal(state().canSplitScreenClosed, true);
+        actions.removeLastParticipant();
+        assert.equal(state().canSplitScreenClosed, false);
+        // Someone added with an amount starts at 0, which must not be saved unseen
+        actions.addOrUpdateParticipant(fourth);
+        assert.equal(shares().at(-1), 0);
+        assert.equal(state().canSplitScreenClosed, false);
       }),
     );
   });
