@@ -2,7 +2,10 @@ import React from 'react';
 import { ArrowRightIcon, CalendarIcon } from 'lucide-react';
 import { UserAvatar } from '../ui/avatar';
 import { Input } from '../ui/input';
+import { cn } from '~/lib/utils';
+import { leaveAmountText } from '~/utils/amountInput';
 import { toDateInputValue } from '~/utils/dates';
+import { readSettleUpAmount } from '~/utils/settleUp';
 import { useTranslation } from 'react-i18next';
 
 type PaymentUser = {
@@ -37,6 +40,7 @@ export const SettleUpPayment: React.FC<{
 }) => {
   const { t } = useTranslation();
   const today = toDateInputValue(new Date());
+  const { isInvalid } = readSettleUpAmount(amount, { currency });
 
   return (
     <div className="flex flex-col items-center gap-6">
@@ -55,11 +59,16 @@ export const SettleUpPayment: React.FC<{
       <div className="mt-3 flex  items-center gap-2">
         <p className="text-lg">{currency}</p>
         <Input
-          type="number"
+          // Not a number input: Chromium set to English drops the comma of `12,50`, leaving 1250.
+          type="text"
           value={amount}
           inputMode="decimal"
-          className="mx-auto  w-[150px] text-lg"
+          autoComplete="off"
+          aria-invalid={isInvalid}
+          className={cn('mx-auto w-[150px] text-lg', isInvalid && 'border-destructive')}
           onChange={(e) => onAmountChange(e.target.value)}
+          // Shows how the amount was read, e.g. "1,500" as 1500
+          onBlur={() => onAmountChange(leaveAmountText(amount, { currency }))}
         />
       </div>
       <label className="flex items-center gap-2 text-sm text-muted-foreground">
