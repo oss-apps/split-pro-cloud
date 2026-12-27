@@ -320,7 +320,7 @@ export const listExpenses = defineOperation({
     } else if (input.friend_id) {
       await requireKnownPerson(userId, input.friend_id);
       // As the friend page shows them
-      where.push(betweenTwoWhere(userId, input.friend_id));
+      where.push(await betweenTwoWhere(db, userId, input.friend_id));
     } else {
       where.push({ expenseParticipants: { some: { userId } } });
     }
