@@ -15,7 +15,6 @@ import {
 } from '../services/splitService';
 import { betweenTwoWhere, movesMoneyBetween, withPayers } from '../services/expensePayers';
 import { MAX_EXPENSE_PEOPLE, MAX_SPLITWISE_FRIENDS, MAX_SPLITWISE_GROUPS } from '../inputLimits';
-import { isMultiPayerUiEnabled } from '~/server/featureFlags';
 import {
   assertCanSavePersonalExpense,
   canViewExpense,
@@ -731,8 +730,8 @@ export const userRouter = createTRPCRouter({
     categorySuggestions: !!env.TYPESAFE_API_KEY,
     invitesEnabled: env.ENABLE_SENDING_INVITES,
     storagePublicUrl: receiptBaseUrl(),
-    /** "Paid by: multiple people" in the app, on with the web's MULTI_PAYER_UI_ENABLED. */
-    multiPayerEnabled: isMultiPayerUiEnabled(),
+    /** "Paid by: multiple people". Always on, but installed apps read it and default to off. */
+    multiPayerEnabled: true,
   })),
 
   getAdConfig: protectedProcedure.query(() => {

@@ -183,7 +183,6 @@ export const computeExpense = ({
   split,
   callerId,
   defaultParticipants,
-  multiPayerEnabled,
 }: {
   amount: AmountIn;
   currency: string;
@@ -192,7 +191,6 @@ export const computeExpense = ({
   split: SplitSpec;
   callerId: number;
   defaultParticipants?: number[];
-  multiPayerEnabled: boolean;
 }): ComputedExpense => {
   const amountMinor = toMinor(amount, currency, 'amount');
   const splitType = SPLIT_TYPE_OF[split.type];
@@ -250,12 +248,6 @@ export const computeExpense = ({
             difference: toMoney(total - amountMinor, currency),
           },
         },
-      );
-    }
-    if (1 < parsed.length && !multiPayerEnabled) {
-      throw new ApiError(
-        'multi_payer_disabled',
-        'Expenses paid by several people are not enabled on this server yet. Record it with one payer (paid_by), or as separate expenses.',
       );
     }
     if (1 === parsed.length) {

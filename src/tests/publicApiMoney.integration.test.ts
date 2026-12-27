@@ -24,7 +24,6 @@ void test(
   'API expenses equal web expenses, and their balances settle to zero',
   { skip: !process.env.TEST_DATABASE_URL },
   async () => {
-    process.env.MULTI_PAYER_UI_ENABLED = 'true';
     const api = await setupPublicApi();
     const { db, callRest } = api;
     const [{ appRouter }, store, multiPayer, { CLIENT_FEATURE_HEADERS }, { formatMinor }] =

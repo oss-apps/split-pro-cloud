@@ -18,7 +18,7 @@ import { translateMessage } from '~/utils/i18nMessages';
 import { useTranslation } from 'react-i18next';
 import { PaidBySection } from './PaidBySection';
 
-export const SplitTypeSection: React.FC<{ enableMultiPayer: boolean }> = ({ enableMultiPayer }) => {
+export const SplitTypeSection: React.FC = () => {
   const { t } = useTranslation();
   const canSplitScreenClosed = useAddExpenseStore((s) => s.canSplitScreenClosed);
   const splitType = useAddExpenseStore((s) => s.splitType);
@@ -29,7 +29,7 @@ export const SplitTypeSection: React.FC<{ enableMultiPayer: boolean }> = ({ enab
   return (
     <div className="mt-4 flex items-center justify-center text-[16px] text-muted-foreground">
       <p className="text-[16px]">{t('split.paid_by')} </p>
-      <PaidBySection enableMultiPayer={enableMultiPayer} />
+      <PaidBySection />
 
       <p>{t('split.and')} </p>
       <AppDrawer

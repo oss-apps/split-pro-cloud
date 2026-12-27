@@ -17,7 +17,6 @@ import {
 } from '~/server/api/services/splitService';
 import { betweenTwoWhere } from '~/server/api/services/expensePayers';
 import { db } from '~/server/db';
-import { isMultiPayerUiEnabled } from '~/server/featureFlags';
 import { getPairAmount } from '~/utils/expenseFlows';
 import { getStoredPayers, isMultiPayer } from '~/utils/multiPayer';
 import { toFixedNumber } from '~/utils/numbers';
@@ -233,7 +232,6 @@ const prepareNewExpense = async (principal: Principal, input: NewExpenseInput) =
     defaultParticipants: group?.groupUsers
       .filter((member) => !member.user.deletedAt)
       .map((member) => member.userId),
-    multiPayerEnabled: isMultiPayerUiEnabled(),
   });
   await checkWhoIsIn(userId, group?.id ?? null, computed);
   return {
@@ -639,7 +637,6 @@ export const editExpenseOp = defineOperation({
         defaultParticipants: group?.groupUsers
           .filter((member) => !member.user.deletedAt)
           .map((member) => member.userId),
-        multiPayerEnabled: isMultiPayerUiEnabled(),
       });
     }
 
