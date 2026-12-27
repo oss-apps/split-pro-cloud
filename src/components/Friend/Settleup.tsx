@@ -90,6 +90,7 @@ export const SettleUp: React.FC<{
 
   // The drawer stays mounted, so start every visit from the latest balances.
   function onOpen() {
+    isSaved.current = false;
     setDate('');
     const [onlyCurrency] = currencies;
     if (1 === currencies.length && onlyCurrency) {
@@ -104,11 +105,14 @@ export const SettleUp: React.FC<{
   const utils = api.useUtils();
   // Saving the same payment again after an error reuses its key, so it's recorded once
   const draftKey = React.useRef<DraftKey | null>(null);
+  // Save stays on screen while the drawer closes: pressing it again must not pay twice
+  const isSaved = React.useRef(false);
 
   function saveExpense() {
-    if (!canSave || !breakdown || !selectedDestination) {
+    if (isSaved.current || !canSave || !breakdown || !selectedDestination) {
       return;
     }
+    isSaved.current = true;
 
     const callbacks = {
       onSuccess: () => {
@@ -161,7 +165,7 @@ export const SettleUp: React.FC<{
 
   const saveButton = (className: string, variant?: 'ghost') =>
     canSave ? (
-      <DrawerClose>
+      <DrawerClose asChild>
         <Button size="sm" variant={variant} className={className} onClick={() => saveExpense()}>
           {t('common.save')}
         </Button>
@@ -203,7 +207,7 @@ export const SettleUp: React.FC<{
             <div className="mb-2 mt-4 text-center">
               {breakdown ? t('settle.settle_up') : t('add.select_currency')}
             </div>
-            {breakdown ? saveButton(' mx-auto text-brand lg:hidden', 'ghost') : <div></div>}
+            <div>{breakdown ? saveButton('text-brand lg:hidden', 'ghost') : null}</div>
           </div>
           {breakdownQuery.isError && !breakdownQuery.data ? (
             <EmptyState id="settle-error" onAction={() => void breakdownQuery.refetch()} />
@@ -318,7 +322,7 @@ export const SettleUp: React.FC<{
           )}
           <div className="mt-8 hidden items-center justify-center gap-4 px-2 lg:flex">
             <div>{breakdown ? backButton('', 'secondary') : <div></div>}</div>
-            {breakdown ? saveButton(' mx-auto ') : <div></div>}
+            {breakdown ? saveButton('') : <div></div>}
           </div>
         </div>
       </AppDrawer>
