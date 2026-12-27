@@ -15,6 +15,12 @@ on:
     paths:
       - 'mobile/**'
       - '.github/workflows/mobile-smoke.yml'
+  # Build only, no test and no status: fills the caches every pull request's build reads.
+  push:
+    branches: [main]
+    paths:
+      - 'mobile/**'
+      - '.github/workflows/mobile-smoke.yml'
   workflow_call:
     inputs:
       ref:
@@ -69,6 +75,7 @@ jobs:
       # The emulator, as on the local SplitPro_Smoke one: the flows tap a few spots by position.
       AVD_API: 36
       AVD_PROFILE: pixel_9
+      WRITE_CACHES: ${{ github.event_name == 'push' || github.event_name == 'workflow_dispatch' }}
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -107,8 +114,37 @@ jobs:
           distribution: temurin
           java-version: 17
 
+      # Only main (or a run by hand) writes the caches; pull requests can't read each other's.
       - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
         if: steps.already.outputs.passed != 'true'
+        with:
+          cache-read-only: ${{ env.WRITE_CACHES != 'true' }}
+
+      # Most of a cold build is the native modules' C++, which Gradle can't cache; ccache can. Both
+      # caches go by the content of the inputs, so the app is still built from this commit, and the
+      # JS bundle is always rebuilt (native.mjs).
+      - name: Compiler cache
+        id: ccache
+        if: steps.already.outputs.passed != 'true'
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ccache
+          key: ccache-android-${{ hashFiles('mobile/pnpm-lock.yaml', 'mobile/patches/**', 'mobile/app.config.ts') }}
+          restore-keys: ccache-android-
+
+      - name: Use the build caches
+        if: steps.already.outputs.passed != 'true'
+        run: |
+          sudo apt-get install -y --no-install-recommends ccache > /dev/null
+          echo 'org.gradle.caching=true' >> ~/.gradle/gradle.properties
+          {
+            echo CMAKE_C_COMPILER_LAUNCHER=ccache
+            echo CMAKE_CXX_COMPILER_LAUNCHER=ccache
+            echo CCACHE_MAXSIZE=1G
+            # Gradle installs the NDK on every run, so the compiler's date is always new.
+            echo CCACHE_COMPILERCHECK=content
+            echo CCACHE_SLOPPINESS=pch_defines,time_macros,include_file_mtime,include_file_ctime
+          } >> "$GITHUB_ENV"
 
       - name: Install Maestro
         if: steps.already.outputs.passed != 'true'
@@ -119,12 +155,21 @@ jobs:
       # Built before the emulator starts, so the emulator isn't waiting on Gradle.
       - name: Release build
         if: steps.already.outputs.passed != 'true'
-        run: node mobile/scripts/smoke/smoke.mjs --platform android --build-only --ci
+        run: |
+          node mobile/scripts/smoke/smoke.mjs --platform android --build-only --ci ${{ github.event_name == 'push' && '--no-report' || '' }}
+          ccache --show-stats
         env:
           SMOKE_OUT_DIR: ${{ runner.temp }}/splitpro-smoke
 
+      - name: Save the compiler cache
+        if: env.WRITE_CACHES == 'true' && steps.already.outputs.passed != 'true' && steps.ccache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ccache
+          key: ${{ steps.ccache.outputs.cache-primary-key }}
+
       - name: Enable KVM
-        if: steps.already.outputs.passed != 'true'
+        if: github.event_name != 'push' && steps.already.outputs.passed != 'true'
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
@@ -132,7 +177,7 @@ jobs:
           ls -l /dev/kvm
 
       - name: Smoke test on the emulator
-        if: steps.already.outputs.passed != 'true'
+        if: github.event_name != 'push' && steps.already.outputs.passed != 'true'
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         with:
           api-level: ${{ env.AVD_API }}
