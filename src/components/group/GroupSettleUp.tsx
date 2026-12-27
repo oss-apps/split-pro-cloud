@@ -10,8 +10,10 @@ import { AppDrawer, DrawerClose } from '../ui/drawer';
 import { FriendBalance } from '../Friend/FirendBalance';
 import { SettleUpPayment } from '../Friend/SettleUpPayment';
 import { api } from '~/utils/api';
+import { toAmountText } from '~/utils/amountInput';
 import { toFixedNumber } from '~/utils/numbers';
 import { parseDateInput } from '~/utils/dates';
+import { readSettleUpAmount } from '~/utils/settleUp';
 import { type DraftKey, keyForDraft } from '~/utils/draftKey';
 import { useTranslation } from 'react-i18next';
 
@@ -49,6 +51,7 @@ export const GroupSettleUp: React.FC<{
   const balanceToSettle = isStale ? undefined : currentBalance;
   const friend = balanceToSettle ? membersById.get(balanceToSettle.firendId) : undefined;
   const isCurrentUserPaying = (balanceToSettle?.amount ?? 0) < 0;
+  const { value } = readSettleUpAmount(amount, { currency: balanceToSettle?.currency });
 
   React.useEffect(() => {
     if (isStale) {
@@ -65,7 +68,7 @@ export const GroupSettleUp: React.FC<{
 
   function onSelectBalance(balance: GroupBalance) {
     setBalanceToSettle(balance);
-    setAmount(toFixedNumber(Math.abs(balance.amount)).toString());
+    setAmount(toAmountText(toFixedNumber(Math.abs(balance.amount))));
   }
 
   // With a single balance there is nothing to choose, so open straight on the payment.
@@ -84,11 +87,10 @@ export const GroupSettleUp: React.FC<{
   const draftKey = React.useRef<DraftKey | null>(null);
 
   function saveExpense() {
-    if (!balanceToSettle || !friend || !amount || !parseFloat(amount)) {
+    if (!balanceToSettle || !friend || 0 >= value) {
       return;
     }
 
-    const value = parseFloat(amount);
     const payment = {
       groupId,
       name: 'Settle up',
@@ -143,6 +145,19 @@ export const GroupSettleUp: React.FC<{
       </DrawerClose>
     );
 
+  const saveButton = (className: string, variant?: 'ghost') =>
+    0 < value ? (
+      <DrawerClose>
+        <Button size="sm" variant={variant} className={className} onClick={() => saveExpense()}>
+          {t('common.save')}
+        </Button>
+      </DrawerClose>
+    ) : (
+      <Button size="sm" variant={variant} className={className} disabled>
+        {t('common.save')}
+      </Button>
+    );
+
   return (
     <AppDrawer
       trigger={
@@ -166,16 +181,7 @@ export const GroupSettleUp: React.FC<{
             {balanceToSettle ? t('settle.settle_up') : t('settle.group_title')}
           </div>
           {balanceToSettle && friend ? (
-            <DrawerClose>
-              <Button
-                size="sm"
-                variant="ghost"
-                className=" mx-auto text-brand lg:hidden"
-                onClick={() => saveExpense()}
-              >
-                {t('common.save')}
-              </Button>
-            </DrawerClose>
+            saveButton('mx-auto text-brand lg:hidden', 'ghost')
           ) : (
             <div></div>
           )}
@@ -230,13 +236,7 @@ export const GroupSettleUp: React.FC<{
         )}
         <div className="mt-8 hidden items-center justify-center gap-4 px-2 lg:flex">
           <div>{balanceToSettle && friend ? backButton('', 'secondary') : null}</div>
-          {balanceToSettle && friend ? (
-            <DrawerClose>
-              <Button size="sm" className=" mx-auto " onClick={() => saveExpense()}>
-                {t('common.save')}
-              </Button>
-            </DrawerClose>
-          ) : null}
+          {balanceToSettle && friend ? saveButton('mx-auto') : null}
         </div>
       </div>
     </AppDrawer>

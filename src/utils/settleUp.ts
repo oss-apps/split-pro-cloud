@@ -1,5 +1,8 @@
 import { SplitType } from '@prisma/client';
 
+import { type AmountInputOptions, enterAmount, isUnreadableAmount } from './amountInput';
+import { isAmountWithinLimit } from './numbers';
+
 type GroupBucket = {
   groupId: number;
   name: string | null;
@@ -112,6 +115,16 @@ export const resolveSelection = (
   }
 
   return { status: 'ok', destination };
+};
+
+/**
+ * The payment as typed, read like the add form's amount. `value` is 0 while there is nothing to
+ * save: an empty field, or an invalid one (unreadable, negative or too large).
+ */
+export const readSettleUpAmount = (text: string, options: AmountInputOptions) => {
+  const { amount } = enterAmount(text, options);
+  const isInvalid = isUnreadableAmount(text, options) || 0 > amount || !isAmountWithinLimit(amount);
+  return { value: isInvalid ? 0 : amount, isInvalid };
 };
 
 /** The mutation input for a payment to the selected destination. */
