@@ -103,7 +103,7 @@ const ExpenseDetails: React.FC<ExpenseDetailsProps> = ({ user, expense, storageP
           </div>
         </div>
         <div>
-          {expense.fileKey ? (
+          {expense.fileKey && storagePublicUrl ? (
             <AppDrawer
               trigger={
                 <Image

@@ -741,7 +741,7 @@ export const userRouter = createTRPCRouter({
     return env.WEB_PUSH_PUBLIC_KEY;
   }),
 
-  /** What the native app needs from the server config, which the web reads in getServerSideProps. */
+  /** What the web and native apps need from the server config. */
   getAppConfig: protectedProcedure.query(() => ({
     categorySuggestions: !!env.TYPESAFE_API_KEY,
     invitesEnabled: env.ENABLE_SENDING_INVITES,

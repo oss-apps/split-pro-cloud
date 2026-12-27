@@ -11,6 +11,7 @@ import {
   isSplitWaitingForInvite,
   useAddExpenseStore,
 } from '~/store/addStore';
+import { useAppConfig } from '~/hooks/useAppConfig';
 import { api } from '~/utils/api';
 import { UserInput } from './UserInput';
 import { SelectUserOrGroup } from './SelectUserOrGroup';
@@ -71,7 +72,7 @@ export const AddOrEditExpensePage: React.FC<{
   const defaultSplitHint = useAddExpenseStore((s) => s.defaultSplitHint);
   const splitType = useAddExpenseStore((s) => s.splitType);
   const categoryTouched = useAddExpenseStore((s) => s.categoryTouched);
-  const config = api.user.getAppConfig.useQuery(undefined, { enabled: !expenseId });
+  const config = useAppConfig();
   const suggestion = api.user.suggestCategory.useMutation({ retry: false });
   useCategorySuggestion(
     !expenseId && !!config.data?.categorySuggestions && splitType !== SplitType.SETTLEMENT,

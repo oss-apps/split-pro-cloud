@@ -5,6 +5,7 @@ import { ThemeProvider } from '~/components/theme-provider';
 import { api } from '~/utils/api';
 import clsx from 'clsx';
 import Head from 'next/head';
+import { useRouter } from 'next/router';
 import { Toaster } from '~/components/ui/sonner';
 
 import '~/styles/globals.css';
@@ -14,6 +15,7 @@ import { LoadingSpinner } from '~/components/ui/spinner';
 import { useEffect, useState } from 'react';
 import { useAddExpenseStore } from '~/store/addStore';
 import { useAppStore } from '~/store/appStore';
+import { useAppConfig } from '~/hooks/useAppConfig';
 import { useAppLanguage, useEnglishOnly } from '~/utils/i18n';
 import { getSafeCallbackPath } from '~/utils/callbackPath';
 
@@ -133,6 +135,7 @@ const redirectToSignIn = () => {
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const Auth: React.FC<{ Page: NextPageWithUser; pageProps: any }> = ({ Page, pageProps }) => {
+  const { isReady } = useRouter();
   const { status, data } = useSession({ required: true, onUnauthenticated: redirectToSignIn });
   useAppLanguage();
   const [showSpinner, setShowSpinner] = useState(false);
@@ -140,6 +143,8 @@ const Auth: React.FC<{ Page: NextPageWithUser; pageProps: any }> = ({ Page, page
   const { setPreferredCurrency } = useAddExpenseStore((s) => s.actions);
   const { setWebPushPublicKey } = useAppStore((s) => s.actions);
 
+  // In one request with the key, while the session loads: pages have it when they open
+  useAppConfig();
   const { data: webPushPublicKey } = api.user.getWebPushPublicKey.useQuery();
 
   useEffect(() => {
@@ -161,7 +166,8 @@ const Auth: React.FC<{ Page: NextPageWithUser; pageProps: any }> = ({ Page, page
     }
   }, [status, data?.user, setPreferredCurrency]);
 
-  if (status === 'loading') {
+  // Static pages don't know their URL's parameters on the first render
+  if (status === 'loading' || !isReady) {
     return (
       <div className="flex h-full w-full items-center justify-center">
         {showSpinner ? <LoadingSpinner className="text-primary" /> : null}

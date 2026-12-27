@@ -9,13 +9,11 @@ import ExpenseDetails from '~/components/Expense/ExpensePage';
 import { DeleteExpense } from '~/components/Expense/DeleteExpense';
 import { type NextPageWithUser } from '~/types';
 import { useTranslation } from 'react-i18next';
-import { receiptBaseUrl } from '~/server/storage';
+import { useAppConfig } from '~/hooks/useAppConfig';
 import { Button } from '~/components/ui/button';
 
-const ExpensesPage: NextPageWithUser<{ storagePublicUrl: string | null }> = ({
-  user,
-  storagePublicUrl,
-}) => {
+const ExpensesPage: NextPageWithUser = ({ user }) => {
+  const storagePublicUrl = useAppConfig().data?.storagePublicUrl;
   const { t } = useTranslation();
   const router = useRouter();
   const expenseId = router.query.expenseId as string;
@@ -76,13 +74,5 @@ const ExpensesPage: NextPageWithUser<{ storagePublicUrl: string | null }> = ({
 };
 
 ExpensesPage.auth = true;
-
-export async function getServerSideProps() {
-  return {
-    props: {
-      storagePublicUrl: receiptBaseUrl(),
-    },
-  };
-}
 
 export default ExpensesPage;
