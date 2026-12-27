@@ -35,6 +35,10 @@ appId: app.splitpro
 - runFlow:
     file: common/open-first-expense.yaml
     env: { NAME: 'Smoke to delete' }
+# The group page has a "More" menu too, so wait for the expense's page.
+- extendedWaitUntil:
+    visible: 'Edit expense|Edit'
+    timeout: 10000
 - tapOn: 'More'
 - extendedWaitUntil:
     visible: 'Delete expense'
