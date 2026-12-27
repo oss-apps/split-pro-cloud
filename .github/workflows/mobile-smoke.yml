@@ -14,6 +14,11 @@ on:
   pull_request:
     paths:
       - 'mobile/**'
+      # Not in the app, nor in this test (except how it records its result). A release still tests
+      # its exact commit.
+      - '!mobile/**/*.md'
+      - '!mobile/scripts/release/**'
+      - 'mobile/scripts/release/smoke-gate.mjs'
       - '.github/workflows/mobile-smoke.yml'
   workflow_call:
     inputs:
