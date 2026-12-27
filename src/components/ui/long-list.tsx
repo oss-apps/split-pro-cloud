@@ -45,7 +45,9 @@ const MemoBatches = memo(Batches) as typeof Batches;
  *
  * Give it a new `key` when the list becomes a different one (a search), so it starts over.
  */
-export const LongList = <T,>(props: LongListProps<T>) => (
-  // Deferred, so a refetch or a re-render of the page updates the rows in the background too
-  <MemoBatches {...useDeferredValue(props)} />
-);
+export const LongList = <T,>(props: LongListProps<T>) => {
+  // Deferred, so a refetch or a re-render of the page updates the rows in the background too.
+  // Not from an empty list: when the data arrives, the first rows must not wait behind it.
+  const deferred = useDeferredValue(props);
+  return <MemoBatches {...(deferred.items.length ? deferred : props)} />;
+};
