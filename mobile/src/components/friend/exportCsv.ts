@@ -2,19 +2,11 @@ import { File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 import { Platform } from 'react-native';
 
-import { FRIEND_CSV_HEADERS, toFriendCsvRow } from '~/utils/friendExport';
+import { FRIEND_CSV_HEADERS, escapeCsvCell, toFriendCsvRow } from '~/utils/friendExport';
 
 type ExportExpense = Parameters<typeof toFriendCsvRow>[0];
 
 const HEADERS = FRIEND_CSV_HEADERS;
-
-const escapeCell = (cell: string | number) => {
-  if ('string' !== typeof cell || !/[",\n]/.test(cell)) {
-    return cell;
-  }
-
-  return `"${cell.replace(/"/g, '""')}"`;
-};
 
 /** The same CSV as the web's src/components/Friend/Export.tsx. */
 export const buildFriendExpensesCsv = ({
@@ -32,7 +24,7 @@ export const buildFriendExpensesCsv = ({
     toFriendCsvRow(expense, currentUserId, friendId, friendName),
   );
 
-  return [HEADERS.join(','), ...rows.map((row) => row.map(escapeCell).join(','))].join('\n');
+  return [HEADERS.join(','), ...rows.map((row) => row.map(escapeCsvCell).join(','))].join('\n');
 };
 
 const toFileName = (name: string) => `${name.replace(/[^\w.-]+/g, '_')}.csv`;

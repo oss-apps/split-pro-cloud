@@ -32,6 +32,16 @@ type ExportExpense = {
 };
 
 /**
+ * Text people typed, safe to open in a spreadsheet: one starting with these characters would run as
+ * a formula, so it gets a leading ' (https://owasp.org/www-community/attacks/CSV_Injection).
+ */
+const toTextCell = (text: string) => (/^[=+\-@\t\r\n＝＋－＠]/.test(text) ? `'${text}` : text);
+
+/** A cell as written to the file, quoted when it holds a separator, a quote or a line break. */
+export const escapeCsvCell = (cell: string | number) =>
+  'string' === typeof cell && /[",;\t\r\n]/.test(cell) ? `"${cell.replace(/"/g, '""')}"` : cell;
+
+/**
  * One row of the CSV of expenses with a friend, for the web and the app. "You Lent" and "You Owe"
  * are what the expense moves between the two (`getNetWithFriend`), never who paid. "Paid By" names
  * whoever paid the most.
@@ -46,17 +56,19 @@ export const toFriendCsvRow = (
   const isSettlement = 'SETTLEMENT' === expense.splitType;
 
   return [
-    expense.paidBy === currentUserId
-      ? 'You'
-      : expense.paidBy === friendId
-        ? friendName
-        : expense.payers?.find((payer) => payer.userId === expense.paidBy)?.user.name ?? '',
-    expense.name,
-    expense.category,
+    toTextCell(
+      expense.paidBy === currentUserId
+        ? 'You'
+        : expense.paidBy === friendId
+          ? friendName
+          : expense.payers?.find((payer) => payer.userId === expense.paidBy)?.user.name ?? '',
+    ),
+    toTextCell(expense.name),
+    toTextCell(expense.category),
     toUIString(expense.amount ?? 0),
     expense.splitType,
     format(new Date(expense.expenseDate), 'yyyy-MM-dd HH:mm:ss'),
-    expense.currency,
+    toTextCell(expense.currency),
     !isSettlement && 0 < net ? toUIString(net) : 0,
     !isSettlement && 0 > net ? toUIString(net) : 0,
     isSettlement ? toUIString(net) : 0,
