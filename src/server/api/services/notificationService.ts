@@ -55,6 +55,7 @@ export async function sendExpensePushNotification(expenseId: string) {
       addedBy: true,
       name: true,
       deletedBy: true,
+      updatedBy: true,
       splitType: true,
       deletedByUser: {
         select: {
@@ -94,9 +95,11 @@ export async function sendExpensePushNotification(expenseId: string) {
     return;
   }
 
-  const participants = expense.deletedBy
-    ? expense.expenseParticipants.map((p) => p.userId).filter((e) => e !== expense.deletedBy)
-    : expense.expenseParticipants.map((p) => p.userId).filter((e) => e !== expense.addedBy);
+  // Everyone in the expense except whoever just deleted, edited or added it.
+  const actor = expense.deletedBy ?? expense.updatedBy ?? expense.addedBy;
+  const participants = expense.expenseParticipants
+    .map((p) => p.userId)
+    .filter((userId) => userId !== actor);
 
   const pushData = expense.deletedBy
     ? {
