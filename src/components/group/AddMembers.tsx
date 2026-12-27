@@ -97,6 +97,7 @@ const AddMembers: React.FC<{
           onSuccess: (user) => {
             onSave({ ...userIds, [user.id]: true });
           },
+          onError: () => toast.error(t('add.invite_failed')),
         },
       );
     }
