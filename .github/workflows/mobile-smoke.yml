@@ -75,7 +75,9 @@ jobs:
       # The emulator, as on the local SplitPro_Smoke one: the flows tap a few spots by position.
       AVD_API: 36
       AVD_PROFILE: pixel_9
-      WRITE_CACHES: ${{ github.event_name == 'push' || github.event_name == 'workflow_dispatch' }}
+      # Only pushes to main: a run by hand can check out any ref, a fork's too, and main's caches
+      # are read by every pull request and by the release's smoke test.
+      WRITE_CACHES: ${{ github.event_name == 'push' }}
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -114,7 +116,7 @@ jobs:
           distribution: temurin
           java-version: 17
 
-      # Only main (or a run by hand) writes the caches; pull requests can't read each other's.
+      # Read-only except on pushes to main (WRITE_CACHES).
       - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
         if: steps.already.outputs.passed != 'true'
         with:
