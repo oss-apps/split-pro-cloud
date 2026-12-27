@@ -626,14 +626,15 @@ void test(
   },
 );
 
-/** Waits until some transaction is waiting for a row lock. */
+/** Waits until some transaction in this database is waiting for a lock. */
 const waitForLockWait = async (db: {
   $queryRaw: (query: TemplateStringsArray) => Promise<unknown>;
 }) => {
   const deadline = Date.now() + 10_000;
   while (Date.now() < deadline) {
     const [row] = (await db.$queryRaw`
-      SELECT count(*)::int AS waiting FROM pg_locks WHERE NOT granted`) as Array<{
+      SELECT count(*)::int AS waiting FROM pg_stat_activity
+      WHERE datname = current_database() AND wait_event_type = 'Lock'`) as Array<{
       waiting: number;
     }>;
     if (0 < (row?.waiting ?? 0)) {
