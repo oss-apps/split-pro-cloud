@@ -18,7 +18,8 @@ export const NO_OTHER_PERSON_MESSAGE = 'Add at least one person to split with.';
 /**
  * An expense outside a group needs someone besides you: alone it changes no balance, so saving one
  * (e.g. by removing the last friend in an edit) would silently erase what was owed. In a group it
- * is fine, e.g. before anyone has joined. The server and the web form both use this.
+ * is fine, e.g. before anyone has joined. The web form and the server use this; the public API
+ * doesn't, as its clients may log expenses of just one person.
  */
 export const isMissingOtherPerson = (groupId: number | null | undefined, participants: unknown[]) =>
   (null === groupId || undefined === groupId) && 2 > participants.length;

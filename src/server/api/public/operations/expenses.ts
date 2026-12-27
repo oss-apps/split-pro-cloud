@@ -21,7 +21,6 @@ import { isMultiPayerUiEnabled } from '~/server/featureFlags';
 import { getPairAmount } from '~/utils/expenseFlows';
 import { getStoredPayers, isMultiPayer } from '~/utils/multiPayer';
 import { toFixedNumber } from '~/utils/numbers';
-import { NO_OTHER_PERSON_MESSAGE, isMissingOtherPerson } from '~/utils/splits';
 
 import { ApiError } from '../errors';
 import {
@@ -154,13 +153,6 @@ const checkWhoIsIn = async (
   computed: Pick<ComputedExpense, 'paidBy' | 'participants'>,
   expenseId?: string,
 ) => {
-  // Saving refuses it too; checked here so a preview says the same.
-  if (isMissingOtherPerson(groupId, computed.participants)) {
-    throw new ApiError('invalid_input', NO_OTHER_PERSON_MESSAGE, {
-      details: { issues: [{ field: 'split.participants', message: NO_OTHER_PERSON_MESSAGE }] },
-    });
-  }
-
   const input = { paidBy: computed.paidBy, participants: computed.participants, expenseId };
   try {
     if (null === groupId) {
@@ -468,6 +460,7 @@ export const createExpense = defineOperation({
       inTransaction: (tx: Prisma.TransactionClient, id: string) => Promise<void>,
     ) => ({
       source: getExpenseSource(ctx.principal),
+      allowOnePerson: true,
       inTransaction,
     });
     return runWrite(
@@ -671,7 +664,7 @@ export const editExpenseOp = defineOperation({
           undefined,
           { payers: money.payers, supportsMultiPayer: true },
           // Computed from the version read above: refused if it changed since
-          { inTransaction, expectedUpdatedAt: expense.updatedAt },
+          { inTransaction, allowOnePerson: true, expectedUpdatedAt: expense.updatedAt },
         ),
       (saved) => ({ expense: saved }),
     ) as Promise<{ expense: ApiExpense }>;

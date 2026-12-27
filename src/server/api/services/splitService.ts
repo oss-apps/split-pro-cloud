@@ -60,6 +60,7 @@ export type ExpenseInput = {
   supportsMultiPayer?: boolean;
   /** Where a new expense came from, when not the app. */
   source?: ExpenseWriteExtras['source'];
+  allowOnePerson?: ExpenseWriteExtras['allowOnePerson'];
 };
 
 /**
@@ -69,6 +70,12 @@ export type ExpenseInput = {
  */
 export type ExpenseWriteExtras = {
   source?: { source: string; sourceName: string | null };
+  /**
+   * Accepts an expense outside a group with only one person. Refused by default: in the app it means
+   * the last friend was removed by accident. API clients list who is in it, and some use it to log
+   * expenses of their own.
+   */
+  allowOnePerson?: boolean;
   inTransaction?: (tx: Prisma.TransactionClient, expenseId: string) => Promise<void>;
   /**
    * Edits only: the expense's `updatedAt` when the caller read it. If it changed since, the edit
@@ -136,7 +143,7 @@ const getBalancedParticipants = (groupId: number | null, input: ExpenseInput) =>
       payers,
       splitType: input.splitType,
     });
-    if (isMissingOtherPerson(groupId, participants)) {
+    if (!input.allowOnePerson && isMissingOtherPerson(groupId, participants)) {
       throw new InvalidExpenseError(NO_OTHER_PERSON_MESSAGE);
     }
     return participants;
@@ -436,6 +443,7 @@ export async function createGroupExpense(
     {
       ...multiPayer,
       source: extras?.source,
+      allowOnePerson: extras?.allowOnePerson,
       paidBy,
       name,
       category,
@@ -472,6 +480,7 @@ export async function addUserExpense(
     {
       ...multiPayer,
       source: extras?.source,
+      allowOnePerson: extras?.allowOnePerson,
       paidBy,
       name,
       category,
@@ -663,10 +672,11 @@ export async function editExpense(
   fileKey?: string,
   recurrence?: RecurrenceInput | null,
   multiPayer?: MultiPayerOptions,
-  extras?: Pick<ExpenseWriteExtras, 'inTransaction' | 'expectedUpdatedAt'>,
+  extras?: Pick<ExpenseWriteExtras, 'inTransaction' | 'expectedUpdatedAt' | 'allowOnePerson'>,
 ) {
   const input: ExpenseInput = {
     ...multiPayer,
+    allowOnePerson: extras?.allowOnePerson,
     paidBy,
     name,
     category,
