@@ -6,6 +6,7 @@ import {
   type User,
 } from '@prisma/client';
 import { create } from 'zustand';
+import { toAmountText } from '~/utils/amountInput';
 import {
   type DefaultSplit,
   getGroupDefaultSplit,
@@ -925,7 +926,7 @@ export const getEditFormState = (expense: ExpenseToEdit) => {
 
   return {
     amount,
-    amountStr: amount.toString(),
+    amountStr: toAmountText(amount),
     canSplitScreenClosed: true,
     category: expense.category,
     categoryTouched: true,

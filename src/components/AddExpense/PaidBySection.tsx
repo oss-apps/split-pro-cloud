@@ -91,6 +91,7 @@ export const PayersForm: React.FC<{
     amountCents,
     draft,
     participants.filter((p) => !isPendingInvite(p)).map((p) => p.id),
+    currency,
   );
   const remaining = `${currency} ${toUIString(status.remainingCents)}`;
 
@@ -172,6 +173,7 @@ export const PaidBySection: React.FC<{ enableMultiPayer: boolean }> = ({ enableM
     amountCents,
     draft,
     participants.filter((p) => !isPendingInvite(p)).map((p) => p.id),
+    currency,
   );
 
   const label = payers

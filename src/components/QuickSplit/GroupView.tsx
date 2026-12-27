@@ -32,6 +32,7 @@ import {
   isExpenseValid,
 } from '~/lib/tools/settleUp';
 import type { QuickSplitData } from '~/server/api/routers/quickSplit';
+import { isUnreadableAmount } from '~/utils/amountInput';
 import { api } from '~/utils/api';
 
 export const MAX_PEOPLE = 20;
@@ -531,7 +532,12 @@ const ExpenseForm: React.FC<{
     splitAmong: selected,
     ...('exact' === mode ? { exact } : {}),
   };
-  const valid = !disabled && isExpenseValid(expense) && people.some((p) => p.id === paidBy);
+  // An amount that can't be read counts as 0, which would leave its person out of the split.
+  const hasUnreadable =
+    'exact' === mode &&
+    people.some((p) => isUnreadableAmount(exactInputs[p.id] ?? '', { currency }));
+  const valid =
+    !disabled && !hasUnreadable && isExpenseValid(expense) && people.some((p) => p.id === paidBy);
 
   const toggle = (personId: string) =>
     setSplitAmong((all) =>

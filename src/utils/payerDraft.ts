@@ -1,3 +1,4 @@
+import { parseHundredths, toAmountText } from './amountInput';
 import { type Payer } from './multiPayer';
 import { MAX_AMOUNT_CENTS } from './numbers';
 
@@ -11,27 +12,17 @@ import { MAX_AMOUNT_CENTS } from './numbers';
 /** What each participant typed, by user id. A missing or empty value is nothing paid. */
 export type PayerDraft = Record<number, string>;
 
-const MONEY_INPUT = /^(\d*)(?:[.,](\d{0,2}))?$/;
-
 /**
- * Cents for a typed amount: `12`, `12.3`, `12,34` and `.5` read exactly; empty is 0. Null for
- * anything else: a sign, an exponent, more than 2 decimals, or more than an amount can hold.
+ * Cents for a typed amount, read like every amount (./amountInput): `12`, `12.3`, `1,234.50` and
+ * `.5` exactly; empty is 0. Null for anything else: a sign, an exponent, more than 2 decimals, or
+ * more than an amount can hold.
  */
-export const parsePaidCents = (value: string): number | null => {
-  const trimmed = value.trim();
-  if ('' === trimmed) {
+export const parsePaidCents = (value: string, currency?: string): number | null => {
+  if ('' === value.trim()) {
     return 0;
   }
-  const match = MONEY_INPUT.exec(trimmed);
-  if (!match) {
-    return null;
-  }
-  const [, whole = '', fraction = ''] = match;
-  if ('' === whole && '' === fraction) {
-    return null;
-  }
-  const cents = BigInt(whole || '0') * 100n + BigInt(fraction.padEnd(2, '0'));
-  return cents > BigInt(MAX_AMOUNT_CENTS) ? null : Number(cents);
+  const cents = parseHundredths(value, { currency });
+  return null === cents || cents > BigInt(MAX_AMOUNT_CENTS) ? null : Number(cents);
 };
 
 /** Cents as an input value, e.g. 8000 as `80` and 4050 as `40.50`; the sign is dropped. */
@@ -39,7 +30,9 @@ export const formatPaidCents = (cents: number) => {
   const abs = Math.abs(cents);
   const whole = Math.floor(abs / 100);
   const fraction = abs % 100;
-  return 0 === fraction ? String(whole) : `${whole}.${String(fraction).padStart(2, '0')}`;
+  return 0 === fraction
+    ? String(whole)
+    : toAmountText(`${whole}.${String(fraction).padStart(2, '0')}`);
 };
 
 export type PayerDraftStatus = {
@@ -63,11 +56,12 @@ export const getPayerDraftStatus = (
   amountCents: number,
   draft: PayerDraft,
   participantIds: number[],
+  currency?: string,
 ): PayerDraftStatus => {
   const sign = 0 > amountCents ? -1 : 1;
   const values = participantIds.map((userId) => ({
     userId,
-    cents: parsePaidCents(draft[userId] ?? ''),
+    cents: parsePaidCents(draft[userId] ?? '', currency),
   }));
   const invalidIds = values.filter((value) => null === value.cents).map((value) => value.userId);
   const paying = values

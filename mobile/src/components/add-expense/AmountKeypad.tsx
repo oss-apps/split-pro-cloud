@@ -2,6 +2,8 @@ import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { decimalSeparator } from '~/utils/amountInput';
+
 import { Icon, Text, icons } from '@/components/ui';
 import { haptics } from '@/lib/haptics';
 import { colors, radii, spacing } from '@/theme/tokens';
@@ -67,7 +69,7 @@ export const AmountKeypad: React.FC<{ onKey: (key: AmountKey) => void }> = ({ on
                 ) : (
                   <>
                     <Text variant="title2" style={styles.digit}>
-                      {key}
+                      {'.' === key ? decimalSeparator() : key}
                     </Text>
                     {letters ? (
                       <Text variant="caption2" weight="semibold" style={styles.letters}>

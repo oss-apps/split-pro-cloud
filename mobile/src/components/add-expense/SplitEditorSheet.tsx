@@ -68,10 +68,12 @@ const useStatusText = (status: SplitStatus, currency: string) => {
 };
 
 /** Everyone's values for one split type. Mounted per type, so the inputs start from the form. */
-const SplitInputs: React.FC<{ splitType: EditableSplitType; disabled: boolean }> = ({
-  splitType,
-  disabled,
-}) => {
+const SplitInputs: React.FC<{
+  splitType: EditableSplitType;
+  disabled: boolean;
+  /** Whether every value can be read as a number. One that can't counts as 0 until fixed. */
+  onReadableChange: (readable: boolean) => void;
+}> = ({ splitType, disabled, onReadableChange }) => {
   const { t } = useTranslation();
   const participants = useAddExpenseStore((s) => s.participants);
   const currency = useAddExpenseStore((s) => s.currency);
@@ -79,7 +81,7 @@ const SplitInputs: React.FC<{ splitType: EditableSplitType; disabled: boolean }>
   const paidBy = useAddExpenseStore((s) => s.paidBy);
   const canSplitScreenClosed = useAddExpenseStore((s) => s.canSplitScreenClosed);
   const { addOrUpdateParticipant } = useAddExpenseStore((s) => s.actions);
-  const [texts, setTexts] = useState(() =>
+  const [texts, setTexts] = useState<Record<string, string>>(() =>
     Object.fromEntries(
       participants.map((participant) => [
         participant.id,
@@ -92,9 +94,16 @@ const SplitInputs: React.FC<{ splitType: EditableSplitType; disabled: boolean }>
   const isEqual = SplitType.EQUAL === splitType;
   const allSelected = isEveryoneIncluded(participants);
 
+  const isReadable = (text: string) => null !== parseSplitValue(text, splitType, currency);
+
   const onChangeText = (participant: Participant, text: string) => {
-    setTexts((current) => ({ ...current, [participant.id]: text }));
-    addOrUpdateParticipant({ ...participant, splitShare: parseSplitValue(text, splitType) });
+    const next: Record<string, string> = { ...texts, [participant.id]: text };
+    setTexts(next);
+    onReadableChange(Object.values(next).every(isReadable));
+    addOrUpdateParticipant({
+      ...participant,
+      splitShare: parseSplitValue(text, splitType, currency) ?? 0,
+    });
   };
 
   const toggle = (participant: Participant) => {
@@ -166,7 +175,10 @@ const SplitInputs: React.FC<{ splitType: EditableSplitType; disabled: boolean }>
                       selectionColor={colors.tint}
                       cursorColor={colors.tint}
                       accessibilityLabel={t('expense.split_value_label', { name })}
-                      style={styles.valueInput}
+                      style={[
+                        styles.valueInput,
+                        isReadable(texts[participant.id] ?? '') ? null : styles.invalid,
+                      ]}
                     />
                     {suffix ? <Text color="secondaryLabel">{suffix}</Text> : null}
                   </View>
@@ -242,8 +254,11 @@ export const SplitEditorSheet: React.FC = () => {
   const { setSplitType, setSplitScreenOpen } = useAddExpenseStore((s) => s.actions);
   const keyboardHeight = useKeyboardRoom();
 
+  const [readable, setReadable] = useState(true);
+  const canClose = canSplitScreenClosed && readable;
+
   const close = () => {
-    if (canSplitScreenClosed) {
+    if (canClose) {
       setSplitScreenOpen(false);
     }
   };
@@ -254,7 +269,7 @@ export const SplitEditorSheet: React.FC = () => {
     <Sheet visible={splitScreenOpen} onClose={close} size="large" padded={false}>
       <SheetHeader
         title={t(`expense.split_types.${editableType}`)}
-        confirm={{ label: t('expense.done'), onPress: close, disabled: !canSplitScreenClosed }}
+        confirm={{ label: t('expense.done'), onPress: close, disabled: !canClose }}
       />
       <View style={styles.segments}>
         <SegmentedControl
@@ -267,6 +282,7 @@ export const SplitEditorSheet: React.FC = () => {
             const type = SPLIT_TYPES[nativeEvent.selectedSegmentIndex];
             if (type && type !== splitType) {
               haptics.selection();
+              setReadable(true);
               setSplitType(type);
             }
           }}
@@ -287,7 +303,12 @@ export const SplitEditorSheet: React.FC = () => {
           isWaitingForInvite ? styles.disabled : null,
         ]}
       >
-        <SplitInputs key={splitType} splitType={editableType} disabled={isWaitingForInvite} />
+        <SplitInputs
+          key={splitType}
+          splitType={editableType}
+          disabled={isWaitingForInvite}
+          onReadableChange={setReadable}
+        />
       </ScrollView>
     </Sheet>
   );
@@ -336,5 +357,8 @@ const styles = StyleSheet.create({
     color: colors.label,
     textAlign: 'right',
     fontVariant: ['tabular-nums'],
+  },
+  invalid: {
+    color: colors.destructive,
   },
 });

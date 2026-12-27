@@ -1,32 +1,77 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
+import { SplitType } from '@prisma/client';
+
+import { groupAmountText, ungroupAmountText } from '~/utils/amountInput';
 import { toInteger } from '~/utils/numbers';
 
 import {
   type AmountKey,
   applyAmountKey,
-  groupAmountInput,
   parseAmountInput,
   sanitizeAmountInput,
   toggleAmountSign,
 } from './amountInput';
+import { parseSplitValue } from './splitStatus';
 
-test('pasting a grouped decimal preserves the amount, including a refund', () => {
-  for (const text of ['1,234.56', '1.234,56', '1234,56']) {
-    const cleaned = sanitizeAmountInput(text);
-    assert.equal(parseAmountInput(cleaned), 1234.56);
-    assert.equal(groupAmountInput(cleaned), '1,234.56');
+test('pasting grouped amounts preserves them, including a refund', () => {
+  for (const [text, amount] of [
+    ['1,234.56', 1234.56],
+    ['1.234,56', 1234.56],
+    ['1234,56', 1234.56],
+    ['1,234,567', 1234567],
+    ['-12,345,678.90', -12345678.9],
+    ['Rs. 500', 500],
+  ] as const) {
+    assert.equal(parseAmountInput(sanitizeAmountInput(text)), amount, text);
   }
-  assert.equal(sanitizeAmountInput('-12,345,678.90'), '-12345678.90');
-  assert.equal(groupAmountInput('-12345678.90'), '-12,345,678.90');
+  assert.equal(ungroupAmountText('1.234,56'), '1234.56');
+  assert.equal(groupAmountText('-12345678.90'), '-12,345,678.90');
+});
+
+test('a split adjustment pasted with thousands keeps its size', () => {
+  const read = (text: string) => parseSplitValue(text, SplitType.ADJUSTMENT, 'USD');
+  assert.equal(read('1,234.50'), 1234.5);
+  assert.equal(read('12,5'), 12.5);
+  assert.equal(read(''), 0);
+  assert.equal(read('1,2345'), null);
 });
 
 test('a decimal comma, partial input and trailing zeroes survive editing', () => {
-  assert.equal(sanitizeAmountInput('8,5'), '8.5');
+  assert.equal(parseAmountInput(sanitizeAmountInput('8,5')), 8.5);
   for (const value of ['', '-', '0.', '.5', '8.00', '1234.', '-1234.50']) {
-    assert.equal(groupAmountInput(value).replaceAll(',', ''), value);
+    assert.equal(sanitizeAmountInput(value), value);
+    assert.equal(groupAmountText(value).replaceAll(',', ''), value);
   }
+});
+
+test('typing key by key ends at the amount shown, in the locale of the phone', () => {
+  const type = (text: string, locale: string, currency = 'EUR') => {
+    const field = [...text].reduce(
+      (current, char) => sanitizeAmountInput(current + char, { locale, currency }),
+      '',
+    );
+    return [field, parseAmountInput(field, { locale, currency })];
+  };
+  assert.deepEqual(type('1,234,567', 'en-US'), ['1,234,567', 1234567]);
+  assert.deepEqual(type('1.234,56', 'de-DE'), ['1.234,56', 1234.56]);
+  // A third decimal is dropped, not turned into thousands
+  assert.deepEqual(type('1.234', 'en-US'), ['1.23', 1.23]);
+  assert.deepEqual(type('1,234', 'de-DE'), ['1,23', 1.23]);
+  assert.deepEqual(type('1,234', 'en-US', 'JPY'), ['1,234', 1234]);
+});
+
+test('the iPad keypad types the decimal point of the locale', () => {
+  const options = { locale: 'de-DE', currency: 'EUR' };
+  const field = (['1', '.', '2', '3', '4'] as const).reduce(
+    (text, key) => sanitizeAmountInput(applyAmountKey(text, key, options), options),
+    '',
+  );
+  assert.equal(field, '1,23');
+  assert.equal(parseAmountInput(field, options), 1.23);
+  // On pasted thousands, a key adds to the number instead of breaking its groups
+  assert.equal(applyAmountKey('1.234', '5', options), '12345');
 });
 
 /**

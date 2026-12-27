@@ -64,7 +64,7 @@ export const GroupSettleUp: React.FC<{ groupId: number; friendId?: number }> = (
   const selectionChanged = isStale;
   const friend = balanceToSettle ? membersById.get(balanceToSettle.firendId) : undefined;
   const isCurrentUserPaying = 0 > (balanceToSettle?.amount ?? 0);
-  const value = readAmount(amount);
+  const value = readAmount(amount, balanceToSettle?.currency);
 
   const selectBalance = (balance: GroupBalance | undefined) => {
     setSelection(

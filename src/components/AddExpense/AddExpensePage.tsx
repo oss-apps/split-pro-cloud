@@ -30,6 +30,7 @@ import { CategoryIcons } from '../ui/categoryIcons';
 import Link from 'next/link';
 import { CURRENCIES } from '~/lib/currency';
 import { env } from '~/env';
+import { isUnreadableAmount, parseAmountText, ungroupAmountText } from '~/utils/amountInput';
 import { AMOUNT_TOO_LARGE_MESSAGE, isAmountWithinLimit } from '~/utils/numbers';
 import {
   InvalidExpenseError,
@@ -128,9 +129,9 @@ export const AddOrEditExpensePage: React.FC<{
     isFileUploading;
 
   function onUpdateAmount(amt: string) {
-    const _amt = amt.replace(',', '.');
-    setAmountStr(_amt);
-    setAmount(Number(_amt) || 0);
+    // The text stays as typed: whether "1,5" becomes thousands depends on what follows.
+    setAmountStr(amt);
+    setAmount(parseAmountText(amt, { currency }) ?? 0);
   }
 
   function onCancel() {
@@ -455,7 +456,9 @@ export const AddOrEditExpensePage: React.FC<{
                 inputMode="decimal"
                 value={amtStr}
                 onChange={(e) => onUpdateAmount(e.target.value)}
-                aria-invalid={isAmountTooLarge}
+                // Shows how the amount was read, e.g. "1,500" as 1500
+                onBlur={() => setAmountStr(ungroupAmountText(amtStr, { currency }))}
+                aria-invalid={isAmountTooLarge || isUnreadableAmount(amtStr, { currency })}
               />
             </div>
             {isAmountTooLarge ? (

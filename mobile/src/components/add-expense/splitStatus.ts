@@ -1,5 +1,6 @@
 import { SplitType, type User } from '@prisma/client';
 
+import { parseAmountText, toAmountText } from '~/utils/amountInput';
 import { toFixedNumber, toInteger } from '~/utils/numbers';
 
 import {
@@ -47,26 +48,32 @@ export const getSplitStatus = (
   }
 };
 
+/** Exact amounts and adjustments are money; percentages and shares are plain numbers. */
+const isMoneySplit = (splitType: SplitType) =>
+  SplitType.EXACT === splitType || SplitType.ADJUSTMENT === splitType;
+
 /**
- * A typed split value as the form stores it: empty or invalid text counts as 0, and exact amounts
- * and adjustments (money) are rounded to cents, like the web's inputs.
+ * A typed split value as the form stores it, read like every amount (~/utils/amountInput): empty
+ * text counts as 0, and money is rounded to cents, like the web's inputs. Null when it can't be
+ * read, so it must be fixed before the split is used.
  */
-export const parseSplitValue = (text: string, splitType: SplitType) => {
-  const value = parseFloat(text.replace(',', '.'));
-  if (Number.isNaN(value)) {
+export const parseSplitValue = (text: string, splitType: SplitType, currency: string) => {
+  if ('' === text.trim()) {
     return 0;
   }
 
-  return SplitType.EXACT === splitType || SplitType.ADJUSTMENT === splitType
-    ? parseFloat(value.toFixed(2))
-    : value;
+  const isMoney = isMoneySplit(splitType);
+  const value = parseAmountText(text, isMoney ? { currency } : undefined);
+  return null !== value && isMoney ? parseFloat(value.toFixed(2)) : value;
 };
 
 /** The text a split input starts with. Exact amounts show as stored, the others rounded. */
 export const getSplitInputText = (participant: Participant, splitType: SplitType) =>
-  SplitType.EXACT === splitType
-    ? (participant.splitShare?.toString() ?? '')
-    : (formatSplitShare(participant.splitShare) ?? '');
+  toAmountText(
+    (SplitType.EXACT === splitType
+      ? participant.splitShare?.toString()
+      : formatSplitShare(participant.splitShare)) ?? '',
+  );
 
 /** What this person owes towards the expense, negative for a refund they get back. */
 export const getParticipantShare = (
