@@ -88,6 +88,81 @@ void describe('changing the split type with an amount over the limit', () => {
   });
 });
 
+void describe('a share over the limit, or no share at all', () => {
+  const setShares = (...shares: number[]) =>
+    shares.forEach((splitShare, index) =>
+      actions.addOrUpdateParticipant({ ...state().participants[index]!, splitShare }),
+    );
+
+  void it('is not turned into an equal split without anyone, once the amount is lowered', () => {
+    actions.setAmount(20_000_000);
+    actions.setSplitType(SplitType.EXACT);
+    setShares(25_000_000, 25_000_000);
+    actions.setAmount(50_000_000);
+    actions.setAmount(5_000_000);
+    actions.setSplitType(SplitType.EQUAL);
+    assert.equal(state().splitType, SplitType.EXACT);
+    // Someone new must not be the only one to pay
+    actions.addOrUpdateParticipant(member);
+    assert.equal(state().canSplitScreenClosed, false);
+    // Fixed there, it can be changed
+    setShares(1_000_000, 4_000_000, 0);
+    assert.equal(canSwitchSplitType(state()), true);
+    actions.setSplitType(SplitType.PERCENTAGE);
+    assert.deepEqual(saved(), [4_000_000, -4_000_000, 0]);
+  });
+
+  void it('is not turned into equal adjustments', () => {
+    actions.setAmount(20_000_000);
+    actions.setSplitType(SplitType.EXACT);
+    setShares(0, 25_000_000);
+    actions.setSplitType(SplitType.ADJUSTMENT);
+    assert.equal(state().splitType, SplitType.EXACT);
+    assert.equal(state().canSplitScreenClosed, false);
+  });
+
+  void it('is refused for a value too large to work out', () => {
+    actions.setAmount(100);
+    actions.setSplitType(SplitType.EXACT);
+    for (const share of [99_999_999_999, 1e30, Infinity]) {
+      setShares(0, share);
+      assert.equal(canSwitchSplitType(state()), false, String(share));
+    }
+  });
+
+  void it('allows a change after unticking the friend in a new form', () => {
+    actions.setAmount(100);
+    actions.addOrUpdateParticipant({ ...state().participants[1]!, splitShare: 0 });
+    SPLIT_TYPES.forEach((splitType) => {
+      assert.equal(canSwitchSplitType(state()), true);
+      actions.setSplitType(splitType);
+      assert.equal(state().splitType, splitType);
+    });
+  });
+
+  void it('allows a change from small percentages that do not add up yet', () => {
+    actions.setAmount(0.05);
+    actions.setSplitType(SplitType.PERCENTAGE);
+    setShares(1, 1);
+    assert.equal(state().canSplitScreenClosed, false);
+    actions.setSplitType(SplitType.SHARE);
+    assert.equal(state().splitType, SplitType.SHARE);
+  });
+
+  void it('allows a change without an amount, which keeps the values', () => {
+    actions.setAmount(100);
+    actions.setSplitType(SplitType.EXACT);
+    setShares(0, 25_000_000);
+    actions.setAmount(0);
+    actions.setSplitType(SplitType.SHARE);
+    assert.equal(state().splitType, SplitType.SHARE);
+    assert.deepEqual(
+      state().participants.map((p) => p.splitShare),
+      [0, 25_000_000],
+    );
+  });
+});
+
 void describe('lowering an amount over the limit', () => {
   const shares: [SplitType, number, number, number[]][] = [
     [SplitType.EQUAL, 1, 1, [2_500_000, -2_500_000]],

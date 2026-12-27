@@ -469,31 +469,20 @@ export const isSplitWaitingForInvite = (state: Pick<AddExpenseState, 'pendingInv
 
 /**
  * Whether the split type can be changed. The new split is built from what everyone owes now, so not
- * while that isn't known: a value can't be read, or the amounts are too large to be stored and are
- * held as 0 (see `calculateParticipantSplit`). Built from those, the payer would owe everything.
+ * while that isn't known: a value can't be read, or the amount, a share or what someone gets back
+ * is too large to be stored. Without an amount the values are kept as they are.
  */
 export const canSwitchSplitType = (
   state: Pick<
     AddExpenseState,
-    | 'amount'
-    | 'participants'
-    | 'splitType'
-    | 'canSplitScreenClosed'
-    | 'unreadableSplit'
-    | 'pendingInviteSplit'
+    'amount' | 'participants' | 'splitType' | 'paidBy' | 'unreadableSplit' | 'pendingInviteSplit'
   >,
-) => {
-  const isHeldAsZero =
-    0 !== state.amount &&
-    !state.canSplitScreenClosed &&
-    state.participants.every((p) => 0 === toInteger(p.amount ?? 0));
-  return (
-    isAmountWithinLimit(state.amount) &&
-    !isHeldAsZero &&
-    !hasUnreadableSplit(state) &&
-    !isSplitWaitingForInvite(state)
-  );
-};
+) =>
+  !hasUnreadableSplit(state) &&
+  !isSplitWaitingForInvite(state) &&
+  (0 === state.amount ||
+    (isAmountWithinLimit(state.amount) &&
+      !computeNets(state.amount, state.participants, state.splitType, state.paidBy).tooLarge));
 
 /**
  * An invite whose placeholder left the form when a group was selected has returned. Its value goes
@@ -948,6 +937,28 @@ export function getRemainingPercentage(participants: Array<Participant>) {
   return (10_000 - sumHundredths(participants.map((p) => p.splitShare ?? 0))) / 100;
 }
 
+/** What everyone is owed (+) or owes (-) in cents, and whether any of it is too large to store. */
+const computeNets = (
+  amount: number,
+  participants: Array<Participant>,
+  splitType: SplitType,
+  paidBy: User | undefined,
+) => {
+  const amountCents = toInteger(amount);
+  const result = computeOwedCents(amountCents, participants, splitType, paidBy?.id);
+  const nets = participants.map((p, index) =>
+    p.id === paidBy?.id ? amountCents - result.owed[index]! : 0 - result.owed[index]!,
+  );
+  // A net beyond int4 can't be saved (an adjustment can make the payer's exceed the amount).
+  const fits = nets.every((net) => Math.abs(net) <= MAX_AMOUNT_CENTS);
+  return {
+    nets,
+    fits,
+    canSplitScreenClosed: result.canSplitScreenClosed,
+    tooLarge: !fits || (!result.canSplitScreenClosed && !!result.tooLarge),
+  };
+};
+
 /**
  * The participant amounts (major units) for a split: what each person is owed (+) or owes (-)
  * with `paidBy` paying the amount. The shares come from the exact calculator in
@@ -962,18 +973,7 @@ export function calculateParticipantSplit(
 ) {
   if (amount === 0) return { participants, canSplitScreenClosed: true };
 
-  const amountCents = toInteger(amount);
-  const { owed, canSplitScreenClosed } = computeOwedCents(
-    amountCents,
-    participants,
-    splitType,
-    paidBy?.id,
-  );
-  const nets = participants.map((p, index) =>
-    p.id === paidBy?.id ? amountCents - owed[index]! : 0 - owed[index]!,
-  );
-  // A net beyond int4 can't be saved (an adjustment can make the payer's exceed the amount).
-  const fits = nets.every((net) => Math.abs(net) <= MAX_AMOUNT_CENTS);
+  const { nets, fits, canSplitScreenClosed } = computeNets(amount, participants, splitType, paidBy);
 
   return {
     participants: participants.map((p, index) => ({
