@@ -33,6 +33,7 @@ import {
   type SplitStatus,
   enterSplitText,
   getParticipantShare,
+  getSplitEditorClosing,
   getSplitInputText,
   getSplitStatus,
   isEveryoneIncluded,
@@ -161,7 +162,12 @@ const SplitInputs: React.FC<{
                   <View style={styles.valueField}>
                     {prefix ? <Text color="secondaryLabel">{prefix}</Text> : null}
                     <TextInput
-                      value={texts[participant.id] ?? ''}
+                      // Someone whose invite returned while this is open has no text here yet
+                      value={
+                        texts[participant.id] ??
+                        unreadable[participant.id] ??
+                        getSplitInputText(participant, splitType)
+                      }
                       onChangeText={(text) => onChangeText(participant, text)}
                       editable={!disabled}
                       keyboardType="decimal-pad"
@@ -238,20 +244,19 @@ const useKeyboardRoom = () => {
 
 /**
  * The split editor, like the web's split drawer: a segmented control for the split type, everyone's
- * values, and what's left to assign. It can't be closed until the split adds up.
+ * values, and what's left to assign. Done needs a split that adds up.
  */
 export const SplitEditorSheet: React.FC = () => {
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const splitScreenOpen = useAddExpenseStore((s) => s.splitScreenOpen);
-  const canSplitScreenClosed = useAddExpenseStore((s) => s.canSplitScreenClosed);
   const splitType = useAddExpenseStore((s) => s.splitType);
   const isWaitingForInvite = useAddExpenseStore(isSplitWaitingForInvite);
   const { setSplitType, setSplitScreenOpen } = useAddExpenseStore((s) => s.actions);
   const keyboardHeight = useKeyboardRoom();
 
   const readable = !useAddExpenseStore(hasUnreadableSplit);
-  const canClose = canSplitScreenClosed && readable;
+  const { canConfirm, canDismiss } = useAddExpenseStore(useShallow(getSplitEditorClosing));
 
   const editableType = SplitType.SETTLEMENT === splitType ? SplitType.EQUAL : splitType;
 
@@ -260,7 +265,7 @@ export const SplitEditorSheet: React.FC = () => {
       visible={splitScreenOpen}
       // However it closed, it must open again. Saving checks the split by itself.
       onClose={() => setSplitScreenOpen(false)}
-      dismissible={canClose}
+      dismissible={canDismiss}
       size="large"
       padded={false}
     >
@@ -269,7 +274,7 @@ export const SplitEditorSheet: React.FC = () => {
         confirm={{
           label: t('expense.done'),
           onPress: () => setSplitScreenOpen(false),
-          disabled: !canClose,
+          disabled: !canConfirm,
         }}
       />
       <View style={styles.segments}>

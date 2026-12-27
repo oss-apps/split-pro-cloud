@@ -1,12 +1,14 @@
 import { SplitType, type User } from '@prisma/client';
 
 import { parseAmountText, toAmountText, toLatinDigits } from '~/utils/amountInput';
-import { toFixedNumber, toInteger } from '~/utils/numbers';
+import { isAmountWithinLimit, toFixedNumber, toInteger } from '~/utils/numbers';
 
 import {
   type Participant,
   formatSplitShare,
   getRemainingPercentage,
+  hasUnreadableSplit,
+  isSplitWaitingForInvite,
   useAddExpenseStore,
 } from '@/store/addExpenseStore';
 
@@ -84,6 +86,28 @@ export const enterSplitText = (participant: Participant, text: string) => {
   const value = parseSplitValue(text, splitType, currency);
   actions.addOrUpdateParticipant({ ...participant, splitShare: value ?? 0 });
   actions.setUnreadableSplit(participant.id, null === value ? text : undefined);
+};
+
+/**
+ * How the split editor can be closed: with Done, and by swiping down, tapping outside or Android's
+ * back. Only a value that can't be read keeps it open, since it is shown there in red to be fixed.
+ * Anything else must leave a way out, or the whole form is lost: saving checks the split by itself
+ * (`getSaveProblem`).
+ */
+export const getSplitEditorClosing = (
+  state: Parameters<typeof hasUnreadableSplit>[0] &
+    Pick<
+      ReturnType<typeof useAddExpenseStore.getState>,
+      'amount' | 'canSplitScreenClosed' | 'pendingInviteSplit'
+    >,
+) => {
+  const isReadable = !hasUnreadableSplit(state);
+  return {
+    // No split of an amount over the limit is ever complete, so nothing here could fix it
+    canConfirm: isReadable && (state.canSplitScreenClosed || !isAmountWithinLimit(state.amount)),
+    // While an invite is pending every input is disabled
+    canDismiss: isReadable || isSplitWaitingForInvite(state),
+  };
 };
 
 /** The text a split input starts with. Exact amounts show as stored, the others rounded. */

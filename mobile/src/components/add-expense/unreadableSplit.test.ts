@@ -9,11 +9,12 @@ import { beforeEach, test } from 'node:test';
 import { type Group, SplitType } from '@prisma/client';
 
 import { createUser } from '~/tests/helpers/multiPayerArbitraries';
+import { MAX_AMOUNT_CENTS, toFixedNumber } from '~/utils/numbers';
 
 import { getExpenseToSave, getUnreadableSplit, useAddExpenseStore } from '@/store/addExpenseStore';
 
 import { getSaveProblem } from './saveValidation';
-import { enterSplitText } from './splitStatus';
+import { enterSplitText, getSplitEditorClosing } from './splitStatus';
 
 const [me, friend, member] = [createUser(1), createUser(2), createUser(3)];
 const state = () => useAddExpenseStore.getState();
@@ -131,4 +132,112 @@ test('stays refused in a group that takes over the split, and is gone in a new f
 
   actions.resetState();
   assert.equal(state().unreadableSplit, undefined);
+});
+
+const SPLIT_TYPES = [
+  SplitType.EQUAL,
+  SplitType.PERCENTAGE,
+  SplitType.EXACT,
+  SplitType.SHARE,
+  SplitType.ADJUSTMENT,
+];
+const closing = () => getSplitEditorClosing(state());
+const setAmount = (amount: number) => {
+  actions.setAmountStr(String(amount));
+  actions.setAmount(amount);
+};
+
+SPLIT_TYPES.forEach((splitType) =>
+  test(`${splitType}: the editor closes with an amount over the limit, and Save refuses it`, () => {
+    for (const amount of [25_000_000, -25_000_000]) {
+      setAmount(amount);
+      actions.setCurrency('IDR');
+      openEditor(splitType);
+      assert.equal(state().splitType, splitType);
+      assert.equal(state().canSplitScreenClosed, false);
+      assert.deepEqual(closing(), { canConfirm: true, canDismiss: true });
+      assert.deepEqual(getSaveProblem(state()), { reason: 'amount_too_large', field: 'amount' });
+    }
+  }),
+);
+
+test('a refused value keeps the editor open until it is fixed, also over the limit', () => {
+  for (const amount of [3000, 25_000_000]) {
+    setAmount(amount);
+    openEditor(SplitType.SHARE);
+    type(friend.id, '1.2.3');
+    assert.deepEqual(closing(), { canConfirm: false, canDismiss: false });
+    type(friend.id, '');
+    assert.equal(closing().canDismiss, true);
+    type(friend.id, '1');
+    assert.deepEqual(closing(), { canConfirm: true, canDismiss: true });
+  }
+});
+
+test('while an invite is pending the editor can be dismissed, whatever is in it', () => {
+  openEditor(SplitType.SHARE);
+  type(friend.id, '1.2.3');
+  useAddExpenseStore.setState({ pendingInviteSplit: { [-1]: 1 } });
+  assert.equal(closing().canDismiss, true);
+  assert.deepEqual(getSaveProblem(state()), { reason: 'invite_pending' });
+});
+
+test('in every state the editor can be closed, unless it shows a refused value to fix', () => {
+  const limit = toFixedNumber(MAX_AMOUNT_CENTS);
+  const amounts = [0, 0.01, 10, -10, limit, -limit, limit + 0.01, -limit - 0.01, 1e12, 1e300];
+  const texts = ['', '0', '1', '50', '100', '1000000', '99999999999', '33,333', 'abc', '1.2.3'];
+  const seen = { keptOpen: 0, incomplete: 0, overLimit: 0, checked: 0 };
+
+  for (const splitType of [...SPLIT_TYPES, SplitType.SETTLEMENT]) {
+    for (const people of [[me], [me, friend], [me, friend, member]]) {
+      for (const amount of amounts) {
+        for (const mine of texts) {
+          for (const theirs of texts) {
+            for (const pendingInviteSplit of [{}, { [-1]: 1 }] as Record<number, number>[]) {
+              actions.resetState();
+              actions.setDescription('Dinner');
+              people.slice(1).forEach((person) => actions.addOrUpdateParticipant(person));
+              setAmount(amount);
+              if (SplitType.SETTLEMENT === splitType) {
+                useAddExpenseStore.setState({ splitType });
+                actions.setAmount(amount);
+              } else {
+                actions.setSplitType(splitType);
+              }
+              if (SplitType.EQUAL === splitType) {
+                state().participants.forEach((p, index) =>
+                  actions.addOrUpdateParticipant({
+                    ...p,
+                    splitShare: '0' === (0 === index ? mine : theirs) ? 0 : 1,
+                  }),
+                );
+              } else if (SplitType.SETTLEMENT !== splitType) {
+                type(me.id, mine);
+                people.slice(1).forEach((person) => type(person.id, theirs));
+              }
+              useAddExpenseStore.setState({ pendingInviteSplit });
+
+              const { canConfirm, canDismiss } = closing();
+              const refused = Object.keys(getUnreadableSplit(state()));
+              const message = JSON.stringify([splitType, people.length, amount, mine, theirs]);
+              const canBeFixed = 0 < refused.length && 0 === Object.keys(pendingInviteSplit).length;
+              assert.equal(canConfirm || canDismiss, !canBeFixed, message);
+              // Closing is no way around the checks
+              if (!state().canSplitScreenClosed || refused.length) {
+                assert.ok(getSaveProblem(state()), message);
+              }
+              seen.checked += 1;
+              seen.keptOpen += Number(canBeFixed);
+              seen.incomplete += Number(!state().canSplitScreenClosed && Math.abs(amount) <= limit);
+              seen.overLimit += Number(Math.abs(amount) > limit);
+            }
+          }
+        }
+      }
+    }
+  }
+  assert.ok(
+    Object.values(seen).every((count) => 100 < count),
+    JSON.stringify(seen),
+  );
 });
