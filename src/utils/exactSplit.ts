@@ -239,6 +239,25 @@ export const computeOwedCents = (
 };
 
 /**
+ * The absolute amount split by shares, in whole cents that add up to it, also beyond what can be
+ * stored. 0 for everyone when nobody has a share.
+ */
+export const splitByWeights = (amountCents: number, participants: SplitInput[]): number[] => {
+  const shares = Number.isSafeInteger(amountCents)
+    ? getIdealShares(BigInt(Math.abs(amountCents)), participants, SplitType.SHARE, undefined)
+    : null;
+  if (!shares?.complete) {
+    return participants.map(() => 0);
+  }
+  return allocate(
+    BigInt(Math.abs(amountCents)),
+    shares.ideals,
+    participants.map((p) => p.id),
+    0 > amountCents,
+  ).map(Number);
+};
+
+/**
  * Whether owed cents are a valid split of `amountCents`: whole cents that add up to the amount,
  * each within int4, and for EQUAL, PERCENTAGE and SHARE each between nothing and the whole
  * amount, with the amount's sign. The server applies this to what it is sent; the calculator's
