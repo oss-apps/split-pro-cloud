@@ -5,6 +5,7 @@ import { env } from '~/env';
 import {
   EMAIL_AUTH_LIMITS,
   authOptions,
+  canSignInWithOAuth,
   checkEmailSend,
   deleteVerificationTokens,
 } from '~/server/auth';
@@ -83,7 +84,8 @@ export default async function auth(req: NextApiRequest, res: NextApiResponse) {
       ...authOptions.callbacks,
       // NextAuth checks CSRF and normalizes the email first. Reject before it starts both
       // sendVerificationRequest and createVerificationToken (which run in parallel).
-      signIn: async ({ email, user }) => {
+      signIn: async ({ account, profile, email, user }) => {
+        if ('oauth' === account?.type) return canSignInWithOAuth(account, profile, user.email);
         if (!email?.verificationRequest) return true;
         if (!user.email) return false;
         const ip = getClientIp(req);
