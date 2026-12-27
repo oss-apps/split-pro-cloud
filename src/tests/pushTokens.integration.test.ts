@@ -24,10 +24,12 @@ void test(
   { skip: !databaseUrl },
   async () => {
     const { db, appRouter } = await setup();
-    const [{ getDevicePushTokens }, { createTRPCContext }] = await Promise.all([
-      import('~/server/expoPush'),
-      import('~/server/api/trpc'),
-    ]);
+    const [{ getDevicePushTokens }, { createTRPCContext }, { deleteMobileSession }] =
+      await Promise.all([
+        import('~/server/expoPush'),
+        import('~/server/api/trpc'),
+        import('~/server/mobileAuth'),
+      ]);
     const suffix = `${Date.now()}-${Math.round(Math.random() * 1e9)}`;
     const revokedToken = `ExponentPushToken[revoked-${suffix}]`;
     const expiredToken = `ExponentPushToken[expired-${suffix}]`;
@@ -64,6 +66,21 @@ void test(
       assert.equal(await sessionOf(revokedToken), revoked.id);
       await db.session.delete({ where: { id: revoked.id } });
       assert.equal(await sessionOf(revokedToken), undefined);
+
+      // A sign-out the app sends late, after being offline, has only the session: it removes that
+      // session's token, but not the one of a newer sign-in on the same phone
+      const late = await createSession();
+      await register(late.sessionToken, revokedToken);
+      await deleteMobileSession(late.sessionToken);
+      assert.equal(await sessionOf(revokedToken), undefined);
+
+      const older = await createSession();
+      const newer = await createSession();
+      await register(older.sessionToken, revokedToken);
+      await register(newer.sessionToken, revokedToken);
+      await deleteMobileSession(older.sessionToken);
+      assert.equal(await sessionOf(revokedToken), newer.id);
+      await deleteMobileSession(newer.sessionToken);
 
       // An expired session's token is skipped and forgotten, a token without a session is kept
       const expired = await createSession();

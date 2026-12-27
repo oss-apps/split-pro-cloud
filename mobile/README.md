@@ -352,6 +352,7 @@ Email code: `POST /api/mobile/auth/email` → `POST /api/mobile/auth/email/verif
 `{ token, user }`. Apple: `POST /api/mobile/auth/apple` with the identity token. The token is kept
 in `lib/storage` and sent as `Authorization: Bearer <token>` on every tRPC call. Sign-out calls
 `POST /api/mobile/auth/signout` with the device's push token, so the server forgets both at once.
+If the server can't be reached, `lib/pendingSignOuts.ts` keeps the session token and tries again.
 Google: browser sign-in, then `POST /api/mobile/auth/exchange`
 with a PKCE verifier (`lib/socialAuth.ts`).
 
