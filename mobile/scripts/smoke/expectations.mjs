@@ -3,35 +3,39 @@
 // paid minus their share.
 import path from 'node:path';
 
-import { SMOKE } from './config.mjs';
+import { FLOWS, SMOKE } from './config.mjs';
 import { run } from './util.mjs';
 
 const ME = SMOKE.email;
 const FRIEND = SMOKE.friendEmail;
 
-/** name -> { amount, splitType, deleted?, payer?, shares: { email: amount } } */
+/** name -> { flow that saves it, amount, splitType, deleted?, payer?, shares: { email: amount } } */
 export const EXPECTED_EXPENSES = {
-  'Smoke equal': { amount: 3000, splitType: 'EQUAL', shares: { [ME]: 1500, [FRIEND]: -1500 } },
-  'Smoke exact': { amount: 5000, splitType: 'EXACT', shares: { [ME]: 4000, [FRIEND]: -4000 } },
+  'Smoke equal': { flow: '04-split-types', amount: 3000, splitType: 'EQUAL', shares: { [ME]: 1500, [FRIEND]: -1500 } },
+  'Smoke exact': { flow: '04-split-types', amount: 5000, splitType: 'EXACT', shares: { [ME]: 4000, [FRIEND]: -4000 } },
   'Smoke percent': {
+    flow: '04-split-types',
     amount: 8000,
     splitType: 'PERCENTAGE',
     shares: { [ME]: 6000, [FRIEND]: -6000 },
   },
-  'Smoke shares': { amount: 4200, splitType: 'SHARE', shares: { [ME]: 2800, [FRIEND]: -2800 } },
+  'Smoke shares': { flow: '04-split-types', amount: 4200, splitType: 'SHARE', shares: { [ME]: 2800, [FRIEND]: -2800 } },
   'Smoke adjust': {
+    flow: '04-split-types',
     amount: 4000,
     splitType: 'ADJUSTMENT',
     shares: { [ME]: 2500, [FRIEND]: -2500 },
   },
   // Paid 60.00 by me and 30.00 by the friend, split equally; renamed by flow 06.
   'Smoke two payers edited': {
+    flow: '05-multiple-payers',
     amount: 9000,
     splitType: 'EQUAL',
     shares: { [ME]: 1500, [FRIEND]: -1500 },
     paid: { [ME]: 6000, [FRIEND]: 3000 },
   },
   'Smoke to delete': {
+    flow: '06-edit-delete',
     amount: 1200,
     splitType: 'EQUAL',
     deleted: true,
@@ -39,6 +43,7 @@ export const EXPECTED_EXPENSES = {
   },
   // Flow 07: the friend pays back everything above.
   'Settle up': {
+    flow: '07-friend-settle-up',
     amount: 18300,
     splitType: 'SETTLEMENT',
     payer: FRIEND,
@@ -52,16 +57,42 @@ export const EXPECTED_GROUPS = {
   [SMOKE.inviteGroupName]: [FRIEND, ME],
 };
 
+/**
+ * What the server must have after `flows` (one part of them: PARTS in config.mjs), and `owed`: what
+ * the friend owes me for them, in cents, which flow 07 checks and settles in full.
+ */
+export const expectedAfter = (flows = FLOWS) => {
+  const expenses = Object.fromEntries(
+    Object.entries(EXPECTED_EXPENSES).filter(([, e]) => flows.includes(e.flow)),
+  );
+  const { 'Settle up': settleUp, ...others } = expenses;
+  const owed = Object.values(others)
+    .filter((e) => !e.deleted)
+    .reduce((sum, e) => sum + e.shares[ME], 0);
+  if (settleUp) {
+    expenses['Settle up'] = {
+      ...settleUp,
+      amount: owed,
+      shares: { [FRIEND]: owed, [ME]: -owed },
+    };
+  }
+  const { 'Smoke Party': party, ...groups } = EXPECTED_GROUPS;
+  if (flows.includes('03-groups')) groups['Smoke Party'] = party;
+  if (!flows.includes('11-invite-link')) groups[SMOKE.inviteGroupName] = [FRIEND];
+  return { owed, expenses, groups };
+};
+
 /** Every [email, cents] pair in a fixed order, so comparing two shows anyone missing or extra. */
 const listed = (pairs) => JSON.stringify([...pairs].sort(([a], [b]) => (a < b ? -1 : 1)));
 
 const sameSet = (a, b) => a.length === b.length && a.every((x) => b.includes(x));
 
 /** Compares the server's state (seed.mjs check) with the expectations. Returns problems. */
-export const compareState = (state) => {
+export const compareState = (state, flows = FLOWS) => {
+  const after = expectedAfter(flows);
   const problems = [];
   const expenses = state.expenses ?? [];
-  Object.entries(EXPECTED_EXPENSES).forEach(([name, want]) => {
+  Object.entries(after.expenses).forEach(([name, want]) => {
     const found = expenses.filter((e) => name === e.name);
     if (1 !== found.length) {
       problems.push(`expected one expense "${name}", found ${found.length}`);
@@ -86,11 +117,11 @@ export const compareState = (state) => {
         problems.push(`"${name}": ${what} is ${got}, expected ${expected}`),
       );
   });
-  const extra = expenses.filter((e) => !(e.name in EXPECTED_EXPENSES)).map((e) => e.name);
+  const extra = expenses.filter((e) => !(e.name in after.expenses)).map((e) => e.name);
   if (extra.length) {
     problems.push(`unexpected expenses: ${extra.join(', ')}`);
   }
-  Object.entries(EXPECTED_GROUPS).forEach(([name, members]) => {
+  Object.entries(after.groups).forEach(([name, members]) => {
     const group = (state.groups ?? []).find((g) => name === g.name);
     const got = group?.groupUsers.map((u) => u.user.email) ?? [];
     if (!group || !sameSet(got, members)) {
@@ -106,7 +137,7 @@ export const compareState = (state) => {
   return problems;
 };
 
-export const verifyServerState = (repoRoot, databaseUrl) => {
+export const verifyServerState = (repoRoot, databaseUrl, flows) => {
   const out = run(
     process.execPath,
     [path.join(repoRoot, 'mobile/scripts/smoke/seed.mjs'), 'check'],
@@ -116,5 +147,5 @@ export const verifyServerState = (repoRoot, databaseUrl) => {
       quiet: true,
     },
   );
-  return compareState(JSON.parse(out));
+  return compareState(JSON.parse(out), flows);
 };

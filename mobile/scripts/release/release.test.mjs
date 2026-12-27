@@ -11,7 +11,13 @@ import path from 'node:path';
 import { describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-import { EXPECTED_EXPENSES, EXPECTED_GROUPS, compareState } from '../smoke/expectations.mjs';
+import { FLOWS, PARTS } from '../smoke/config.mjs';
+import {
+  EXPECTED_EXPENSES,
+  EXPECTED_GROUPS,
+  compareState,
+  expectedAfter,
+} from '../smoke/expectations.mjs';
 import { describeError, redact } from './api.mjs';
 import { extractWhatsNew, versionFromTag } from './notes.mjs';
 import { decideFromBuildsFile, decideRelease, latestStoreBuilds } from './ota.mjs';
@@ -264,6 +270,15 @@ describe('release gate: the smoke test', () => {
     );
     assert.match(smoke, /group: mobile-smoke-\$\{\{ github\.event\.pull_request\.number &&/);
     assert.match(smoke, /cancel-in-progress: \$\{\{ github\.event_name == 'pull_request' \}\}/);
+    // The two parts cover every flow, and only the job that needs both posts the result.
+    assert.deepEqual([...new Set(Object.values(PARTS).flat())].sort(), FLOWS);
+    assert.deepEqual(Object.keys(PARTS), ['1', '2']);
+    assert.match(smoke, /part: \[1, 2\]/);
+    assert.match(smoke, / android:\n\s+needs: \[build, flows\]/);
+    assert.match(
+      smoke,
+      /PASSED: \$\{\{ needs\.build\.result == 'success' && needs\.flows\.result == 'success' \}\}/,
+    );
   });
 
   it('should stop `ota.mjs publish` and `ota.mjs gate` without a pass on both platforms', (t) => {
@@ -336,6 +351,19 @@ describe('smoke test: what the server saved', () => {
         .map(([email, amount]) => ({ ...person(email), amount, paid: want.paid?.[email] ?? null }))
         .reverse(),
     })),
+  });
+
+  it('should expect everything after all flows, and each part to settle what it saved', () => {
+    const all = expectedAfter();
+    assert.deepEqual(all, { owed: 18300, expenses: EXPECTED_EXPENSES, groups: EXPECTED_GROUPS });
+    const parts = Object.values(PARTS).map((flows) => expectedAfter(flows));
+    assert.deepEqual(
+      parts.map((part) => [part.owed, part.expenses['Settle up'].amount]),
+      [
+        [16800, 16800],
+        [1500, 1500],
+      ],
+    );
   });
 
   it('should accept exactly the expected people and amounts, no one missing or extra', () => {
@@ -430,7 +458,11 @@ describe('smoke test: --skip-build', () => {
       'export const startServer = async () => ({ stop() {} });',
     );
     write('mobile/scripts/smoke/seed.mjs', '');
-    write('mobile/scripts/smoke/expectations.mjs', 'export const verifyServerState = () => [];');
+    write(
+      'mobile/scripts/smoke/expectations.mjs',
+      `export const verifyServerState = () => [];
+      export const expectedAfter = () => ({ owed: 0 });`,
+    );
     write(
       'mobile/scripts/smoke/devices.mjs',
       `export const androidHome = () => process.env.ANDROID_HOME;
@@ -493,6 +525,15 @@ describe('smoke test: --skip-build', () => {
     assert.equal(recorded(built), undefined);
     const log = smoke('--skip-build');
     assert.equal(recorded(built), 'success', log);
+
+    // A part of the flows isn't the commit's result, and doesn't pass for a changed checkout on CI.
+    const part = commitApp('part');
+    smoke('--build-only');
+    assert.match(smoke('--skip-build', '--ci', '--part', '1'), /android: PASSED/);
+    write('mobile/app.txt', 'uncommitted');
+    assert.match(smoke('--skip-build', '--ci', '--part', '1'), /android: FAILED/);
+    git('checkout', '-q', '.');
+    assert.equal(recorded(part), undefined);
 
     // The app is still the last commit's.
     refused(commitApp('two'));
