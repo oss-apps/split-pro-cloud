@@ -9,6 +9,7 @@ import React, { useEffect, useState } from 'react';
 import { AppState, LogBox, Platform } from 'react-native';
 
 import { api, createTrpcClient, isUnauthorizedError } from '@/lib/api';
+import { isStalledError } from '@/lib/queryFetch';
 import { retrySignOuts, useAuthStore } from '@/store/authStore';
 import { paneActions } from '@/store/paneStore';
 
@@ -33,7 +34,9 @@ const createQueryClient = () =>
     defaultOptions: {
       queries: {
         staleTime: 30 * 1000,
-        retry: (failureCount, error) => !isUnauthorizedError(error) && 2 > failureCount,
+        // A stalled request already took 20 seconds, so it gets one retry instead of two
+        retry: (failureCount, error) =>
+          !isUnauthorizedError(error) && (isStalledError(error) ? 1 : 2) > failureCount,
       },
     },
   });
