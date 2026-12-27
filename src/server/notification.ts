@@ -36,13 +36,18 @@ export const isAllowedPushEndpoint = (endpoint: unknown) => {
   }
 };
 
-export const isValidPushSubscription = (subscription: string) => {
+/** The endpoint of a stored subscription, or null if it isn't one we would send to. */
+export const getPushEndpoint = (subscription: string) => {
   try {
-    return isAllowedPushEndpoint((JSON.parse(subscription) as { endpoint?: unknown }).endpoint);
+    const { endpoint } = JSON.parse(subscription) as { endpoint?: unknown };
+    return isAllowedPushEndpoint(endpoint) ? (endpoint as string) : null;
   } catch {
-    return false;
+    return null;
   }
 };
+
+export const isValidPushSubscription = (subscription: string) =>
+  null !== getPushEndpoint(subscription);
 
 // Checks every resolved address when connecting, so DNS can't point a stored endpoint inward later.
 const publicAgent = new Agent({ lookup: publicLookup });
