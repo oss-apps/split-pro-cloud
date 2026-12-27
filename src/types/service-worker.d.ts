@@ -64,6 +64,7 @@ interface ServiceWorkerGlobalScope {
   clients: Clients;
   registration: ServiceWorkerRegistration;
 
+  addEventListener(event: 'activate', fn: () => unknown): void;
   addEventListener(event: 'push', fn: (event?: PushEvent) => unknown): void;
   addEventListener(event: 'notificationclick', fn: (event?: NotificationEvent) => unknown): void;
 }
