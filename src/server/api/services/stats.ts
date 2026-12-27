@@ -552,4 +552,3 @@ const equalSplitOf = async (rows: ExpenseRow[]) => {
 
 export type GroupStats = Awaited<ReturnType<typeof getGroupStats>>;
 export type PersonalStats = Awaited<ReturnType<typeof getPersonalStats>>;
-export type StatsExpenses = Awaited<ReturnType<typeof getStatsExpenses>>;

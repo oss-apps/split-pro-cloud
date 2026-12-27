@@ -410,9 +410,3 @@ export const ShareActions: React.FC<{
     </div>
   );
 };
-
-export const EmptyHint: React.FC<{ children: React.ReactNode }> = ({ children }) => (
-  <p className="rounded-lg border border-dashed border-ink/10 px-4 py-6 text-center text-sm text-ink-soft">
-    {children}
-  </p>
-);
