@@ -2,14 +2,19 @@ name: Check
 
 on:
   pull_request:
+  # Checks main itself, and fills the caches pull requests read (they can't read each other's).
+  push:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: check-${{ github.ref }}
-  cancel-in-progress: true
+  # Per commit on main, so merges in quick succession each get a result: a shared group would drop
+  # all but the newest waiting run.
+  group: check-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   check:
@@ -54,16 +59,85 @@ jobs:
           done
           pnpm exec tsx --import ./src/tests/helpers/workerDatabase.ts --test --test-concurrency=4 src/tests/*.test.ts
 
-      - name: Typecheck
-        run: pnpm exec tsc --noEmit
-
       - name: Test mobile release scripts
         run: node --test mobile/scripts/release/release.test.mjs
 
-  # Runs `pnpm build` (which lints) on the same files Railway builds: the repo minus .dockerignore.
-  # This is the only lint run; linting the full checkout misses errors that appear only in the
-  # build context, such as imports from mobile/ that turn into `any`.
+  # `build`, `lint` and `docs` together run `pnpm build`, on the same files Railway builds: the repo
+  # minus .dockerignore. Linting the full checkout would miss errors that appear only in the build
+  # context, such as imports from mobile/ that turn into `any`.
   build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    env:
+      SKIP_ENV_VALIDATION: '1'
+      NEXT_TELEMETRY_DISABLED: '1'
+
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Remove what .dockerignore leaves out of the production build
+        run: scripts/prune-to-build-context.sh
+
+      - name: Next.js cache
+        id: next-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .next/cache
+          key: next-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.sha }}
+          restore-keys: next-${{ hashFiles('pnpm-lock.yaml') }}-
+
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24.24.0
+          cache: pnpm
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Build
+        run: pnpm exec next build --no-lint
+
+      - name: Save the Next.js cache
+        if: github.event_name != 'pull_request'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .next/cache
+          key: ${{ steps.next-cache.outputs.cache-primary-key }}
+
+  lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    env:
+      SKIP_ENV_VALIDATION: '1'
+      NEXT_TELEMETRY_DISABLED: '1'
+
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24.24.0
+          cache: pnpm
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Typecheck
+        run: pnpm exec tsc --noEmit
+
+      - name: Remove what .dockerignore leaves out of the production build
+        run: scripts/prune-to-build-context.sh
+
+      - name: Lint
+        run: pnpm lint
+
+  docs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
 
@@ -83,9 +157,11 @@ jobs:
         with:
           node-version: 24.24.0
           cache: pnpm
+          # A cache of its own: the docs' packages would make the other jobs' three times as big.
+          cache-dependency-path: docs/pnpm-lock.yaml
 
       - name: Install
         run: pnpm install --frozen-lockfile
 
-      - name: Build and lint
-        run: pnpm build
+      - name: Build the docs
+        run: pnpm docs:build
