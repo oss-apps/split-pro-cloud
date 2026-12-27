@@ -52,6 +52,9 @@ export const EXPECTED_GROUPS = {
   [SMOKE.inviteGroupName]: [FRIEND, ME],
 };
 
+/** Every [email, cents] pair in a fixed order, so comparing two shows anyone missing or extra. */
+const listed = (pairs) => JSON.stringify([...pairs].sort(([a], [b]) => (a < b ? -1 : 1)));
+
 const sameSet = (a, b) => a.length === b.length && a.every((x) => b.includes(x));
 
 /** Compares the server's state (seed.mjs check) with the expectations. Returns problems. */
@@ -65,25 +68,17 @@ export const compareState = (state) => {
       return;
     }
     const [e] = found;
-    const shares = Object.fromEntries(e.expenseParticipants.map((p) => [p.user.email, p.amount]));
-    const paid = Object.fromEntries(
-      e.expenseParticipants.filter((p) => null !== p.paid).map((p) => [p.user.email, p.paid]),
-    );
+    const shares = e.expenseParticipants.map((p) => [p.user.email, p.amount]);
+    const paid = e.expenseParticipants
+      .filter((p) => null !== p.paid)
+      .map((p) => [p.user.email, p.paid]);
     const checks = [
       ['amount', e.amount, want.amount],
       ['split type', e.splitType, want.splitType],
       ['deleted', !!e.deletedAt, !!want.deleted],
       ['paid by', e.paidByUser?.email, want.payer ?? (want.paid ? e.paidByUser?.email : ME)],
-      [
-        'shares',
-        JSON.stringify(shares, Object.keys(want.shares).sort()),
-        JSON.stringify(want.shares, Object.keys(want.shares).sort()),
-      ],
-      [
-        'payers',
-        JSON.stringify(paid, Object.keys(want.paid ?? {}).sort()),
-        JSON.stringify(want.paid ?? {}, Object.keys(want.paid ?? {}).sort()),
-      ],
+      ['shares', listed(shares), listed(Object.entries(want.shares))],
+      ['payers', listed(paid), listed(Object.entries(want.paid ?? {}))],
     ];
     checks
       .filter(([, got, expected]) => got !== expected)

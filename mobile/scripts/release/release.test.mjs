@@ -11,6 +11,7 @@ import path from 'node:path';
 import { describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
+import { EXPECTED_EXPENSES, EXPECTED_GROUPS, compareState } from '../smoke/expectations.mjs';
 import { describeError, redact } from './api.mjs';
 import { extractWhatsNew, versionFromTag } from './notes.mjs';
 import { decideFromBuildsFile, decideRelease, latestStoreBuilds } from './ota.mjs';
@@ -256,6 +257,54 @@ describe('release gate: the smoke test', () => {
     assert.ok(
       publish.indexOf('gateCommit(') < publish.indexOf("'update'"),
       'publish checks the gate before running eas update',
+    );
+  });
+});
+
+describe('smoke test: what the server saved', () => {
+  const person = (email) => ({ user: { email } });
+  const saved = () => ({
+    me: { currency: 'USD' },
+    groups: Object.entries(EXPECTED_GROUPS).map(([name, members]) => ({
+      name,
+      groupUsers: members.map(person),
+    })),
+    expenses: Object.entries(EXPECTED_EXPENSES).map(([name, want]) => ({
+      name,
+      amount: want.amount,
+      splitType: want.splitType,
+      deletedAt: want.deleted ? '2026-12-20T12:00:00Z' : null,
+      paidByUser: { email: want.payer ?? Object.keys(want.shares)[0] },
+      // Reversed: the order the server returns people in doesn't matter.
+      expenseParticipants: Object.entries(want.shares)
+        .map(([email, amount]) => ({ ...person(email), amount, paid: want.paid?.[email] ?? null }))
+        .reverse(),
+    })),
+  });
+
+  it('should accept exactly the expected people and amounts, no one missing or extra', () => {
+    assert.deepEqual(compareState(saved()), []);
+    const problemsAfter = (name, change) => {
+      const state = saved();
+      change(state.expenses.find((e) => name === e.name).expenseParticipants);
+      return compareState(state).join('\n');
+    };
+    const extra = { ...person('extra@splitpro.test'), amount: 0, paid: null };
+    assert.match(
+      problemsAfter('Smoke equal', (people) => people.push(extra)),
+      /^"Smoke equal": shares is .*extra@/,
+    );
+    assert.match(
+      problemsAfter('Smoke two payers edited', (people) => people.push({ ...extra, paid: 500 })),
+      /payers is .*extra@/,
+    );
+    assert.match(
+      problemsAfter('Smoke equal', (people) => (people[0].paid = 3000)),
+      /^"Smoke equal": payers is /,
+    );
+    assert.match(
+      problemsAfter('Smoke equal', (people) => people.pop()),
+      /^"Smoke equal": shares is /,
     );
   });
 });
