@@ -42,6 +42,7 @@ export const API_ERROR_CODES = {
     summary:
       'Exact amounts, percentages or paid amounts do not add up to the expense amount. `details` has the totals.',
   },
+  // No longer returned; kept because it's in the published list of codes
   multi_payer_disabled: {
     status: 422,
     retryable: false,

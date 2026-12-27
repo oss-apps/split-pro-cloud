@@ -51,10 +51,8 @@ import { useCategorySuggestion } from '~/hooks/useCategorySuggestion';
 export const AddOrEditExpensePage: React.FC<{
   isStorageConfigured: boolean;
   enableSendingInvites: boolean;
-  /** Whether "Paid by" offers several people (a server-side flag). */
-  enableMultiPayer: boolean;
   expenseId?: string;
-}> = ({ isStorageConfigured, enableSendingInvites, enableMultiPayer, expenseId }) => {
+}> = ({ isStorageConfigured, enableSendingInvites, expenseId }) => {
   const { t, i18n } = useTranslation();
   const currencyName = useCurrencyName();
   const [search, setSearch] = React.useState('');
@@ -467,7 +465,7 @@ export const AddOrEditExpensePage: React.FC<{
               <div className="h-[180px]"></div>
             ) : (
               <div className="h-[180px]">
-                <SplitTypeSection enableMultiPayer={enableMultiPayer} />
+                <SplitTypeSection />
                 <PayersMismatch />
                 {isWaitingForInvite ? (
                   <p className="mt-1 text-center text-xs text-muted-foreground">

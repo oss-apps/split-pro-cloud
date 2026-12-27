@@ -2,7 +2,6 @@ import { z } from 'zod/v4';
 
 import { getBalanceBreakdownWithFriend } from '~/server/api/services/balanceBreakdown';
 import { db } from '~/server/db';
-import { isMultiPayerUiEnabled } from '~/server/featureFlags';
 
 import { type Money, moneySchema, toMoney } from '../money';
 import { defineOperation } from '../operation';
@@ -64,7 +63,7 @@ export const me = defineOperation({
       can_write: principal.credential.scopes.includes('splitpro.write'),
       scopes: principal.credential.scopes,
     },
-    features: { several_payers: isMultiPayerUiEnabled() },
+    features: { several_payers: true },
   }),
 });
 

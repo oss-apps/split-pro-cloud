@@ -145,7 +145,7 @@ export const PayersForm: React.FC<{
 };
 
 /** "Paid by" in the add form: one person, or several people with what each paid. */
-export const PaidBySection: React.FC<{ enableMultiPayer: boolean }> = ({ enableMultiPayer }) => {
+export const PaidBySection: React.FC = () => {
   const { t } = useTranslation();
   const paidBy = useAddExpenseStore((s) => s.paidBy);
   const payers = useAddExpenseStore((s) => s.payers);
@@ -154,7 +154,7 @@ export const PaidBySection: React.FC<{ enableMultiPayer: boolean }> = ({ enableM
   const currency = useAddExpenseStore((s) => s.currency);
   const amount = useAddExpenseStore((s) => s.amount);
   const payersScreenOpen = useAddExpenseStore((s) => s.payersScreenOpen);
-  const showSeveralPayers = useAddExpenseStore((s) => canChooseSeveralPayers(s, enableMultiPayer));
+  const showSeveralPayers = useAddExpenseStore((s) => canChooseSeveralPayers(s));
   const { setPaidBy, setPayers, setPayersScreenOpen } = useAddExpenseStore((s) => s.actions);
 
   const [paidByOpen, setPaidByOpen] = useState(false);
