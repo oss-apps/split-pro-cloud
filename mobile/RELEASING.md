@@ -173,7 +173,7 @@ flows and how it works are in `scripts/smoke/README.md`.
   the marker and the commit statuses, so a newer failure beats an older pass, and needs both to be
   passes from the last 6 hours (`SMOKE_MAX_AGE_HOURS`). _Mobile release_ needs `mobile-smoke/ios`
   on the tagged commit before it starts, runs the Android test itself
-  (`.github/workflows/mobile-smoke.yml`, also on every pull request that changes `mobile/`), and
+  (`.github/workflows/mobile-smoke.yml`, also on pull requests that change the app or its server), and
   needs both before the update or the store builds. `ota.mjs publish` needs both too. iOS runs on
   a Mac because GitHub's macOS runners don't have the Xcode the app builds with yet; the
   `mobile-smoke/ios` status can be made a required check for pull requests in the branch rules.
