@@ -2,7 +2,7 @@ import React from 'react';
 import { Button } from '~/components/ui/button';
 import type { SplitType } from '@prisma/client';
 import { Download } from 'lucide-react';
-import { FRIEND_CSV_HEADERS, toFriendCsvRow } from '~/utils/friendExport';
+import { FRIEND_CSV_HEADERS, escapeCsvCell, toFriendCsvRow } from '~/utils/friendExport';
 import { useTranslation } from 'react-i18next';
 
 interface ExpenseParticipant {
@@ -54,18 +54,9 @@ export const Export: React.FC<ExportCSVProps> = ({
       toFriendCsvRow(expense, currentUserId, Number(friendId), friendName),
     );
 
-    const csvContent = [
-      csvHeaders,
-      ...csvData.map((row) =>
-        row
-          .map((cell) =>
-            typeof cell === 'string' && /[",\n]/.test(cell)
-              ? `"${cell.replace(/"/g, '""')}"`
-              : cell,
-          )
-          .join(','),
-      ),
-    ].join('\n');
+    const csvContent = [csvHeaders, ...csvData.map((row) => row.map(escapeCsvCell).join(','))].join(
+      '\n',
+    );
 
     const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
     const link = document.createElement('a');
