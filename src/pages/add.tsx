@@ -90,8 +90,11 @@ const AddPage: NextPageWithUser<{
 
   const expenseQuery = api.user.getExpenseDetails.useQuery(
     { expenseId: _expenseId ?? '' },
-    { enabled: !!_expenseId, ...SEED_QUERY_OPTIONS },
+    { enabled: !!_expenseId, ...SEED_QUERY_OPTIONS, staleTime: 0 },
   );
+  // Never from the cache: it can predate the last edit, and saving would then undo that edit.
+  const freshExpense =
+    expenseQuery.isSuccess && expenseQuery.isFetchedAfterMount ? expenseQuery.data : undefined;
 
   const hasSeedError =
     (!!_groupId && (groupQuery.isError || null === groupQuery.data)) ||
@@ -126,7 +129,7 @@ const AddPage: NextPageWithUser<{
   }, [form, friendQuery.data, currentUser]);
 
   useEffect(() => {
-    const expense = expenseQuery.data;
+    const expense = freshExpense;
     if (!canSeed('expense') || !expense || expense.id !== _expenseId) {
       return;
     }
@@ -134,7 +137,7 @@ const AddPage: NextPageWithUser<{
     useAddExpenseStore.setState(getEditFormState(expense));
     markSeeded('expense');
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [form, expenseQuery.data, currentUser]);
+  }, [form, freshExpense, currentUser]);
 
   return (
     <>
