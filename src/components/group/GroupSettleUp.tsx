@@ -103,10 +103,11 @@ export const GroupSettleUp: React.FC<{
       category: 'general',
       expenseDate: parseDateInput(date),
     };
-    // With the balance it was for: once that shows the payment, the same one again is a new one.
+    // With the balance the drawer opened on: a refresh while it's open must not turn a retry into
+    // a second payment. Opening it again on the new balance makes the same amount a new payment.
     draftKey.current = keyForDraft(
       draftKey.current,
-      JSON.stringify([payment, balanceToSettle.amount]),
+      JSON.stringify([payment, selection?.amount]),
       nanoid,
     );
     addGroupExpenseMutation.mutate(

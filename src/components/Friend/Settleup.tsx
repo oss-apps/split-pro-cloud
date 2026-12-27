@@ -129,10 +129,11 @@ export const SettleUp: React.FC<{
       friendId: friend.id,
       expenseDate: parseDateInput(date),
     });
-    // With the balance it was for: once that shows the payment, the same one again is a new one.
+    // With the balance the drawer opened on: a refresh while it's open must not turn a retry into
+    // a second payment. Opening it again on the new balance makes the same amount a new payment.
     draftKey.current = keyForDraft(
       draftKey.current,
-      JSON.stringify([settlement, selectedDestination.amount]),
+      JSON.stringify([settlement, selection?.amount]),
       nanoid,
     );
     const clientKey = draftKey.current.key;
