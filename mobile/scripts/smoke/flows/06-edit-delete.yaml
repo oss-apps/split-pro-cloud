@@ -35,39 +35,14 @@ appId: app.splitpro
 - runFlow:
     file: common/open-first-expense.yaml
     env: { NAME: 'Smoke to delete' }
-# "More": labelled on iOS. On Android it's an unlabelled menu button (a 63px icon) at the end of
-# the header, so it's pressed by position once "Edit expense" shows: at y 184-247 of 2424 on an
-# emulator with a display cutout (the local one), 107-170 without (CI's), whichever opens the menu.
+# The group page has a "More" menu too, so wait for the expense's page.
 - extendedWaitUntil:
     visible: 'Edit expense|Edit'
     timeout: 10000
-- retry:
-    maxRetries: 3
-    commands:
-      - runFlow:
-          when:
-            platform: iOS
-          commands:
-            - tapOn: 'More'
-      - runFlow:
-          when:
-            platform: Android
-          commands:
-            - tapOn:
-                point: '90%, 9%'
-            - extendedWaitUntil:
-                visible: 'Delete expense'
-                timeout: 3000
-                optional: true
-            - runFlow:
-                when:
-                  notVisible: 'Delete expense'
-                commands:
-                  - tapOn:
-                      point: '90%, 6%' # Maestro only takes whole-number percentages
-      - extendedWaitUntil:
-          visible: 'Delete expense'
-          timeout: 3000
+- tapOn: 'More'
+- extendedWaitUntil:
+    visible: 'Delete expense'
+    timeout: 10000
 - tapOn: 'Delete expense'
 - extendedWaitUntil:
     visible: 'Delete this expense\?'
