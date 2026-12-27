@@ -13,7 +13,7 @@ appId: app.splitpro
     visible: 'Edit expense'
     timeout: 10000
 - tapOn: 'Enter description'
-- eraseText
+- eraseText: 20
 - inputText: 'Smoke two payers edited'
 - hideKeyboard
 - tapOn: 'Save'
