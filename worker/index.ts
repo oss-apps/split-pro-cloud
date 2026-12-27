@@ -16,8 +16,10 @@ const SHELLS = SHELLS_PREFIX + BUILD_ID;
 /** Longer than a page takes to ask for its scripts. */
 const PAGE_LOAD = 2000;
 
-// Signed out, so a shell can't hold anything personal
-const fetchShell = (path: string) => fetch(path, { cache: 'no-store', credentials: 'omit' });
+// Signed out, so a shell can't hold anything personal. Redirects aren't followed: one to another
+// site would fail like a lost connection, and the old shells would stay.
+const fetchShell = (path: string) =>
+  fetch(path, { cache: 'no-store', credentials: 'omit', redirect: 'manual' });
 
 const keepShell = async (path: string, response: Response) => {
   if (500 <= response.status) {
