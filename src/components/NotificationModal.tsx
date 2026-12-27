@@ -35,7 +35,9 @@ const NOTIFICATION_DISMISSED_TIME_THRESHOLD = 1000 * 60 * 60 * 24 * 30; // 14 da
 
 export const NotificationModal: React.FC = () => {
   const { t } = useTranslation();
-  const updatePushSubscription = api.user.updatePushNotification.useMutation();
+  const updatePushSubscription = api.user.updatePushNotification.useMutation({
+    networkMode: 'online',
+  });
   const webPushPublicKey = useAppStore((s) => s.webPushPublicKey);
 
   const [modalOpen, setModalOpen] = useState(false);

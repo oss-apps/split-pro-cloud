@@ -79,7 +79,10 @@ export const AddOrEditExpensePage: React.FC<{
   const splitType = useAddExpenseStore((s) => s.splitType);
   const categoryTouched = useAddExpenseStore((s) => s.categoryTouched);
   const config = useAppConfig();
-  const suggestion = api.user.suggestCategory.useMutation({ retry: false });
+  const suggestion = api.user.suggestCategory.useMutation({
+    retry: false,
+    networkMode: 'online',
+  });
   useCategorySuggestion(
     !expenseId && !!config.data?.categorySuggestions && splitType !== SplitType.SETTLEMENT,
     suggestion.mutateAsync,
@@ -101,7 +104,7 @@ export const AddOrEditExpensePage: React.FC<{
 
   const addExpenseMutation = api.user.addOrEditExpense.useMutation();
   const addGroupExpenseMutation = api.group.addOrEditExpense.useMutation();
-  const updateProfile = api.user.updateUserDetail.useMutation();
+  const updateProfile = api.user.updateUserDetail.useMutation({ networkMode: 'online' });
   const { recent: recentCurrencyCodes, remember: rememberCurrency } = useRecentCurrencies();
 
   const router = useRouter();
