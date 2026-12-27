@@ -13,6 +13,7 @@ import {
   isDefaultSplitType,
   resolveDefaultSplit,
 } from '~/utils/defaultSplit';
+import { type DraftKey, keyForDraft } from '~/utils/draftKey';
 import { computeOwedCents, isValidOwed } from '~/utils/exactSplit';
 import { type Payer, getPrimaryPayer, getStoredPayers } from '~/utils/multiPayer';
 import { toAnchoredAmounts, toExpenseInput } from '~/utils/multiPayerSplit';
@@ -107,6 +108,8 @@ interface AddExpenseState {
    * when this was changed.
    */
   loadedRecurrence: RecurringFrequency | null | undefined;
+  /** The key this form's new expense was last sent with, so a retry of it is saved once. */
+  saveKey: DraftKey | null;
   /** Bumped on every reset. Async work started for an older form must not write to a newer one. */
   formGeneration: number;
   /**
@@ -124,6 +127,7 @@ interface AddExpenseState {
     /** Splits with everyone in the group, using its default split unless the split was touched. */
     selectGroup: (group: Group, members: Array<User>) => void;
     addOrUpdateParticipant: (user: Participant) => void;
+    /** Starts over with these people, split equally between all of them. */
     setParticipants: (participants: Array<Participant>) => void;
     removeParticipant: (userId: number) => void;
     replaceParticipant: (fromId: number, user: User) => void;
@@ -502,6 +506,7 @@ export const useAddExpenseStore = create<AddExpenseState>()((set) => ({
   expenseDate: undefined,
   recurrence: null,
   loadedRecurrence: undefined,
+  saveKey: null,
   formGeneration: 0,
   splitTypeSource: undefined,
   editSnapshot: undefined,
@@ -654,10 +659,9 @@ export const useAddExpenseStore = create<AddExpenseState>()((set) => ({
       }),
     setParticipants: (_participants) =>
       set((state) => {
-        const participants = _participants.map((p) => ({
-          splitShare: state.splitType === SplitType.EQUAL ? 1 : 0,
-          ...p,
-        }));
+        // The new form is split equally between everyone, whatever the split was before (e.g. the
+        // percentages of a group that was just removed): a 0 here would leave someone out of it.
+        const participants = _participants.map((p) => ({ ...p, splitShare: 1 }));
         return splitWithParticipants(state, participants, SplitType.EQUAL);
       }),
     removeLastParticipant: () => {
@@ -823,6 +827,7 @@ export const useAddExpenseStore = create<AddExpenseState>()((set) => ({
         expenseDate: undefined,
         recurrence: null,
         loadedRecurrence: undefined,
+        saveKey: null,
         formGeneration: s.formGeneration + 1,
         splitTypeSource: undefined,
         editSnapshot: undefined,
@@ -995,6 +1000,16 @@ export const getEditFormState = (expense: ExpenseToEdit) => {
 /** Whether async work started for form `generation` may still write to the form. */
 export const isCurrentForm = (generation: number) =>
   generation === useAddExpenseStore.getState().formGeneration;
+
+/**
+ * The key to send the form's new expense with: the same one while `input` is unchanged, and a new
+ * one once it changes or the form is reset.
+ */
+export const getSaveKey = (input: unknown, newKey: () => string) => {
+  const saveKey = keyForDraft(useAddExpenseStore.getState().saveKey, JSON.stringify(input), newKey);
+  useAddExpenseStore.setState({ saveKey });
+  return saveKey.key;
+};
 
 const MAX_WHOLE_SHARE = 100;
 

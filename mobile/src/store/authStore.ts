@@ -1,7 +1,8 @@
 import { create } from 'zustand';
 
 import { type SessionUser, type SignInResult, signOutSession } from '@/lib/authApi';
-import { forgetRegisteredPushToken, getRegisteredPushToken } from '@/lib/push';
+import { createPendingSignOuts } from '@/lib/pendingSignOuts';
+import { forgetRegisteredPushToken, getRegisteredPushToken, stopPushOnDevice } from '@/lib/push';
 import { storage } from '@/lib/storage';
 import { loadWhatsNew } from '@/lib/whatsNew';
 import { useRecentCurrencies } from '@/store/recentCurrencies';
@@ -9,6 +10,13 @@ import { clearAddExpenseUser } from '@/store/userState';
 
 const TOKEN_KEY = 'splitpro.sessionToken';
 const USER_KEY = 'splitpro.sessionUser';
+
+const pendingSignOuts = createPendingSignOuts(storage, signOutSession);
+
+/** Sends sign-outs that never reached the server. Call it whenever the connection may be back. */
+export const retrySignOuts = () => {
+  pendingSignOuts.retry().catch(console.warn);
+};
 
 type AuthStatus = 'loading' | 'signedOut' | 'signedIn';
 
@@ -20,7 +28,7 @@ interface AuthState {
   /** Reads the saved session on app start. */
   hydrate: () => Promise<void>;
   signIn: (result: SignInResult) => Promise<void>;
-  /** Revokes the session on the server, then forgets it locally. */
+  /** Revokes the session on the server, now or once it can be reached, and forgets it locally. */
   signOut: () => Promise<void>;
   /** Forgets the session without calling the server, e.g. after a 401. */
   clearSession: () => Promise<void>;
@@ -51,6 +59,13 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
       storage.getItem(USER_KEY),
     ]).catch(() => [null, null]);
 
+    // The app was closed while signing out
+    if (token && (await pendingSignOuts.has(token).catch(() => false))) {
+      await stopPushOnDevice().catch(console.warn);
+      await get().clearSession();
+      return;
+    }
+
     if (!token) {
       set({ status: 'signedOut', token: null, user: null });
       return;
@@ -75,7 +90,9 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
 
     if (token) {
       const pushToken = await getRegisteredPushToken().catch(() => null);
-      await signOutSession(token, pushToken).catch(console.warn);
+      if (!(await pendingSignOuts.signOut(token, pushToken))) {
+        await stopPushOnDevice().catch(console.warn);
+      }
       await forgetRegisteredPushToken().catch(console.warn);
     }
 

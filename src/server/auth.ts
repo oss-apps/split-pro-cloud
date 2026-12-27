@@ -35,6 +35,10 @@ const EMAIL_TOKEN_LENGTH = 6;
 // No 0/O or 1/I so codes are easy to type
 const EMAIL_TOKEN_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
+export const isEmailTokenFormat = (code: string) =>
+  EMAIL_TOKEN_LENGTH === code.length &&
+  [...code].every((character) => EMAIL_TOKEN_ALPHABET.includes(character));
+
 const MINUTE = 60;
 const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
@@ -446,6 +450,16 @@ function getProviders() {
 
   return providersList;
 }
+
+export type SignInProvider = { id: string; name: string };
+
+/**
+ * The configured ways to sign in, for the sign-in page. next-auth's own getProviders() asks our
+ * public URL for them, and the page has no buttons when that request fails. Only these two fields:
+ * the rest of a provider holds its secrets.
+ */
+export const getSignInProviders = (): SignInProvider[] =>
+  authOptions.providers.map(({ id, name }) => ({ id, name }));
 
 /**
  * Validates the environment variables that are related to authentication.

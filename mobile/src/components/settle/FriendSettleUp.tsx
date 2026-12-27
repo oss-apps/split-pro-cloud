@@ -1,4 +1,5 @@
 import { emptyCopy, emptyNotice } from '@/i18n/empty';
+import * as Crypto from 'expo-crypto';
 import React, { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, type TextInputInstance, View } from 'react-native';
@@ -19,6 +20,7 @@ import { FriendBalanceRow } from '@/components/friend/FriendBalanceRow';
 import { EmptyState, FullScreenSpinner, ListRow, Section, Text } from '@/components/ui';
 import { api } from '@/lib/api';
 import { showMessage } from '@/lib/dialogs';
+import { type DraftKey, keyForDraft } from '@/lib/draftKey';
 import { haptics } from '@/lib/haptics';
 import { formatMoney } from '@/lib/money';
 import { spacing } from '@/theme/tokens';
@@ -48,6 +50,8 @@ export const FriendSettleUp: React.FC<{ friendId: number }> = ({ friendId }) => 
   const [date, setDate] = useState('');
   const [initialized, setInitialized] = useState(false);
   const amountRef = useRef<TextInputInstance>(null);
+  // Saving the same payment again after an error reuses its key, so it's recorded once
+  const draftKey = useRef<DraftKey | null>(null);
 
   const breakdown = currencies.find((b) => b.currency === currency);
   const destinations = breakdown ? getSettleUpDestinations(breakdown) : [];
@@ -132,10 +136,15 @@ export const FriendSettleUp: React.FC<{ friendId: number }> = ({ friendId }) => 
         expenseDate: parseDateInput(date),
       });
 
+      draftKey.current = keyForDraft(draftKey.current, JSON.stringify(settlement), () =>
+        Crypto.randomUUID(),
+      );
+      const clientKey = draftKey.current.key;
+
       if ('group' === settlement.kind) {
-        await addGroupExpenseMutation.mutateAsync(settlement.payment);
+        await addGroupExpenseMutation.mutateAsync({ ...settlement.payment, clientKey });
       } else {
-        await addExpenseMutation.mutateAsync(settlement.payment);
+        await addExpenseMutation.mutateAsync({ ...settlement.payment, clientKey });
       }
       return true;
     });

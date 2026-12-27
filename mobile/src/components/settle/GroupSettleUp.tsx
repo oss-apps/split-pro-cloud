@@ -1,4 +1,5 @@
 import { emptyNotice } from '@/i18n/empty';
+import * as Crypto from 'expo-crypto';
 import React, { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { type TextInputInstance } from 'react-native';
@@ -10,6 +11,7 @@ import { FriendBalanceRow } from '@/components/friend/FriendBalanceRow';
 import { EmptyState, FullScreenSpinner, Icon, ListRow, Section, icons } from '@/components/ui';
 import { type RouterOutputs, api } from '@/lib/api';
 import { showMessage } from '@/lib/dialogs';
+import { type DraftKey, keyForDraft } from '@/lib/draftKey';
 import { colors } from '@/theme/tokens';
 
 import { SettleUpPayment } from './SettleUpPayment';
@@ -52,6 +54,8 @@ export const GroupSettleUp: React.FC<{ groupId: number; friendId?: number }> = (
   const [date, setDate] = useState('');
   const [initialized, setInitialized] = useState(false);
   const amountRef = useRef<TextInputInstance>(null);
+  // Saving the same payment again after an error reuses its key, so it's recorded once
+  const draftKey = useRef<DraftKey | null>(null);
 
   const currentBalance = selection
     ? balances.find((b) => b.firendId === selection.firendId && b.currency === selection.currency)
@@ -100,12 +104,12 @@ export const GroupSettleUp: React.FC<{ groupId: number; friendId?: number }> = (
         return false;
       }
 
-      await addGroupExpenseMutation.mutateAsync({
+      const payment = {
         groupId,
         name: 'Settle up',
         currency: balanceToSettle.currency,
         amount: value,
-        splitType: 'SETTLEMENT',
+        splitType: 'SETTLEMENT' as const,
         participants: [
           { userId: currentUser.id, amount: isCurrentUserPaying ? value : -value },
           { userId: friend.id, amount: isCurrentUserPaying ? -value : value },
@@ -113,7 +117,11 @@ export const GroupSettleUp: React.FC<{ groupId: number; friendId?: number }> = (
         paidBy: isCurrentUserPaying ? currentUser.id : friend.id,
         category: 'general',
         expenseDate: parseDateInput(date),
-      });
+      };
+      draftKey.current = keyForDraft(draftKey.current, JSON.stringify(payment), () =>
+        Crypto.randomUUID(),
+      );
+      await addGroupExpenseMutation.mutateAsync({ ...payment, clientKey: draftKey.current.key });
       return true;
     });
 

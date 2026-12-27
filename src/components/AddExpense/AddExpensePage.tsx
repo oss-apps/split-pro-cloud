@@ -2,11 +2,13 @@ import { EmptyState } from '~/components/EmptyState';
 import { SplitType } from '@prisma/client';
 import { useRouter } from 'next/router';
 import React from 'react';
+import { nanoid } from 'nanoid';
 import { toast } from 'sonner';
 import {
   getExpenseToSave,
   hasNoPayer,
   getRecurrenceToSave,
+  getSaveKey,
   hasUnresolvedInvite,
   isSplitWaitingForInvite,
   useAddExpenseStore,
@@ -199,23 +201,29 @@ export const AddOrEditExpensePage: React.FC<{
 
     const recurrence = getRecurrenceToSave(useAddExpenseStore.getState(), getDeviceTimeZone());
 
+    const draft = {
+      expenseId,
+      name: description,
+      currency,
+      amount,
+      splitType,
+      participants: toSave.participants,
+      paidBy: toSave.paidBy,
+      payers: toSave.payers,
+      category,
+      fileKey,
+      expenseDate,
+      recurrence,
+    };
+    // Saving again after an error (e.g. the reply was lost) saves a new expense once.
+    const input = {
+      ...draft,
+      clientKey: expenseId ? undefined : getSaveKey({ ...draft, groupId: group?.id }, nanoid),
+    };
+
     if (group) {
       addGroupExpenseMutation.mutate(
-        {
-          name: description,
-          currency,
-          amount,
-          groupId: group.id,
-          splitType,
-          participants: toSave.participants,
-          paidBy: toSave.paidBy,
-          payers: toSave.payers,
-          category,
-          fileKey,
-          expenseDate,
-          expenseId,
-          recurrence,
-        },
+        { ...input, groupId: group.id },
         {
           onSuccess: (d) => {
             if (d) {
@@ -231,35 +239,19 @@ export const AddOrEditExpensePage: React.FC<{
         },
       );
     } else {
-      addExpenseMutation.mutate(
-        {
-          expenseId,
-          name: description,
-          currency,
-          amount,
-          splitType,
-          participants: toSave.participants,
-          paidBy: toSave.paidBy,
-          payers: toSave.payers,
-          category,
-          fileKey,
-          expenseDate,
-          recurrence,
+      addExpenseMutation.mutate(input, {
+        onSuccess: (d) => {
+          if (participants[1] && d) {
+            router
+              .push(`expenses/${d?.id ?? expenseId}`)
+              .then(() => resetState())
+              .catch(console.error);
+          }
         },
-        {
-          onSuccess: (d) => {
-            if (participants[1] && d) {
-              router
-                .push(`expenses/${d?.id ?? expenseId}`)
-                .then(() => resetState())
-                .catch(console.error);
-            }
-          },
-          onError: (error) => {
-            toast.error(error.message);
-          },
+        onError: (error) => {
+          toast.error(error.message);
         },
-      );
+      });
     }
   }
 

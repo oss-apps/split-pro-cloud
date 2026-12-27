@@ -17,6 +17,7 @@ import {
   joinGroup,
 } from '../services/splitService';
 import { assertCanSaveGroupExpense } from '../services/accessControl';
+import { clientKeySchema, saveExpenseOnce } from '../services/saveExpenseOnce';
 import { MAX_EXPENSE_PEOPLE, MAX_MEMBERS_PER_ADD } from '../inputLimits';
 import { addMembersIn, createGroupIn, prepareGroupUpdate, updateGroupIn } from '../services/groups';
 import { archiveGroup, assertGroupNotArchived, unarchiveGroup } from '../services/groupArchive';
@@ -174,6 +175,8 @@ export const groupRouter = createTRPCRouter({
         expenseId: z.string().optional(),
         /** How a new expense repeats. For an edit, `null` stops it repeating. */
         recurrence: recurrenceInputSchema.nullable().optional(),
+        /** New expenses only: a retry with the same key is saved once. */
+        clientKey: clientKeySchema,
       }),
     )
     .mutation(async ({ input, ctx }) => {
@@ -196,20 +199,27 @@ export const groupRouter = createTRPCRouter({
               input.recurrence,
               getMultiPayerOptions(input, ctx),
             )
-          : await createGroupExpense(
-              input.groupId,
-              input.paidBy,
-              input.name,
-              input.category,
-              input.amount,
-              input.splitType,
-              input.currency,
-              input.participants,
+          : await saveExpenseOnce(
               ctx.session.user.id,
-              input.expenseDate ?? new Date(),
-              input.fileKey,
-              input.recurrence ?? undefined,
-              getMultiPayerOptions(input, ctx),
+              'app.group.addOrEditExpense',
+              input,
+              (extras) =>
+                createGroupExpense(
+                  input.groupId,
+                  input.paidBy,
+                  input.name,
+                  input.category,
+                  input.amount,
+                  input.splitType,
+                  input.currency,
+                  input.participants,
+                  ctx.session.user.id,
+                  input.expenseDate ?? new Date(),
+                  input.fileKey,
+                  input.recurrence ?? undefined,
+                  getMultiPayerOptions(input, ctx),
+                  extras,
+                ),
             );
 
         return expense;
