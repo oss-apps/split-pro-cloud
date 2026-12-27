@@ -47,19 +47,20 @@ export const getParticipantLines = (expense: DetailExpense, userId: number): Par
   }));
 };
 
-/** A deleted expense, or one in an archived group, can't be changed. */
-export const canEditExpense = (
-  expense: Pick<DetailExpense, 'deletedBy'> & { group?: { archivedAt: Date | null } | null },
-) => null === expense.deletedBy && !expense.group?.archivedAt;
-
-/** The server only lets people in the expense delete it. */
-export const canDeleteExpense = (
-  expense: Pick<DetailExpense, 'deletedBy' | 'expenseParticipants'> & {
+/**
+ * The server's rule for editing or deleting an expense: only the people in it can, unless it was
+ * deleted already or its group is archived.
+ */
+export const canChangeExpense = (
+  expense: {
+    deletedBy: number | null;
+    expenseParticipants: { userId: number }[];
     group?: { archivedAt: Date | null } | null;
   },
   userId: number,
 ) =>
-  canEditExpense(expense) &&
+  null === expense.deletedBy &&
+  !expense.group?.archivedAt &&
   expense.expenseParticipants.some((participant) => userId === participant.userId);
 
 /** The public URL of a receipt, or `undefined` when the app doesn't know where receipts live. */

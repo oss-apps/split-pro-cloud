@@ -23,6 +23,7 @@ import { getNetWithFriend, hasShareWithFriend } from '~/utils/expenseLabels';
 import { getSettleableCurrencies } from '~/utils/settleUp';
 
 import { ExpenseListItem, MonthHeader, useCurrentUser } from '@/components/expense';
+import { canChangeExpense } from '@/components/expense-detail/expenseDetail';
 import { buildFriendExpensesCsv, shareCsv } from '@/components/friend/exportCsv';
 import { FriendSummary } from '@/components/friend/FriendSummary';
 import {
@@ -327,6 +328,7 @@ export const FriendBalance: React.FC<{ friendId: number }> = ({ friendId }) => {
             }
             payers={item.payers}
             groupName={item.group?.name}
+            canEdit={canChangeExpense(item, currentUser.id)}
             net={getNetWithFriend(item, currentUser.id, friendId)}
           />
         </SectionCell>

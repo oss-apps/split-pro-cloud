@@ -330,7 +330,7 @@ export const userRouter = createTRPCRouter({
               ],
             },
           },
-          group: { select: { name: true } },
+          group: { select: { name: true, archivedAt: true } },
         },
       });
 

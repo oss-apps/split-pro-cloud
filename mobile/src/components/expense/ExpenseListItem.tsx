@@ -41,6 +41,8 @@ export interface ExpenseListItemProps {
   receiver?: Person | null;
   /** Who paid what, when several people paid: "Alice and Bob paid …" instead of `paidBy`. */
   payers?: PayerRow[] | null;
+  /** Whether the long-press menu offers Edit (`canChangeExpense`). */
+  canEdit: boolean;
   /** Shown on settlements as "in Holiday Trip", e.g. in a friend's list. */
   groupName?: string | null;
   /**
@@ -92,6 +94,7 @@ export const ExpenseListItem: React.FC<ExpenseListItemProps> = ({
   paidBy,
   receiver,
   payers,
+  canEdit,
   groupName,
   net,
   showMonthHeader,
@@ -262,7 +265,7 @@ export const ExpenseListItem: React.FC<ExpenseListItemProps> = ({
             <Link.MenuAction
               title={t('expense.detail.edit')}
               icon={icons.edit.ios}
-              hidden={isSettlement}
+              hidden={isSettlement || !canEdit}
               onPress={() => router.push({ pathname: '/add', params: { expenseId: expense.id } })}
             />
           </Link.Menu>

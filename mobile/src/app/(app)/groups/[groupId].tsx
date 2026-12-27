@@ -17,6 +17,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { getNetForUser } from '~/utils/expenseLabels';
 
 import { ExpenseListItem, useCurrentUser } from '@/components/expense';
+import { canChangeExpense } from '@/components/expense-detail/expenseDetail';
 import { ArchivedNotice } from '@/components/group/ArchivedNotice';
 import { GroupBalances, GroupSummary } from '@/components/group/GroupSummary';
 import { NoMembers } from '@/components/group/NoMembers';
@@ -339,6 +340,7 @@ export const GroupDetail: React.FC<{ groupId: number }> = ({ groupId }) => {
             currentUserId={user.id}
             paidBy={item.paidByUser}
             payers={item.expenseParticipants}
+            canEdit={canChangeExpense({ ...item, group }, user.id)}
             receiver={
               'SETTLEMENT' === item.splitType
                 ? item.expenseParticipants.find((participant) => participant.userId !== item.paidBy)

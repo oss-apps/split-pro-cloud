@@ -9,7 +9,7 @@ import { usePaneNavigation } from '@/components/twoPane/paneNavigation';
 import { useToastAfterClose } from '@/components/ui/useToastAfterClose';
 import { PaneTitle } from '@/components/twoPane/paneToolbar';
 import { FoldedPlaceholder, useFoldIntoPane } from '@/components/twoPane/TwoPaneSync';
-import { canDeleteExpense, canEditExpense } from '@/components/expense-detail/expenseDetail';
+import { canChangeExpense } from '@/components/expense-detail/expenseDetail';
 import {
   EmptyState,
   FullScreenSpinner,
@@ -44,8 +44,7 @@ export const ExpenseDetail: React.FC<{ expenseId: string }> = ({ expenseId }) =>
 
   const expense = expenseQuery.data;
   const userId = meQuery.data?.id;
-  const canEdit = !!expense && canEditExpense(expense);
-  const canDelete = !!expense && undefined !== userId && canDeleteExpense(expense, userId);
+  const canChange = !!expense && undefined !== userId && canChangeExpense(expense, userId);
 
   const onDelete = () => {
     haptics.warning();
@@ -76,7 +75,7 @@ export const ExpenseDetail: React.FC<{ expenseId: string }> = ({ expenseId }) =>
   };
 
   const actions: HeaderAction[] = [
-    ...(canEdit
+    ...(canChange
       ? [
           {
             label:
@@ -87,7 +86,7 @@ export const ExpenseDetail: React.FC<{ expenseId: string }> = ({ expenseId }) =>
           },
         ]
       : []),
-    ...(canDelete
+    ...(canChange
       ? [
           {
             label: t('common.more'),
