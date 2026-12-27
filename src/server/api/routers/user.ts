@@ -116,6 +116,20 @@ export const userRouter = createTRPCRouter({
       },
     });
 
+    // `balances` only has each friend's largest one. The app lists every open currency, by code.
+    const openByFriend = new Map<number, { currency: string; amount: number }[]>();
+    balancesRaw
+      .filter(({ amount }) => amount)
+      .sort((a, b) => a.currency.localeCompare(b.currency))
+      .forEach(({ friendId, currency, amount }) => {
+        const open = openByFriend.get(friendId);
+        if (open) {
+          open.push({ currency, amount });
+        } else {
+          openByFriend.set(friendId, [{ currency, amount }]);
+        }
+      });
+
     const balances = balancesRaw
       .reduce(
         (acc, current) => {
@@ -134,9 +148,17 @@ export const userRouter = createTRPCRouter({
           }
           return acc;
         },
-        [] as ((typeof balancesRaw)[number] & { hasMore?: boolean })[],
+        [] as ((typeof balancesRaw)[number] & {
+          hasMore?: boolean;
+          currencies?: { currency: string; amount: number }[];
+        })[],
       )
-      .sort((a, b) => Math.abs(b.amount) - Math.abs(a.amount));
+      .sort((a, b) => Math.abs(b.amount) - Math.abs(a.amount))
+      .map((balance) =>
+        balance.hasMore && balance.amount
+          ? { ...balance, currencies: openByFriend.get(balance.friendId) }
+          : balance,
+      );
 
     const cumulatedBalances = await db.balance.groupBy({
       by: ['currency'],

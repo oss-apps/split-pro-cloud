@@ -6,7 +6,7 @@ import { FlatList, Platform, Pressable, SectionList, Share, StyleSheet, View } f
 import { AddExpenseAction } from '@/components/expense';
 import { BalanceTotals } from '@/components/friend/BalanceTotals';
 import { FriendBalanceRow } from '@/components/friend/FriendBalanceRow';
-import { filterBalances } from '@/components/friend/balanceSearch';
+import { expandCurrencies, filterBalances } from '@/components/friend/balanceSearch';
 import {
   EmptyState,
   FullScreenSpinner,
@@ -39,22 +39,7 @@ const Balances = () => {
   const mode = useLayoutMode();
   useTrackTab('balances');
 
-  // The summary only returns the largest balance per person. Expand multi-currency
-  // friends through the existing batched API; keep the * until their rows arrive.
-  const multiple = balances.filter((b) => b.hasMore && b.amount);
-  const details = api.useQueries((trpc) =>
-    multiple.map(({ friendId }) => trpc.user.getBalancesWithFriend({ friendId })),
-  );
-  const expanded = new Map(
-    multiple.map(({ friendId }, index) => {
-      const detail = details[index];
-      return [friendId, detail?.isSuccess ? detail.data : undefined];
-    }),
-  );
-  const allRows = balances.flatMap((row) => {
-    const entries = expanded.get(row.friendId);
-    return entries?.length ? entries.map((entry) => ({ ...row, ...entry, hasMore: false })) : [row];
-  });
+  const allRows = expandCurrencies(balances);
   const openCurrencies = new Set(allRows.filter((row) => row.amount).map((row) => row.currency));
   const rows = filterBalances(allRows, search ?? '').filter(
     (row) => !currency || currency === row.currency,
@@ -106,11 +91,7 @@ const Balances = () => {
         refreshing={refreshing}
         onRefresh={() => {
           setRefreshing(true);
-          Promise.all([
-            query.refetch(),
-            groups.refetch(),
-            ...details.map((q) => q.refetch()),
-          ]).finally(() => setRefreshing(false));
+          Promise.all([query.refetch(), groups.refetch()]).finally(() => setRefreshing(false));
         }}
         ListHeaderComponent={
           <>
@@ -249,7 +230,7 @@ const Balances = () => {
               friend={item.friend}
               currency={item.currency}
               amount={item.amount}
-              hasMore={item.hasMore || multiple.some((b) => b.friendId === item.friendId)}
+              hasMore={item.hasMore || !!item.currencies}
               context={item.currency}
               onPress={() => {
                 selected.current = item.friendId;
