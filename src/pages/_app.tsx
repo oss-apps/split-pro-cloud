@@ -16,6 +16,7 @@ import { useEffect, useState } from 'react';
 import { useAddExpenseStore } from '~/store/addStore';
 import { useAppStore } from '~/store/appStore';
 import { useAppConfig } from '~/hooks/useAppConfig';
+import { useNewBuild } from '~/hooks/useNewBuild';
 import { useAppLanguage, useEnglishOnly } from '~/utils/i18n';
 import { getSafeCallbackPath } from '~/utils/callbackPath';
 
@@ -23,6 +24,7 @@ const MyApp: AppType<{ session: Session | null }> = ({
   Component,
   pageProps: { session, ...pageProps },
 }) => {
+  useNewBuild();
   return (
     <main className={clsx(brandFont.className, 'h-full')}>
       <style jsx global>{`
