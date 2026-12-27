@@ -18,6 +18,7 @@ import {
   buildSession,
   deleteVerificationTokens,
   generateEmailToken,
+  isEmailTokenFormat,
 } from '~/server/auth';
 import { db } from '~/server/db';
 import { tryNormalizeEmail } from '~/server/emailIdentifier';
@@ -240,7 +241,13 @@ export const isReviewLoginEmail = (email: string) => {
   return !!reviewEmail && !!env.REVIEW_LOGIN_CODE && reviewEmail === tryNormalizeEmail(email);
 };
 
-export const reviewLoginCode = () => env.REVIEW_LOGIN_CODE!.trim().toUpperCase();
+export const reviewLoginCode = () => {
+  const code = env.REVIEW_LOGIN_CODE?.trim().toUpperCase();
+  if (!code || !isEmailTokenFormat(code)) {
+    throw new MobileAuthError(503, 'Review login is not configured correctly');
+  }
+  return code;
+};
 
 /**
  * Sends the same sign-in code as the web email provider, stored the way next-auth stores it.
