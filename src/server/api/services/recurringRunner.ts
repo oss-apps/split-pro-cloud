@@ -95,6 +95,8 @@ const processRule = async (ruleId: number, now: Date): Promise<RuleOutcome> => {
           })),
           currentUserId: createdById,
           expenseDate: getOccurrenceExpenseDate(date, rule.timezone),
+          // `checkRule` decides whether one person may repeat
+          allowOnePerson: true,
         },
         { recurringId: ruleId, occurrenceDate: toDbDate(date) },
       );

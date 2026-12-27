@@ -77,7 +77,8 @@
     "percentage_sum": "Los porcentajes deben sumar 100 %.",
     "share_range": "Usa un valor de 0 a 1.000.000.",
     "paid_sum": "Los montos pagados deben sumar el importe del gasto",
-    "repeating_one_payer": "Por ahora, los gastos recurrentes solo pueden tener un pagador"
+    "repeating_one_payer": "Por ahora, los gastos recurrentes solo pueden tener un pagador",
+    "no_other_person": "Agregá al menos una persona con quien dividir."
   },
   "expense": {
     "delete_failed": "No se pudo eliminar el gasto",

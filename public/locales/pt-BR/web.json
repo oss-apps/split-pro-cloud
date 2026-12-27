@@ -234,6 +234,7 @@
     "include_one_member": "Inclua pelo menos um membro.",
     "include_or_leave_out": "Inclua ou deixe de fora cada membro.",
     "members_changed": "Os membros do grupo mudaram. Recarregue e tente novamente.",
+    "no_other_person": "Adicione pelo menos uma pessoa para dividir.",
     "paid_sum": "Os valores pagos precisam somar o valor da despesa",
     "percentage_sum": "As porcentagens precisam somar 100%.",
     "repeating_one_payer": "Por enquanto, despesas recorrentes só podem ter um pagador",

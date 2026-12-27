@@ -234,6 +234,7 @@
     "include_one_member": "Ta med minst en medlem.",
     "include_or_leave_out": "Ta med eller utelämna varje medlem.",
     "members_changed": "Gruppens medlemmar har ändrats. Ladda om och försök igen.",
+    "no_other_person": "Lägg till minst en person att dela med.",
     "paid_sum": "De betalda beloppen måste bli utgiftens belopp",
     "percentage_sum": "Procentsatserna måste bli 100 % tillsammans.",
     "repeating_one_payer": "Återkommande utgifter kan bara ha en betalare tills vidare",

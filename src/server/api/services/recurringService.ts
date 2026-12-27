@@ -19,6 +19,7 @@ import {
   recurrenceInputSchema,
   toDbDate,
 } from '~/utils/recurrence';
+import { NO_OTHER_PERSON_MESSAGE, isMissingOtherPerson } from '~/utils/splits';
 import { getKnownUserIds } from './accessControl';
 import { assertGroupNotArchived } from './groupArchiveGuard';
 import { runBalanceTransaction } from './balanceTransaction';
@@ -241,7 +242,7 @@ export async function checkRule(
 
   const source = await tx.expense.findUnique({
     where: { recurringId_occurrenceDate: { recurringId: rule.id, occurrenceDate: rule.startDate } },
-    select: { deletedAt: true },
+    select: { deletedAt: true, source: true },
   });
   if (source?.deletedAt) {
     return stopped(SOURCE_DELETED_REASON);
@@ -274,6 +275,11 @@ export async function checkRule(
 
   if (SplitType.SETTLEMENT === template.splitType) {
     return paused("Payments can't repeat");
+  }
+
+  // As when saving one in the app. One added through the public API may be of just one person.
+  if (source && null === source.source && isMissingOtherPerson(rule.groupId, userIds)) {
+    return paused(NO_OTHER_PERSON_MESSAGE);
   }
 
   // Saving one is refused; this only guards against copying one as a single-payer expense.

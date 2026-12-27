@@ -77,7 +77,8 @@
     "percentage_sum": "A százalékok összegének 100%-nak kell lennie.",
     "share_range": "0 és 1 000 000 közötti értéket adj meg.",
     "paid_sum": "A kifizetett összegeknek ki kell adniuk a kiadás összegét",
-    "repeating_one_payer": "Az ismétlődő kiadásoknak egyelőre csak egy fizetője lehet"
+    "repeating_one_payer": "Az ismétlődő kiadásoknak egyelőre csak egy fizetője lehet",
+    "no_other_person": "Adj hozzá legalább egy személyt, akivel megosztod."
   },
   "expense": {
     "delete_failed": "Nem sikerült törölni a költséget",

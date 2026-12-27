@@ -77,7 +77,8 @@
     "percentage_sum": "Procenta musí dát dohromady 100 %.",
     "share_range": "Použijte hodnotu od 0 do 1 000 000.",
     "paid_sum": "Zaplacené částky musí dát dohromady částku výdaje",
-    "repeating_one_payer": "Opakované výdaje zatím mohou mít jen jednoho plátce"
+    "repeating_one_payer": "Opakované výdaje zatím mohou mít jen jednoho plátce",
+    "no_other_person": "Přidejte alespoň jednu osobu, se kterou se dělí."
   },
   "expense": {
     "delete_failed": "Výdaj se nepodařilo smazat",
