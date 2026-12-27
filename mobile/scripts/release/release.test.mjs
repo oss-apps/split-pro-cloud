@@ -22,6 +22,7 @@ import {
   recordDigest,
   recordsFromMarker,
   recordsFromStatuses,
+  writeMarker,
 } from './smoke-gate.mjs';
 
 describe('over-the-air or store build', () => {
@@ -237,6 +238,17 @@ describe('release gate: the smoke test', () => {
     );
   });
 
+  it('should reject an unknown, misspelled or missing platform instead of checking nothing', () => {
+    const records = { android: result('success', 1), ios: result('success', 1) };
+    [['iOS'], ['android', 'iOS'], ['android', ''], []].forEach((platforms) =>
+      assert.throws(
+        () => checkSmoke({ commit, records, now, platforms }),
+        /platforms are android and ios, not/,
+        platforms.join(),
+      ),
+    );
+  });
+
   it('should be required before either way of publishing, in the workflow and by hand', () => {
     const workflow = readFileSync(
       fileURLToPath(new URL('../../../.github/workflows/mobile-release.yml', import.meta.url)),
@@ -252,12 +264,56 @@ describe('release gate: the smoke test', () => {
     );
     assert.match(smoke, /group: mobile-smoke-\$\{\{ github\.event\.pull_request\.number &&/);
     assert.match(smoke, /cancel-in-progress: \$\{\{ github\.event_name == 'pull_request' \}\}/);
-    const ota = readFileSync(fileURLToPath(new URL('./ota.mjs', import.meta.url)), 'utf8');
-    const publish = ota.slice(ota.indexOf('const publish ='), ota.indexOf('const main ='));
-    assert.ok(
-      publish.indexOf('gateCommit(') < publish.indexOf("'update'"),
-      'publish checks the gate before running eas update',
-    );
+  });
+
+  it('should stop `ota.mjs publish` and `ota.mjs gate` without a pass on both platforms', (t) => {
+    // The real scripts in a throwaway repo, with a `gh` that finds no statuses. --dry-run throughout.
+    const repo = mkdtempSync(path.join(tmpdir(), 'splitpro-gate-'));
+    t.after(() => rmSync(repo, { recursive: true, force: true }));
+    const at = (...parts) => path.join(repo, ...parts);
+    const git = (...args) => execFileSync('git', args, { cwd: repo, encoding: 'utf8' }).trim();
+    cpSync(fileURLToPath(new URL('.', import.meta.url)), at('mobile/scripts/release'), {
+      recursive: true,
+    });
+    writeFileSync(at('mobile/eas.json'), '{}');
+    writeFileSync(at('notes.txt'), 'Faster.');
+    writeFileSync(at('gh'), "#!/bin/sh\necho '[]'\n", { mode: 0o755 });
+    git('init', '-q');
+    git('add', '.');
+    git('-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-qm', 'app');
+    const head = git('rev-parse', 'HEAD');
+    const ota = (...args) => {
+      const run = spawnSync(process.execPath, [at('mobile/scripts/release/ota.mjs'), ...args], {
+        cwd: repo,
+        encoding: 'utf8',
+        env: {
+          ...process.env,
+          PATH: `${repo}${path.delimiter}${process.env.PATH}`,
+          GITHUB_REPOSITORY: 'test/test',
+          GOOGLE_SERVICES_JSON: at('notes.txt'),
+        },
+      });
+      return { status: run.status, output: run.stdout + run.stderr };
+    };
+    const publish = () =>
+      ota('publish', '--version', '1.0.2', '--notes-file', at('notes.txt'), '--dry-run');
+    const gate = (...args) => ota('gate', '--commit', head, '--github', ...args);
+    const refused = ({ status, output }, why) => {
+      assert.equal(status, 1, output);
+      assert.match(output, why);
+      assert.doesNotMatch(output, /Would run|Smoke test passed/);
+    };
+
+    refused(publish(), /Android: no smoke test result[^]*iOS: no smoke test result/);
+    refused(gate(), /Android: no smoke test result[^]*iOS: no smoke test result/);
+    writeMarker(head, 'android', 'success', {}, { cwd: repo });
+    refused(publish(), /iOS: no smoke test result/);
+    refused(gate(), /iOS: no smoke test result/);
+    refused(gate('--platforms', 'iOS'), /not "iOS"/);
+    assert.equal(gate('--platforms', 'android').status, 0);
+    writeMarker(head, 'ios', 'success', {}, { cwd: repo });
+    assert.equal(gate().status, 0);
+    assert.match(publish().output, /Would run .*"eas-cli@latest" "update"/);
   });
 });
 

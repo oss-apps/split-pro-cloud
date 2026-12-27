@@ -119,7 +119,8 @@ export const newestRecords = (...sets) =>
 
 /**
  * Whether the latest run on each platform passed for `commit` within `maxAge` hours. `records`
- * maps platform to its newest { state, at }. Returns { ok, problems: string[] }.
+ * maps platform to its newest { state, at }. Returns { ok, problems: string[] }. Throws unless
+ * `platforms` names at least one platform and only known ones, so a typo can't check nothing.
  */
 export const checkSmoke = ({
   commit,
@@ -128,6 +129,11 @@ export const checkSmoke = ({
   maxAge = DEFAULT_MAX_AGE_HOURS,
   platforms = SMOKE_PLATFORMS,
 }) => {
+  if (!platforms.length || !platforms.every((p) => SMOKE_PLATFORMS.includes(p))) {
+    throw new Error(
+      `The smoke test's platforms are ${SMOKE_PLATFORMS.join(' and ')}, not "${platforms.join(',')}".`,
+    );
+  }
   const problems = platforms.flatMap((platform) => {
     const name = NAMES[platform];
     const record = records[platform];
