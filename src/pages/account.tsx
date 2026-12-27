@@ -40,15 +40,20 @@ const AccountPage: NextPageWithUser = ({ user }) => {
 
   async function downloadData() {
     setDownloading(true);
-    const data = await downloadQuery.mutateAsync();
-    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = 'splitpro_data.json';
-    link.click();
-    URL.revokeObjectURL(url);
-    setDownloading(false);
+    try {
+      const data = await downloadQuery.mutateAsync();
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'splitpro_data.json';
+      link.click();
+      URL.revokeObjectURL(url);
+    } catch {
+      toast.error(t('common.something_went_wrong'));
+    } finally {
+      setDownloading(false);
+    }
   }
 
   return (
