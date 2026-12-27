@@ -12,6 +12,8 @@
 //   --skip-build     reuse the last build; refused unless it's from this commit (with uncommitted
 //                    changes any build will do, as nothing is recorded)
 //   --no-report      don't post the result as a GitHub commit status
+//   --part <n>       only that part of the flows (PARTS in config.mjs), as CI does on two emulators;
+//                    a part never records a result, the workflow does once both passed
 //   --keep           leave the server, emulator and simulator running afterwards
 //   --ci             CI mode: use the running emulator and the x86_64 ABI
 // Env: SMOKE_DATABASE_URL (use this Postgres instead of a Docker one), SMOKE_ANDROID_SERIAL,
@@ -24,10 +26,10 @@ import { fileURLToPath } from 'node:url';
 
 import { STATUS_CONTEXT, originRepo, writeMarker } from '../release/smoke-gate.mjs';
 import { clearStamp, isBuildOf, stampBuild } from './build-stamp.mjs';
-import { flowEnv } from './config.mjs';
+import { FLOWS, PARTS, flowEnv } from './config.mjs';
 import { androidDevice, androidHome, installAndroid, iosDevice, installIos } from './devices.mjs';
 import { buildApp } from './native.mjs';
-import { verifyServerState } from './expectations.mjs';
+import { expectedAfter, verifyServerState } from './expectations.mjs';
 import { startServer } from './server.mjs';
 import { has, log, run, tryRun } from './util.mjs';
 
@@ -46,7 +48,12 @@ const parseArgs = (argv) => {
   if (!['android', 'ios', 'all'].includes(platform)) {
     throw new Error(`--platform is android, ios or all, not "${platform}".`);
   }
+  const part = value('part');
+  if (flag('part') && !PARTS[part]) {
+    throw new Error(`--part is ${Object.keys(PARTS).join(' or ')}, not "${part}".`);
+  }
   return {
+    part,
     platforms: 'all' === platform ? ['android', 'ios'] : [platform],
     buildOnly: flag('build-only'),
     skipBuild: flag('skip-build'),
@@ -112,11 +119,11 @@ const maestroBin = () => {
   return candidates.find((bin) => bin && existsSync(bin)) ?? (has('maestro') ? 'maestro' : null);
 };
 
-const preflight = ({ platforms, buildOnly }) => {
+const preflight = ({ platforms, buildOnly, skipBuild }) => {
   const problems = [];
   if (
     !existsSync(path.join(repoRoot, 'node_modules')) ||
-    !existsSync(path.join(mobileDir, 'node_modules'))
+    (!skipBuild && !existsSync(path.join(mobileDir, 'node_modules')))
   ) {
     problems.push('Install dependencies: `pnpm install` in the repo root and in mobile/.');
   }
@@ -163,8 +170,17 @@ const DEVICE_LOST =
 /**
  * Runs the flows, streaming Maestro's output. Returns { passed, deviceLost }.
  */
-const runFlows = ({ platform, device, maestro, outDir, attempt }) => {
-  const env = flowEnv();
+const runFlows = ({ platform, device, maestro, outDir, attempt, flows }) => {
+  const env = flowEnv(expectedAfter(flows).owed);
+  // JSON is YAML. Like flows/config.yaml, for these flows only.
+  const config = path.join(outDir, 'config.yaml');
+  writeFileSync(
+    config,
+    JSON.stringify({
+      flows: flows.map((flow) => `${flow}.yaml`),
+      executionOrder: { continueOnFailure: false, flowsOrder: flows },
+    }),
+  );
   const args = [
     '--device',
     device,
@@ -172,6 +188,8 @@ const runFlows = ({ platform, device, maestro, outDir, attempt }) => {
     // Reinstalling Maestro's driver apps each run makes the emulator drop off adb now and then.
     '--no-reinstall-driver',
     ...Object.entries(env).flatMap(([key, val]) => ['-e', `${key}=${val}`]),
+    '--config',
+    config,
     '--format',
     'junit',
     '--output',
@@ -256,12 +274,14 @@ const main = async () => {
   const commit = git('rev-parse', 'HEAD');
   const dirty = dirtyFiles();
   if (options.skipBuild) checkEarlierBuilds(options.platforms, commit, dirty);
+  // A part isn't the commit's result: only a run of every flow is.
+  const records = !dirty.length && !options.part;
   const results = {};
   try {
-    await runSmoke({ options, commit, dirty, results });
+    await runSmoke({ options, commit, dirty, records, results });
   } catch (error) {
     // A build or device that fails is a failed run for the platforms it didn't get to.
-    if (!dirty.length) {
+    if (records) {
       options.platforms
         .filter((platform) => !(platform in results))
         .forEach((platform) =>
@@ -279,7 +299,8 @@ const main = async () => {
   }
 };
 
-const runSmoke = async ({ options, commit, dirty, results }) => {
+const runSmoke = async ({ options, commit, dirty, records, results }) => {
+  const suite = options.part ? PARTS[options.part] : FLOWS;
   const startedAt = new Date();
   const stamp = startedAt.toISOString().replace(/[:.]/g, '-');
   const outRoot = path.join(
@@ -354,7 +375,7 @@ const runSmoke = async ({ options, commit, dirty, results }) => {
       }
 
       let attempt = 1;
-      let flows = await runFlows({ platform, device, maestro, outDir, attempt });
+      let flows = await runFlows({ platform, device, maestro, outDir, attempt, flows: suite });
       // Once more if the device dropped out, from a fresh seed; never for a failing step.
       if (!flows.passed && flows.deviceLost) {
         console.warn(`${platform}: Maestro lost the device; running the flows again.`);
@@ -364,10 +385,10 @@ const runSmoke = async ({ options, commit, dirty, results }) => {
           env: { ...process.env, DATABASE_URL: server.databaseUrl },
           quiet: true,
         });
-        flows = await runFlows({ platform, device, maestro, outDir, attempt });
+        flows = await runFlows({ platform, device, maestro, outDir, attempt, flows: suite });
       }
       const flowsPassed = flows.passed;
-      const serverProblems = flowsPassed ? verifyServerState(repoRoot, server.databaseUrl) : [];
+      const serverProblems = flowsPassed ? verifyServerState(repoRoot, server.databaseUrl, suite) : [];
       const minutes = ((Date.now() - began) / 60_000).toFixed(1);
       results[platform] = {
         passed: flowsPassed && 0 === serverProblems.length,
@@ -380,11 +401,16 @@ const runSmoke = async ({ options, commit, dirty, results }) => {
       };
       serverProblems.forEach((problem) => console.error(`✗ ${platform}: ${problem}`));
       const r = results[platform];
-      if (r.passed && !dirty.length && !isCleanAt(commit)) {
+      // The workflow posts the result once both parts pass, so a part has to be the commit's too.
+      if (options.part && options.ci && (dirty.length || !isCleanAt(commit))) {
+        r.passed = false;
+        console.error(`✗ ${platform}: the checkout isn't exactly ${commit.slice(0, 12)}.`);
+      }
+      if (r.passed && records && !isCleanAt(commit)) {
         console.warn(
           `${platform}: the checkout changed during the run, so the pass isn't recorded.`,
         );
-      } else if (!dirty.length) {
+      } else if (records) {
         recordResult({
           commit,
           platform,

@@ -49,6 +49,9 @@ split type, payers and shares, the deleted one, the settlement, group members an
    `$TMPDIR/splitpro-smoke/<commit>-<time>/`.
    `--skip-build` reuses the last build, but on a clean checkout only if it's from this commit:
    each build leaves the commit and the app's hash in `<app>.smoke-commit` next to it.
+   On CI the flows run in two parts on two emulators at once (`--part`, `PARTS` in `config.mjs`),
+   each with its own server. Only when both pass does the workflow post the result; a part alone
+   never records one. A new flow goes in at least one part (`release.test.mjs` checks).
 5. **The record.** A pass on a clean checkout writes
    `$(git rev-parse --git-common-dir)/splitpro-smoke/<commit>.json` and posts the
    `mobile-smoke/<platform>` commit status to GitHub (`--no-report` to skip).
