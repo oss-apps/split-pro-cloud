@@ -347,8 +347,9 @@ model SettlementAllocation {
     @@index([groupId, currency, friendId, userId])
 }
 
-/// Audit trail of the one-off balance repair (src/scripts/repair-balances.ts), so a run can be
-/// undone. No relations, so the log outlives the rows it describes.
+/// What the finished one-off balance repair changed. Its script is deleted (see git history), but
+/// the reconcile drilldown reads this to mark repaired rows (balanceReconcileDrilldown.ts). No
+/// relations, so the log outlives the rows it describes.
 model BalanceRepairLog {
     id        Int      @id @default(autoincrement())
     runId     String
