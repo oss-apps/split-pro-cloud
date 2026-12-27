@@ -35,8 +35,7 @@ import { type Money, type MonthlySummary, type SummaryLine } from './summary';
  */
 export const EMAIL_COLORS = {
   light: {
-    page: '#e9ebea',
-    card: '#f8f9f8',
+    page: '#f8f9f8',
     inset: '#e1e3e1',
     label: '#202221',
     secondary: '#5c615e',
@@ -46,7 +45,6 @@ export const EMAIL_COLORS = {
   },
   dark: {
     page: '#242626',
-    card: '#323534',
     inset: '#414543',
     label: '#f6f7f5',
     secondary: '#b7bbb8',
@@ -120,7 +118,6 @@ const STYLE = `
 @media (prefers-color-scheme: dark) {
   /* <Body> repeats its background on the cell it wraps the email in. */
   .bg-page, .bg-page > table > tbody > tr > td { background-color: ${D.page} !important; }
-  .bg-card { background-color: ${D.card} !important; }
   .bg-inset { background-color: ${D.inset} !important; }
   .c-label { color: ${D.label} !important; }
   .c-secondary { color: ${D.secondary} !important; }
@@ -129,7 +126,6 @@ const STYLE = `
   .c-link { color: ${D.link} !important; }
 }
 @media (max-width: 480px) {
-  .pad-card { padding: 20px 16px !important; }
   .amount-big { font-size: 22px !important; }
 }`;
 
@@ -324,10 +320,7 @@ export const MonthlySummaryEmail = ({
             </Row>
           </Section>
 
-          <Section
-            className="pad-card bg-card"
-            style={{ backgroundColor: L.card, borderRadius: '16px', padding: '28px 24px' }}
-          >
+          <Section style={{ padding: '8px 4px 0' }}>
             <Text className="c-label" style={paragraph}>
               {COPY.greeting(recipient.name)}
             </Text>
