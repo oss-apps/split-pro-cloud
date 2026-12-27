@@ -126,6 +126,7 @@ interface AddExpenseState {
     /** Splits with everyone in the group, using its default split unless the split was touched. */
     selectGroup: (group: Group, members: Array<User>) => void;
     addOrUpdateParticipant: (user: Participant) => void;
+    /** Starts over with these people, split equally between all of them. */
     setParticipants: (participants: Array<Participant>) => void;
     removeParticipant: (userId: number) => void;
     replaceParticipant: (fromId: number, user: User) => void;
@@ -639,10 +640,9 @@ export const useAddExpenseStore = create<AddExpenseState>()((set) => ({
       }),
     setParticipants: (_participants) =>
       set((state) => {
-        const participants = _participants.map((p) => ({
-          splitShare: state.splitType === SplitType.EQUAL ? 1 : 0,
-          ...p,
-        }));
+        // The new form is split equally between everyone, whatever the split was before (e.g. the
+        // percentages of a group that was just removed): a 0 here would leave someone out of it.
+        const participants = _participants.map((p) => ({ ...p, splitShare: 1 }));
         return splitWithParticipants(state, participants, SplitType.EQUAL);
       }),
     removeLastParticipant: () => {
