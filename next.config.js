@@ -9,6 +9,7 @@ await import('./src/env.js');
 
 /** @type {import("next").NextConfig} */
 
+import { resolve } from 'node:path';
 import pwa from 'next-pwa';
 // @ts-expect-error next-pwa ships its default runtime rules without declarations.
 import defaultCaching from 'next-pwa/cache.js';
@@ -125,6 +126,17 @@ const config = {
     defaultLocale: 'en',
   },
   transpilePackages: ['geist'],
+  webpack(/** @type {any} */ webpackConfig, /** @type {{ isServer: boolean }} */ { isServer }) {
+    if (!isServer) {
+      webpackConfig.resolve.alias['@prisma/client$'] = resolve('./src/lib/prismaBrowser.ts');
+      // An enum missing there would otherwise only be a warning, and undefined in the browser
+      webpackConfig.module.parser.javascript = {
+        ...webpackConfig.module.parser.javascript,
+        exportsPresence: 'error',
+      };
+    }
+    return webpackConfig;
+  },
   // Analytics runs on our own origin. Umami derives its collect endpoint from the directory the
   // script was loaded from, so /stats/script.js fixes the second path.
   async rewrites() {
