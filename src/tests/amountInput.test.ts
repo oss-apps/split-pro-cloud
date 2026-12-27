@@ -193,6 +193,15 @@ void describe('currency marks', () => {
     ['Bs.500', 'BOB', 500],
     ['Bs.1.234,56', 'BOB', 1234.56],
     ['Rs.500', 'PKR', 500],
+    ...['INR', 'LKR', 'NPR', 'MUR', 'PKR'].flatMap((currency): [string, string, number][] => [
+      ['₨ 500', currency, 500],
+      ['Rs 500', currency, 500],
+      ['Rs. 500', currency, 500],
+      ['500 Rs.', currency, 500],
+      ['Rs.12,50', currency, 12.5],
+    ]),
+    ['₹500', 'INR', 500],
+    ['£100', 'SDG', 100],
     ['د.ك.\u200f 500', 'KWD', 500],
     ['₽.500', 'RUB', 500],
     // A sign has none
@@ -211,6 +220,9 @@ void describe('currency marks', () => {
     ['-€100', 'USD', null],
     ['$100', 'EUR', null],
     ['£100', 'USD', null],
+    ['₨ 500', 'USD', null],
+    ['Rs. 500', 'USD', null],
+    ['₹500', 'PKR', null],
     ['CAD 100', 'USD', null],
     // Not clear, so refused
     ['USD.50', 'USD', null],

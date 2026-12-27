@@ -104,7 +104,12 @@ const OTHER_SIGNS: Record<string, string> = {
   AZN: '₼',
   EGP: '£',
   GEL: '₾',
+  INR: '₨',
   KZT: '₸',
+  LKR: '₨',
+  MUR: '₨',
+  NPR: '₨',
+  SDG: '£',
   TRY: '₺',
 };
 
@@ -133,8 +138,8 @@ const getMarks = (currency = '') => {
   own.forEach(({ code }) => add(code, 'code'));
   if (currency) {
     symbols
-      // Rupees are written `Rs` everywhere, also where the symbol here is `PKRs`
-      .flatMap((symbol) => (/rs$/i.test(symbol) ? [symbol, 'Rs'] : [symbol]))
+      // Rupees are written `Rs` everywhere, also where the symbols here are `PKRs`, or `₹` and `₨`
+      .flatMap((symbol) => (/(rs|₨)$/i.test(symbol) ? [symbol, 'Rs'] : [symbol]))
       .forEach((symbol) => add(symbol, ENDS_IN_SIGN.test(symbol) ? 'sign' : 'abbreviation'));
   }
   symbols

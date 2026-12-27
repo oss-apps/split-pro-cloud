@@ -87,9 +87,8 @@ interface AddExpenseState {
   pendingInviteSplit: Record<number, number>;
   defaultSplitHint: DefaultSplitHint | undefined;
   /**
-   * Split values typed in the app that can't be read as an amount, as typed, by user id. They count
-   * as 0 in the split, so it can't be saved or changed to another type until they are fixed (see
-   * `getUnreadableSplit`).
+   * Typed split values that can't be read, as typed, by user id. They count as 0 in the split, so
+   * it can't be saved or changed to another type until they are fixed (see `getUnreadableSplit`).
    */
   unreadableSplit: { splitType: SplitType; texts: Record<number, string> } | undefined;
   category: string;

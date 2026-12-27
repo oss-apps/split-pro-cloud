@@ -8,15 +8,17 @@ import { Input } from '../ui/input';
 import { UserAvatar } from '../ui/avatar';
 import { Tabs, TabsList, TabsTrigger } from '../ui/tabs';
 import { api } from '~/utils/api';
-import { sumHundredths } from '~/utils/numbers';
+import { cn } from '~/lib/utils';
 import {
   DEFAULT_SPLIT_TYPES,
   type DefaultSplit,
   type DefaultSplitType,
   getDefaultSplitError,
+  getEditorRemainingPercentage,
   getEditorSplit,
   getEditorValues,
   getGroupDefaultSplit,
+  isShareValue,
   resolveDefaultSplit,
 } from '~/utils/defaultSplit';
 import { type TFunction } from 'i18next';
@@ -87,7 +89,7 @@ export const GroupDefaultSplit: React.FC<{
           resolved.outdated,
         )
       : undefined;
-  const remainingPercentage = (10_000 - sumHundredths(Object.values(split.shares))) / 100;
+  const remainingPercentage = getEditorRemainingPercentage(split);
 
   function onOpenChange(isOpen: boolean) {
     if (isOpen) {
@@ -193,9 +195,15 @@ export const GroupDefaultSplit: React.FC<{
               ) : (
                 <div className="flex items-center gap-1">
                   <Input
-                    type="number"
+                    // Not a number input: Chromium set to English drops the comma of `1,5`.
+                    type="text"
                     inputMode="decimal"
-                    className="w-20 text-lg"
+                    autoComplete="off"
+                    aria-invalid={!isShareValue(split.shares[member.id] ?? 0)}
+                    className={cn(
+                      'w-20 text-lg',
+                      !isShareValue(split.shares[member.id] ?? 0) && 'border-destructive',
+                    )}
                     aria-label={t(
                       SplitType.PERCENTAGE === splitType
                         ? 'group.member_percentage'
