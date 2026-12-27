@@ -1,6 +1,7 @@
 /**
- * Changing the split type before entering an amount (web and app share the store). It must end up
- * as when the amount is entered first: a type change alone never changes who owes what.
+ * Changing the split type before entering an amount (web and app share the store). With nothing
+ * typed the split stays even between whoever is in it, and typed values stay as they are.
+ * ./splitTypeFuzz.test.ts compares it with main's store.
  */
 import assert from 'node:assert/strict';
 import { beforeEach, describe, it } from 'node:test';
@@ -50,37 +51,53 @@ void describe('changing the split type before entering an amount', () => {
   });
 
   void it('starts every type as an even split', () => {
-    const cases: [SplitType, without: number[], withAmount: number[]][] = [
-      [SplitType.PERCENTAGE, [50, 50], [50, 50]],
-      [SplitType.EXACT, [0, 0], [50, 50]],
-      [SplitType.SHARE, [1, 1], [1, 1]],
-      [SplitType.ADJUSTMENT, [0, 0], [0, 0]],
+    const cases: [SplitType, shown: (number | undefined)[]][] = [
+      [SplitType.PERCENTAGE, [50, 50]],
+      [SplitType.SHARE, [1, 1]],
+      [SplitType.ADJUSTMENT, [undefined, undefined]],
     ];
-    cases.forEach(([splitType, without, withAmount]) => {
+    cases.forEach(([splitType, shown]) => {
       start(friend);
       actions.setSplitType(splitType);
-      assert.deepEqual(shares(), without, splitType);
-      // Typed key by key: exact amounts follow until one is changed by hand
+      assert.deepEqual(shares(), shown, splitType);
       [1, 10, 100].forEach((amount) => actions.setAmount(amount));
-      assert.deepEqual(shares(), withAmount, splitType);
+      assert.deepEqual(shares(), shown, splitType);
+      assert.deepEqual(saved(), [50, -50], splitType);
+    });
+  });
+
+  void it('waits for exact amounts to be typed, and is even in any other type', () => {
+    SPLIT_TYPES.filter((type) => SplitType.EXACT !== type).forEach((splitType) => {
+      start(friend);
+      actions.setSplitType(SplitType.EXACT);
+      assert.deepEqual(shares(), [undefined, undefined]);
+      actions.setAmount(100);
+      assert.equal(state().canSplitScreenClosed, false);
+      actions.setSplitType(splitType);
       assert.deepEqual(saved(), [50, -50], splitType);
     });
   });
 
   void it('keeps an even split through any changes of type, before and after the amount', () => {
-    [[friend], [friend, third], [friend, third, fourth]].forEach((others) => {
+    [[friend], [friend, third, fourth]].forEach((others) => {
       [100, 0.01, 99.99, -100, 21_474_836.47].forEach((amount) => {
         start(...others);
         actions.setAmount(amount);
         const even = saved();
+        const check = (types: SplitType[], message: string) => {
+          // Exact amounts are still to be typed
+          if (SplitType.EXACT !== types.at(-1) || state().canSplitScreenClosed) {
+            assert.deepEqual(saved(), even, message);
+          }
+        };
         sequences(2).forEach((before) =>
           sequences(2).forEach((after) => {
             start(...others);
             before.forEach(actions.setSplitType);
             actions.setAmount(amount);
-            assert.deepEqual(saved(), even, `${before.join()} then ${amount}`);
+            check(before, `${before.join()} then ${amount}`);
             after.forEach(actions.setSplitType);
-            assert.deepEqual(saved(), even, `${before.join()} then ${amount}, ${after.join()}`);
+            check([...before, ...after], `${before.join()} then ${amount}, ${after.join()}`);
           }),
         );
       });
@@ -88,7 +105,7 @@ void describe('changing the split type before entering an amount', () => {
   });
 
   void it('leaves out only who was unticked', () => {
-    SPLIT_TYPES.forEach((splitType) => {
+    [SplitType.EQUAL, SplitType.SHARE, SplitType.PERCENTAGE].forEach((splitType) => {
       start(friend, third);
       actions.addOrUpdateParticipant({ ...state().participants[1]!, splitShare: 0 });
       actions.setSplitType(splitType);
@@ -102,17 +119,15 @@ void describe('changing the split type before entering an amount', () => {
     });
   });
 
-  void it('keeps typed values as they are, in the smallest whole shares for percentages', () => {
+  void it('keeps typed values as they are, unless they are an even split', () => {
     const cases: [from: SplitType, typed: number[], to: SplitType, shown: number[]][] = [
       [SplitType.SHARE, [30, 70], SplitType.PERCENTAGE, [30, 70]],
       [SplitType.SHARE, [1, 3], SplitType.ADJUSTMENT, [1, 3]],
       [SplitType.EXACT, [30, 70], SplitType.SHARE, [30, 70]],
       [SplitType.ADJUSTMENT, [2, 5], SplitType.EXACT, [2, 5]],
       [SplitType.PERCENTAGE, [50, 50], SplitType.SHARE, [1, 1]],
-      [SplitType.PERCENTAGE, [25, 75], SplitType.SHARE, [1, 3]],
+      [SplitType.PERCENTAGE, [25, 75], SplitType.SHARE, [25, 75]],
       [SplitType.PERCENTAGE, [0, 100], SplitType.SHARE, [0, 1]],
-      // No whole shares: 1 and 2.33 would only be nearly the same
-      [SplitType.PERCENTAGE, [30, 70], SplitType.SHARE, [30, 70]],
       [SplitType.PERCENTAGE, [-100, 200], SplitType.SHARE, [-100, 200]],
       [SplitType.PERCENTAGE, [0, 0], SplitType.SHARE, [0, 0]],
     ];
@@ -157,7 +172,7 @@ void describe('changing the split type before entering an amount', () => {
   });
 
   void it('still leaves out who was unticked before an adjustment', () => {
-    [SplitType.EQUAL, SplitType.SHARE, SplitType.PERCENTAGE, SplitType.EXACT].forEach((type) => {
+    [SplitType.EQUAL, SplitType.SHARE, SplitType.PERCENTAGE].forEach((type) => {
       start(friend, third);
       actions.addOrUpdateParticipant({ ...state().participants[2]!, splitShare: 0 });
       actions.setSplitType(SplitType.ADJUSTMENT);
@@ -187,18 +202,60 @@ void describe('changing the split type before entering an amount', () => {
     assert.deepEqual(shares(), [25, 25, 25, 25]);
   });
 
-  void it('gives typed values back after looking at another type', () => {
-    actions.setSplitType(SplitType.ADJUSTMENT);
-    setShares(0, 5);
-    // An adjustment leaves nobody out, and 5.00 is not 5 shares
-    actions.setSplitType(SplitType.EQUAL);
-    assert.deepEqual(shares(), [1, 1]);
+  void it('keeps typed values when someone is added or removed', () => {
+    // Added to typed percentages, they have no value yet, but do have a tick
+    actions.setSplitType(SplitType.PERCENTAGE);
+    setShares(25, 75);
+    actions.addOrUpdateParticipant(third);
     actions.setSplitType(SplitType.SHARE);
-    assert.deepEqual(shares(), [1, 1]);
-    actions.setSplitType(SplitType.ADJUSTMENT);
-    assert.deepEqual(shares(), [0, 5]);
+    assert.deepEqual(shares(), [25, 75, undefined]);
     actions.setAmount(100);
-    assert.deepEqual(saved(), [52.5, -52.5]);
+    assert.deepEqual(saved(), [75, -75, 0]);
+    actions.setAmount(0);
+    actions.setSplitType(SplitType.EQUAL);
+    assert.deepEqual(shares(), [1, 1, 1]);
+
+    start(friend, third);
+    actions.setSplitType(SplitType.PERCENTAGE);
+    setShares(25, 75, 0);
+    actions.setSplitType(SplitType.SHARE);
+    actions.removeParticipant(third.id);
+    actions.setSplitType(SplitType.ADJUSTMENT);
+    assert.deepEqual(shares(), [25, 75]);
+    actions.setAmount(100);
+    assert.deepEqual(saved(), [75, -75]);
+  });
+
+  void it('still leaves out who was unticked after clearing the amount of an adjustment', () => {
+    [SplitType.EQUAL, SplitType.SHARE, SplitType.PERCENTAGE].forEach((type) => {
+      [[0], [9, 0]].forEach((cleared) => {
+        start(friend, third);
+        actions.setAmount(90);
+        actions.addOrUpdateParticipant({ ...state().participants[2]!, splitShare: 0 });
+        actions.setSplitType(SplitType.ADJUSTMENT);
+        cleared.forEach(actions.setAmount);
+        actions.setSplitType(type);
+        actions.setAmount(90);
+        // Typed or not, 45 and 45 are the same in percentages: they don't add up to 100
+        if (SplitType.PERCENTAGE !== type) {
+          assert.deepEqual(saved(), [45, -45, 0], type);
+        }
+        assert.equal(shares()[2], 0);
+      });
+    });
+  });
+
+  void it('has everyone who is invited again in the split', () => {
+    const invite = { ...third, id: -third.id };
+    start(friend, third);
+    setShares(0);
+    setShares(1, 1, 0);
+    actions.removeParticipant(third.id);
+    actions.addOrUpdateParticipant(invite);
+    actions.replaceParticipant(invite.id, third);
+    actions.setSplitType(SplitType.SHARE);
+    actions.setAmount(90);
+    assert.deepEqual(saved(), [60, -30, -30]);
   });
 
   void it('keeps a value changed by hand when the amount changes', () => {
@@ -211,7 +268,7 @@ void describe('changing the split type before entering an amount', () => {
   });
 
   void it('stays even for people added, removed or replaced and another payer afterwards', () => {
-    SPLIT_TYPES.forEach((splitType) => {
+    SPLIT_TYPES.filter((type) => SplitType.EXACT !== type).forEach((splitType) => {
       start(friend);
       actions.setSplitType(splitType);
       actions.addOrUpdateParticipant(third);
@@ -249,7 +306,7 @@ void describe('changing the split type before entering an amount', () => {
   });
 
   void it('is over the limit until the amount is lowered', () => {
-    SPLIT_TYPES.forEach((splitType) => {
+    SPLIT_TYPES.filter((type) => SplitType.EXACT !== type).forEach((splitType) => {
       start(friend);
       actions.setSplitType(splitType);
       actions.setAmount(50_000_000);

@@ -14,7 +14,7 @@ import {
   resolveDefaultSplit,
 } from '~/utils/defaultSplit';
 import { type DraftKey, keyForDraft } from '~/utils/draftKey';
-import { computeOwedCents, isValidOwed, splitByWeights } from '~/utils/exactSplit';
+import { computeOwedCents, isValidOwed } from '~/utils/exactSplit';
 import { type Payer, getPrimaryPayer, getStoredPayers } from '~/utils/multiPayer';
 import { toAnchoredAmounts, toExpenseInput } from '~/utils/multiPayerSplit';
 import {
@@ -26,15 +26,8 @@ import {
 } from '~/utils/numbers';
 import { InvalidExpenseError } from '~/utils/splits';
 
+/** Without a `splitShare` someone is in the split but has no value yet. A 0 leaves them out. */
 export type Participant = User & { amount?: number; splitShare?: number };
-
-/** A split without an amount: its values as on the screen when they were last changed by hand. */
-type SplitBeforeAmount = {
-  splitType: SplitType;
-  participants: Array<Participant>;
-  /** Who was unticked or given a 0. Anyone else at 0 just has no value yet. */
-  leftOutIds: number[];
-};
 
 /**
  * An expense as it was opened for editing. While its amount, currency, payer, participants and
@@ -137,12 +130,6 @@ interface AddExpenseState {
    * type that can't express it (e.g. equal) and back then restores the same cents.
    */
   splitTypeSource: Array<Participant> | undefined;
-  /**
-   * Without an amount nobody owes anything yet, so another split type can't be worked out from what
-   * they owe. It is worked out from this instead (`getSplitIn`), again when the amount is entered.
-   * Dropped by the first change after that.
-   */
-  splitBeforeAmount: SplitBeforeAmount | undefined;
   /** Dropped as soon as a split value or the participants change. */
   editSnapshot: EditSnapshot | undefined;
   actions: {
@@ -347,148 +334,105 @@ const splitWithParticipants = (
     payers,
     splitType,
     splitTypeSource: undefined,
-    splitBeforeAmount: undefined,
     editSnapshot: undefined,
     defaultSplitHint: undefined,
     ...calculateParticipantSplit(state.amount, participants, splitType, paidBy),
   };
 };
 
-const getSplitBeforeAmount = (state: AddExpenseState): SplitBeforeAmount =>
-  state.splitBeforeAmount ?? {
-    splitType: state.splitType,
-    participants: state.participants,
-    // An adjustment of 0 leaves nobody out
-    leftOutIds:
-      SplitType.ADJUSTMENT === state.splitType
-        ? []
-        : state.participants.filter((p) => 0 === p.splitShare).map((p) => p.id),
-  };
+const isInSplit = (participant: Participant) => 0 !== participant.splitShare;
 
-const toEqualSplit = (before: SplitBeforeAmount): SplitBeforeAmount => ({
-  ...before,
-  splitType: SplitType.EQUAL,
-  participants: before.participants.map((p) => ({
-    ...p,
-    splitShare: before.leftOutIds.includes(p.id) ? 0 : 1,
-  })),
-});
-
-/**
- * Whether another split type starts even: nothing was typed, or someone in the split has no value
- * yet and would be left out by it (an adjustment of 0 leaves nobody out).
- */
-const startsEven = ({ splitType, participants, leftOutIds }: SplitBeforeAmount, to: SplitType) =>
-  SplitType.EQUAL === splitType ||
-  (to !== splitType &&
-    SplitType.ADJUSTMENT !== to &&
-    participants.some((p) => !p.splitShare && !leftOutIds.includes(p.id)));
-
-/** An equal split as another type, as if the type was changed after entering the amount. */
-const getEvenSplit = (
-  participants: Array<Participant>,
-  amount: number,
-  splitType: SplitType,
-): Array<Participant> => {
-  if (SplitType.SHARE === splitType) {
-    return participants;
+/** Whether the values are those of an even split between whoever is in it, so nothing was typed. */
+const isEvenSplit = (participants: Array<Participant>, splitType: SplitType) => {
+  const values = participants.filter(isInSplit).map((p) => p.splitShare);
+  switch (splitType) {
+    case SplitType.EQUAL:
+      return true;
+    case SplitType.SHARE:
+      return values.every((value) => 1 === value);
+    case SplitType.PERCENTAGE: {
+      const hundredths = values.map((value) => toInteger(value ?? 0));
+      return (
+        0 === values.length ||
+        (0 === getRemainingPercentage(participants) &&
+          1 >= Math.max(...hundredths) - Math.min(...hundredths))
+      );
+    }
+    case SplitType.EXACT:
+    case SplitType.ADJUSTMENT:
+      return values.every((value) => undefined === value);
+    default:
+      return false;
   }
-  if (0 === amount && SplitType.PERCENTAGE !== splitType) {
-    return participants.map((p) => ({ ...p, splitShare: 0 }));
-  }
-  // Percentages don't need an amount: those of 100.00 have two decimals and add up
-  const total = 0 === amount ? 100 : amount;
-  const owed = splitByWeights(toInteger(total), participants);
-  const even = calculateSplitShareBasedOnAmount(
-    total,
-    participants.map((p, index) => ({
-      ...p,
-      amount: toFixedNumber(0 > total ? owed[index]! : -owed[index]!),
-    })),
-    splitType,
-  );
-  return participants.map((p, index) => ({ ...p, splitShare: even[index]!.splitShare }));
 };
 
-/** The same proportions in the smallest whole shares, e.g. 1 and 3 for 25% and 75%, if possible. */
-const toSmallShares = (participants: Array<Participant>): Array<Participant> => {
-  const values = participants.map((p) => p.splitShare ?? 0);
-  const smallest = Math.min(...values.filter((value) => 0 !== value));
-  const shares = values.map((value) => value / smallest);
-  return shares.every((share) => 0 <= share && Number.isInteger(share)) && 0 < smallest
-    ? participants.map((p, index) => ({ ...p, splitShare: shares[index] }))
+/** Everyone who is in the split with 1, as in an equal split, and everyone else with 0. */
+const toEqualShares = (participants: Array<Participant>, splitType: SplitType) => {
+  // Adjustments of 0 for everyone are an even split between everyone
+  const isEveryoneIn =
+    SplitType.ADJUSTMENT === splitType && participants.every((p) => 0 === p.splitShare);
+  return participants.map((p) => ({ ...p, splitShare: isEveryoneIn || isInSplit(p) ? 1 : 0 }));
+};
+
+/** Shares of 1 and 0 as an even split of another type, which has no amounts yet. */
+const fromEqualShares = (
+  participants: Array<Participant>,
+  splitType: SplitType,
+): Array<Participant> => {
+  if (SplitType.PERCENTAGE === splitType) {
+    // Two decimals that add up to 100: 33.34, 33.33 and 33.33
+    const count = participants.filter(isInSplit).length;
+    const ids = participants.filter(isInSplit).map((p) => p.id);
+    return participants.map((p) => ({
+      ...p,
+      splitShare: isInSplit(p)
+        ? toFixedNumber(Math.floor(10_000 / count) + (ids.indexOf(p.id) < 10_000 % count ? 1 : 0))
+        : 0,
+    }));
+  }
+  return SplitType.EXACT === splitType || SplitType.ADJUSTMENT === splitType
+    ? participants.map((p) => ({ ...p, splitShare: isInSplit(p) ? undefined : 0 }))
     : participants;
 };
 
 /**
- * The split in another type: who is in it for an equal one, else the values typed by hand as they
- * are, or an even split.
+ * The split values in another type when they can't be worked out from what everyone owes, without
+ * an amount. Values typed by hand stay as they are. An even split stays even: its numbers mean
+ * something else in each type (1 share, 1%, an adjustment of 1.00).
  */
-const getSplitIn = (
-  before: SplitBeforeAmount,
-  amount: number,
-  splitType: SplitType,
-): Array<Participant> => {
-  if (before.splitType === splitType) {
-    return before.participants;
-  }
-  if (SplitType.EQUAL === splitType) {
-    return toEqualSplit(before).participants;
-  }
-  if (startsEven(before, splitType)) {
-    return getEvenSplit(toEqualSplit(before).participants, amount, splitType);
-  }
-  return SplitType.SHARE === splitType && SplitType.PERCENTAGE === before.splitType
-    ? toSmallShares(before.participants)
-    : before.participants;
-};
-
-/** The split on the screen, whatever it was worked out from. */
-const getSplitOnScreen = (state: AddExpenseState): SplitBeforeAmount => {
-  const before = getSplitBeforeAmount(state);
-  return startsEven(before, state.splitType)
-    ? toEqualSplit(before)
-    : { ...before, splitType: state.splitType, participants: state.participants };
-};
-
-const splitWithoutAmount = (state: AddExpenseState, splitBeforeAmount: SplitBeforeAmount) => ({
-  ...splitWithParticipants(state, getSplitIn(splitBeforeAmount, 0, state.splitType)),
-  splitBeforeAmount,
-});
-
-/** The split on the screen with someone's value changed: a 0 leaves them out, except as adjustment. */
-const changeByHand = (
-  state: AddExpenseState,
+const convertSplitValues = (
   participants: Array<Participant>,
-  { id, splitShare }: Participant,
-): SplitBeforeAmount => {
-  const { leftOutIds } = getSplitBeforeAmount(state);
-  const others = leftOutIds.filter((leftOutId) => leftOutId !== id);
-  const isAdjustmentOfZero = SplitType.ADJUSTMENT === state.splitType && !splitShare;
-  return {
-    splitType: state.splitType,
-    participants,
-    leftOutIds: isAdjustmentOfZero ? leftOutIds : 0 === splitShare ? [...others, id] : others,
-  };
+  from: SplitType,
+  to: SplitType,
+): Array<Participant> => {
+  if (from === to) {
+    return participants;
+  }
+  if (SplitType.EQUAL === to) {
+    return toEqualShares(participants, from);
+  }
+  // Amounts typed for some aren't proportions yet: whoever has none would owe nothing
+  const leavesSomeoneOut =
+    (SplitType.EXACT === from || SplitType.ADJUSTMENT === from) &&
+    (SplitType.SHARE === to || SplitType.PERCENTAGE === to) &&
+    participants.some((p) => undefined === p.splitShare);
+  return isEvenSplit(participants, from) || leavesSomeoneOut
+    ? fromEqualShares(toEqualShares(participants, from), to)
+    : participants;
 };
 
-/** Removes or replaces people. */
+/** Adds or removes people. Without an amount, an even split stays even. */
 const updatePeople = (
   state: AddExpenseState,
-  update: (participants: Array<Participant>) => Array<Participant>,
-  getNewId = (id: number) => id,
+  update: (participants: Array<Participant>, splitType: SplitType) => Array<Participant>,
 ) => {
-  if (0 !== state.amount) {
-    return splitWithParticipants(state, update(state.participants));
-  }
-  // Values typed before looking at the equal split come back in their own type
-  const before =
-    SplitType.EQUAL === state.splitType ? getSplitBeforeAmount(state) : getSplitOnScreen(state);
-  return splitWithoutAmount(state, {
-    ...before,
-    participants: update(before.participants),
-    leftOutIds: before.leftOutIds.map(getNewId),
-  });
+  const { amount, participants, splitType } = state;
+  return splitWithParticipants(
+    state,
+    0 === amount && SplitType.EQUAL !== splitType && isEvenSplit(participants, splitType)
+      ? fromEqualShares(update(toEqualShares(participants, splitType), SplitType.EQUAL), splitType)
+      : update(participants, splitType),
+  );
 };
 
 /** The split as changed by hand, kept while it is one a group could also use as its default. */
@@ -729,16 +673,13 @@ export const useAddExpenseStore = create<AddExpenseState>()((set) => ({
   saveKey: null,
   formGeneration: 0,
   splitTypeSource: undefined,
-  splitBeforeAmount: undefined,
   editSnapshot: undefined,
   actions: {
     setAmount: (amount) =>
       set((s) => {
         const { participants, canSplitScreenClosed } = calculateParticipantSplit(
           amount,
-          s.splitBeforeAmount
-            ? getSplitIn(s.splitBeforeAmount, amount, s.splitType)
-            : s.participants,
+          s.participants,
           s.splitType,
           s.paidBy,
         );
@@ -757,17 +698,22 @@ export const useAddExpenseStore = create<AddExpenseState>()((set) => ({
           return {};
         }
 
-        if (0 === state.amount) {
-          const splitBeforeAmount = getSplitBeforeAmount(state);
-          const participants = getSplitIn(splitBeforeAmount, 0, splitType);
-          return {
+        // Without an amount nobody owes anything to work the new values out from. The same while exact
+        // amounts don't add up yet because someone has no value.
+        if (
+          0 === state.amount ||
+          (SplitType.EXACT === state.splitType &&
+            !state.canSplitScreenClosed &&
+            state.participants.some((p) => undefined === p.splitShare))
+        ) {
+          const participants = convertSplitValues(state.participants, state.splitType, splitType);
+          return withEditSnapshot(state, {
             splitType,
             unreadableSplit: undefined,
-            splitBeforeAmount,
-            participants,
-            canSplitScreenClosed: true,
+            splitTypeSource: undefined,
             ...touchSplit(participants, splitType),
-          };
+            ...calculateParticipantSplit(state.amount, participants, splitType, state.paidBy),
+          });
         }
 
         const source = state.splitTypeSource ?? state.participants;
@@ -782,7 +728,6 @@ export const useAddExpenseStore = create<AddExpenseState>()((set) => ({
           splitType,
           unreadableSplit: undefined,
           splitTypeSource: source,
-          splitBeforeAmount: undefined,
           ...touchSplit(participants, splitType),
           ...calculateParticipantSplit(state.amount, participants, splitType, state.paidBy),
         });
@@ -871,19 +816,13 @@ export const useAddExpenseStore = create<AddExpenseState>()((set) => ({
         const participants = [...state.participants];
         const userIndex = participants.findIndex((p) => p.id === user.id);
         if (userIndex === -1) {
-          const added = (splitType: SplitType) => ({
-            ...user,
-            splitShare: splitType === SplitType.EQUAL ? 1 : 0,
-          });
-          if (0 !== state.amount) {
-            return splitWithParticipants(state, [...participants, added(state.splitType)]);
-          }
-          const shown = getSplitOnScreen(state);
-          return splitWithoutAmount(state, {
-            ...shown,
-            participants: [...shown.participants, added(shown.splitType)],
-            leftOutIds: shown.leftOutIds.filter((id) => id !== user.id),
-          });
+          return updatePeople(state, (people, splitType) => [
+            ...people,
+            {
+              ...user,
+              splitShare: SplitType.EQUAL === splitType ? 1 : 0 === state.amount ? undefined : 0,
+            },
+          ]);
         }
 
         if (isSplitWaitingForInvite(state)) {
@@ -894,8 +833,6 @@ export const useAddExpenseStore = create<AddExpenseState>()((set) => ({
         participants[userIndex] = user;
         return {
           ...splitWithParticipants(state, participants),
-          splitBeforeAmount:
-            0 === state.amount ? changeByHand(state, participants, user) : undefined,
           ...touchSplit(participants, state.splitType),
         };
       }),
@@ -959,22 +896,19 @@ export const useAddExpenseStore = create<AddExpenseState>()((set) => ({
         // Keeps the position, split value and payer choice. If they were already added, the
         // placeholder just goes away.
         const isAlreadyParticipant = state.participants.some((p) => p.id === user.id);
-        const replace = (people: Array<Participant>) =>
-          people.flatMap((p) => {
-            if (p.id !== fromId) {
-              return [p];
-            }
+        const participants = state.participants.flatMap((p) => {
+          if (p.id !== fromId) {
+            return [p];
+          }
 
-            return isAlreadyParticipant
-              ? []
-              : [{ ...user, splitShare: p.splitShare, amount: p.amount }];
-          });
+          return isAlreadyParticipant
+            ? []
+            : [{ ...user, splitShare: p.splitShare, amount: p.amount }];
+        });
         const paidBy = state.paidBy?.id === fromId ? user : state.paidBy;
 
         return {
-          ...updatePeople({ ...state, paidBy }, replace, (id) =>
-            fromId === id && !isAlreadyParticipant ? user.id : id,
-          ),
+          ...splitWithParticipants({ ...state, paidBy }, participants),
           // Someone already in the form keeps their own value, as they do in the split.
           manualSplit: moveInManualSplit(
             state.manualSplit,
@@ -1052,14 +986,7 @@ export const useAddExpenseStore = create<AddExpenseState>()((set) => ({
         if (!cUser) {
           participants.push(currentUser);
         }
-        return {
-          currentUser,
-          paidBy: currentUser,
-          payers: null,
-          participants,
-          // It must have the same people
-          splitBeforeAmount: cUser ? s.splitBeforeAmount : undefined,
-        };
+        return { currentUser, paidBy: currentUser, payers: null, participants };
       }),
     setDescription: (description) =>
       set((s) => ({
@@ -1100,7 +1027,6 @@ export const useAddExpenseStore = create<AddExpenseState>()((set) => ({
         loadedRecurrence: undefined,
         saveKey: null,
         formGeneration: s.formGeneration + 1,
-        splitBeforeAmount: undefined,
         splitTypeSource: undefined,
         editSnapshot: undefined,
       }));
@@ -1266,7 +1192,6 @@ export const getEditFormState = (expense: ExpenseToEdit) => {
     participants,
     showFriends: false,
     splitType: expense.splitType,
-    splitBeforeAmount: undefined,
     splitTypeSource: undefined,
     editSnapshot: {
       amountCents: expense.amount,
