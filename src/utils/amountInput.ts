@@ -1,6 +1,6 @@
 import { CURRENCIES } from '~/lib/currency';
 
-import { toFixedNumber, toInteger } from './numbers';
+import { sumHundredths, toFixedNumber } from './numbers';
 
 /**
  * How typed or pasted amounts are read, everywhere: the web form, Quick Split and the app.
@@ -104,7 +104,12 @@ const OTHER_SIGNS: Record<string, string> = {
   AZN: '₼',
   EGP: '£',
   GEL: '₾',
+  INR: '₨',
   KZT: '₸',
+  LKR: '₨',
+  MUR: '₨',
+  NPR: '₨',
+  SDG: '£',
   TRY: '₺',
 };
 
@@ -133,8 +138,8 @@ const getMarks = (currency = '') => {
   own.forEach(({ code }) => add(code, 'code'));
   if (currency) {
     symbols
-      // Rupees are written `Rs` everywhere, also where the symbol here is `PKRs`
-      .flatMap((symbol) => (/rs$/i.test(symbol) ? [symbol, 'Rs'] : [symbol]))
+      // Rupees are written `Rs` everywhere, also where the symbols here are `PKRs`, or `₹` and `₨`
+      .flatMap((symbol) => (/(rs|₨)$/i.test(symbol) ? [symbol, 'Rs'] : [symbol]))
       .forEach((symbol) => add(symbol, ENDS_IN_SIGN.test(symbol) ? 'sign' : 'abbreviation'));
   }
   symbols
@@ -274,12 +279,17 @@ export const parseAmountText = (text: string, options?: AmountInputOptions) => {
  * What the amount field holds after a change, on the web and in the app, typed or pasted. The text
  * stays exactly as entered: what a separator means depends on what follows, so changing or cutting
  * it halfway would make typing give another amount than pasting. `amount` is what would be saved,
- * in whole cents, and 0 while the text can't be read. A refund is rounded like the expense it takes
- * back: `Math.round` alone rounds -12.5 cents to -12, but 12.5 to 13.
+ * and 0 while the text can't be read.
+ *
+ * Every currency is stored in hundredths, also those with 3 decimals (KWD) or none (JPY), so any
+ * further decimal is rounded here, half away from zero: a refund like the expense it takes back.
+ * The decimals are rounded as written, since 1.005 * 100 is just below 100.5 in floats.
  */
 export const enterAmount = (text: string, options?: AmountInputOptions) => {
   const value = parseAmountText(text, options) ?? 0;
-  const amount = toFixedNumber(toInteger(Math.abs(value)));
+  const size = Math.abs(value);
+  // Too many digits for a number is too large to be saved, not an amount
+  const amount = Number.isFinite(size) ? toFixedNumber(sumHundredths([size])) : size;
   return { amountStr: text, amount: 0 > value && 0 !== amount ? -amount : amount };
 };
 

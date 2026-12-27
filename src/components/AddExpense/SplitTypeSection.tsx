@@ -3,6 +3,7 @@ import {
   canSwitchSplitType,
   formatSplitShare,
   getRemainingPercentage,
+  hasUnreadableSplit,
   isSplitWaitingForInvite,
   useAddExpenseStore,
 } from '~/store/addStore';
@@ -11,13 +12,12 @@ import { AppDrawer, Drawer } from '../ui/drawer';
 import { UserAvatar } from '../ui/avatar';
 import { BarChart2, Check, DollarSign, Equal, Percent, Plus, X } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs';
-import { Input } from '../ui/input';
-import { useState } from 'react';
 import { SplitType } from '@prisma/client';
 import { isAmountWithinLimit, toFixedNumber, toInteger, toSignedUIString } from '~/utils/numbers';
 import { translateMessage } from '~/utils/i18nMessages';
 import { useTranslation } from 'react-i18next';
 import { PaidBySection } from './PaidBySection';
+import { SplitValueInput } from './SplitValueInput';
 
 export const SplitTypeSection: React.FC = () => {
   const { t } = useTranslation();
@@ -27,6 +27,8 @@ export const SplitTypeSection: React.FC = () => {
   // No split of an amount over the limit is ever complete, so nothing in there could fix it. Saving
   // is off until the amount is lowered.
   const isAmountTooLarge = useAddExpenseStore((s) => !isAmountWithinLimit(s.amount));
+  // A value that can't be read is shown in there in red, to be fixed first.
+  const hasUnreadable = useAddExpenseStore(hasUnreadableSplit);
 
   const { setSplitScreenOpen } = useAddExpenseStore((s) => s.actions);
 
@@ -47,7 +49,7 @@ export const SplitTypeSection: React.FC = () => {
         shouldCloseOnAction
         dismissible={false}
         actionTitle={t('common.save')}
-        actionDisabled={!canSplitScreenClosed && !isAmountTooLarge}
+        actionDisabled={hasUnreadable || (!canSplitScreenClosed && !isAmountTooLarge)}
         open={splitScreenOpen}
         onOpenChange={(open) => setSplitScreenOpen(open)}
       >
@@ -72,6 +74,8 @@ const SplitExpenseForm: React.FC = () => {
         </p>
       ) : null}
       <Tabs
+        // Starts over once an invite returned: its value may have gone to someone in the form
+        key={String(isWaitingForInvite)}
         value={splitType}
         className="mx-auto mt-5 w-full"
         onValueChange={(v) => setSplitType(v as SplitType)}
@@ -173,28 +177,8 @@ const SplitEqualSection: React.FC = () => {
 const SplitByPercentageSection: React.FC = () => {
   const { t } = useTranslation();
   const participants = useAddExpenseStore((s) => s.participants);
-  const { addOrUpdateParticipant } = useAddExpenseStore((s) => s.actions);
   const canSplitScreenClosed = useAddExpenseStore((s) => s.canSplitScreenClosed);
   const currency = useAddExpenseStore((s) => s.currency);
-
-  const [splitShareValue, setSplitShareValue] = useState(
-    participants.reduce(
-      (acc, p) => {
-        acc[p.id] = formatSplitShare(p.splitShare);
-        return acc;
-      },
-      {} as Record<string, string | undefined>,
-    ),
-  );
-
-  const handleSplitShareChange = (p: Participant, value: string) => {
-    setSplitShareValue({ ...splitShareValue, [p.id]: value });
-    if (value === '' || isNaN(parseFloat(value))) {
-      addOrUpdateParticipant({ ...p, splitShare: 0 });
-      return;
-    }
-    addOrUpdateParticipant({ ...p, splitShare: parseFloat(value) });
-  };
 
   const remainingPercentage = getRemainingPercentage(participants);
 
@@ -210,13 +194,7 @@ const SplitByPercentageSection: React.FC = () => {
           <UserAndAmount user={p} currency={currency} />
 
           <div className="flex items-center gap-1">
-            <Input
-              type="number"
-              value={splitShareValue[p.id]}
-              inputMode="decimal"
-              className=" w-16 text-lg"
-              onChange={(e) => handleSplitShareChange(p, e.target.value)}
-            />
+            <SplitValueInput participant={p} />
             {'  '}%
           </div>
         </div>
@@ -230,28 +208,7 @@ const SplitByAmountSection: React.FC = () => {
   const participants = useAddExpenseStore((s) => s.participants);
   const currency = useAddExpenseStore((s) => s.currency);
   const amount = useAddExpenseStore((s) => s.amount);
-  const { addOrUpdateParticipant } = useAddExpenseStore((s) => s.actions);
   const canSplitScreenClosed = useAddExpenseStore((s) => s.canSplitScreenClosed);
-
-  const [splitShareValue, setSplitShareValue] = useState(
-    participants.reduce(
-      (acc, p) => {
-        acc[p.id] = p.splitShare?.toString() ?? '';
-        return acc;
-      },
-      {} as Record<string, string | undefined>,
-    ),
-  );
-
-  const handleSplitShareChange = (p: Participant, value: string) => {
-    setSplitShareValue({ ...splitShareValue, [p.id]: value });
-    if (value === '' || isNaN(parseFloat(value))) {
-      addOrUpdateParticipant({ ...p, splitShare: 0 });
-      return;
-    }
-    const formattedValue = parseFloat(parseFloat(value).toFixed(2));
-    addOrUpdateParticipant({ ...p, splitShare: formattedValue });
-  };
 
   const totalSplitShare = participants.reduce((acc, p) => acc + (p.splitShare ?? 0), 0);
 
@@ -273,13 +230,7 @@ const SplitByAmountSection: React.FC = () => {
           </div>
           <div className="flex items-center gap-1">
             <p className="text-xs">{currency}</p>
-            <Input
-              type="number"
-              value={splitShareValue[p.id]}
-              inputMode="decimal"
-              className=" ml-2 w-16 text-lg"
-              onChange={(e) => handleSplitShareChange(p, e.target.value)}
-            />
+            <SplitValueInput participant={p} className="ml-2" />
           </div>
         </div>
       ))}
@@ -290,27 +241,7 @@ const SplitByAmountSection: React.FC = () => {
 const SplitByShareSection: React.FC = () => {
   const { t } = useTranslation();
   const participants = useAddExpenseStore((s) => s.participants);
-  const { addOrUpdateParticipant } = useAddExpenseStore((s) => s.actions);
   const currency = useAddExpenseStore((s) => s.currency);
-
-  const [splitShareValue, setSplitShareValue] = useState(
-    participants.reduce(
-      (acc, p) => {
-        acc[p.id] = formatSplitShare(p.splitShare);
-        return acc;
-      },
-      {} as Record<string, string | undefined>,
-    ),
-  );
-
-  const handleSplitShareChange = (p: Participant, value: string) => {
-    setSplitShareValue({ ...splitShareValue, [p.id]: value });
-    if (value === '' || isNaN(parseFloat(value))) {
-      addOrUpdateParticipant({ ...p, splitShare: 0 });
-      return;
-    }
-    addOrUpdateParticipant({ ...p, splitShare: parseFloat(value) });
-  };
 
   const totalShare = participants.reduce((acc, p) => acc + (p.splitShare ?? 0), 0);
 
@@ -323,13 +254,7 @@ const SplitByShareSection: React.FC = () => {
         <div key={p.id} className="flex justify-between">
           <UserAndAmount user={p} currency={currency} />
           <div className="flex items-center gap-1">
-            <Input
-              type="number"
-              value={splitShareValue[p.id]}
-              inputMode="decimal"
-              className=" ml-2 w-16 text-lg"
-              onChange={(e) => handleSplitShareChange(p, e.target.value)}
-            />
+            <SplitValueInput participant={p} className="ml-2" />
             <p className="text-xs">{t('split.shares')}</p>
           </div>
         </div>
@@ -343,28 +268,7 @@ const SplitByAdjustmentSection: React.FC = () => {
   const participants = useAddExpenseStore((s) => s.participants);
   const currency = useAddExpenseStore((s) => s.currency);
   const amount = useAddExpenseStore((s) => s.amount);
-  const { addOrUpdateParticipant } = useAddExpenseStore((s) => s.actions);
   const canSplitScreenClosed = useAddExpenseStore((s) => s.canSplitScreenClosed);
-
-  const [splitShareValue, setSplitShareValue] = useState(
-    participants.reduce(
-      (acc, p) => {
-        acc[p.id] = formatSplitShare(p.splitShare);
-        return acc;
-      },
-      {} as Record<string, string | undefined>,
-    ),
-  );
-
-  const handleSplitShareChange = (p: Participant, value: string) => {
-    setSplitShareValue({ ...splitShareValue, [p.id]: value });
-    if (value === '' || isNaN(parseFloat(value))) {
-      addOrUpdateParticipant({ ...p, splitShare: 0 });
-      return;
-    }
-    // Adjustments are money: whole cents, like exact amounts.
-    addOrUpdateParticipant({ ...p, splitShare: parseFloat(parseFloat(value).toFixed(2)) });
-  };
 
   const remainingPercentage = toFixedNumber(
     toInteger(Math.abs(amount)) -
@@ -385,13 +289,7 @@ const SplitByAdjustmentSection: React.FC = () => {
           <div className="flex items-center gap-1">
             <p className="text-xs">{currency}</p>
 
-            <Input
-              type="number"
-              value={splitShareValue[p.id]}
-              inputMode="decimal"
-              className=" ml-2 w-16 text-lg"
-              onChange={(e) => handleSplitShareChange(p, e.target.value)}
-            />
+            <SplitValueInput participant={p} className="ml-2" />
           </div>
         </div>
       ))}

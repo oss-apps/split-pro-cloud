@@ -9,11 +9,11 @@ import {
   type DefaultSplit,
   type DefaultSplitType,
   getDefaultSplitError,
+  getEditorRemainingPercentage,
   getEditorSplit,
   getEditorValues,
   getGroupDefaultSplit,
 } from '~/utils/defaultSplit';
-import { sumHundredths } from '~/utils/numbers';
 
 import { getPersonName } from '@/components/expense';
 import { useGroupDetails, useGroupIdParam } from '@/components/group/useGroupDetails';
@@ -72,7 +72,7 @@ const DefaultSplitEditor: React.FC<{ group: GroupDetails }> = ({ group }) => {
 
   const split = getEditorSplit(splitType, values[splitType], memberIds);
   const error = getDefaultSplitError(split, memberIds);
-  const remainingPercentage = (10_000 - sumHundredths(Object.values(split.shares))) / 100;
+  const remainingPercentage = getEditorRemainingPercentage(split);
   const isSaving = setDefaultSplitMutation.isLoading;
 
   const setValue = (memberId: number, value: string) =>
@@ -180,7 +180,7 @@ const DefaultSplitEditor: React.FC<{ group: GroupDetails }> = ({ group }) => {
                 <View style={styles.value}>
                   <TextInput
                     value={value ?? ''}
-                    onChangeText={(text) => setValue(member.id, text.replace(',', '.'))}
+                    onChangeText={(text) => setValue(member.id, text)}
                     keyboardType="decimal-pad"
                     selectTextOnFocus
                     placeholder="0"

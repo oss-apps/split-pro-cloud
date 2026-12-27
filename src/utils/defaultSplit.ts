@@ -1,6 +1,8 @@
 import { type Group, SplitType } from '@prisma/client';
 import { z } from 'zod';
+import { toAmountText } from './amountInput';
 import { hasAtMostTwoDecimals, sumHundredths } from './numbers';
+import { parseSplitValue } from './splitValue';
 
 /** Split types that don't depend on the amount, so a group can use them for every expense. */
 export const DEFAULT_SPLIT_TYPES = [
@@ -52,6 +54,9 @@ const shareValueSchema = z
   .max(MAX_SHARE)
   .refine(hasAtMostTwoDecimals, { message: DECIMALS_MESSAGE });
 
+/** Whether a member can have this percentage or number of shares. Not `NaN`, for unreadable text. */
+export const isShareValue = (value: number) => shareValueSchema.safeParse(value).success;
+
 export const defaultSplitSchema = z.object({
   splitType: z.enum(DEFAULT_SPLIT_TYPES),
   shares: z.record(
@@ -85,8 +90,8 @@ export const getDefaultSplitError = (split: DefaultSplit, memberIds: number[]) =
   }
 
   const values = memberIds.map((id) => split.shares[id] ?? 0);
-  if (!values.every((value) => shareValueSchema.safeParse(value).success)) {
-    return values.every(hasAtMostTwoDecimals)
+  if (!values.every(isShareValue)) {
+    return values.every((value) => Number.isNaN(value) || hasAtMostTwoDecimals(value))
       ? 'Use a value from 0 to 1,000,000.'
       : DECIMALS_MESSAGE;
   }
@@ -125,7 +130,7 @@ export const getEditorValues = (split: DefaultSplit | undefined, memberIds: numb
       memberIds.map((id, index) => {
         const value =
           split?.splitType === type ? split.shares[id] ?? fallback(index) : fallback(index);
-        return [id, String(value)];
+        return [id, toAmountText(value)];
       }),
     );
   // An even start that adds up to exactly 100%, the remainder on the first member.
@@ -140,15 +145,24 @@ export const getEditorValues = (split: DefaultSplit | undefined, memberIds: numb
   } satisfies Record<DefaultSplitType, Record<string, string>>;
 };
 
-/** The split the editor would save for the values entered for one split type. */
+/**
+ * The split the editor would save for the values entered for one split type. A value that can't be
+ * read is `NaN`, which `getDefaultSplitError` refuses.
+ */
 export const getEditorSplit = (
   splitType: DefaultSplitType,
   values: Record<string, string | undefined>,
   memberIds: number[],
 ): DefaultSplit => ({
   splitType,
-  shares: Object.fromEntries(memberIds.map((id) => [id, parseFloat(values[id] ?? '') || 0])),
+  shares: Object.fromEntries(
+    memberIds.map((id) => [id, parseSplitValue(values[id] ?? '', splitType) ?? Number.NaN]),
+  ),
 });
+
+/** The percentage still to assign in the editor, where a value that can't be read counts as 0. */
+export const getEditorRemainingPercentage = ({ shares }: DefaultSplit) =>
+  (10_000 - sumHundredths(Object.values(shares).map((value) => value || 0))) / 100;
 
 export type ResolvedSplit = {
   splitType: DefaultSplitType;

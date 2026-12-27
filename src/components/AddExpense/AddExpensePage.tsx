@@ -9,6 +9,7 @@ import {
   hasNoPayer,
   getRecurrenceToSave,
   getSaveKey,
+  hasUnreadableSplit,
   hasUnresolvedInvite,
   isSplitWaitingForInvite,
   useAddExpenseStore,
@@ -182,7 +183,8 @@ export const AddOrEditExpensePage: React.FC<{
       return;
     }
 
-    if (!canSplitScreenClosed) {
+    // A split value that can't be read counts as 0, which can still add up: fix it first.
+    if (!canSplitScreenClosed || hasUnreadableSplit(useAddExpenseStore.getState())) {
       setSplitScreenOpen(true);
       return;
     }
