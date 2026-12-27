@@ -339,6 +339,53 @@ const splitWithParticipants = (
   };
 };
 
+/** Without a value someone is in the split, as you are when the form opens. A 0 leaves them out. */
+const isInSplit = (participant: Participant) => 0 !== participant.splitShare;
+
+/** Even percentages with two decimals. The first has what is left: 33.34, 33.33 and 33.33. */
+const getEvenPercentages = (count: number) => {
+  const other = Math.floor(10_000 / count);
+  return { first: toFixedNumber(10_000 - other * (count - 1)), other: toFixedNumber(other) };
+};
+
+/** Whether everyone in the split has the same value, or none yet. */
+const isEvenSplit = (participants: Array<Participant>, splitType: SplitType) => {
+  const values = participants
+    .filter(isInSplit)
+    .flatMap((p) => (undefined === p.splitShare ? [] : [p.splitShare]));
+  const lowest = Math.min(...values);
+  const higher = values.filter((value) => value !== lowest);
+  if (SplitType.PERCENTAGE !== splitType || 1 !== higher.length) {
+    return 0 === higher.length;
+  }
+  // Also once some of them left the form, so by how many there were
+  const count = Math.floor(100 / lowest);
+  const { first, other } = getEvenPercentages(count);
+  return values.length <= count && lowest === other && higher[0] === first;
+};
+
+/** The even split between everyone in it as another type, before there is an amount. */
+const toEvenSplit = (
+  participants: Array<Participant>,
+  splitType: SplitType,
+): Array<Participant> => {
+  const people = participants.filter(isInSplit);
+  const { first, other } = getEvenPercentages(people.length);
+  const getValue = (participant: Participant) => {
+    switch (splitType) {
+      case SplitType.EQUAL:
+      case SplitType.SHARE:
+        return 1;
+      case SplitType.PERCENTAGE:
+        return participant === people[0] ? first : other;
+      default:
+        // No exact amount or adjustment yet. A 0 would leave them out.
+        return undefined;
+    }
+  };
+  return participants.map((p) => (isInSplit(p) ? { ...p, splitShare: getValue(p) } : p));
+};
+
 /** The split as changed by hand, kept while it is one a group could also use as its default. */
 const touchSplit = (participants: Array<Participant>, splitType: SplitType) => ({
   splitTouched: true,
@@ -602,13 +649,18 @@ export const useAddExpenseStore = create<AddExpenseState>()((set) => ({
           return {};
         }
 
-        // Without an amount there is nothing to rebuild shares from, so keep the current ones
+        // Without an amount there is nothing to rebuild shares from, so keep the current ones. But the
+        // values of an even split mean something else in another type: 1 share, 1%, 1.00 more.
         if (0 === state.amount) {
+          const participants =
+            splitType !== state.splitType && isEvenSplit(state.participants, state.splitType)
+              ? toEvenSplit(state.participants, splitType)
+              : state.participants;
           return {
             splitType,
             unreadableSplit: undefined,
-            ...touchSplit(state.participants, splitType),
-            ...calculateParticipantSplit(state.amount, state.participants, splitType, state.paidBy),
+            ...touchSplit(participants, splitType),
+            ...calculateParticipantSplit(state.amount, participants, splitType, state.paidBy),
           };
         }
 

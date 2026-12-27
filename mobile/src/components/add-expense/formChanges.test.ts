@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { it } from 'node:test';
 
-import { type User } from '@prisma/client';
+import { SplitType, type User } from '@prisma/client';
 
 import { useAddExpenseStore } from '@/store/addExpenseStore';
 
@@ -40,5 +40,19 @@ it('notices who paid what, even when the main payer stays the same', () => {
   ]);
   assert.equal(snapshot(), several);
   actions.setPaidBy(person(1));
+  assert.equal(snapshot(), opened);
+});
+
+it('has nothing to discard after adding and removing someone, or looking at another split', () => {
+  const { actions } = useAddExpenseStore.getState();
+  const snapshot = () => getFormSnapshot(useAddExpenseStore.getState());
+  actions.setCurrentUser(person(1));
+  actions.resetState();
+  const opened = snapshot();
+  actions.addOrUpdateParticipant(person(2));
+  assert.notEqual(snapshot(), opened);
+  actions.setSplitType(SplitType.SHARE);
+  actions.setSplitType(SplitType.EQUAL);
+  actions.removeParticipant(2);
   assert.equal(snapshot(), opened);
 });

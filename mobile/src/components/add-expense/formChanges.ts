@@ -1,3 +1,5 @@
+import { SplitType } from '@prisma/client';
+
 import { type useAddExpenseStore } from '@/store/addExpenseStore';
 
 type FormState = ReturnType<typeof useAddExpenseStore.getState>;
@@ -23,7 +25,8 @@ export const getFormSnapshot = (state: FormState) =>
     state.participants.map((participant) => [
       participant.id,
       participant.amount ?? null,
-      participant.splitShare ?? null,
+      // You start without a value in an equal split, which is the same as being ticked
+      participant.splitShare ?? (SplitType.EQUAL === state.splitType ? 1 : null),
     ]),
     state.fileKey ?? null,
     state.expenseDate?.getTime() ?? null,
