@@ -1,9 +1,10 @@
 import { GroupAvatar } from '~/components/ui/avatar';
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { AppDrawer } from '~/components/ui/drawer';
 import { Input } from '~/components/ui/input';
 import { api } from '~/utils/api';
 import { useRouter } from 'next/router';
+import { toast } from 'sonner';
 import { z } from 'zod';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -39,20 +40,28 @@ export const CreateGroup: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const router = useRouter();
 
+  // Set right away, unlike `isLoading`, and held until the new group's page opens.
+  const submitting = useRef(false);
+
   async function onGroupSubmit(values: z.infer<typeof groupSchema>) {
-    await createGroup.mutateAsync(
-      { name: values.name, currency: groupCurrency },
-      {
-        onSuccess: (data) => {
-          rememberCurrency(data.defaultCurrency);
-          utils.group.getAllGroupsWithBalances.refetch().catch(console.error);
-          router
-            .push(`/groups/${data.id}`)
-            .then(() => setDrawerOpen(false))
-            .catch(console.error);
-        },
-      },
-    );
+    if (submitting.current) {
+      return;
+    }
+
+    submitting.current = true;
+    try {
+      const group = await createGroup.mutateAsync({ name: values.name, currency: groupCurrency });
+      rememberCurrency(group.defaultCurrency);
+      utils.group.getAllGroupsWithBalances.refetch().catch(console.error);
+      await router
+        .push(`/groups/${group.id}`)
+        .then(() => setDrawerOpen(false))
+        .catch(console.error);
+    } catch {
+      toast.error(t('common.something_went_wrong'));
+    } finally {
+      submitting.current = false;
+    }
   }
 
   return (
@@ -70,6 +79,7 @@ export const CreateGroup: React.FC<{ children: React.ReactNode }> = ({ children 
         title={t('groups.create_title')}
         className="h-[70vh]"
         actionTitle={t('common.submit')}
+        actionDisabled={createGroup.isLoading}
         actionOnClick={async () => {
           await groupForm.handleSubmit(onGroupSubmit)();
         }}
