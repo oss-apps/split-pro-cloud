@@ -51,6 +51,7 @@ export const SettleUp: React.FC<{
   const [selection, setSelection] = React.useState<SettleUpSelection | undefined>();
   const [amount, setAmount] = React.useState('');
   const [date, setDate] = React.useState('');
+  const [open, setOpen] = React.useState(false);
   const [selectionChanged, setSelectionChanged] = React.useState(false);
 
   const breakdown = currencies.find((b) => b.currency === currency);
@@ -90,6 +91,10 @@ export const SettleUp: React.FC<{
 
   // The drawer stays mounted, so start every visit from the latest balances.
   function onOpen() {
+    // Closed while saving: that payment is still the one shown
+    if (isSaving) {
+      return;
+    }
     isSaved.current = false;
     setDate('');
     const [onlyCurrency] = currencies;
@@ -100,30 +105,37 @@ export const SettleUp: React.FC<{
     }
   }
 
-  const addExpenseMutation = api.user.addOrEditExpense.useMutation();
-  const addGroupExpenseMutation = api.group.addOrEditExpense.useMutation();
   const utils = api.useUtils();
   // Saving the same payment again after an error reuses its key, so it's recorded once
   const draftKey = React.useRef<DraftKey | null>(null);
   // Save stays on screen while the drawer closes: pressing it again must not pay twice
   const isSaved = React.useRef(false);
+  // Here and not in mutate(), which only calls back for the latest payment: a failure is always shown
+  const saveOptions = {
+    // Offline it fails at once like any lost connection, instead of waiting unseen
+    networkMode: 'always' as const,
+    onSuccess: () => {
+      draftKey.current = null;
+      setOpen(false);
+      utils.user.invalidate().catch(console.error);
+      utils.group.invalidate().catch(console.error);
+    },
+    onError: (error: { message: string }) => {
+      isSaved.current = false;
+      toast.error(error.message || t('settle.save_failed'));
+      // Closed while saving: back to the payment as typed
+      setOpen(true);
+    },
+  };
+  const addExpenseMutation = api.user.addOrEditExpense.useMutation(saveOptions);
+  const addGroupExpenseMutation = api.group.addOrEditExpense.useMutation(saveOptions);
+  const isSaving = addExpenseMutation.isLoading || addGroupExpenseMutation.isLoading;
 
   function saveExpense() {
     if (isSaved.current || !canSave || !breakdown || !selectedDestination) {
       return;
     }
     isSaved.current = true;
-
-    const callbacks = {
-      onSuccess: () => {
-        draftKey.current = null;
-        utils.user.invalidate().catch(console.error);
-        utils.group.invalidate().catch(console.error);
-      },
-      onError: (error: { message: string }) => {
-        toast.error(error.message || t('settle.save_failed'));
-      },
-    };
 
     // All balances is a personal payment. Paying the whole total also clears every group, which
     // the server records so the payment can be undone.
@@ -144,9 +156,9 @@ export const SettleUp: React.FC<{
     );
     const clientKey = draftKey.current.key;
     if ('group' === settlement.kind) {
-      addGroupExpenseMutation.mutate({ ...settlement.payment, clientKey }, callbacks);
+      addGroupExpenseMutation.mutate({ ...settlement.payment, clientKey });
     } else {
-      addExpenseMutation.mutate({ ...settlement.payment, clientKey }, callbacks);
+      addExpenseMutation.mutate({ ...settlement.payment, clientKey });
     }
   }
 
@@ -163,18 +175,18 @@ export const SettleUp: React.FC<{
       </DrawerClose>
     );
 
-  const saveButton = (className: string, variant?: 'ghost') =>
-    canSave ? (
-      <DrawerClose asChild>
-        <Button size="sm" variant={variant} className={className} onClick={() => saveExpense()}>
-          {t('common.save')}
-        </Button>
-      </DrawerClose>
-    ) : (
-      <Button size="sm" variant={variant} className={className} disabled>
-        {t('common.save')}
-      </Button>
-    );
+  const saveButton = (className: string, variant?: 'ghost') => (
+    <Button
+      size="sm"
+      variant={variant}
+      className={className}
+      disabled={!canSave}
+      loading={isSaving}
+      onClick={() => saveExpense()}
+    >
+      {t('common.save')}
+    </Button>
+  );
 
   return (
     <>
@@ -192,6 +204,8 @@ export const SettleUp: React.FC<{
             <ArrowLeftRight size={20} />
           </Button>
         }
+        open={open}
+        onOpenChange={setOpen}
         disableTrigger={!currencies.length}
         onTriggerClick={onOpen}
         leftAction={''}
@@ -201,7 +215,7 @@ export const SettleUp: React.FC<{
         actionTitle=""
         shouldCloseOnAction
       >
-        <div>
+        <fieldset disabled={isSaving} className="min-w-0">
           <div className="flex items-center justify-between px-2">
             <div>{breakdown ? backButton(' text-brand lg:hidden', 'ghost') : <div></div>}</div>
             <div className="mb-2 mt-4 text-center">
@@ -324,7 +338,7 @@ export const SettleUp: React.FC<{
             <div>{breakdown ? backButton('', 'secondary') : <div></div>}</div>
             {breakdown ? saveButton('') : <div></div>}
           </div>
-        </div>
+        </fieldset>
       </AppDrawer>
     </>
   );

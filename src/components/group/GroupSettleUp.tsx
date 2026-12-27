@@ -39,6 +39,7 @@ export const GroupSettleUp: React.FC<{
   >();
   const [amount, setAmount] = React.useState('');
   const [date, setDate] = React.useState('');
+  const [open, setOpen] = React.useState(false);
   const [selectionChanged, setSelectionChanged] = React.useState(false);
 
   const currentBalance = selection
@@ -73,6 +74,10 @@ export const GroupSettleUp: React.FC<{
 
   // With a single balance there is nothing to choose, so open straight on the payment.
   function onOpen() {
+    // Closed while saving: that payment is still the one shown
+    if (isSaving) {
+      return;
+    }
     isSaved.current = false;
     setDate('');
     if (1 === balances.length && firstBalance && membersById.has(firstBalance.firendId)) {
@@ -82,12 +87,30 @@ export const GroupSettleUp: React.FC<{
     }
   }
 
-  const addGroupExpenseMutation = api.group.addOrEditExpense.useMutation();
   const utils = api.useUtils();
   // Saving the same payment again after an error reuses its key, so it's recorded once
   const draftKey = React.useRef<DraftKey | null>(null);
   // Save stays on screen while the drawer closes: pressing it again must not pay twice
   const isSaved = React.useRef(false);
+  // Here and not in mutate(), which only calls back for the latest payment: a failure is always shown
+  const saveOptions = {
+    // Offline it fails at once like any lost connection, instead of waiting unseen
+    networkMode: 'always' as const,
+    onSuccess: () => {
+      draftKey.current = null;
+      setOpen(false);
+      utils.group.invalidate().catch(console.error);
+      utils.user.invalidate().catch(console.error);
+    },
+    onError: (error: { message: string }) => {
+      isSaved.current = false;
+      toast.error(error.message || t('settle.save_failed'));
+      // Closed while saving: back to the payment as typed
+      setOpen(true);
+    },
+  };
+  const addGroupExpenseMutation = api.group.addOrEditExpense.useMutation(saveOptions);
+  const isSaving = addGroupExpenseMutation.isLoading;
 
   function saveExpense() {
     if (isSaved.current || !balanceToSettle || !friend || 0 >= value) {
@@ -116,19 +139,7 @@ export const GroupSettleUp: React.FC<{
       JSON.stringify([payment, selection?.amount]),
       nanoid,
     );
-    addGroupExpenseMutation.mutate(
-      { ...payment, clientKey: draftKey.current.key },
-      {
-        onSuccess: () => {
-          draftKey.current = null;
-          utils.group.invalidate().catch(console.error);
-          utils.user.invalidate().catch(console.error);
-        },
-        onError: (error) => {
-          toast.error(error.message || t('settle.save_failed'));
-        },
-      },
-    );
+    addGroupExpenseMutation.mutate({ ...payment, clientKey: draftKey.current.key });
   }
 
   const backButton = (className: string, variant: 'ghost' | 'secondary') =>
@@ -149,18 +160,18 @@ export const GroupSettleUp: React.FC<{
       </DrawerClose>
     );
 
-  const saveButton = (className: string, variant?: 'ghost') =>
-    0 < value ? (
-      <DrawerClose asChild>
-        <Button size="sm" variant={variant} className={className} onClick={() => saveExpense()}>
-          {t('common.save')}
-        </Button>
-      </DrawerClose>
-    ) : (
-      <Button size="sm" variant={variant} className={className} disabled>
-        {t('common.save')}
-      </Button>
-    );
+  const saveButton = (className: string, variant?: 'ghost') => (
+    <Button
+      size="sm"
+      variant={variant}
+      className={className}
+      disabled={0 >= value}
+      loading={isSaving}
+      onClick={() => saveExpense()}
+    >
+      {t('common.save')}
+    </Button>
+  );
 
   return (
     <AppDrawer
@@ -169,6 +180,8 @@ export const GroupSettleUp: React.FC<{
           {t('settle.settle_up')}
         </Button>
       }
+      open={open}
+      onOpenChange={setOpen}
       onTriggerClick={onOpen}
       leftAction=""
       title=""
@@ -176,7 +189,7 @@ export const GroupSettleUp: React.FC<{
       actionTitle=""
       shouldCloseOnAction
     >
-      <div>
+      <fieldset disabled={isSaving} className="min-w-0">
         <div className="flex items-center justify-between px-2">
           <div>
             {balanceToSettle && friend ? backButton('text-brand lg:hidden', 'ghost') : null}
@@ -240,7 +253,7 @@ export const GroupSettleUp: React.FC<{
           <div>{balanceToSettle && friend ? backButton('', 'secondary') : null}</div>
           {balanceToSettle && friend ? saveButton('') : null}
         </div>
-      </div>
+      </fieldset>
     </AppDrawer>
   );
 };
