@@ -97,6 +97,7 @@ const ImportSpliwisePage: NextPageWithUser = () => {
           toast.success(t('import.success'));
           router.push('/balances').catch((err) => console.error(err));
         },
+        onError: () => toast.error(t('common.something_went_wrong')),
       },
     );
   }
