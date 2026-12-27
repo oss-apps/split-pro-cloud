@@ -3,9 +3,17 @@ import { type User } from 'next-auth';
 import { z } from 'zod';
 
 import { MAX_SPLITWISE_BALANCES, MAX_SPLITWISE_GROUP_MEMBERS } from '~/server/api/inputLimits';
+import { type api } from '~/utils/api';
 
 // eslint-disable-next-line @typescript-eslint/ban-types
-export type NextPageWithUser<T = {}> = NextPage<{ user: User } & T> & { auth: boolean };
+export type NextPageWithUser<T = {}> = NextPage<{ user: User } & T> & {
+  auth: boolean;
+  /**
+   * Starts the page's queries while _app waits for the session. Must match the useQuery calls that
+   * run on opening the page. The address comes as its parts: ['', 'groups', '61'].
+   */
+  prefetch?: (utils: ReturnType<typeof api.useUtils>, path: string[]) => void;
+};
 
 /** A page outside sign-in that still shows in the user's language (the rest of the site is English). */
 export type TranslatedPage = { translated?: boolean };

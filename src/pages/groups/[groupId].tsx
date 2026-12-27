@@ -6,7 +6,7 @@ import { GroupAppearance, GroupCover } from '~/components/group/GroupPicture';
 import clsx from 'clsx';
 import { Button } from '~/components/ui/button';
 import { SplitType } from '@prisma/client';
-import { type RouterOutputs, api } from '~/utils/api';
+import { type RouterOutputs, api, PREFETCH } from '~/utils/api';
 import { useRouter } from 'next/router';
 import {
   Check,
@@ -539,5 +539,13 @@ const BalancePage: NextPageWithUser = ({ user }) => {
 };
 
 BalancePage.auth = true;
+
+BalancePage.prefetch = (utils, path) => {
+  const groupId = parseInt(path[2]!);
+  if (groupId) {
+    void utils.group.getGroupDetails.prefetch({ groupId }, PREFETCH);
+    void utils.group.getExpenses.prefetch({ groupId }, PREFETCH);
+  }
+};
 
 export default BalancePage;

@@ -8,7 +8,7 @@ import { Button } from '~/components/ui/button';
 import { PlusIcon } from '@heroicons/react/24/solid';
 import { getServerAuthSessionForSSG } from '~/server/auth';
 import { type PaperGroup } from '~/utils/paperArt';
-import { api } from '~/utils/api';
+import { api, PREFETCH } from '~/utils/api';
 import { CreateGroup } from '~/components/group/CreateGroup';
 import Link from 'next/link';
 import { GroupAvatar } from '~/components/ui/avatar';
@@ -152,5 +152,10 @@ const GroupBalance: React.FC<{
 };
 
 BalancePage.auth = true;
+
+BalancePage.prefetch = (utils) => {
+  void utils.group.getAllGroupsWithBalances.prefetch(undefined, PREFETCH);
+  void utils.group.getAllGroupsWithBalances.prefetch({ archived: true }, PREFETCH);
+};
 
 export default BalancePage;

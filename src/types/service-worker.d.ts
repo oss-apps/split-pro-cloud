@@ -58,13 +58,23 @@ interface PushMessageData {
   text(): string;
 }
 
+// Fetch API
+
+interface FetchEvent extends ExtendableEvent {
+  readonly request: Request;
+  respondWith(response: Promise<Response>): void;
+}
+
 // ServiceWorkerGlobalScope
 
 interface ServiceWorkerGlobalScope {
   clients: Clients;
+  location: WorkerLocation;
   registration: ServiceWorkerRegistration;
 
+  addEventListener(event: 'install', fn: (event: ExtendableEvent) => unknown): void;
   addEventListener(event: 'activate', fn: () => unknown): void;
+  addEventListener(event: 'fetch', fn: (event: FetchEvent) => unknown): void;
   addEventListener(event: 'push', fn: (event?: PushEvent) => unknown): void;
   addEventListener(event: 'notificationclick', fn: (event?: NotificationEvent) => unknown): void;
 }
