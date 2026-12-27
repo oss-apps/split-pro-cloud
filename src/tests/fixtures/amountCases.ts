@@ -51,3 +51,30 @@ export const FULL_FORMATS: AmountCase[] = [
 ];
 
 export const AMOUNT_CASES = [...COMMA_DECIMALS, ...THREE_DIGITS, ...FULL_FORMATS];
+
+/** Amounts written in full, every way people group them. Each reads the same in every locale. */
+export const FULL_AMOUNTS: [text: string, value: number][] = [
+  ['1,234.56', 1234.56],
+  ['1.234,56', 1234.56],
+  ['1 234,56', 1234.56],
+  ['1\u202f234,56', 1234.56],
+  ['1\u00a0234,56', 1234.56],
+  ["1'234.56", 1234.56],
+  ['1’234.56', 1234.56],
+  ['1234,56', 1234.56],
+  ['1234.56', 1234.56],
+  ['1,234,567.89', 1234567.89],
+  ['1.234.567,89', 1234567.89],
+  ['1 234 567,89', 1234567.89],
+  ["1'234'567.89", 1234567.89],
+  ['12,34,567.89', 1234567.89],
+  ['1,00,000', 100000],
+  ['1,000,000', 1000000],
+  ['1.000.000', 1000000],
+  ['1 000 000', 1000000],
+  ['25,000,000', 25000000],
+  ['25.000.000', 25000000],
+  ['-1.234,56', -1234.56],
+];
+export const TYPED_LOCALES = ['en-US', 'de-DE', 'fr-FR', 'ar-KW', 'ar-IQ', 'en-IN'];
+export const TYPED_CURRENCIES = ['KWD', 'TND', 'IQD', 'JPY', 'USD', 'EUR'];

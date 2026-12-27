@@ -2,17 +2,29 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
 import { parseReceiptTotal } from '~/components/Site/receipt';
+import { CURRENCIES } from '~/lib/currency';
 import { parseAmount, toInputAmount } from '~/lib/tools/money';
 import {
+  type AmountInputOptions,
+  enterAmount,
   groupAmountText,
   isUnreadableAmount,
+  leaveAmountText,
   parseAmountText,
   toAmountText,
   ungroupAmountText,
 } from '~/utils/amountInput';
 import { parsePaidCents } from '~/utils/payerDraft';
 
-import { AMOUNT_CASES, CASE_LOCALES, COMMA_DECIMALS, expectedIn } from './fixtures/amountCases';
+import {
+  AMOUNT_CASES,
+  CASE_LOCALES,
+  COMMA_DECIMALS,
+  FULL_AMOUNTS,
+  TYPED_CURRENCIES,
+  TYPED_LOCALES,
+  expectedIn,
+} from './fixtures/amountCases';
 
 const [US, DE] = ['en-US', 'de-DE'];
 
@@ -109,6 +121,99 @@ void describe('the table of amounts', () => {
           }
         }
       }),
+    );
+  });
+});
+
+/** Types a text key by key: each key hands the field what it holds plus the key. */
+const typeText = (text: string, options: AmountInputOptions) =>
+  [...text].reduce((field, key) => enterAmount(field.amountStr + key, options), {
+    amountStr: '',
+    amount: 0,
+  });
+
+void describe('typing gives what pasting gives', () => {
+  TYPED_LOCALES.forEach((locale) =>
+    TYPED_CURRENCIES.forEach(
+      (currency) =>
+        void it(`${currency} in ${locale}, key by key`, () => {
+          const options = { currency, locale };
+          const texts = [
+            ...FULL_AMOUNTS.map(([text]) => text),
+            ...AMOUNT_CASES.map(({ text }) => text),
+            '1,2345',
+            '1.2.3',
+          ];
+          texts.forEach((text) => {
+            const typed = typeText(text, options);
+            assert.equal(typed.amountStr, text);
+            assert.deepEqual(typed, enterAmount(text, options), text);
+          });
+          FULL_AMOUNTS.forEach(([text, value]) => {
+            assert.equal(typeText(text, options).amount, value, text);
+            assert.equal(isUnreadableAmount(text, options), false, text);
+          });
+        }),
+    ),
+  );
+
+  void it('rounds to the cents that are saved only when the field is left', () => {
+    const options = { currency: 'KWD', locale: US };
+    assert.deepEqual(typeText('12.345', options), { amountStr: '12.345', amount: 12.35 });
+    assert.equal(leaveAmountText('12.345', options), '12.35');
+    assert.equal(leaveAmountText('12,345', { currency: 'KWD', locale: DE }), '12,35');
+    assert.equal(leaveAmountText('12.50', options), '12.50');
+    // Refused, so it stays to be fixed
+    assert.equal(leaveAmountText('12.345', { currency: 'USD', locale: US }), '12.345');
+    // Less than a cent saves nothing
+    assert.deepEqual(typeText('0.001', options), { amountStr: '0.001', amount: 0 });
+  });
+});
+
+void describe('currency marks', () => {
+  const cases: [text: string, currency: string, value: number | null][] = [
+    // The dot belongs to the abbreviation
+    ['kr.500', 'DKK', 500],
+    ['kr. 500', 'DKK', 500],
+    ['500 kr.', 'DKK', 500],
+    ['kr.12,50', 'DKK', 12.5],
+    ['-kr.500', 'DKK', -500],
+    ['Bs.500', 'BOB', 500],
+    ['Bs.1.234,56', 'BOB', 1234.56],
+    ['Rs.500', 'PKR', 500],
+    ['د.ك.\u200f 500', 'KWD', 500],
+    ['₽.500', 'RUB', 500],
+    // A sign has none
+    ['$.50', 'USD', 0.5],
+    ['R$ 12,50', 'BRL', 12.5],
+    ['12,50 €', 'EUR', 12.5],
+    ['12,50 €', 'USD', 12.5],
+    ['USD 12.50', 'EUR', 12.5],
+    // Not clear, so refused
+    ['USD.50', 'USD', null],
+    ['$.500', 'USD', null],
+    ['kr,500', 'DKK', null],
+    ['kr..50', 'DKK', null],
+    ['kr.500', 'USD', null],
+    ['5k', 'MMK', null],
+  ];
+  cases.forEach(
+    ([text, currency, value]) =>
+      void it(`${currency} "${text}" is ${value ?? 'refused'}`, () => {
+        [US, DE, 'da-DK', 'es-BO'].forEach((locale) =>
+          assert.equal(parseAmountText(text, { currency, locale }), value, locale),
+        );
+      }),
+  );
+
+  void it('never leaves the dot of an abbreviation as a decimal point', () => {
+    CURRENCIES.forEach(({ code, symbol, symbolNative }) =>
+      [code, symbol, symbolNative].forEach((mark) =>
+        [`${mark}.500`, `${mark.replace(/\.$/, '')}.500`].forEach((text) => {
+          const value = parseAmountText(text, { currency: code, locale: US });
+          assert.ok(null === value || 500 === value, `${text} ${code}: ${value}`);
+        }),
+      ),
     );
   });
 });

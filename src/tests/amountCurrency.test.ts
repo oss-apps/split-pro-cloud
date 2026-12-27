@@ -7,7 +7,7 @@ import { describe, it } from 'node:test';
 import { type Group, type User } from '@prisma/client';
 
 import { useAddExpenseStore } from '~/store/addStore';
-import { parseAmountText, ungroupAmountText } from '~/utils/amountInput';
+import { enterAmount, leaveAmountText, parseAmountText } from '~/utils/amountInput';
 import { toInteger } from '~/utils/numbers';
 
 const [me, friend] = [1, 2].map((id) => ({ id, name: `User ${id}`, currency: 'USD' }) as User) as [
@@ -19,8 +19,9 @@ const state = () => useAddExpenseStore.getState();
 const { actions } = state();
 
 const type = (text: string) => {
-  actions.setAmountStr(text);
-  actions.setAmount(parseAmountText(text, { currency: state().currency }) ?? 0);
+  const { amountStr, amount } = enterAmount(text, { currency: state().currency });
+  actions.setAmountStr(amountStr);
+  actions.setAmount(amount);
 };
 
 const start = (text: string, currency = 'USD') => {
@@ -33,7 +34,7 @@ const start = (text: string, currency = 'USD') => {
 /** Leaves the field, then checks its text is the amount saved. */
 const assertShownIsSaved = (text: string, cents: number) => {
   const { amountStr, currency } = state();
-  const left = ungroupAmountText(amountStr, { currency });
+  const left = leaveAmountText(amountStr, { currency });
   assert.equal(left, text);
   assert.equal(toInteger(parseAmountText(left, { currency }) ?? 0), cents);
   assert.equal(toInteger(state().amount), cents);

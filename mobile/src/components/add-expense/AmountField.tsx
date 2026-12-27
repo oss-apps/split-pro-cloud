@@ -11,7 +11,12 @@ import {
   View,
 } from 'react-native';
 
-import { groupAmountText, isUnreadableAmount, ungroupAmountText } from '~/utils/amountInput';
+import {
+  enterAmount,
+  groupAmountText,
+  isUnreadableAmount,
+  leaveAmountText,
+} from '~/utils/amountInput';
 import { MAX_AMOUNT_CENTS, toInteger, toUIString } from '~/utils/numbers';
 
 import { Icon, Text, icons } from '@/components/ui';
@@ -22,12 +27,7 @@ import { PHONE_COLUMN } from '@/lib/twoPaneRule';
 import { isSplitWaitingForInvite, useAddExpenseStore } from '@/store/addExpenseStore';
 import { colors, layout, radii, spacing } from '@/theme/tokens';
 
-import {
-  applyAmountKey,
-  parseAmountInput,
-  sanitizeAmountInput,
-  toggleAmountSign,
-} from './amountInput';
+import { applyAmountKey, isRefundText, toggleAmountSign } from './amountInput';
 import { AmountKeypad } from './AmountKeypad';
 import { getSplitStatus } from './splitStatus';
 
@@ -64,7 +64,7 @@ export const AmountField = forwardRef<
     haptics.selection();
     addOrUpdateParticipant({ ...person, splitShare: 0 === person.splitShare ? 1 : 0 });
   };
-  const isRefund = amountStr.startsWith('-');
+  const isRefund = isRefundText(amountStr);
   const { width, fontScale } = useWindowDimensions();
   const [focused, setFocused] = useState(false);
   // Keep grouping out of the editable value so the caret never jumps across a separator.
@@ -82,9 +82,9 @@ export const AmountField = forwardRef<
   const digitStyle = [styles.amount, { fontSize }];
 
   const onChangeAmount = (text: string) => {
-    const cleaned = sanitizeAmountInput(text, { currency });
-    setAmountStr(cleaned);
-    setAmount(parseAmountInput(cleaned, { currency }));
+    const entered = enterAmount(text, { currency });
+    setAmountStr(entered.amountStr);
+    setAmount(entered.amount);
   };
 
   const amountBlock = (
@@ -143,7 +143,7 @@ export const AmountField = forwardRef<
               onFocus={() => setFocused(true)}
               onBlur={() => {
                 setFocused(false);
-                setAmountStr(ungroupAmountText(amountStr, { currency }));
+                setAmountStr(leaveAmountText(amountStr, { currency }));
               }}
               onChangeText={onChangeAmount}
               selectionColor={colors.tint}

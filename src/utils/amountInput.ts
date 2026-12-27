@@ -1,5 +1,7 @@
 import { CURRENCIES } from '~/lib/currency';
 
+import { toFixedNumber, toInteger } from './numbers';
+
 /**
  * How typed or pasted amounts are read, everywhere: the web form, Quick Split and the app.
  *
@@ -66,11 +68,57 @@ const groupSeparator = (locale?: string) => {
   return rest.find((char) => char !== one);
 };
 
-/** Removes the sign, and the currency's own code or symbol from either end. */
+/** Marks for text direction, which come along when copying an amount in Arabic or Hebrew. */
+const DIRECTION_MARKS = /[\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]/g;
+
+/** Ends in a currency sign: `$`, `R$`, `€`, `฿`. */
+const ENDS_IN_SIGN = /[$\u00a2-\u00a5\u058f\u060b\u09f2\u09f3\u0e3f\u17db\u20a0-\u20cf\ufdfc]$/;
+
+/** `USD`, a sign like `$`, or an abbreviation like `kr`, which can have a dot of its own. */
+type Mark = { text: string; kind: 'code' | 'sign' | 'abbreviation' };
+const marksCache = new Map<string, Mark[]>();
+
+/**
+ * What may stand before or after an amount, longest first: the currency's own symbols, and any
+ * currency's code or sign (`12,50 €` pasted into USD). Other currencies' letters don't count: the
+ * `k` of `5k` is no kyat.
+ */
+const getMarks = (currency = '') => {
+  const cached = marksCache.get(currency);
+  if (cached) {
+    return cached;
+  }
+  const marks = new Map<string, Mark['kind']>();
+  const add = (symbol: string, kind: Mark['kind']) => {
+    const text = symbol.replace(DIRECTION_MARKS, '').replace(/\.$/, '').trim().toLowerCase();
+    if (text && !marks.has(text)) {
+      marks.set(text, kind);
+    }
+  };
+  CURRENCIES.forEach(({ code }) => add(code, 'code'));
+  CURRENCIES.filter(({ code }) => code === currency.toUpperCase())
+    .flatMap(({ symbol, symbolNative }) => [symbol, symbolNative])
+    // Rupees are written `Rs` everywhere, also where the symbol here is `PKRs`
+    .flatMap((symbol) => (/rs$/i.test(symbol) ? [symbol, 'Rs'] : [symbol]))
+    .forEach((symbol) => add(symbol, ENDS_IN_SIGN.test(symbol) ? 'sign' : 'abbreviation'));
+  CURRENCIES.flatMap(({ symbol, symbolNative }) => [symbol, symbolNative])
+    .filter((symbol) => 1 === symbol.length && ENDS_IN_SIGN.test(symbol))
+    .forEach((symbol) => add(symbol, 'sign'));
+
+  const longestFirst = [...marks]
+    .map(([text, kind]) => ({ text, kind }))
+    .sort((a, b) => b.text.length - a.text.length);
+  marksCache.set(currency, longestFirst);
+  return longestFirst;
+};
+
+/**
+ * Removes the sign, and a currency's code or symbol from either end. The dot of an abbreviation
+ * goes with it (`kr.500`, `Rs. 500`, `500 kr.`): it is no decimal point. Null when it isn't clear
+ * what a separator right after the mark is (`USD.50`, `$.500`); `$.50` is.
+ */
 const stripSignAndCurrency = (text: string, currency?: string) => {
-  const unit = CURRENCIES.find(({ code }) => code === currency?.toUpperCase());
-  const marks = unit ? [unit.code, unit.symbol, unit.symbolNative] : [];
-  let rest = text.trim().toLowerCase();
+  let rest = text.replace(DIRECTION_MARKS, '').trim().toLowerCase();
   let negative = false;
   const takeSign = () => {
     if (!negative && /^[-−]/.test(rest)) {
@@ -80,13 +128,26 @@ const stripSignAndCurrency = (text: string, currency?: string) => {
   };
 
   takeSign();
-  const mark = marks
-    .map((value) => value.toLowerCase())
-    .sort((a, b) => b.length - a.length)
-    .find((value) => rest.startsWith(value) || rest.endsWith(value));
-  if (mark) {
-    rest = (rest.startsWith(mark) ? rest.slice(mark.length) : rest.slice(0, -mark.length)).trim();
+  const marks = getMarks(currency);
+  const before = marks.find((mark) => rest.startsWith(mark.text));
+  if (before) {
+    rest = rest.slice(before.text.length);
+    if ('abbreviation' === before.kind) {
+      rest = rest.replace(/^\./, '');
+    }
+    if (('sign' === before.kind ? /^[.,]\d{3}$/ : /^[.,]/).test(rest)) {
+      return null;
+    }
+    rest = rest.trim();
     takeSign();
+    return { negative, rest };
+  }
+
+  const undotted = rest.replace(/\.$/, '');
+  const after = marks.find((mark) => undotted.endsWith(mark.text));
+  // `5k` is five thousand, also in kyat
+  if (after && 'k' !== after.text) {
+    rest = undotted.slice(0, -after.text.length).trim();
   }
   return { negative, rest };
 };
@@ -99,7 +160,11 @@ export const readAmount = (
   text: string,
   { currency, locale }: AmountInputOptions = {},
 ): AmountParts | null => {
-  const { negative, rest } = stripSignAndCurrency(text, currency);
+  const stripped = stripSignAndCurrency(text, currency);
+  if (!stripped) {
+    return null;
+  }
+  const { negative, rest } = stripped;
   // Spaces (also non-breaking ones) and apostrophes (Swiss) only ever group thousands.
   const digits = rest.replace(/[\s'’]/g, ' ');
   if (!/^[\d., ]+$/.test(digits)) {
@@ -167,6 +232,17 @@ export const parseAmountText = (text: string, options?: AmountInputOptions) => {
   return parts.negative && 0 !== value ? -value : value;
 };
 
+/**
+ * What the amount field holds after a change, on the web and in the app, typed or pasted. The text
+ * stays exactly as entered: what a separator means depends on what follows, so changing or cutting
+ * it halfway would make typing give another amount than pasting. `amount` is what would be saved,
+ * in whole cents, and 0 while the text can't be read.
+ */
+export const enterAmount = (text: string, options?: AmountInputOptions) => ({
+  amountStr: text,
+  amount: toFixedNumber(toInteger(parseAmountText(text, options) ?? 0)) || 0,
+});
+
 /** Whether something was typed that can't be read as an amount (not just a sign yet). */
 export const isUnreadableAmount = (text: string, options?: AmountInputOptions) =>
   !/^[-−]?$/.test(text.trim()) && null === readAmount(text, options);
@@ -193,7 +269,13 @@ const join = ({ negative, fraction }: AmountParts, whole: string, locale?: strin
     undefined === fraction ? '' : `${decimalSeparator(locale)}${fraction}`
   }`;
 
-/** The same amount without thousands separators, e.g. once its field loses focus. */
+/** The amount as it is saved, for its field once it loses focus. Unreadable text stays. */
+export const leaveAmountText = (text: string, options?: AmountInputOptions) =>
+  2 < (readAmount(text, options)?.fraction?.length ?? 0)
+    ? toAmountText(enterAmount(text, options).amount, options?.locale)
+    : ungroupAmountText(text, options);
+
+/** The same amount without thousands separators. */
 export const ungroupAmountText = (text: string, options?: AmountInputOptions) => {
   const parts = readAmount(text, options);
   return parts ? join(parts, parts.whole, options?.locale) : text;
