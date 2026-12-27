@@ -1,5 +1,5 @@
--- Give up instead of queueing behind a long transaction on "GroupUser", which would block every
--- query on it while waiting for the lock.
+-- Give up instead of queueing behind an unfinished write to "GroupUser": saves would queue behind this.
+-- Reads neither hold it up nor wait for it.
 SET lock_timeout = '2s';
 
 -- "Which groups am I in?" read every membership: the key starts with "groupId".

@@ -1,5 +1,5 @@
--- Give up instead of queueing behind a long transaction on "Expense", which would block every
--- query on it while waiting for the lock.
+-- Give up instead of queueing behind an unfinished write to "Expense": saves would queue behind this.
+-- Reads neither hold it up nor wait for it.
 SET lock_timeout = '2s';
 
 -- The app asks who you last added expenses with on every launch, for its shortcuts.

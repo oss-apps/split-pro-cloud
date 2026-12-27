@@ -1,10 +1,10 @@
--- Give up instead of queueing behind a long transaction on "Expense", which would block every
--- query on it while waiting for the lock.
+-- Give up instead of queueing behind an unfinished write to "Expense": saves would queue behind this.
+-- Reads neither hold it up nor wait for it.
 SET lock_timeout = '2s';
 
 -- The groups list sorts groups by their latest expense, and read every expense of every group to
--- find it. This also covers lookups by "groupId" alone, so the old index is dropped later in its
--- own migration: dropping it here could deadlock with a save that has already read the table.
+-- find it. This also covers lookups by "groupId" alone, but the old index stays: dropping it would
+-- block reads.
 --
 -- A plain build blocks writes to the table (adding, editing and deleting expenses) while it runs;
 -- reads carry on.

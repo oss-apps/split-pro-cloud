@@ -164,6 +164,7 @@ model GroupBalance {
     friend    User     @relation(name: "GroupFriendBalance", fields: [firendId], references: [id], onDelete: Cascade)
 
     @@id([groupId, currency, firendId, userId])
+    @@index([currency, userId, firendId])
     @@index([userId, firendId, currency])
 }
 
@@ -212,6 +213,7 @@ model Expense {
     recurring           RecurringExpense?    @relation(fields: [recurringId], references: [id], onDelete: SetNull)
 
     @@unique([recurringId, occurrenceDate])
+    @@index([groupId])
     @@index([groupId, createdAt])
     @@index([paidBy])
     @@index([addedBy])

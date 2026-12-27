@@ -1,11 +1,10 @@
--- Give up instead of queueing behind a long transaction on "GroupBalance", which would block
--- every query on it while waiting for the lock.
+-- Give up instead of queueing behind an unfinished write to "GroupBalance": saves would queue behind this.
+-- Reads neither hold it up nor wait for it.
 SET lock_timeout = '2s';
 
 -- The friend page splits a balance by group, looking rows up by "userId" and "firendId". The
 -- index on ("currency", "userId", "firendId") starts with the currency, so every row was read.
--- With the currency last, this one serves both, and the old one is dropped later in its own
--- migration: dropping it here could deadlock with a save that has already read the table.
+-- With the currency last, this one serves both. The old one stays: dropping it would block reads.
 --
 -- A plain build blocks writes to the table while it runs; reads carry on.
 -- If it times out, run
