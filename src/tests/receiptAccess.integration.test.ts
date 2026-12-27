@@ -145,3 +145,74 @@ void test(
     }
   },
 );
+
+void test(
+  'deleting an account detaches only the receipts nobody else can open',
+  { skip: !databaseUrl },
+  async () => {
+    const { db } = await setup();
+    const { detachPrivateReceipts } = await import('~/server/storage');
+    const [owner, friend, gone] = [
+      await db.user.create({ data: { name: 'Owner' } }),
+      await db.user.create({ data: { name: 'Friend' } }),
+      await db.user.create({ data: { name: 'Gone', deletedAt: new Date() } }),
+    ];
+    const group = (memberId: number) =>
+      db.group.create({
+        data: {
+          name: 'Trip',
+          publicId: randomUUID(),
+          userId: owner.id,
+          groupUsers: { create: [{ userId: owner.id }, { userId: memberId }] },
+        },
+      });
+    const [shared, abandoned] = [await group(friend.id), await group(gone.id)];
+    const key = () => `${owner.id}/${randomUUID()}.jpg`;
+    const add = (
+      name: string,
+      { fileKey = key(), paidBy = owner.id, people = [owner.id], groupId = null as number | null },
+    ) =>
+      db.expense.create({
+        data: {
+          name,
+          category: 'general',
+          amount: 100,
+          currency: 'USD',
+          paidBy,
+          addedBy: owner.id,
+          fileKey,
+          groupId,
+          expenseParticipants: { create: people.map((userId) => ({ userId, amount: 0 })) },
+        },
+      });
+    const users = { in: [owner.id, friend.id, gone.id] };
+    try {
+      await add('private', {});
+      await add('private, old URL', {
+        fileKey: `https://old.example.test/${encodeURIComponent(key())}`,
+      });
+      await add('with a deleted person', { people: [owner.id, gone.id], groupId: abandoned.id });
+      await add('kept: friend in it', { people: [owner.id, friend.id] });
+      await add('kept: friend paid', { paidBy: friend.id });
+      await add('kept: friend in the group', { groupId: shared.id });
+      await add("kept: friend's file", { fileKey: `${friend.id}/${randomUUID()}.jpg` });
+
+      await db.$transaction((tx) => detachPrivateReceipts(tx, owner.id));
+
+      const left = await db.expense.findMany({
+        where: { addedBy: owner.id, fileKey: { not: null } },
+        select: { name: true },
+      });
+      assert.deepEqual(left.map(({ name }) => name).sort(), [
+        'kept: friend in it',
+        'kept: friend in the group',
+        'kept: friend paid',
+        "kept: friend's file",
+      ]);
+    } finally {
+      await db.group.deleteMany({ where: { userId: owner.id } });
+      await db.user.deleteMany({ where: { id: users } });
+      await db.$disconnect();
+    }
+  },
+);
