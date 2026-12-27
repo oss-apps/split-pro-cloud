@@ -274,3 +274,4 @@ export const collect = async ({ github, context, core, rebuild = false }) => {
     )
     .write();
 };
+
