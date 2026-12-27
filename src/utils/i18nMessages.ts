@@ -12,6 +12,7 @@ import {
 } from './defaultSplit';
 import { AMOUNT_TOO_LARGE_MESSAGE, MAX_AMOUNT_CENTS } from './numbers';
 import { type LocalDate, describeSchedule, formatScheduleDate, toDbDate } from './recurrence';
+import { NO_OTHER_PERSON_MESSAGE } from './splits';
 
 /**
  * Shared validation code (also used by the server and the app) returns English messages. These
@@ -26,6 +27,7 @@ const KNOWN_MESSAGES: Record<string, string> = {
   'Include or leave out each member.': 'errors.include_or_leave_out',
   'Include at least one member.': 'errors.include_one_member',
   'Give at least one member a share.': 'errors.give_one_share',
+  [NO_OTHER_PERSON_MESSAGE]: 'errors.no_other_person',
   // Several payers (src/utils/multiPayer.ts and the add form)
   'Paid amounts must add up to the expense amount': 'errors.paid_sum',
   'Choose who paid': 'split.no_payer',

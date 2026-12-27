@@ -19,7 +19,12 @@ import {
 } from '~/utils/multiPayer';
 import { getBalanceRows } from '~/utils/expenseFlows';
 import { toFixedNumber, toInteger } from '~/utils/numbers';
-import { InvalidExpenseError, assertGroupSettlement } from '~/utils/splits';
+import {
+  InvalidExpenseError,
+  NO_OTHER_PERSON_MESSAGE,
+  assertGroupSettlement,
+  isMissingOtherPerson,
+} from '~/utils/splits';
 import { captureSettlementAllocations, restoreSettlementAllocations } from './balanceProjection';
 import { runBalanceTransaction } from './balanceTransaction';
 import { assertGroupNotArchived } from './groupArchiveGuard';
@@ -124,13 +129,17 @@ const getBalancedParticipants = (groupId: number | null, input: ExpenseInput) =>
       throw new InvalidExpenseError(MULTI_PAYER_UPDATE_MESSAGE);
     }
 
-    return toStoredParticipants({
+    const participants = toStoredParticipants({
       amount: input.amount,
       paidBy: input.paidBy,
       participants: input.participants,
       payers,
       splitType: input.splitType,
     });
+    if (isMissingOtherPerson(groupId, participants)) {
+      throw new InvalidExpenseError(NO_OTHER_PERSON_MESSAGE);
+    }
+    return participants;
   });
 
 const REPEATING_MULTI_PAYER_MESSAGE = 'Repeating expenses can only have one payer for now';

@@ -115,7 +115,8 @@ void test(
         const payerIds = members.slice(0, Math.min(c.payerCount, members.length, c.amountMinor));
         const paid = payerIds.map(() => Math.floor(c.amountMinor / payerIds.length));
         paid[0] = paid[0]! + c.amountMinor - paid.reduce((a, b) => a + b, 0);
-        return { ...c, members, values, payerIds, paid };
+        // Outside a group an expense needs at least two people
+        return { ...c, inGroup: c.inGroup || 1 === c.count, members, values, payerIds, paid };
       });
 
     let run = 0;

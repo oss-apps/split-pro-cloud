@@ -78,7 +78,8 @@
     "percentage_sum": "As percentagens têm de somar 100%.",
     "share_range": "Usa um valor entre 0 e 1 000 000.",
     "paid_sum": "Os valores pagos têm de somar o valor da despesa",
-    "repeating_one_payer": "Por agora, as despesas recorrentes só podem ter um pagador"
+    "repeating_one_payer": "Por agora, as despesas recorrentes só podem ter um pagador",
+    "no_other_person": "Adiciona pelo menos uma pessoa com quem dividir."
   },
   "expense": {
     "delete_failed": "Não foi possível eliminar a despesa",

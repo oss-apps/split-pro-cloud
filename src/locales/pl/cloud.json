@@ -77,7 +77,8 @@
     "percentage_sum": "Procenty muszą sumować się do 100%.",
     "share_range": "Użyj wartości od 0 do 1 000 000.",
     "paid_sum": "Zapłacone kwoty muszą dać razem kwotę wydatku",
-    "repeating_one_payer": "Wydatki cykliczne mogą na razie mieć tylko jednego płacącego"
+    "repeating_one_payer": "Wydatki cykliczne mogą na razie mieć tylko jednego płacącego",
+    "no_other_person": "Dodaj co najmniej jedną osobę do podziału."
   },
   "expense": {
     "delete_failed": "Nie udało się usunąć wydatku",

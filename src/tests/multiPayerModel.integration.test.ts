@@ -23,6 +23,7 @@ import { type SplitType } from '@prisma/client';
 import fc from 'fast-check';
 
 import { allocate } from '../../proofs/multiPayerFlows/reference';
+import { NO_OTHER_PERSON_MESSAGE, isMissingOtherPerson } from '~/utils/splits';
 import { legacyBalanceRows, legacyToBalancedParticipants } from './fixtures/legacySplit';
 import { FC_SEED } from './helpers/multiPayerArbitraries';
 
@@ -554,6 +555,24 @@ void test('model-based: random sequences keep Balance and GroupBalance exactly r
           return (result as { id: string }).id;
         };
 
+        /** Outside a group, an expense with only one person is refused and changes nothing. */
+        const isRefusedAlone = async (
+          groupId: number | null,
+          actor: number,
+          body: Record<string, unknown>,
+          rows: Row[],
+          oldApp = false,
+        ) => {
+          if (!isMissingOtherPerson(groupId, rows)) {
+            return false;
+          }
+          await assert.rejects(save(groupId, actor, body, oldApp), {
+            message: NO_OTHER_PERSON_MESSAGE,
+          });
+          count('refused: only one person');
+          return true;
+        };
+
         const sortRows = (rows: Row[]) => [...rows].sort((a, b) => a.userId - b.userId);
         const pick = <T>(list: T[], n: number) => (list.length ? list[n % list.length] : undefined);
         const live = () => expenses.filter((e) => !e.deleted);
@@ -571,10 +590,11 @@ void test('model-based: random sequences keep Balance and GroupBalance exactly r
                 break;
               }
               const actor = resolved.rows[0]!.userId;
-              const id = await save(groupId, actor, {
-                ...resolved.request,
-                currency: op.spec.currency,
-              });
+              const body = { ...resolved.request, currency: op.spec.currency };
+              if (await isRefusedAlone(groupId, actor, body, resolved.rows)) {
+                break;
+              }
+              const id = await save(groupId, actor, body);
               expenses.push({
                 id,
                 groupId,
@@ -608,11 +628,15 @@ void test('model-based: random sequences keep Balance and GroupBalance exactly r
                 count('skipped: no common editor');
                 break;
               }
-              await save(target.groupId, actor, {
+              const body = {
                 ...resolved.request,
                 currency: op.spec.currency,
                 expenseId: target.id,
-              });
+              };
+              if (await isRefusedAlone(target.groupId, actor, body, resolved.rows)) {
+                break;
+              }
+              await save(target.groupId, actor, body);
               const wasMulti = target.rows.some((r) => null !== r.paid);
               allocations.delete(target.id);
               Object.assign(target, {
@@ -696,6 +720,9 @@ void test('model-based: random sequences keep Balance and GroupBalance exactly r
                   return true;
                 });
                 count('old app blocked from changing a multi-payer expense');
+                break;
+              }
+              if (await isRefusedAlone(target.groupId, actor, body, resolved.rows, true)) {
                 break;
               }
               await save(target.groupId, actor, body, true);

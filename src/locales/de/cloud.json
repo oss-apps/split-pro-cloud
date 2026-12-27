@@ -77,7 +77,8 @@
     "percentage_sum": "Die Prozente müssen zusammen 100 % ergeben.",
     "share_range": "Verwende einen Wert von 0 bis 1.000.000.",
     "paid_sum": "Die bezahlten Beträge müssen den Betrag der Ausgabe ergeben",
-    "repeating_one_payer": "Wiederkehrende Ausgaben können vorerst nur eine zahlende Person haben"
+    "repeating_one_payer": "Wiederkehrende Ausgaben können vorerst nur eine zahlende Person haben",
+    "no_other_person": "Füge mindestens eine Person hinzu, mit der geteilt wird."
   },
   "expense": {
     "delete_failed": "Ausgabe konnte nicht gelöscht werden",

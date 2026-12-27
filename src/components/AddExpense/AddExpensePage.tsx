@@ -33,7 +33,9 @@ import { env } from '~/env';
 import { AMOUNT_TOO_LARGE_MESSAGE, isAmountWithinLimit } from '~/utils/numbers';
 import {
   InvalidExpenseError,
+  NO_OTHER_PERSON_MESSAGE,
   SETTLEMENT_PARTIES_MESSAGE,
+  isMissingOtherPerson,
   isSettlementBetweenTwo,
 } from '~/utils/splits';
 import { getPayersDifference } from '~/utils/payerDraft';
@@ -157,6 +159,11 @@ export const AddOrEditExpensePage: React.FC<{
     const { group, paidBy, payers, splitType, fileKey, canSplitScreenClosed } =
       useAddExpenseStore.getState();
     if (!paidBy || isSaveDisabled || hasUnresolvedInvite(useAddExpenseStore.getState())) {
+      return;
+    }
+
+    if (isMissingOtherPerson(group?.id, participants)) {
+      toast.error(translateMessage(t, NO_OTHER_PERSON_MESSAGE, i18n.language));
       return;
     }
 

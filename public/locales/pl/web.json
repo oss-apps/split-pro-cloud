@@ -234,6 +234,7 @@
     "include_one_member": "Uwzględnij co najmniej jednego członka.",
     "include_or_leave_out": "Uwzględnij lub pomiń każdego członka.",
     "members_changed": "Członkowie grupy się zmienili. Odśwież i spróbuj ponownie.",
+    "no_other_person": "Dodaj co najmniej jedną osobę do podziału.",
     "paid_sum": "Zapłacone kwoty muszą dać razem kwotę wydatku",
     "percentage_sum": "Procenty muszą sumować się do 100%.",
     "repeating_one_payer": "Wydatki cykliczne mogą na razie mieć tylko jednego płacącego",
