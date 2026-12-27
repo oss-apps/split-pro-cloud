@@ -25,7 +25,7 @@
     "monthly-summary:test-send": "tsx src/scripts/monthly-summary-test-send.ts",
     "reviewer:hash": "tsx src/scripts/reviewer-password-hash.ts",
     "reviewer:seed": "tsx src/scripts/seed-reviewer-demo.ts",
-    "start": "sleep 3 && pnpm prisma:prod && next start",
+    "start": "sleep 3 && pnpm prisma:prod && MALLOC_ARENA_MAX=2 next start",
     "d": "pnpm dx && pnpm dev",
     "dx": "pnpm i && pnpm dx:up && pnpm db:dev",
     "dx:up": "docker compose -f docker/dev/compose.yml up -d",
