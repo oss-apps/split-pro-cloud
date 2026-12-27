@@ -8,6 +8,9 @@ import { toDateInputValue } from '~/utils/dates';
 import { readSettleUpAmount } from '~/utils/settleUp';
 import { useTranslation } from 'react-i18next';
 
+/** Longer than the drawer takes to close on phones (300 ms). */
+export const REOPEN_AFTER_MS = 350;
+
 type PaymentUser = {
   id: number;
   name?: string | null;
