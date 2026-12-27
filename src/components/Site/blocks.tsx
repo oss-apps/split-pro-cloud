@@ -52,17 +52,6 @@ export const KEY_CLASS =
 export const ACTION_CLASS =
   'inline-flex min-h-11 items-center text-tone underline-offset-4 hover:underline';
 
-export const SectionHeading: React.FC<{
-  title: React.ReactNode;
-  description?: React.ReactNode;
-  align?: 'left' | 'center';
-}> = ({ title, description, align = 'left' }) => (
-  <div className={cn('max-w-2xl', 'center' === align && 'mx-auto text-center')}>
-    <h2 className={H2_CLASS}>{title}</h2>
-    {description ? <p className={cn(BODY_CLASS, 'mt-4')}>{description}</p> : null}
-  </div>
-);
-
 export const PrimaryLink: React.FC<{
   href: string;
   children: React.ReactNode;

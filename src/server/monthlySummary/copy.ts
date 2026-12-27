@@ -48,7 +48,6 @@ export const MONTHLY_SUMMARY_COPY = {
     why: 'You get this once a month because you use SplitPro.',
     unsubscribe: 'Unsubscribe',
     settingsHint: 'You can also turn it off in Account settings.',
-    signature: 'SplitPro',
   },
 
   /** The page the footer link opens (src/pages/unsubscribe.tsx). */

@@ -39,9 +39,6 @@ export const categorySection = (category: string): StatsSection =>
 export const sectionCategories = (section: StatsSection) =>
   [...SECTION_OF].filter(([, value]) => value === section).map(([key]) => key);
 
-export const isStatsSection = (value: string): value is StatsSection =>
-  (STATS_SECTIONS as readonly string[]).includes(value);
-
 // ---- calendar ----------------------------------------------------------------------------------
 
 const DAY_MS = 86_400_000;

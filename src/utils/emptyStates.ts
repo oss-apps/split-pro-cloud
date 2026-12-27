@@ -113,12 +113,6 @@ const states = {
     line: 'empty.spending_new_line',
     button: 'empty.add_expense',
   },
-  'spending-month': {
-    art: 'pie',
-    title: 'empty.spending_month_title',
-    line: 'empty.spending_month_line',
-    button: 'empty.choose_month',
-  },
   'participant-new': {
     art: 'address-book',
     title: 'empty.participant_new_title',

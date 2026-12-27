@@ -242,18 +242,6 @@ const matchesQuery = (clauses: SearchClause[], text: string, amount: number) =>
   );
 
 /**
- * Whether every word of the query is found in the expense name, its category, one of `otherText`
- * (payer, group…) or its amount, with numbers read as in `locale`.
- */
-export const matchesExpenseQuery = (
-  expense: SearchableExpense,
-  query: string,
-  t: Translate,
-  otherText: (string | null | undefined)[] = [],
-  locale = 'en',
-) => matchesQuery(parseQuery(query, locale), getSearchText(expense, t, otherText), expense.amount);
-
-/**
  * Prepares a list for searching: each expense's text is normalized once, so a keystroke only
  * compares strings.
  */
@@ -274,14 +262,6 @@ export const createExpenseFilter = <T extends SearchableExpense>(
     );
   };
 };
-
-export const filterExpenses = <T extends SearchableExpense>(
-  expenses: T[],
-  filter: ExpenseFilter,
-  t: Translate,
-  getOtherText?: (expense: T) => (string | null | undefined)[],
-  locale = 'en',
-) => createExpenseFilter(expenses, t, getOtherText, locale)(filter);
 
 /** The filter keys found in a list, most used first, for the category chips. */
 export const getFilterOptions = (expenses: SearchableExpense[], t: Translate) => {

@@ -696,5 +696,3 @@ export const getAdminStats = async (
     }),
   };
 };
-
-export type AdminStats = Awaited<ReturnType<typeof getAdminStats>>;
