@@ -104,7 +104,7 @@ void describe('reading typed and pasted amounts', () => {
   void it('uses the same rules for payers and the homepage receipt', () => {
     assert.equal(parsePaidCents('1,234.50'), 123450);
     assert.equal(parsePaidCents('12.345'), null);
-    assert.equal(parseReceiptTotal('1,234.50'), 123450);
+    assert.equal(parseReceiptTotal('1,234.50', 'USD'), 123450);
   });
 });
 
@@ -199,8 +199,19 @@ void describe('currency marks', () => {
     ['$.50', 'USD', 0.5],
     ['R$ 12,50', 'BRL', 12.5],
     ['12,50 €', 'EUR', 12.5],
-    ['12,50 €', 'USD', 12.5],
-    ['USD 12.50', 'EUR', 12.5],
+    ['usd 12.50', 'USD', 12.5],
+    ['$100', 'CAD', 100],
+    ['¥100', 'CNY', 100],
+    ['₺100', 'TRY', 100],
+    // Another currency's code or sign: the amount isn't in this one
+    ['12,50 €', 'USD', null],
+    ['USD 12.50', 'EUR', null],
+    ['EUR 100', 'USD', null],
+    ['100 EUR', 'USD', null],
+    ['-€100', 'USD', null],
+    ['$100', 'EUR', null],
+    ['£100', 'USD', null],
+    ['CAD 100', 'USD', null],
     // Not clear, so refused
     ['USD.50', 'USD', null],
     ['$.500', 'USD', null],
@@ -217,6 +228,23 @@ void describe('currency marks', () => {
         );
       }),
   );
+
+  void it("reads every currency's own code and symbols, and refuses every other code", () => {
+    const read = (text: string, currency: string) =>
+      parseAmountText(text, { currency, locale: US });
+    CURRENCIES.forEach(({ code: currency, symbol, symbolNative }) => {
+      [currency, symbol, symbolNative].forEach((mark) =>
+        assert.equal(read(`${mark} 100`, currency), 100, `${mark} for ${currency}`),
+      );
+      CURRENCIES.filter(({ code }) => code !== currency).forEach(({ code }) =>
+        [`${code} 100`, `100 ${code}`].forEach((text) => {
+          assert.equal(read(text, currency), null, `${text} for ${currency}`);
+          assert.equal(isUnreadableAmount(text, { currency, locale: US }), true);
+          assert.equal(isUnreadableInput(text, currency, US), true);
+        }),
+      );
+    });
+  });
 
   void it('never leaves the dot of an abbreviation as a decimal point', () => {
     CURRENCIES.forEach(({ code, symbol, symbolNative }) =>

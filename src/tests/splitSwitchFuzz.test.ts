@@ -12,8 +12,9 @@ import * as fc from 'fast-check';
 import * as real from '~/store/addStore';
 import { MAX_AMOUNT_CENTS, isAmountWithinLimit, toInteger } from '~/utils/numbers';
 import { loadLimitlessStore } from './helpers/limitlessStore';
-import { SPLIT_TYPES, createUser, fcOptions } from './helpers/multiPayerArbitraries';
+import { SPLIT_TYPES, createUser, fcOptions, fcRuns } from './helpers/multiPayerArbitraries';
 
+const RUNS = 3_000;
 type Store = typeof real;
 const limitless = loadLimitlessStore();
 const users = [1, 2, 3, 4].map(createUser);
@@ -149,11 +150,11 @@ void it('never saves a split the limit changed, and only refuses a type change b
         }
       });
     }),
-    fcOptions(3_000),
+    fcOptions(RUNS),
   );
-  // It must reach what it checks
+  // It must reach what it checks, which a shorter run can't promise
   assert.ok(
-    Object.values(seen).every((count) => 100 < count || '1' === process.env.FC_RUNS),
+    RUNS > fcRuns(RUNS) || Object.values(seen).every((count) => 100 < count),
     JSON.stringify(seen),
   );
   if (process.env.FC_RUNS) {

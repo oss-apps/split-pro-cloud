@@ -10,8 +10,8 @@ export const RECEIPT_NAMES = ['Alex', 'Finn', 'Mia', 'Jo', 'Sam'] as const;
 const MAX_RECEIPT_CENTS = 99_999_999n;
 
 /** A total like "100", "100.5" or "1,234.50" (up to 999999.99) in cents, or null. */
-export const parseReceiptTotal = (value: string) => {
-  const cents = parseHundredths(value);
+export const parseReceiptTotal = (value: string, currency: string) => {
+  const cents = parseHundredths(value, { currency });
   return null === cents || MAX_RECEIPT_CENTS < cents ? null : Number(cents);
 };
 

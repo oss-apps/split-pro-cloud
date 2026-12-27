@@ -161,6 +161,19 @@ test('three decimals can be typed on the keypad in every locale', () => {
   }
 });
 
+test('an amount in another currency is refused, and a refund is rounded like the expense', () => {
+  const usd = { currency: 'USD', locale: 'en-US' };
+  for (const text of ['EUR 100', '€100', '100 €', '-€100', '.', ',']) {
+    assert.deepEqual(enterAmount(text, usd), { amountStr: text, amount: 0 }, text);
+    assert.equal(isUnreadableAmount(text, usd), true, text);
+    assert.equal(parseSplitValue(text, SplitType.EXACT, 'USD', 'en-US'), null, text);
+  }
+  assert.equal(enterAmount('$100', usd).amount, 100);
+  const kwd = { currency: 'KWD', locale: 'en-US' };
+  assert.equal(enterAmount('12.345', kwd).amount, 12.35);
+  assert.equal(enterAmount(toggleAmountSign('12.345', kwd), kwd).amount, -12.35);
+});
+
 test('the refund toggle flips a pasted amount without changing its size', () => {
   const cases: [text: string, currency: string, value: number][] = [
     ['$-12', 'USD', -12],

@@ -21,6 +21,9 @@ import { toFixedNumber, toInteger } from './numbers';
  *
  * Arabic separators have one meaning each: `٫` is a decimal point, `٬` groups thousands.
  *
+ * The currency's own code or symbol may stand before or after the amount. Another currency's is
+ * refused: `EUR 100` is not 100 USD.
+ *
  * Anything else, e.g. `12.500` for EUR in fr-FR, `1,2345` in en-US or `1.2.3`, is null, never a
  * guess: the magnitude of an amount must not change silently.
  */
@@ -95,10 +98,19 @@ const ENDS_IN_SIGN = /[$\u00a2-\u00a5\u058f\u060b\u09f2\u09f3\u0e3f\u17db\u20a0-
 type Mark = { text: string; kind: 'code' | 'sign' | 'abbreviation' };
 const marksCache = new Map<string, Mark[]>();
 
+/** Signs of a currency that ~/lib/currency has no symbol with. */
+const OTHER_SIGNS: Record<string, string> = {
+  AMD: '֏',
+  AZN: '₼',
+  EGP: '£',
+  GEL: '₾',
+  KZT: '₸',
+  TRY: '₺',
+};
+
 /**
- * What may stand before or after an amount, longest first: the currency's own symbols, and any
- * currency's code or sign (`12,50 €` pasted into USD). Other currencies' letters don't count: the
- * `k` of `5k` is no kyat.
+ * What may stand before or after an amount, longest first: the currency's own code and symbols, and
+ * the sign in them (`$` for CA$ and R$, `¥` for CN¥). Without a currency, any code or sign.
  */
 const getMarks = (currency = '') => {
   const cached = marksCache.get(currency);
@@ -112,15 +124,23 @@ const getMarks = (currency = '') => {
       marks.set(text, kind);
     }
   };
-  CURRENCIES.forEach(({ code }) => add(code, 'code'));
-  CURRENCIES.filter(({ code }) => code === currency.toUpperCase())
-    .flatMap(({ symbol, symbolNative }) => [symbol, symbolNative])
-    // Rupees are written `Rs` everywhere, also where the symbol here is `PKRs`
-    .flatMap((symbol) => (/rs$/i.test(symbol) ? [symbol, 'Rs'] : [symbol]))
-    .forEach((symbol) => add(symbol, ENDS_IN_SIGN.test(symbol) ? 'sign' : 'abbreviation'));
-  CURRENCIES.flatMap(({ symbol, symbolNative }) => [symbol, symbolNative])
-    .filter((symbol) => 1 === symbol.length && ENDS_IN_SIGN.test(symbol))
-    .forEach((symbol) => add(symbol, 'sign'));
+  const own = CURRENCIES.filter(({ code }) => !currency || code === currency.toUpperCase());
+  const symbols = own.flatMap(({ code, symbol, symbolNative }) => [
+    symbol,
+    symbolNative,
+    OTHER_SIGNS[code] ?? '',
+  ]);
+  own.forEach(({ code }) => add(code, 'code'));
+  if (currency) {
+    symbols
+      // Rupees are written `Rs` everywhere, also where the symbol here is `PKRs`
+      .flatMap((symbol) => (/rs$/i.test(symbol) ? [symbol, 'Rs'] : [symbol]))
+      .forEach((symbol) => add(symbol, ENDS_IN_SIGN.test(symbol) ? 'sign' : 'abbreviation'));
+  }
+  symbols
+    .flatMap((symbol) => [...symbol])
+    .filter((char) => ENDS_IN_SIGN.test(char))
+    .forEach((sign) => add(sign, 'sign'));
 
   const longestFirst = [...marks]
     .map(([text, kind]) => ({ text, kind }))
@@ -254,16 +274,18 @@ export const parseAmountText = (text: string, options?: AmountInputOptions) => {
  * What the amount field holds after a change, on the web and in the app, typed or pasted. The text
  * stays exactly as entered: what a separator means depends on what follows, so changing or cutting
  * it halfway would make typing give another amount than pasting. `amount` is what would be saved,
- * in whole cents, and 0 while the text can't be read.
+ * in whole cents, and 0 while the text can't be read. A refund is rounded like the expense it takes
+ * back: `Math.round` alone rounds -12.5 cents to -12, but 12.5 to 13.
  */
-export const enterAmount = (text: string, options?: AmountInputOptions) => ({
-  amountStr: text,
-  amount: toFixedNumber(toInteger(parseAmountText(text, options) ?? 0)) || 0,
-});
+export const enterAmount = (text: string, options?: AmountInputOptions) => {
+  const value = parseAmountText(text, options) ?? 0;
+  const amount = toFixedNumber(toInteger(Math.abs(value)));
+  return { amountStr: text, amount: 0 > value && 0 !== amount ? -amount : amount };
+};
 
 /** Whether something was typed that can't be read as an amount (not just a sign yet). */
 export const isUnreadableAmount = (text: string, options?: AmountInputOptions) =>
-  !/^[-−]?$/.test(text.trim()) && null === readAmount(text, options);
+  !/^[-−]?$/.test(text.trim()) && null === parseAmountText(text, options);
 
 /** Exact hundredths of an amount without a sign; null with more than 2 decimals. */
 export const parseHundredths = (text: string, options?: AmountInputOptions) => {

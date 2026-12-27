@@ -64,6 +64,13 @@ export const readExactSplit = (
   };
 };
 
+/** Whether anyone's exact amount was changed since `before`. */
+export const isExactSplitEdited = (
+  people: readonly Person[],
+  before: Readonly<Record<string, string>>,
+  inputs: Readonly<Record<string, string>>,
+) => people.some(({ id }) => (before[id] ?? '') !== (inputs[id] ?? ''));
+
 export const isExpenseValid = (expense: SharedExpense) =>
   0 < expense.amount &&
   0 < expense.splitAmong.length &&

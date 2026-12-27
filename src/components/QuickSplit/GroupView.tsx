@@ -30,6 +30,7 @@ import {
   type SharedExpense,
   computeBalances,
   computeTransfers,
+  isExactSplitEdited,
   isExpenseValid,
   readExactSplit,
 } from '~/lib/tools/settleUp';
@@ -505,6 +506,8 @@ const ExpenseForm: React.FC<{
       ]),
     ),
   );
+  // The exact amounts when that mode was last opened
+  const [openedInputs, setOpenedInputs] = useState(exactInputs);
   const titleRef = useRef<HTMLInputElement>(null);
   const initialId = initial?.id;
 
@@ -640,7 +643,7 @@ const ExpenseForm: React.FC<{
                     selected.map((personId) => [personId, exactInputs[personId] ?? '']),
                   );
                   const isEmpty = 0 === readExactSplit(people, kept, currency).total;
-                  setExactInputs(
+                  const opened =
                     isEmpty && amount
                       ? Object.fromEntries(
                           selected.map((personId, index) => [
@@ -648,9 +651,14 @@ const ExpenseForm: React.FC<{
                             toInputAmount(equalParts[index] ?? 0, currency),
                           ]),
                         )
-                      : kept,
-                  );
-                } else if (exactSplit.total) {
+                      : kept;
+                  setExactInputs(opened);
+                  setOpenedInputs(opened);
+                } else if (
+                  // Only looking changes nothing: a share of 0 (¥2 for 3 people) leaves nobody out
+                  exactSplit.total &&
+                  isExactSplitEdited(people, openedInputs, exactInputs)
+                ) {
                   setAmountInput(toInputAmount(exactSplit.total, currency));
                   setSplitAmong(exactSplit.splitAmong);
                 }
