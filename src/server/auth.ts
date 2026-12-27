@@ -35,6 +35,10 @@ const EMAIL_TOKEN_LENGTH = 6;
 // No 0/O or 1/I so codes are easy to type
 const EMAIL_TOKEN_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
+export const isEmailTokenFormat = (code: string) =>
+  EMAIL_TOKEN_LENGTH === code.length &&
+  [...code].every((character) => EMAIL_TOKEN_ALPHABET.includes(character));
+
 const MINUTE = 60;
 const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;

@@ -24,10 +24,14 @@ void test(
     const reviewEmail = `review-${suffix}@example.com`;
     const otherEmail = `other-${suffix}@example.com`;
     mutableEnv.REVIEW_LOGIN_EMAIL = reviewEmail.toUpperCase();
-    mutableEnv.REVIEW_LOGIN_CODE = 'rv7k2m';
     mutableEnv.NODE_ENV = 'production';
 
     try {
+      mutableEnv.REVIEW_LOGIN_CODE = 'ABC';
+      await assert.rejects(sendEmailCode(reviewEmail, `ip-${suffix}`), /not configured/);
+      assert.equal(await db.verificationToken.count({ where: { identifier: reviewEmail } }), 0);
+
+      mutableEnv.REVIEW_LOGIN_CODE = 'rv7k2m';
       await sendEmailCode(reviewEmail, `ip-${suffix}`);
       const signedIn = await verifyEmailCode(reviewEmail, 'RV7K2M', `ip-${suffix}`);
       assert.ok(signedIn.token);
