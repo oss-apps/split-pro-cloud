@@ -7,6 +7,7 @@ import { Platform, ScrollView, StyleSheet, View } from 'react-native';
 import {
   Button,
   CodeInput,
+  EmptyState,
   Icon,
   ListRow,
   ModalHeader,
@@ -255,9 +256,19 @@ const DeleteAccount = () => {
 
         {!info ? (
           <Section>
-            <View style={styles.loadingRow}>
-              <Skeleton width={180} height={16} />
-            </View>
+            {infoQuery.isError ? (
+              <EmptyState
+                compact
+                id="balances-error"
+                error={infoQuery.error}
+                loading={infoQuery.isFetching}
+                onAction={() => void infoQuery.refetch()}
+              />
+            ) : (
+              <View style={styles.loadingRow}>
+                <Skeleton width={180} height={16} />
+              </View>
+            )}
           </Section>
         ) : null}
 
