@@ -10,6 +10,8 @@ import { useToastAfterClose } from '@/components/ui/useToastAfterClose';
 import { PaneTitle } from '@/components/twoPane/paneToolbar';
 import { FoldedPlaceholder, useFoldIntoPane } from '@/components/twoPane/TwoPaneSync';
 import { canChangeExpense } from '@/components/expense-detail/expenseDetail';
+import { inShownOrder } from '@/components/expense-detail/listedExpense';
+import { useListedExpense } from '@/components/expense-detail/useListedExpense';
 import {
   EmptyState,
   FullScreenSpinner,
@@ -43,6 +45,16 @@ export const ExpenseDetail: React.FC<{ expenseId: string }> = ({ expenseId }) =>
   const deleteMutation = api.user.deleteExpense.useMutation();
 
   const expense = expenseQuery.data;
+  // Only to look at while the details load: anything that acts on the expense uses `expense`.
+  const listed = useListedExpense(expenseId);
+  const shown = expense
+    ? {
+        ...expense,
+        expenseParticipants: inShownOrder(expense.expenseParticipants, listed?.expenseParticipants),
+      }
+    : expenseQuery.isLoading
+      ? listed
+      : undefined;
   const userId = meQuery.data?.id;
   const canChange = !!expense && undefined !== userId && canChangeExpense(expense, userId);
 
@@ -108,8 +120,8 @@ export const ExpenseDetail: React.FC<{ expenseId: string }> = ({ expenseId }) =>
   const isNotFound = 'NOT_FOUND' === expenseQuery.error?.data?.code;
 
   const content = (() => {
-    if (expense && undefined !== userId) {
-      return <ExpenseDetails expense={expense} userId={userId} />;
+    if (shown && undefined !== userId) {
+      return <ExpenseDetails expense={shown} userId={userId} />;
     }
 
     if (expenseQuery.isError) {

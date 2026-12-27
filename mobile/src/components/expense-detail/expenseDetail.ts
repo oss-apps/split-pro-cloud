@@ -1,6 +1,12 @@
 import { SplitType } from '@prisma/client';
 
-type DetailUser = { id: number; name: string | null; email: string | null; image: string | null };
+export type DetailUser = {
+  id: number;
+  name: string | null;
+  email: string | null;
+  /** Missing while it isn't known yet whether they have a photo. */
+  image?: string | null;
+};
 
 type DetailExpense = {
   amount: number;
