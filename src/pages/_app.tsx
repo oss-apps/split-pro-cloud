@@ -148,6 +148,42 @@ const Auth: React.FC<{ Page: NextPageWithUser; pageProps: any }> = ({ Page, page
     }, 300);
   }, []);
 
+  const userId = data?.user.id;
+  useEffect(() => {
+    if (!userId) {
+      return;
+    }
+
+    // Back can restore this page from memory after signing out, so it leaves hidden and shows again
+    // only to the same user.
+    const { style } = document.documentElement;
+    const hide = () => {
+      style.visibility = 'hidden';
+    };
+    const check = () => {
+      if ('hidden' !== style.visibility) {
+        return;
+      }
+      // no-store: an identical request (next-auth sends one now too) would wait for the first
+      fetch('/api/auth/session', { cache: 'no-store' })
+        .then((response) => response.json() as Promise<Partial<Session>>)
+        .then(({ user }) => {
+          if (userId !== user?.id) {
+            throw new Error('Signed out');
+          }
+          style.visibility = '';
+        })
+        .catch(() => window.location.reload());
+    };
+
+    window.addEventListener('pagehide', hide);
+    window.addEventListener('pageshow', check);
+    return () => {
+      window.removeEventListener('pagehide', hide);
+      window.removeEventListener('pageshow', check);
+    };
+  }, [userId]);
+
   useEffect(() => {
     if (webPushPublicKey) {
       setWebPushPublicKey(webPushPublicKey);

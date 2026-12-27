@@ -8,6 +8,8 @@ import { createTRPCContext } from '~/server/api/trpc';
 export default createNextApiHandler({
   router: appRouter,
   createContext: createTRPCContext,
+  // Browsers would otherwise keep answers on disk after signing out
+  responseMeta: () => ({ headers: { 'Cache-Control': 'no-store' } }),
   onError:
     env.NODE_ENV === 'development'
       ? ({ path, error }) => {

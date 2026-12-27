@@ -16,10 +16,14 @@ import defaultCaching from 'next-pwa/cache.js';
 // eslint-disable-next-line @typescript-eslint/no-unsafe-call
 const withPwa = pwa({
   dest: 'public',
-  // Workbox would otherwise keep signed receipt URLs and images long after they expire.
+  // Signed-in answers, the app consent page (it shows your email), receipts and profile pictures
+  // must not stay on the device: they would outlive the session.
   runtimeCaching: [
     {
-      urlPattern: /^https?:\/\/.*(?:[?&]X-Amz-Signature=|\/api\/trpc\/[^?]*getExpenseDetails)/i,
+      urlPattern: (/** @type {{ url: URL }} */ { url }) =>
+        self.origin !== url.origin ||
+        /^\/api\/(?!auth\/)|\/oauth\/authorize/.test(url.pathname) ||
+        url.searchParams.has('X-Amz-Signature'),
       handler: 'NetworkOnly',
     },
     // Its stale-while-revalidate rule for page data keeps the empty answer a link prefetch gets and
