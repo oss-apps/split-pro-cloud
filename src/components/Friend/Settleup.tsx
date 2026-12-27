@@ -9,7 +9,7 @@ import { AppDrawer, DrawerClose } from '../ui/drawer';
 import { type User } from '@prisma/client';
 import { type User as NextUser } from 'next-auth';
 import { FriendBalance } from './FirendBalance';
-import { SettleUpPayment } from './SettleUpPayment';
+import { REOPEN_AFTER_MS, SettleUpPayment } from './SettleUpPayment';
 import { api } from '~/utils/api';
 import { toast } from 'sonner';
 import { toFixedNumber, toUIString } from '~/utils/numbers';
@@ -91,10 +91,15 @@ export const SettleUp: React.FC<{
 
   // The drawer stays mounted, so start every visit from the latest balances.
   function onOpen() {
-    // Closed while saving: that payment is still the one shown
-    if (isSaving) {
+    // A payment that is being saved, or that failed, is shown again as it was typed. Not once the
+    // balance changed: it may have been saved after all, so start from what is owed now.
+    if (
+      isSaving ||
+      (isFailed.current && selection && selectedDestination?.amount === selection.amount)
+    ) {
       return;
     }
+    isFailed.current = false;
     isSaved.current = false;
     setDate('');
     const [onlyCurrency] = currencies;
@@ -110,21 +115,26 @@ export const SettleUp: React.FC<{
   const draftKey = React.useRef<DraftKey | null>(null);
   // Save stays on screen while the drawer closes: pressing it again must not pay twice
   const isSaved = React.useRef(false);
+  const isFailed = React.useRef(false);
+  const reopenTimer = React.useRef<ReturnType<typeof setTimeout>>();
   // Here and not in mutate(), which only calls back for the latest payment: a failure is always shown
   const saveOptions = {
     // Offline it fails at once like any lost connection, instead of waiting unseen
     networkMode: 'always' as const,
     onSuccess: () => {
       draftKey.current = null;
+      isFailed.current = false;
       setOpen(false);
       utils.user.invalidate().catch(console.error);
       utils.group.invalidate().catch(console.error);
     },
     onError: (error: { message: string }) => {
       isSaved.current = false;
+      isFailed.current = true;
       toast.error(error.message || t('settle.save_failed'));
-      // Closed while saving: back to the payment as typed
-      setOpen(true);
+      // If it was closed while saving, open it again. On phones closing takes 300 ms and ends with
+      // onOpenChange(false), which would undo it. Does nothing once the page was left (see `key`).
+      reopenTimer.current = setTimeout(() => setOpen(true), REOPEN_AFTER_MS);
     },
   };
   const addExpenseMutation = api.user.addOrEditExpense.useMutation(saveOptions);
@@ -136,6 +146,7 @@ export const SettleUp: React.FC<{
       return;
     }
     isSaved.current = true;
+    clearTimeout(reopenTimer.current);
 
     // All balances is a personal payment. Paying the whole total also clears every group, which
     // the server records so the payment can be undone.

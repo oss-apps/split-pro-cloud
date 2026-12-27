@@ -397,6 +397,7 @@ const BalancePage: NextPageWithUser = ({ user }) => {
               )}
               {groupDetailQuery.data ? (
                 <GroupSettleUp
+                  key={groupId}
                   groupId={groupId}
                   currentUser={user}
                   groupBalances={groupDetailQuery.data.groupBalances}
