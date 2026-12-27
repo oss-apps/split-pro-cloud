@@ -4,7 +4,7 @@
 # release gate takes the newest result per platform, with `mobile-smoke/ios` from the run on a Mac
 # (GitHub's macOS runners don't have the Xcode the app needs yet).
 #
-# Runs on pull requests that touch the app (on the PR's head commit; a new push cancels the
+# Runs on pull requests that touch the app or the server it talks to (on the PR's head commit; a new push cancels the
 # previous run), and from Mobile release on the release tag. There, a fresh pass for the commit
 # from a Mac counts too: the job then skips the emulator, so after a CI failure that isn't the
 # app's, running the test locally and re-running the failed job lets the release go on.
@@ -19,6 +19,11 @@ on:
       - '!mobile/**/*.md'
       - '!mobile/scripts/release/**'
       - 'mobile/scripts/release/smoke-gate.mjs'
+      # The web app is the test's server.
+      - 'src/**'
+      - 'public/paper/**'
+      - 'prisma/**'
+      - 'pnpm-lock.yaml'
       - '.github/workflows/mobile-smoke.yml'
   workflow_call:
     inputs:
