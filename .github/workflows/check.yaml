@@ -13,23 +13,8 @@ concurrency:
 
 jobs:
   check:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04 # comes with PostgreSQL 16
     timeout-minutes: 20
-
-    services:
-      postgres:
-        image: postgres:16
-        env:
-          POSTGRES_USER: postgres
-          POSTGRES_PASSWORD: postgres
-          POSTGRES_DB: splitpro_test
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd "pg_isready -U postgres"
-          --health-interval 5s
-          --health-timeout 5s
-          --health-retries 10
 
     env:
       SKIP_ENV_VALIDATION: '1'
@@ -49,14 +34,28 @@ jobs:
       - name: Install
         run: pnpm install --frozen-lockfile
 
-      - name: Typecheck
-        run: pnpm exec tsc --noEmit
+      # The runner's own server starts in 2 seconds, a service container in 15. Not crash-safe,
+      # which only makes commits faster.
+      - name: Start PostgreSQL
+        run: |
+          printf '%s\n' 'fsync = off' 'synchronous_commit = off' 'full_page_writes = off' \
+            | sudo tee /etc/postgresql/16/main/conf.d/ci.conf
+          sudo systemctl start postgresql.service
+          sudo -u postgres psql -c "ALTER USER postgres PASSWORD 'postgres'" -c 'CREATE DATABASE splitpro_test'
 
       - name: Apply migrations
         run: pnpm exec prisma migrate deploy
 
+      # The same files as `pnpm test`, four at a time, each worker on its own copy of the database.
       - name: Test
-        run: pnpm test
+        run: |
+          for worker in 1 2 3 4; do
+            sudo -u postgres createdb --template splitpro_test "splitpro_test_$worker"
+          done
+          pnpm exec tsx --import ./src/tests/helpers/workerDatabase.ts --test --test-concurrency=4 src/tests/*.test.ts
+
+      - name: Typecheck
+        run: pnpm exec tsc --noEmit
 
       - name: Test mobile release scripts
         run: node --test mobile/scripts/release/release.test.mjs
