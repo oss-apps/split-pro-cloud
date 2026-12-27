@@ -1,9 +1,10 @@
 import { GroupAvatar } from '~/components/ui/avatar';
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { AppDrawer } from '~/components/ui/drawer';
 import { Input } from '~/components/ui/input';
 import { api } from '~/utils/api';
 import { useRouter } from 'next/router';
+import { toast } from 'sonner';
 import { z } from 'zod';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -39,8 +40,17 @@ export const CreateGroup: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const router = useRouter();
 
-  async function onGroupSubmit(values: z.infer<typeof groupSchema>) {
-    await createGroup.mutateAsync(
+  // Set right away, unlike `isLoading`, and held until the new group's page opens.
+  const submitting = useRef(false);
+
+  function onGroupSubmit(values: z.infer<typeof groupSchema>) {
+    if (submitting.current) {
+      return;
+    }
+
+    submitting.current = true;
+    // These callbacks don't run once the user has left the page, so it can't pull them back.
+    createGroup.mutate(
       { name: values.name, currency: groupCurrency },
       {
         onSuccess: (data) => {
@@ -49,7 +59,14 @@ export const CreateGroup: React.FC<{ children: React.ReactNode }> = ({ children 
           router
             .push(`/groups/${data.id}`)
             .then(() => setDrawerOpen(false))
-            .catch(console.error);
+            .catch(console.error)
+            .finally(() => {
+              submitting.current = false;
+            });
+        },
+        onError: () => {
+          submitting.current = false;
+          toast.error(t('common.something_went_wrong'));
         },
       },
     );
@@ -70,6 +87,7 @@ export const CreateGroup: React.FC<{ children: React.ReactNode }> = ({ children 
         title={t('groups.create_title')}
         className="h-[70vh]"
         actionTitle={t('common.submit')}
+        actionDisabled={createGroup.isLoading}
         actionOnClick={async () => {
           await groupForm.handleSubmit(onGroupSubmit)();
         }}
