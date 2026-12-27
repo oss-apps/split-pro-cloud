@@ -91,6 +91,24 @@ const mcpRootRewrites = [
   destination: '/api/mcp?mcp_root=1',
 }));
 
+/**
+ * Next tells the browser which paths src/middleware.ts covers (all of them), and the browser then
+ * asks the server before opening any page it hasn't prefetched. The middleware only acts on the MCP
+ * host, where no page of ours ever loads, so the browser doesn't need to know. A narrower matcher or
+ * a `has` condition can't do this: the MCP host needs every path, and the browser ignores `has`.
+ * The server still runs the middleware on every request.
+ */
+const hideMiddlewareFromBrowser = (
+  /** @type {{ plugins: { definitions?: Record<string, string> }[] }} */ { plugins },
+) => {
+  const key = 'process.env.__NEXT_MIDDLEWARE_MATCHERS';
+  const definitions = plugins.map((plugin) => plugin.definitions).find((d) => d && key in d);
+  if (!definitions) {
+    throw new Error(`Next no longer defines ${key}: see hideMiddlewareFromBrowser`);
+  }
+  definitions[key] = '[]';
+};
+
 const config = {
   reactStrictMode: true,
   async headers() {
@@ -130,7 +148,13 @@ const config = {
     defaultLocale: 'en',
   },
   transpilePackages: ['geist'],
-  webpack(/** @type {any} */ webpackConfig, /** @type {{ isServer: boolean }} */ { isServer }) {
+  webpack(
+    /** @type {any} */ webpackConfig,
+    /** @type {{ dev: boolean, isServer: boolean }} */ { dev, isServer },
+  ) {
+    if (!isServer && !dev) {
+      hideMiddlewareFromBrowser(webpackConfig);
+    }
     if (!isServer) {
       webpackConfig.resolve.alias['@prisma/client$'] = resolve('./src/lib/prismaBrowser.ts');
       // An enum missing there would otherwise only be a warning, and undefined in the browser
