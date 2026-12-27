@@ -1,3 +1,4 @@
+import * as Crypto from 'expo-crypto';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -15,6 +16,7 @@ import {
   NO_PAYER_MESSAGE,
   getExpenseToSave,
   getRecurrenceToSave,
+  getSaveKey,
   useAddExpenseStore,
 } from '@/store/addExpenseStore';
 import { useRecentCurrencies } from '@/store/recentCurrencies';
@@ -166,7 +168,7 @@ export const useSaveExpense = (
 
     rememberCurrency(currency);
 
-    const input = {
+    const draft = {
       expenseId,
       name: state.description,
       currency,
@@ -177,6 +179,14 @@ export const useSaveExpense = (
       fileKey,
       expenseDate: state.expenseDate,
       recurrence: getRecurrenceToSave(state, getDeviceTimeZone()),
+    };
+
+    // Tapping Save again after an error (e.g. the reply was lost) saves a new expense once.
+    const input = {
+      ...draft,
+      clientKey: expenseId
+        ? undefined
+        : getSaveKey({ ...draft, groupId: group?.id }, () => Crypto.randomUUID()),
     };
 
     if (group) {

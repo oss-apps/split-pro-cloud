@@ -1,5 +1,5 @@
 /**
- * The idempotency key a feedback draft is sent with.
+ * The idempotency key a draft (feedback, an expense, a payment) is sent with.
  */
 export type DraftKey = { text: string; key: string };
 

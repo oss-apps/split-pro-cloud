@@ -3,6 +3,7 @@ import { emptyCopy, emptyNotice } from '~/utils/emptyStates';
 import React from 'react';
 import { type GroupBalance, type User, SplitType } from '@prisma/client';
 import { type User as NextUser } from 'next-auth';
+import { nanoid } from 'nanoid';
 import { toast } from 'sonner';
 import { Button } from '../ui/button';
 import { AppDrawer, DrawerClose } from '../ui/drawer';
@@ -11,6 +12,7 @@ import { SettleUpPayment } from '../Friend/SettleUpPayment';
 import { api } from '~/utils/api';
 import { toFixedNumber } from '~/utils/numbers';
 import { parseDateInput } from '~/utils/dates';
+import { type DraftKey, keyForDraft } from '~/utils/draftKey';
 import { useTranslation } from 'react-i18next';
 
 /**
@@ -78,6 +80,8 @@ export const GroupSettleUp: React.FC<{
 
   const addGroupExpenseMutation = api.group.addOrEditExpense.useMutation();
   const utils = api.useUtils();
+  // Saving the same payment again after an error reuses its key, so it's recorded once
+  const draftKey = React.useRef<DraftKey | null>(null);
 
   function saveExpense() {
     if (!balanceToSettle || !friend || !amount || !parseFloat(amount)) {
@@ -85,23 +89,32 @@ export const GroupSettleUp: React.FC<{
     }
 
     const value = parseFloat(amount);
+    const payment = {
+      groupId,
+      name: 'Settle up',
+      currency: balanceToSettle.currency,
+      amount: value,
+      splitType: SplitType.SETTLEMENT,
+      participants: [
+        { userId: currentUser.id, amount: isCurrentUserPaying ? value : -value },
+        { userId: friend.id, amount: isCurrentUserPaying ? -value : value },
+      ],
+      paidBy: isCurrentUserPaying ? currentUser.id : friend.id,
+      category: 'general',
+      expenseDate: parseDateInput(date),
+    };
+    // With the balance the drawer opened on: a refresh while it's open must not turn a retry into
+    // a second payment. Opening it again on the new balance makes the same amount a new payment.
+    draftKey.current = keyForDraft(
+      draftKey.current,
+      JSON.stringify([payment, selection?.amount]),
+      nanoid,
+    );
     addGroupExpenseMutation.mutate(
-      {
-        groupId,
-        name: 'Settle up',
-        currency: balanceToSettle.currency,
-        amount: value,
-        splitType: SplitType.SETTLEMENT,
-        participants: [
-          { userId: currentUser.id, amount: isCurrentUserPaying ? value : -value },
-          { userId: friend.id, amount: isCurrentUserPaying ? -value : value },
-        ],
-        paidBy: isCurrentUserPaying ? currentUser.id : friend.id,
-        category: 'general',
-        expenseDate: parseDateInput(date),
-      },
+      { ...payment, clientKey: draftKey.current.key },
       {
         onSuccess: () => {
+          draftKey.current = null;
           utils.group.invalidate().catch(console.error);
           utils.user.invalidate().catch(console.error);
         },

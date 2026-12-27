@@ -21,6 +21,8 @@ export const useCategorySuggestion = (
           if (
             active &&
             !state.categoryTouched &&
+            // Already sent once: a retry must send the same expense.
+            !state.saveKey &&
             state.formGeneration === generation &&
             state.description === description
           ) {

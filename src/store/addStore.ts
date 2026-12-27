@@ -12,6 +12,7 @@ import {
   isDefaultSplitType,
   resolveDefaultSplit,
 } from '~/utils/defaultSplit';
+import { type DraftKey, keyForDraft } from '~/utils/draftKey';
 import { computeOwedCents, isValidOwed } from '~/utils/exactSplit';
 import { type Payer, getPrimaryPayer, getStoredPayers } from '~/utils/multiPayer';
 import { toAnchoredAmounts, toExpenseInput } from '~/utils/multiPayerSplit';
@@ -106,6 +107,8 @@ interface AddExpenseState {
    * when this was changed.
    */
   loadedRecurrence: RecurringFrequency | null | undefined;
+  /** The key this form's new expense was last sent with, so a retry of it is saved once. */
+  saveKey: DraftKey | null;
   /** Bumped on every reset. Async work started for an older form must not write to a newer one. */
   formGeneration: number;
   /**
@@ -488,6 +491,7 @@ export const useAddExpenseStore = create<AddExpenseState>()((set) => ({
   expenseDate: undefined,
   recurrence: null,
   loadedRecurrence: undefined,
+  saveKey: null,
   formGeneration: 0,
   splitTypeSource: undefined,
   editSnapshot: undefined,
@@ -797,6 +801,7 @@ export const useAddExpenseStore = create<AddExpenseState>()((set) => ({
         expenseDate: undefined,
         recurrence: null,
         loadedRecurrence: undefined,
+        saveKey: null,
         formGeneration: s.formGeneration + 1,
         splitTypeSource: undefined,
         editSnapshot: undefined,
@@ -969,6 +974,16 @@ export const getEditFormState = (expense: ExpenseToEdit) => {
 /** Whether async work started for form `generation` may still write to the form. */
 export const isCurrentForm = (generation: number) =>
   generation === useAddExpenseStore.getState().formGeneration;
+
+/**
+ * The key to send the form's new expense with: the same one while `input` is unchanged, and a new
+ * one once it changes or the form is reset.
+ */
+export const getSaveKey = (input: unknown, newKey: () => string) => {
+  const saveKey = keyForDraft(useAddExpenseStore.getState().saveKey, JSON.stringify(input), newKey);
+  useAddExpenseStore.setState({ saveKey });
+  return saveKey.key;
+};
 
 const MAX_WHOLE_SHARE = 100;
 
