@@ -25,8 +25,9 @@ const QuickSplitGroupPage = () => {
     { id },
     {
       enabled: router.isReady && 21 === id.length,
-      // A poll that starts while a change is saving could briefly show the old split.
-      refetchInterval: mutating ? false : POLL_MS,
+      // A poll that starts while a change is saving could briefly show the old split. Without a
+      // split, each poll would swap the missing or error page for the loading box and back.
+      refetchInterval: (data) => (data && !mutating ? POLL_MS : false),
       refetchOnWindowFocus: true,
       retry: (count, error) => 'NOT_FOUND' !== error.data?.code && 3 > count,
     },
