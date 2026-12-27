@@ -47,6 +47,8 @@ split type, payers and shares, the deleted one, the settlement, group members an
 4. **The flows** in `flows/`, in the order of `flows/config.yaml`; a failure stops the run. Logs,
    Maestro's screenshots of the failing step and a JUnit report land in
    `$TMPDIR/splitpro-smoke/<commit>-<time>/`.
+   `--skip-build` reuses the last build, but on a clean checkout only if it's from this commit:
+   each build leaves the commit and the app's hash in `<app>.smoke-commit` next to it.
 5. **The record.** A pass on a clean checkout writes
    `$(git rev-parse --git-common-dir)/splitpro-smoke/<commit>.json` and posts the
    `mobile-smoke/<platform>` commit status to GitHub (`--no-report` to skip).
