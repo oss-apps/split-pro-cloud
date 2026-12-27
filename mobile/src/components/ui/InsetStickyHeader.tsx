@@ -1,10 +1,23 @@
 import React, { useImperativeHandle, useMemo, useState } from 'react';
-import { Animated, type LayoutRectangle, Platform, type ScrollViewProps } from 'react-native';
+import {
+  Animated,
+  type LayoutChangeEvent,
+  type LayoutRectangle,
+  Platform,
+  type ScrollViewProps,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { isLiquidGlassEra } from '@/theme/tokens';
 
 type StickyHeaderProps = Parameters<NonNullable<ScrollViewProps['StickyHeaderComponent']>>[0];
+
+/** The list's own wrapper around the header, which tells the list where it is. */
+type CellProps = {
+  cellKey: string;
+  index: number;
+  onCellLayout?: (event: LayoutChangeEvent, cellKey: string, index: number) => void;
+};
 
 /** Height of the collapsed (small title) navigation bar below the status bar. */
 const COLLAPSED_BAR_HEIGHT = isLiquidGlassEra ? 54 : 44;
@@ -14,6 +27,9 @@ const COLLAPSED_BAR_HEIGHT = isLiquidGlassEra ? 54 : 44;
  * (`contentInsetAdjustmentBehavior="automatic"`). React Native's default pins headers at the top
  * of the scroll view, which is behind the navigation bar there; this one pins them right below
  * the collapsed bar, like Mail's day headers. Android headers aren't transparent: no offset.
+ *
+ * It also reports the header's position to the list for the cell inside it, which would say 0. With
+ * wrong positions the list can lose track of what's on screen and mount every row it has.
  */
 export const InsetStickyHeader = ({
   children,
@@ -28,6 +44,8 @@ export const InsetStickyHeader = ({
   const [layout, setLayout] = useState<LayoutRectangle | null>(null);
   const [nextY, setNextY] = useState<number | undefined>(undefined);
   const nextHeaderY = nextY ?? nextHeaderLayoutY;
+  const cell = React.Children.only(children) as React.ReactElement<CellProps>;
+  const { cellKey, index, onCellLayout } = cell.props;
 
   useImperativeHandle(ref, () => ({ setNextHeaderY: setNextY }), []);
 
@@ -61,10 +79,11 @@ export const InsetStickyHeader = ({
       onLayout={(event) => {
         setLayout(event.nativeEvent.layout);
         onLayout(event);
+        onCellLayout?.(event, cellKey, index);
       }}
       style={{ zIndex: 10, transform: [{ translateY }] }}
     >
-      {children}
+      {React.cloneElement(cell, { onCellLayout: undefined })}
     </Animated.View>
   );
 };
