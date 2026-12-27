@@ -308,7 +308,7 @@ export const userRouter = createTRPCRouter({
     .query(async ({ input, ctx }) => {
       const expenses = await db.expense.findMany({
         where: {
-          ...betweenTwoWhere(ctx.session.user.id, input.friendId),
+          ...(await betweenTwoWhere(db, ctx.session.user.id, input.friendId)),
           AND: [
             {
               deletedBy: null,
