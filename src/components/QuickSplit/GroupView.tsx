@@ -31,6 +31,7 @@ import {
   computeBalances,
   computeTransfers,
   isExpenseValid,
+  readExactSplit,
 } from '~/lib/tools/settleUp';
 import type { QuickSplitData } from '~/server/api/routers/quickSplit';
 import { api } from '~/utils/api';
@@ -517,8 +518,7 @@ const ExpenseForm: React.FC<{
   const amount = parseAmount(amountInput, currency);
   const money = (value: number) => formatMoney(value, currency);
   const selected = people.filter((p) => splitAmong.includes(p.id)).map((p) => p.id);
-  const exact = selected.map((personId) => parseAmount(exactInputs[personId] ?? '', currency));
-  const assigned = exact.reduce((acc, part) => acc + part, 0);
+  const exactSplit = readExactSplit(people, exactInputs, currency);
   const equalParts = allocate(
     amount,
     selected.map(() => 1),
@@ -527,14 +527,14 @@ const ExpenseForm: React.FC<{
   const expense: SharedExpense = {
     id: initialId ?? 'new',
     title: title.trim(),
-    amount: 'exact' === mode ? assigned : amount,
     paidBy,
-    splitAmong: selected,
-    ...('exact' === mode ? { exact } : {}),
+    ...('exact' === mode
+      ? { amount: exactSplit.total, splitAmong: exactSplit.splitAmong, exact: exactSplit.exact }
+      : { amount, splitAmong: selected }),
   };
   // An amount that can't be read counts as 0, which would leave its person out of the split.
   const isInvalid = (text = '') => isUnreadableInput(text, currency);
-  const hasUnreadable = 'exact' === mode && people.some((p) => isInvalid(exactInputs[p.id]));
+  const hasUnreadable = 'exact' === mode && !exactSplit.isReadable;
   const valid =
     !disabled && !hasUnreadable && isExpenseValid(expense) && people.some((p) => p.id === paidBy);
 
@@ -593,7 +593,7 @@ const ExpenseForm: React.FC<{
             <div>
               <FieldLabel>Amount</FieldLabel>
               <p className="flex h-11 items-center rounded-lg border border-ink/10 px-3 text-base font-medium tabular-nums text-ink/85">
-                {money(assigned)}
+                {money(exactSplit.total)}
               </p>
             </div>
           )}
@@ -631,21 +631,28 @@ const ExpenseForm: React.FC<{
               value={mode}
               onChange={(next) => {
                 // It counts as 0, so the other mode would start from a split without its person
-                if (hasUnreadable) {
+                if (next === mode || hasUnreadable) {
                   return;
                 }
-                if ('exact' === next && 0 === assigned && amount && selected.length) {
-                  setExactInputs(
-                    Object.fromEntries(
-                      selected.map((personId, index) => [
-                        personId,
-                        toInputAmount(equalParts[index] ?? 0, currency),
-                      ]),
-                    ),
+                if ('exact' === next) {
+                  // Amounts from before, of whoever is still in the split
+                  const kept = Object.fromEntries(
+                    selected.map((personId) => [personId, exactInputs[personId] ?? '']),
                   );
-                }
-                if ('equal' === next && assigned) {
-                  setAmountInput(toInputAmount(assigned, currency));
+                  const isEmpty = 0 === readExactSplit(people, kept, currency).total;
+                  setExactInputs(
+                    isEmpty && amount
+                      ? Object.fromEntries(
+                          selected.map((personId, index) => [
+                            personId,
+                            toInputAmount(equalParts[index] ?? 0, currency),
+                          ]),
+                        )
+                      : kept,
+                  );
+                } else if (exactSplit.total) {
+                  setAmountInput(toInputAmount(exactSplit.total, currency));
+                  setSplitAmong(exactSplit.splitAmong);
                 }
                 setMode(next);
               }}
@@ -695,16 +702,7 @@ const ExpenseForm: React.FC<{
                       aria-label={`${p.name} owes`}
                       placeholder="0"
                       value={exactInputs[p.id] ?? ''}
-                      onChange={(value) => {
-                        setExactInputs((all) => ({ ...all, [p.id]: value }));
-                        setSplitAmong((all) =>
-                          parseAmount(value, currency)
-                            ? all.includes(p.id)
-                              ? all
-                              : [...all, p.id]
-                            : all.filter((x) => x !== p.id),
-                        );
-                      }}
+                      onChange={(value) => setExactInputs((all) => ({ ...all, [p.id]: value }))}
                       aria-invalid={isInvalid(exactInputs[p.id])}
                       className={cn(
                         'pl-8 text-right',
@@ -714,7 +712,9 @@ const ExpenseForm: React.FC<{
                   </div>
                 </div>
               ))}
-              <p className="pt-1 text-right text-xs text-ink-soft">Total {money(assigned)}</p>
+              <p className="pt-1 text-right text-xs text-ink-soft">
+                Total {money(exactSplit.total)}
+              </p>
             </div>
           )}
         </div>

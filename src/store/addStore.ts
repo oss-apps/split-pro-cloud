@@ -80,6 +80,12 @@ interface AddExpenseState {
    */
   pendingInviteSplit: Record<number, number>;
   defaultSplitHint: DefaultSplitHint | undefined;
+  /**
+   * Split values typed in the app that can't be read as an amount, as typed, by user id. They count
+   * as 0 in the split, so it can't be saved or changed to another type until they are fixed (see
+   * `getUnreadableSplit`).
+   */
+  unreadableSplit: { splitType: SplitType; texts: Record<number, string> } | undefined;
   category: string;
   categoryTouched: boolean;
   nameOrEmail: string;
@@ -127,6 +133,8 @@ interface AddExpenseState {
     /** Splits with everyone in the group, using its default split unless the split was touched. */
     selectGroup: (group: Group, members: Array<User>) => void;
     addOrUpdateParticipant: (user: Participant) => void;
+    /** Keeps a split value that can't be read, as typed. Without a text, it was fixed. */
+    setUnreadableSplit: (userId: number, text?: string) => void;
     /** Starts over with these people, split equally between all of them. */
     setParticipants: (participants: Array<Participant>) => void;
     removeParticipant: (userId: number) => void;
@@ -409,6 +417,38 @@ const applyManualSplit = (
   );
 };
 
+/** The split values that can't be read, by user id, of the people and split type in the form. */
+export const getUnreadableSplit = (
+  state: Pick<AddExpenseState, 'unreadableSplit' | 'splitType' | 'participants'>,
+): Record<number, string> => {
+  const { unreadableSplit } = state;
+  if (unreadableSplit?.splitType !== state.splitType) {
+    return {};
+  }
+  return Object.fromEntries(
+    Object.entries(unreadableSplit.texts).filter(([id]) =>
+      state.participants.some((p) => p.id === Number(id)),
+    ),
+  );
+};
+
+export const hasUnreadableSplit = (state: Parameters<typeof getUnreadableSplit>[0]) =>
+  0 < Object.keys(getUnreadableSplit(state)).length;
+
+/** Moves someone's unreadable value to who replaced them, or drops it when they left the form. */
+const moveUnreadableSplit = (
+  unreadableSplit: AddExpenseState['unreadableSplit'],
+  fromId: number,
+  toId?: number,
+): AddExpenseState['unreadableSplit'] => {
+  const text = unreadableSplit?.texts[fromId];
+  if (!unreadableSplit || undefined === text) {
+    return unreadableSplit;
+  }
+  const { [fromId]: _, ...texts } = unreadableSplit.texts;
+  return { ...unreadableSplit, texts: undefined === toId ? texts : { ...texts, [toId]: text } };
+};
+
 /** Whether an invite in the form or in its split hasn't returned yet, so it can't be saved. */
 export const hasUnresolvedInvite = (
   state: Pick<AddExpenseState, 'participants' | 'manualSplit' | 'pendingInviteSplit'>,
@@ -440,7 +480,10 @@ const resolvePendingInvite = (
   const { manualSplit } = state;
   const isParticipant = state.participants.some((p) => p.id === user.id);
   if (!manualSplit || !isParticipant || undefined !== manualSplit.shares[user.id]) {
-    return { pendingInviteSplit };
+    return {
+      pendingInviteSplit,
+      unreadableSplit: moveUnreadableSplit(state.unreadableSplit, placeholderId),
+    };
   }
 
   const withInvitee = { ...manualSplit, shares: { ...manualSplit.shares, [user.id]: value } };
@@ -448,6 +491,7 @@ const resolvePendingInvite = (
     ...applyManualSplit(state, withInvitee, state.participants),
     manualSplit: withInvitee,
     pendingInviteSplit,
+    unreadableSplit: moveUnreadableSplit(state.unreadableSplit, placeholderId, user.id),
   };
 };
 
@@ -489,6 +533,7 @@ export const useAddExpenseStore = create<AddExpenseState>()((set) => ({
   manualSplit: undefined,
   pendingInviteSplit: {},
   defaultSplitHint: undefined,
+  unreadableSplit: undefined,
   category: 'general',
   categoryTouched: false,
   nameOrEmail: '',
@@ -530,7 +575,8 @@ export const useAddExpenseStore = create<AddExpenseState>()((set) => ({
     setAmountStr: (amountStr) => set({ amountStr }),
     setSplitType: (splitType) =>
       set((state) => {
-        if (isSplitWaitingForInvite(state)) {
+        // The new split would be built from the 0 an unreadable value counts as
+        if (isSplitWaitingForInvite(state) || hasUnreadableSplit(state)) {
           return {};
         }
 
@@ -538,6 +584,7 @@ export const useAddExpenseStore = create<AddExpenseState>()((set) => ({
         if (0 === state.amount) {
           return {
             splitType,
+            unreadableSplit: undefined,
             ...touchSplit(state.participants, splitType),
             ...calculateParticipantSplit(state.amount, state.participants, splitType, state.paidBy),
           };
@@ -553,6 +600,7 @@ export const useAddExpenseStore = create<AddExpenseState>()((set) => ({
 
         return withEditSnapshot(state, {
           splitType,
+          unreadableSplit: undefined,
           splitTypeSource: source,
           ...touchSplit(participants, splitType),
           ...calculateParticipantSplit(state.amount, participants, splitType, state.paidBy),
@@ -657,6 +705,18 @@ export const useAddExpenseStore = create<AddExpenseState>()((set) => ({
           ...touchSplit(participants, state.splitType),
         };
       }),
+    setUnreadableSplit: (userId, text) =>
+      set((state) => {
+        const texts =
+          state.unreadableSplit?.splitType === state.splitType ? state.unreadableSplit.texts : {};
+        const { [userId]: _, ...others } = texts;
+        return {
+          unreadableSplit: {
+            splitType: state.splitType,
+            texts: undefined === text ? others : { ...others, [userId]: text },
+          },
+        };
+      }),
     setParticipants: (_participants) =>
       set((state) => {
         // The new form is split equally between everyone, whatever the split was before (e.g. the
@@ -674,6 +734,9 @@ export const useAddExpenseStore = create<AddExpenseState>()((set) => ({
           manualSplit: removed
             ? moveInManualSplit(state.manualSplit, removed.id)
             : state.manualSplit,
+          unreadableSplit: removed
+            ? moveUnreadableSplit(state.unreadableSplit, removed.id)
+            : state.unreadableSplit,
         };
       });
     },
@@ -681,8 +744,9 @@ export const useAddExpenseStore = create<AddExpenseState>()((set) => ({
       set((state) => {
         const manualSplit = moveInManualSplit(state.manualSplit, userId);
         const pendingInviteSplit = withoutPendingInvite(state.pendingInviteSplit, userId);
+        const unreadableSplit = moveUnreadableSplit(state.unreadableSplit, userId);
         if (!state.participants.some((p) => p.id === userId)) {
-          return { manualSplit, pendingInviteSplit };
+          return { manualSplit, pendingInviteSplit, unreadableSplit };
         }
 
         return {
@@ -692,6 +756,7 @@ export const useAddExpenseStore = create<AddExpenseState>()((set) => ({
           ),
           manualSplit,
           pendingInviteSplit,
+          unreadableSplit,
         };
       });
     },
@@ -720,6 +785,11 @@ export const useAddExpenseStore = create<AddExpenseState>()((set) => ({
           // Someone already in the form keeps their own value, as they do in the split.
           manualSplit: moveInManualSplit(
             state.manualSplit,
+            fromId,
+            isAlreadyParticipant ? undefined : user.id,
+          ),
+          unreadableSplit: moveUnreadableSplit(
+            state.unreadableSplit,
             fromId,
             isAlreadyParticipant ? undefined : user.id,
           ),
@@ -814,6 +884,7 @@ export const useAddExpenseStore = create<AddExpenseState>()((set) => ({
         manualSplit: undefined,
         pendingInviteSplit: {},
         defaultSplitHint: undefined,
+        unreadableSplit: undefined,
         fileKey: undefined,
         isFileUploading: false,
         category: 'general',
@@ -968,6 +1039,7 @@ export const getEditFormState = (expense: ExpenseToEdit) => {
     manualSplit: undefined,
     pendingInviteSplit: {},
     defaultSplitHint: undefined,
+    unreadableSplit: undefined,
     description: expense.name,
     expenseDate: expense.expenseDate,
     recurrence,

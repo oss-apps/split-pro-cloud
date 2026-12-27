@@ -7,6 +7,7 @@ import {
   type Participant,
   formatSplitShare,
   getRemainingPercentage,
+  useAddExpenseStore,
 } from '@/store/addExpenseStore';
 
 /**
@@ -75,6 +76,14 @@ export const parseSplitValue = (
 
   const value = parseAmountText(trimmed, { currency, locale });
   return null === value ? null : parseFloat(value.toFixed(2));
+};
+
+/** Puts a typed split value in the form. One that can't be read counts as 0 and blocks saving. */
+export const enterSplitText = (participant: Participant, text: string) => {
+  const { splitType, currency, actions } = useAddExpenseStore.getState();
+  const value = parseSplitValue(text, splitType, currency);
+  actions.addOrUpdateParticipant({ ...participant, splitShare: value ?? 0 });
+  actions.setUnreadableSplit(participant.id, null === value ? text : undefined);
 };
 
 /** The text a split input starts with. Exact amounts show as stored, the others rounded. */

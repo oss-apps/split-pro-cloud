@@ -1,4 +1,4 @@
-import { allocate } from './money';
+import { allocate, isUnreadableInput, parseAmount } from './money';
 
 export interface Person {
   id: string;
@@ -41,6 +41,28 @@ export const expenseShares = (expense: SharedExpense) =>
         expense.amount,
         expense.splitAmong.map(() => 1),
       );
+
+/**
+ * An exact split read from its inputs, by person id: whoever has an amount is in it. Always worked
+ * out from the current texts and currency, since another currency can read a text differently. A
+ * text that can't be read leaves its person out, so check `isReadable` before using it.
+ */
+export const readExactSplit = (
+  people: readonly Person[],
+  inputs: Readonly<Record<string, string>>,
+  currency: string,
+  locale?: string,
+) => {
+  const parts = people
+    .map(({ id }) => ({ id, amount: parseAmount(inputs[id] ?? '', currency, locale) }))
+    .filter((part) => 0 < part.amount);
+  return {
+    splitAmong: parts.map((part) => part.id),
+    exact: parts.map((part) => part.amount),
+    total: parts.reduce((sum, part) => sum + part.amount, 0),
+    isReadable: !people.some(({ id }) => isUnreadableInput(inputs[id] ?? '', currency, locale)),
+  };
+};
 
 export const isExpenseValid = (expense: SharedExpense) =>
   0 < expense.amount &&

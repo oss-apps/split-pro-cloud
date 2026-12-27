@@ -14,6 +14,7 @@ import {
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useShallow } from 'zustand/react/shallow';
 
 import { toInteger, toSignedUIString } from '~/utils/numbers';
 
@@ -21,6 +22,8 @@ import { Avatar, ListRow, Sheet, SheetHeader, Text } from '@/components/ui';
 import { haptics } from '@/lib/haptics';
 import {
   type Participant,
+  getUnreadableSplit,
+  hasUnreadableSplit,
   isSplitWaitingForInvite,
   useAddExpenseStore,
 } from '@/store/addExpenseStore';
@@ -28,11 +31,11 @@ import { colors, layout, radii, spacing, typography } from '@/theme/tokens';
 
 import {
   type SplitStatus,
+  enterSplitText,
   getParticipantShare,
   getSplitInputText,
   getSplitStatus,
   isEveryoneIncluded,
-  parseSplitValue,
 } from './splitStatus';
 
 type EditableSplitType = Exclude<SplitType, 'SETTLEMENT'>;
@@ -71,9 +74,7 @@ const useStatusText = (status: SplitStatus, currency: string) => {
 const SplitInputs: React.FC<{
   splitType: EditableSplitType;
   disabled: boolean;
-  /** Whether every value can be read as a number. One that can't counts as 0 until fixed. */
-  onReadableChange: (readable: boolean) => void;
-}> = ({ splitType, disabled, onReadableChange }) => {
+}> = ({ splitType, disabled }) => {
   const { t } = useTranslation();
   const participants = useAddExpenseStore((s) => s.participants);
   const currency = useAddExpenseStore((s) => s.currency);
@@ -81,11 +82,13 @@ const SplitInputs: React.FC<{
   const paidBy = useAddExpenseStore((s) => s.paidBy);
   const canSplitScreenClosed = useAddExpenseStore((s) => s.canSplitScreenClosed);
   const { addOrUpdateParticipant } = useAddExpenseStore((s) => s.actions);
+  const unreadable = useAddExpenseStore(useShallow(getUnreadableSplit));
   const [texts, setTexts] = useState<Record<string, string>>(() =>
     Object.fromEntries(
       participants.map((participant) => [
         participant.id,
-        getSplitInputText(participant, splitType),
+        // One that couldn't be read is still there to fix when the editor opens again
+        unreadable[participant.id] ?? getSplitInputText(participant, splitType),
       ]),
     ),
   );
@@ -94,16 +97,9 @@ const SplitInputs: React.FC<{
   const isEqual = SplitType.EQUAL === splitType;
   const allSelected = isEveryoneIncluded(participants);
 
-  const isReadable = (text: string) => null !== parseSplitValue(text, splitType, currency);
-
   const onChangeText = (participant: Participant, text: string) => {
-    const next: Record<string, string> = { ...texts, [participant.id]: text };
-    setTexts(next);
-    onReadableChange(Object.values(next).every(isReadable));
-    addOrUpdateParticipant({
-      ...participant,
-      splitShare: parseSplitValue(text, splitType, currency) ?? 0,
-    });
+    setTexts((current) => ({ ...current, [participant.id]: text }));
+    enterSplitText(participant, text);
   };
 
   const toggle = (participant: Participant) => {
@@ -177,7 +173,7 @@ const SplitInputs: React.FC<{
                       accessibilityLabel={t('expense.split_value_label', { name })}
                       style={[
                         styles.valueInput,
-                        isReadable(texts[participant.id] ?? '') ? null : styles.invalid,
+                        undefined === unreadable[participant.id] ? null : styles.invalid,
                       ]}
                     />
                     {suffix ? <Text color="secondaryLabel">{suffix}</Text> : null}
@@ -254,22 +250,27 @@ export const SplitEditorSheet: React.FC = () => {
   const { setSplitType, setSplitScreenOpen } = useAddExpenseStore((s) => s.actions);
   const keyboardHeight = useKeyboardRoom();
 
-  const [readable, setReadable] = useState(true);
+  const readable = !useAddExpenseStore(hasUnreadableSplit);
   const canClose = canSplitScreenClosed && readable;
-
-  const close = () => {
-    if (canClose) {
-      setSplitScreenOpen(false);
-    }
-  };
 
   const editableType = SplitType.SETTLEMENT === splitType ? SplitType.EQUAL : splitType;
 
   return (
-    <Sheet visible={splitScreenOpen} onClose={close} size="large" padded={false}>
+    <Sheet
+      visible={splitScreenOpen}
+      // However it closed, it must open again. Saving checks the split by itself.
+      onClose={() => setSplitScreenOpen(false)}
+      dismissible={canClose}
+      size="large"
+      padded={false}
+    >
       <SheetHeader
         title={t(`expense.split_types.${editableType}`)}
-        confirm={{ label: t('expense.done'), onPress: close, disabled: !canClose }}
+        confirm={{
+          label: t('expense.done'),
+          onPress: () => setSplitScreenOpen(false),
+          disabled: !canClose,
+        }}
       />
       <View style={styles.segments}>
         <SegmentedControl
@@ -303,12 +304,7 @@ export const SplitEditorSheet: React.FC = () => {
           isWaitingForInvite ? styles.disabled : null,
         ]}
       >
-        <SplitInputs
-          key={splitType}
-          splitType={editableType}
-          disabled={isWaitingForInvite}
-          onReadableChange={setReadable}
-        />
+        <SplitInputs key={splitType} splitType={editableType} disabled={isWaitingForInvite} />
       </ScrollView>
     </Sheet>
   );
