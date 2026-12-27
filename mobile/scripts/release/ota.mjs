@@ -19,7 +19,7 @@
 // By hand (see RELEASING.md), from mobile/ on the commit to publish:
 //   node scripts/release/ota.mjs publish --version 1.0.18 --notes-file notes.txt [--dry-run]
 import { execFileSync, spawnSync } from 'node:child_process';
-import { appendFileSync, existsSync, readFileSync } from 'node:fs';
+import { appendFileSync, existsSync, readFileSync, realpathSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -345,9 +345,7 @@ const main = (argv) => {
     if (!/^[0-9a-f]{40}$/.test(commit ?? '')) {
       throw new Error('gate needs --commit <full sha>.');
     }
-    const platforms = (arg(args, 'platforms') ?? SMOKE_PLATFORMS.join(','))
-      .split(',')
-      .filter((p) => SMOKE_PLATFORMS.includes(p));
+    const platforms = (arg(args, 'platforms') ?? SMOKE_PLATFORMS.join(',')).split(',');
     const gate = gateCommit({
       commit,
       github: args.includes('--github'),
@@ -372,7 +370,8 @@ const main = (argv) => {
   throw new Error(`Unknown command "${command}". Use decide, message, env, gate or publish.`);
 };
 
-if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
+// The real path, or running it through a symlink would do nothing and exit 0, like a passed gate.
+if (import.meta.url === pathToFileURL(realpathSync(process.argv[1] ?? '')).href) {
   try {
     main(process.argv.slice(2));
   } catch (error) {

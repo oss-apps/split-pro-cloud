@@ -427,6 +427,10 @@ export const deleteAccount = async (
   // Balances don't change, so not serializable like balance changes: that would conflict with
   // them for nothing. The rules and the account are locked row by row instead.
   const { pausedIds } = await db.$transaction(async (tx) => {
+    // Per statement: Prisma's timeout doesn't stop a running one, which keeps the account locked
+    await tx.$executeRawUnsafe(
+      `SET LOCAL statement_timeout = ${ACCOUNT_DELETION_TRANSACTION_OPTIONS.timeout}`,
+    );
     const { count } = await tx.verificationToken.deleteMany({
       where: { identifier: deleteCodeIdentifier(userId), token: hash, expires: { gt: new Date() } },
     });

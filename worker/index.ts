@@ -2,6 +2,18 @@ import { type PushMessage } from '~/types';
 
 declare let self: ServiceWorkerGlobalScope;
 
+// Earlier versions kept API answers, profile pictures and the app consent page (it shows your
+// email). No waitUntil: every page would wait for a slow delete.
+self.addEventListener('activate', () => {
+  Promise.all([
+    caches.delete('apis'),
+    caches.delete('cross-origin'),
+    caches
+      .open('others')
+      .then((cache) => cache.delete('/oauth/authorize', { ignoreSearch: true, ignoreVary: true })),
+  ]).catch(console.error);
+});
+
 self.addEventListener('push', function (event) {
   if (!event) return;
   const data = JSON.parse(event?.data?.text() ?? '{}') as PushMessage;

@@ -1,9 +1,5 @@
 import { type PrismaClient } from '@prisma/client';
 
-import { backfillUserCreatedAt } from './backfillUserCreatedAt';
-import { backfillGroupArt } from './backfillGroupArt';
-import { moveMultiPayerBalances } from './directDebts';
-
 /**
  * Data migrations: changes to existing rows that are too slow or too involved for a SQL migration,
  * run in the background after the server starts (see `instrumentation.ts`).
@@ -27,26 +23,14 @@ export type DataMigration = {
   run: (db: Db) => Promise<unknown>;
 };
 
+/** Admin stats read this to tell whether the createdAt estimates were filled in. */
 export const USER_CREATED_AT_BACKFILL_VERSION = '1.0.0';
-export const DIRECT_DEBTS_VERSION = '1.1.0';
 
-export const DATA_MIGRATIONS: DataMigration[] = [
-  {
-    version: USER_CREATED_AT_BACKFILL_VERSION,
-    name: 'Estimate User.createdAt',
-    run: (db) => backfillUserCreatedAt(db),
-  },
-  {
-    version: DIRECT_DEBTS_VERSION,
-    name: 'Multi-payer expenses: debts straight to the people owed',
-    run: (db) => moveMultiPayerBalances(db),
-  },
-  {
-    version: '1.2.0',
-    name: 'Assign paper pictures to existing groups',
-    run: backfillGroupArt,
-  },
-];
+/**
+ * 1.0.0 to 1.2.0 finished in production and were removed (see git history), so the next version
+ * must be above 1.2.0, or production skips it. Compared as strings: 1.10.0 is below 1.2.0.
+ */
+export const DATA_MIGRATIONS: DataMigration[] = [];
 
 const getVersion = async (db: Db) =>
   (await db.appMetadata.findUnique({ where: { key: DATA_VERSION_KEY } }))?.value ?? null;

@@ -9,6 +9,7 @@ await import('./src/env.js');
 
 /** @type {import("next").NextConfig} */
 
+import { resolve } from 'node:path';
 import pwa from 'next-pwa';
 // @ts-expect-error next-pwa ships its default runtime rules without declarations.
 import defaultCaching from 'next-pwa/cache.js';
@@ -16,18 +17,38 @@ import defaultCaching from 'next-pwa/cache.js';
 // eslint-disable-next-line @typescript-eslint/no-unsafe-call
 const withPwa = pwa({
   dest: 'public',
-  // Workbox would otherwise keep signed receipt URLs and images long after they expire.
+  // Signed-in answers, the app consent page (it shows your email), receipts and profile pictures
+  // must not stay on the device: they would outlive the session.
   runtimeCaching: [
     {
-      urlPattern: /^https?:\/\/.*(?:[?&]X-Amz-Signature=|\/api\/trpc\/[^?]*getExpenseDetails)/i,
+      urlPattern: (/** @type {{ url: URL }} */ { url }) =>
+        self.origin !== url.origin ||
+        /^\/api\/(?!auth\/)|\/oauth\/authorize/.test(url.pathname) ||
+        url.searchParams.has('X-Amz-Signature'),
       handler: 'NetworkOnly',
     },
-    ...defaultCaching,
+    // Its stale-while-revalidate rule for page data keeps the empty answer a link prefetch gets and
+    // serves it to the click, so the page opens without its props. The .json rule asks first.
+    ...defaultCaching.filter(
+      (/** @type {{ options?: { cacheName?: string } }} */ rule) =>
+        'next-data' !== rule.options?.cacheName,
+    ),
   ],
   // Next 15 emits this build-only manifest; it isn't served, so precaching it breaks SW install
   buildExcludes: [/dynamic-css-manifest\.json$/],
   // Translations are fetched on demand, so most users never download them
-  publicExcludes: ['!noprecache/**/*', '!locales/**/*', '!docs/**/*', '!paper/**/*'],
+  // Images of the public site and What's New are kept once shown, so nobody downloads them all.
+  publicExcludes: [
+    '!noprecache/**/*',
+    '!locales/**/*',
+    '!docs/**/*',
+    '!paper/**/*',
+    '!images/**/*',
+    '!icons/ios/**/*',
+    '!og-image.png',
+    '!hero.webp',
+    '!Desktop.webp',
+  ],
   // disable: process.env.NODE_ENV === 'development',
 });
 
@@ -91,6 +112,11 @@ const config = {
         source: '/paper/v3/:path*',
         headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }],
       },
+      {
+        // The docs' own build: hashed names, like the app's /_next/static
+        source: '/docs/_next/static/:path*',
+        headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }],
+      },
     ];
   },
   output: process.env.DOCKER_OUTPUT ? 'standalone' : undefined,
@@ -104,6 +130,17 @@ const config = {
     defaultLocale: 'en',
   },
   transpilePackages: ['geist'],
+  webpack(/** @type {any} */ webpackConfig, /** @type {{ isServer: boolean }} */ { isServer }) {
+    if (!isServer) {
+      webpackConfig.resolve.alias['@prisma/client$'] = resolve('./src/lib/prismaBrowser.ts');
+      // An enum missing there would otherwise only be a warning, and undefined in the browser
+      webpackConfig.module.parser.javascript = {
+        ...webpackConfig.module.parser.javascript,
+        exportsPresence: 'error',
+      };
+    }
+    return webpackConfig;
+  },
   // Analytics runs on our own origin. Umami derives its collect endpoint from the directory the
   // script was loaded from, so /stats/script.js fixes the second path.
   async rewrites() {

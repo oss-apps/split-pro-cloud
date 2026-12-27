@@ -137,7 +137,10 @@ const AndroidButton: React.FC<{ action: HeaderAction; onPress?: () => void }> = 
   ];
 
   return !onPress ? (
-    <View style={style}>{content}</View>
+    // The menu around it takes the press; without a label TalkBack finds nothing here.
+    <View accessible accessibilityRole="button" accessibilityLabel={action.label} style={style}>
+      {content}
+    </View>
   ) : (
     <Pressable
       accessibilityRole="button"

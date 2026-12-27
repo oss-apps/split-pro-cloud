@@ -18,7 +18,7 @@ import {
  *   counted as users.
  * - *New users* are users whose `User.createdAt` falls on that day (`newUsersMethod`), excluding
  *   internal and `@example.com` accounts as for API usage. Rows from
- *   before that column existed hold an estimate (see `backfillUserCreatedAt`) once
+ *   before that column existed hold an estimate (from data migration 1.0.0) once
  *   `newUsersBackfilled`, so days before `newUsersExactSince` are approximate and users without
  *   any signal are missing from them. Someone invited first and signing in later counts on the
  *   day they were invited.
@@ -696,5 +696,3 @@ export const getAdminStats = async (
     }),
   };
 };
-
-export type AdminStats = Awaited<ReturnType<typeof getAdminStats>>;

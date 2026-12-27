@@ -15,6 +15,11 @@ export const getFormSnapshot = (state: FormState) =>
     state.splitType,
     state.group?.id ?? null,
     state.paidBy?.id ?? null,
+    // Who paid what, when several people did. Same order and no zeros, so equal lists match.
+    state.payers
+      ?.filter((payer) => 0 !== payer.paid)
+      .sort((a, b) => a.userId - b.userId)
+      .map((payer) => [payer.userId, payer.paid]) ?? null,
     state.participants.map((participant) => [
       participant.id,
       participant.amount ?? null,

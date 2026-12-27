@@ -243,7 +243,6 @@ export const seedReviewerDemo = async (
         })),
       },
       callerId: riley.id,
-      multiPayerEnabled: false,
     });
     const args = [
       computed.paidBy,

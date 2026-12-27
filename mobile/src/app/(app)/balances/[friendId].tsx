@@ -23,6 +23,7 @@ import { getNetWithFriend, hasShareWithFriend } from '~/utils/expenseLabels';
 import { getSettleableCurrencies } from '~/utils/settleUp';
 
 import { ExpenseListItem, MonthHeader, useCurrentUser } from '@/components/expense';
+import { canChangeExpense } from '@/components/expense-detail/expenseDetail';
 import { buildFriendExpensesCsv, shareCsv } from '@/components/friend/exportCsv';
 import { FriendSummary } from '@/components/friend/FriendSummary';
 import {
@@ -206,10 +207,7 @@ export const FriendBalance: React.FC<{ friendId: number }> = ({ friendId }) => {
     }
   }, [currentUser, expenses, friendId, friendName, t]);
 
-  const isLoading =
-    friendQuery.isLoading || expensesQuery.isLoading || balancesQuery.isLoading || !currentUser;
-
-  if (!enabled || (!isLoading && !friendQuery.isError && !friend)) {
+  if (!enabled || null === friend) {
     return (
       <Screen edges={[]} background="grouped">
         <EmptyState id="friend-missing" />
@@ -217,19 +215,19 @@ export const FriendBalance: React.FC<{ friendId: number }> = ({ friendId }) => {
     );
   }
 
-  if (friendQuery.isError || expensesQuery.isError || balancesQuery.isError) {
+  // Only without data: when a refresh fails, what was loaded stays on screen.
+  const queries = [friendQuery, expensesQuery, balancesQuery];
+  const failed = queries.find((query) => query.isError && undefined === query.data);
+
+  if (failed) {
     return (
       <Screen edges={[]} background="grouped">
-        <EmptyState
-          id="friend-error"
-          error={friendQuery.error ?? expensesQuery.error ?? balancesQuery.error}
-          onAction={onRefresh}
-        />
+        <EmptyState id="friend-error" error={failed.error} onAction={onRefresh} />
       </Screen>
     );
   }
 
-  if (isLoading || !friend || !currentUser) {
+  if (!friend || !currentUser || queries.some((query) => undefined === query.data)) {
     return <FullScreenSpinner grouped />;
   }
 
@@ -327,6 +325,7 @@ export const FriendBalance: React.FC<{ friendId: number }> = ({ friendId }) => {
             }
             payers={item.payers}
             groupName={item.group?.name}
+            canEdit={canChangeExpense(item, currentUser.id)}
             net={getNetWithFriend(item, currentUser.id, friendId)}
           />
         </SectionCell>

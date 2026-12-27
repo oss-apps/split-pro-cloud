@@ -17,7 +17,7 @@ const answer = z.object({
   }),
 });
 
-export const requestScene = (name: string, key: string, signal: AbortSignal) =>
+const requestScene = (name: string, key: string, signal: AbortSignal) =>
   askJev(
     {
       model: 'jev-latest',

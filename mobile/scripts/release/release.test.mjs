@@ -3,21 +3,26 @@
  * native code matches the store builds (else a store build, also whenever in doubt), store notes
  * that skip "none", the version taken from the tag, and secrets never logged.
  */
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 import { describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
+import { EXPECTED_EXPENSES, EXPECTED_GROUPS, compareState } from '../smoke/expectations.mjs';
 import { describeError, redact } from './api.mjs';
 import { extractWhatsNew, versionFromTag } from './notes.mjs';
 import { decideFromBuildsFile, decideRelease, latestStoreBuilds } from './ota.mjs';
 import {
   checkSmoke,
   newestRecords,
+  readMarker,
   recordDigest,
   recordsFromMarker,
   recordsFromStatuses,
+  writeMarker,
 } from './smoke-gate.mjs';
 
 describe('over-the-air or store build', () => {
@@ -233,6 +238,17 @@ describe('release gate: the smoke test', () => {
     );
   });
 
+  it('should reject an unknown, misspelled or missing platform instead of checking nothing', () => {
+    const records = { android: result('success', 1), ios: result('success', 1) };
+    [['iOS'], ['android', 'iOS'], ['android', ''], []].forEach((platforms) =>
+      assert.throws(
+        () => checkSmoke({ commit, records, now, platforms }),
+        /platforms are android and ios, not/,
+        platforms.join(),
+      ),
+    );
+  });
+
   it('should be required before either way of publishing, in the workflow and by hand', () => {
     const workflow = readFileSync(
       fileURLToPath(new URL('../../../.github/workflows/mobile-release.yml', import.meta.url)),
@@ -248,11 +264,103 @@ describe('release gate: the smoke test', () => {
     );
     assert.match(smoke, /group: mobile-smoke-\$\{\{ github\.event\.pull_request\.number &&/);
     assert.match(smoke, /cancel-in-progress: \$\{\{ github\.event_name == 'pull_request' \}\}/);
-    const ota = readFileSync(fileURLToPath(new URL('./ota.mjs', import.meta.url)), 'utf8');
-    const publish = ota.slice(ota.indexOf('const publish ='), ota.indexOf('const main ='));
-    assert.ok(
-      publish.indexOf('gateCommit(') < publish.indexOf("'update'"),
-      'publish checks the gate before running eas update',
+  });
+
+  it('should stop `ota.mjs publish` and `ota.mjs gate` without a pass on both platforms', (t) => {
+    // The real scripts in a throwaway repo, with a `gh` that finds no statuses. --dry-run throughout.
+    const repo = mkdtempSync(path.join(tmpdir(), 'splitpro-gate-'));
+    t.after(() => rmSync(repo, { recursive: true, force: true }));
+    const at = (...parts) => path.join(repo, ...parts);
+    const git = (...args) => execFileSync('git', args, { cwd: repo, encoding: 'utf8' }).trim();
+    cpSync(fileURLToPath(new URL('.', import.meta.url)), at('mobile/scripts/release'), {
+      recursive: true,
+    });
+    writeFileSync(at('mobile/eas.json'), '{}');
+    writeFileSync(at('notes.txt'), 'Faster.');
+    writeFileSync(at('gh'), "#!/bin/sh\necho '[]'\n", { mode: 0o755 });
+    git('init', '-q');
+    git('add', '.');
+    git('-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-qm', 'app');
+    const head = git('rev-parse', 'HEAD');
+    const ota = (...args) => {
+      const run = spawnSync(process.execPath, [at('mobile/scripts/release/ota.mjs'), ...args], {
+        cwd: repo,
+        encoding: 'utf8',
+        env: {
+          ...process.env,
+          PATH: `${repo}${path.delimiter}${process.env.PATH}`,
+          GITHUB_REPOSITORY: 'test/test',
+          GOOGLE_SERVICES_JSON: at('notes.txt'),
+        },
+      });
+      return { status: run.status, output: run.stdout + run.stderr };
+    };
+    const publish = () =>
+      ota('publish', '--version', '1.0.2', '--notes-file', at('notes.txt'), '--dry-run');
+    const gate = (...args) => ota('gate', '--commit', head, '--github', ...args);
+    const refused = ({ status, output }, why) => {
+      assert.equal(status, 1, output);
+      assert.match(output, why);
+      assert.doesNotMatch(output, /Would run|Smoke test passed/);
+    };
+
+    refused(publish(), /Android: no smoke test result[^]*iOS: no smoke test result/);
+    refused(gate(), /Android: no smoke test result[^]*iOS: no smoke test result/);
+    writeMarker(head, 'android', 'success', {}, { cwd: repo });
+    refused(publish(), /iOS: no smoke test result/);
+    refused(gate(), /iOS: no smoke test result/);
+    refused(gate('--platforms', 'iOS'), /not "iOS"/);
+    assert.equal(gate('--platforms', 'android').status, 0);
+    writeMarker(head, 'ios', 'success', {}, { cwd: repo });
+    assert.equal(gate().status, 0);
+    assert.match(publish().output, /Would run .*"eas-cli@latest" "update"/);
+  });
+});
+
+describe('smoke test: what the server saved', () => {
+  const person = (email) => ({ user: { email } });
+  const saved = () => ({
+    me: { currency: 'USD' },
+    groups: Object.entries(EXPECTED_GROUPS).map(([name, members]) => ({
+      name,
+      groupUsers: members.map(person),
+    })),
+    expenses: Object.entries(EXPECTED_EXPENSES).map(([name, want]) => ({
+      name,
+      amount: want.amount,
+      splitType: want.splitType,
+      deletedAt: want.deleted ? '2026-12-20T12:00:00Z' : null,
+      paidByUser: { email: want.payer ?? Object.keys(want.shares)[0] },
+      // Reversed: the order the server returns people in doesn't matter.
+      expenseParticipants: Object.entries(want.shares)
+        .map(([email, amount]) => ({ ...person(email), amount, paid: want.paid?.[email] ?? null }))
+        .reverse(),
+    })),
+  });
+
+  it('should accept exactly the expected people and amounts, no one missing or extra', () => {
+    assert.deepEqual(compareState(saved()), []);
+    const problemsAfter = (name, change) => {
+      const state = saved();
+      change(state.expenses.find((e) => name === e.name).expenseParticipants);
+      return compareState(state).join('\n');
+    };
+    const extra = { ...person('extra@splitpro.test'), amount: 0, paid: null };
+    assert.match(
+      problemsAfter('Smoke equal', (people) => people.push(extra)),
+      /^"Smoke equal": shares is .*extra@/,
+    );
+    assert.match(
+      problemsAfter('Smoke two payers edited', (people) => people.push({ ...extra, paid: 500 })),
+      /payers is .*extra@/,
+    );
+    assert.match(
+      problemsAfter('Smoke equal', (people) => (people[0].paid = 3000)),
+      /^"Smoke equal": payers is /,
+    );
+    assert.match(
+      problemsAfter('Smoke equal', (people) => people.pop()),
+      /^"Smoke equal": shares is /,
     );
   });
 });
@@ -283,9 +391,123 @@ describe('store notes', () => {
     ]) {
       assert.deepEqual(extractWhatsNew(body), [], String(body));
     }
-    assert.deepEqual(extractWhatsNew("## What's new\n\nNone of the screens freeze anymore.\n"), [
+    for (const line of [
       'None of the screens freeze anymore.',
-    ]);
+      'No-fee settle ups.',
+      'No-one gets left out of a group invite.',
+      'No more freezing on launch.',
+    ]) {
+      assert.deepEqual(extractWhatsNew(`## What's new\n\n- ${line}\n`), [line]);
+    }
+  });
+});
+
+describe('smoke test: --skip-build', () => {
+  it('should record a pass only for the commit the app was built from', (t) => {
+    // The real smoke.mjs in a throwaway repo, with stand-ins for the build, server and devices.
+    const repo = mkdtempSync(path.join(tmpdir(), 'splitpro-smoke-'));
+    t.after(() => rmSync(repo, { recursive: true, force: true }));
+    const write = (file, text) => {
+      mkdirSync(path.dirname(path.join(repo, file)), { recursive: true });
+      writeFileSync(path.join(repo, file), text);
+    };
+    const scripts = fileURLToPath(new URL('..', import.meta.url));
+    cpSync(scripts, path.join(repo, 'mobile/scripts'), { recursive: true });
+    const apk = 'mobile/android/app/build/outputs/apk/release/app-release.apk';
+    write(
+      'mobile/scripts/smoke/native.mjs',
+      `import { cpSync, mkdirSync } from 'node:fs';
+      import path from 'node:path';
+      export const buildApp = (mobileDir) => {
+        const artifact = path.join(mobileDir, '..', '${apk}');
+        mkdirSync(path.dirname(artifact), { recursive: true });
+        cpSync(path.join(mobileDir, 'app.txt'), artifact);
+        return { artifact };
+      };`,
+    );
+    write(
+      'mobile/scripts/smoke/server.mjs',
+      'export const startServer = async () => ({ stop() {} });',
+    );
+    write('mobile/scripts/smoke/seed.mjs', '');
+    write('mobile/scripts/smoke/expectations.mjs', 'export const verifyServerState = () => [];');
+    write(
+      'mobile/scripts/smoke/devices.mjs',
+      `export const androidHome = () => process.env.ANDROID_HOME;
+      export const androidDevice = async () => ({ serial: 'fake', stop() {} });
+      export const installAndroid = () => {};
+      export const iosDevice = () => {};
+      export const installIos = () => {};`,
+    );
+    write('sdk/platform-tools/adb', '');
+    write('node_modules/x', '');
+    write('mobile/node_modules/x', '');
+    write('.gitignore', 'node_modules\nmobile/android\nsdk\nout\n');
+
+    const git = (...args) =>
+      execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...args], {
+        cwd: repo,
+        encoding: 'utf8',
+      }).trim();
+    const commitApp = (text) => {
+      write('mobile/app.txt', text);
+      git('add', '.');
+      git('commit', '-qm', text);
+      return git('rev-parse', 'HEAD');
+    };
+    const smoke = (...args) => {
+      const run = spawnSync(
+        process.execPath,
+        [
+          path.join(repo, 'mobile/scripts/smoke/smoke.mjs'),
+          '--platform',
+          'android',
+          '--no-report',
+          ...args,
+        ],
+        {
+          cwd: repo,
+          encoding: 'utf8',
+          env: {
+            ...process.env,
+            ANDROID_HOME: path.join(repo, 'sdk'),
+            JAVA_HOME: repo,
+            MAESTRO_BIN: '/usr/bin/true',
+            SMOKE_DATABASE_URL: 'unused',
+            SMOKE_OUT_DIR: path.join(repo, 'out'),
+            GITHUB_STEP_SUMMARY: '',
+          },
+        },
+      );
+      return run.stdout + run.stderr;
+    };
+    const recorded = (commit) => readMarker(commit, { cwd: repo })?.platforms.android.state;
+    const refused = (commit) => {
+      assert.match(smoke('--skip-build'), /isn't known to be from/);
+      assert.equal(recorded(commit), undefined);
+    };
+
+    git('init', '-q');
+    const built = commitApp('one');
+    smoke('--build-only');
+    assert.equal(recorded(built), undefined);
+    const log = smoke('--skip-build');
+    assert.equal(recorded(built), 'success', log);
+
+    // The app is still the last commit's.
+    refused(commitApp('two'));
+    // Built with uncommitted changes that are gone now.
+    write('mobile/app.txt', 'uncommitted');
+    smoke('--build-only');
+    git('checkout', '-q', '.');
+    refused(git('rev-parse', 'HEAD'));
+    // Built from this commit, then replaced by another build.
+    const replaced = commitApp('three');
+    smoke('--build-only');
+    write(apk, 'another build');
+    refused(replaced);
+    smoke();
+    assert.equal(recorded(replaced), 'success');
   });
 });
 

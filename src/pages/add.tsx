@@ -4,9 +4,7 @@ import { useRouter } from 'next/router';
 import React, { useEffect, useState } from 'react';
 import { AddOrEditExpensePage } from '~/components/AddExpense/AddExpensePage';
 import MainLayout from '~/components/Layout/MainLayout';
-import { env } from '~/env';
-import { isStorageConfigured } from '~/server/storage';
-import { isMultiPayerUiEnabled } from '~/server/featureFlags';
+import { useAppConfig } from '~/hooks/useAppConfig';
 import { LoadingSpinner } from '~/components/ui/spinner';
 import { getEditFormState, isCurrentForm, useAddExpenseStore } from '~/store/addStore';
 import { type NextPageWithUser } from '~/types';
@@ -23,12 +21,9 @@ type SeedKey = 'group' | 'friend' | 'expense';
 /** One add or edit form: the generation it belongs to, and which requested seeds have loaded. */
 type FormSeeds = { formKey: string; generation: number } & Record<SeedKey, boolean>;
 
-const AddPage: NextPageWithUser<{
-  isStorageConfigured: boolean;
-  enableSendingInvites: boolean;
-  enableMultiPayer: boolean;
-}> = ({ user, isStorageConfigured, enableSendingInvites, enableMultiPayer }) => {
+const AddPage: NextPageWithUser = ({ user }) => {
   const { t } = useTranslation();
+  const { data: config, isInitialLoading: isConfigLoading } = useAppConfig();
   const { setCurrentUser, selectGroup, setParticipants, resetState } = useAddExpenseStore(
     (s) => s.actions,
   );
@@ -144,11 +139,10 @@ const AddPage: NextPageWithUser<{
         <title>{t('nav.add_expense')}</title>
       </Head>
       <MainLayout hideAppBar>
-        {currentUser && isFormReady ? (
+        {currentUser && isFormReady && !isConfigLoading ? (
           <AddOrEditExpensePage
-            isStorageConfigured={isStorageConfigured}
-            enableSendingInvites={enableSendingInvites}
-            enableMultiPayer={enableMultiPayer}
+            isStorageConfigured={!!config?.storagePublicUrl}
+            enableSendingInvites={!!config?.invitesEnabled}
             expenseId={_expenseId}
           />
         ) : hasSeedError ? (
@@ -166,13 +160,3 @@ const AddPage: NextPageWithUser<{
 AddPage.auth = true;
 
 export default AddPage;
-
-export async function getServerSideProps() {
-  return {
-    props: {
-      isStorageConfigured: !!isStorageConfigured(),
-      enableSendingInvites: !!env.ENABLE_SENDING_INVITES,
-      enableMultiPayer: isMultiPayerUiEnabled(),
-    },
-  };
-}

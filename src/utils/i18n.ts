@@ -159,5 +159,3 @@ export function useEnglishOnly() {
     }
   }, []);
 }
-
-export default i18n;

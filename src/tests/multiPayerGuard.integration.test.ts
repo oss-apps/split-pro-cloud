@@ -236,3 +236,37 @@ void it('an old app can neither create a multi-payer expense nor change its mone
   assert.deepEqual({ ...after, meta: null }, { ...before, meta: null });
   await t.db.$disconnect();
 });
+
+void it('activity names everyone who paid, also to someone who paid nothing', async () => {
+  const t = await setup();
+  const { id } = await t.addDinner();
+  await t.newApp().user.addOrEditExpense({
+    ...t.dinner,
+    name: 'Taxi',
+    amount: 20,
+    payers: undefined,
+    participants: [
+      { userId: t.ana.id, amount: 10 },
+      { userId: t.cy.id, amount: -10 },
+    ],
+  });
+
+  // Cy paid nothing towards either.
+  const activity = await t.newApp(t.cy).user.getAllExpenses();
+  const payersOf = (name: string) =>
+    activity.find(({ expense }) => name === expense.name)!.expense.payers;
+  assert.equal(activity.find(({ expense }) => 'Dinner' === expense.name)!.expenseId, id);
+  assert.deepEqual(
+    payersOf('Dinner')
+      ?.map(({ userId, paid }) => [userId, paid])
+      .sort(([a], [b]) => a! - b!),
+    [
+      [t.ana.id, 8000],
+      [t.ben.id, 4000],
+      [t.cy.id, 0],
+      [t.dee.id, 0],
+    ],
+  );
+  assert.equal(payersOf('Taxi'), null);
+  await t.db.$disconnect();
+});

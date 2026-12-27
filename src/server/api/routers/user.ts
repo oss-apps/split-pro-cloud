@@ -15,7 +15,6 @@ import {
 } from '../services/splitService';
 import { betweenTwoWhere, movesMoneyBetween, withPayers } from '../services/expensePayers';
 import { MAX_EXPENSE_PEOPLE, MAX_SPLITWISE_FRIENDS, MAX_SPLITWISE_GROUPS } from '../inputLimits';
-import { isMultiPayerUiEnabled } from '~/server/featureFlags';
 import {
   assertCanSavePersonalExpense,
   canViewExpense,
@@ -27,7 +26,7 @@ import { randomUUID } from 'crypto';
 import { getDocumentUploadUrl, receiptBaseUrl, withSignedReceipt } from '~/server/storage';
 import { FILE_SIZE_LIMIT } from '~/lib/constants';
 import { sendInviteEmail } from '~/server/mailer';
-import { isValidPushSubscription, pushNotification } from '~/server/notification';
+import { getPushEndpoint, isValidPushSubscription, pushNotification } from '~/server/notification';
 import { DEVICE_PLATFORMS, isValidExpoPushToken } from '~/utils/expoPush';
 import { toFixedNumber, toUIString } from '~/utils/numbers';
 import { SplitwiseGroupSchema, SplitwiseUserSchema } from '~/types';
@@ -117,6 +116,20 @@ export const userRouter = createTRPCRouter({
       },
     });
 
+    // `balances` only has each friend's largest one. The app lists every open currency, by code.
+    const openByFriend = new Map<number, { currency: string; amount: number }[]>();
+    balancesRaw
+      .filter(({ amount }) => amount)
+      .sort((a, b) => a.currency.localeCompare(b.currency))
+      .forEach(({ friendId, currency, amount }) => {
+        const open = openByFriend.get(friendId);
+        if (open) {
+          open.push({ currency, amount });
+        } else {
+          openByFriend.set(friendId, [{ currency, amount }]);
+        }
+      });
+
     const balances = balancesRaw
       .reduce(
         (acc, current) => {
@@ -135,9 +148,17 @@ export const userRouter = createTRPCRouter({
           }
           return acc;
         },
-        [] as ((typeof balancesRaw)[number] & { hasMore?: boolean })[],
+        [] as ((typeof balancesRaw)[number] & {
+          hasMore?: boolean;
+          currencies?: { currency: string; amount: number }[];
+        })[],
       )
-      .sort((a, b) => Math.abs(b.amount) - Math.abs(a.amount));
+      .sort((a, b) => Math.abs(b.amount) - Math.abs(a.amount))
+      .map((balance) =>
+        balance.hasMore && balance.amount
+          ? { ...balance, currencies: openByFriend.get(balance.friendId) }
+          : balance,
+      );
 
     const cumulatedBalances = await db.balance.groupBy({
       by: ['currency'],
@@ -308,7 +329,7 @@ export const userRouter = createTRPCRouter({
     .query(async ({ input, ctx }) => {
       const expenses = await db.expense.findMany({
         where: {
-          ...betweenTwoWhere(ctx.session.user.id, input.friendId),
+          ...(await betweenTwoWhere(db, ctx.session.user.id, input.friendId)),
           AND: [
             {
               deletedBy: null,
@@ -331,7 +352,7 @@ export const userRouter = createTRPCRouter({
               ],
             },
           },
-          group: { select: { name: true } },
+          group: { select: { name: true, archivedAt: true } },
         },
       });
 
@@ -411,22 +432,23 @@ export const userRouter = createTRPCRouter({
   getRecentExpenseTargets: protectedProcedure.query(({ ctx }) => {
     const userId = ctx.session.user.id;
     return ctx.db.$queryRaw<{ kind: 'group' | 'friend'; id: number; name: string }[]>`
-      WITH targets AS (
+      WITH mine AS MATERIALIZED (
+        SELECT id, "groupId", "createdAt" FROM "Expense"
+        WHERE "addedBy" = ${userId} AND "deletedAt" IS NULL AND "splitType" <> 'SETTLEMENT'
+      ), targets AS (
         SELECT 'group' AS kind, g.id, g.name, e."createdAt"
         FROM "GroupUser" m
         JOIN "Group" g ON g.id = m."groupId"
-        JOIN "Expense" e ON e."groupId" = g.id
+        JOIN mine e ON e."groupId" = g.id
         WHERE m."userId" = ${userId} AND g."archivedAt" IS NULL
-          AND e."addedBy" = ${userId} AND e."deletedAt" IS NULL AND e."splitType" <> 'SETTLEMENT'
         UNION ALL
         SELECT 'friend', f.id, f.name, e."createdAt"
         FROM "ExpenseParticipant" me
-        JOIN "Expense" e ON e.id = me."expenseId"
+        JOIN mine e ON e.id = me."expenseId"
         JOIN "ExpenseParticipant" other ON other."expenseId" = e.id AND other."userId" <> me."userId"
         JOIN "Friendship" link ON link."userId" = me."userId" AND link."friendId" = other."userId"
         JOIN "User" f ON f.id = other."userId"
         WHERE me."userId" = ${userId} AND e."groupId" IS NULL AND f."deletedAt" IS NULL
-          AND e."addedBy" = ${userId} AND e."deletedAt" IS NULL AND e."splitType" <> 'SETTLEMENT'
       )
       SELECT kind, id, name FROM targets WHERE trim(name) <> ''
       GROUP BY kind, id, name ORDER BY max("createdAt") DESC, kind, id LIMIT 3
@@ -468,13 +490,16 @@ export const userRouter = createTRPCRouter({
       },
     });
 
-    const payers = await withPayers(
+    // `paid` is set on every row of an expense several people paid, yours included, so nothing has
+    // to be looked up for the rest (nearly all of them).
+    const severalPaid = await withPayers(
       db,
-      expenses.map((row) => ({ id: row.expenseId })),
+      expenses.filter((row) => null !== row.paid).map((row) => ({ id: row.expenseId })),
     );
-    return expenses.map((row, index) => ({
+    const payers = new Map(severalPaid.map((expense) => [expense.id, expense.payers]));
+    return expenses.map((row) => ({
       ...row,
-      expense: { ...row.expense, fileKey: null, payers: payers[index]!.payers },
+      expense: { ...row.expense, fileKey: null, payers: payers.get(row.expenseId) ?? null },
     }));
   }),
 
@@ -548,7 +573,9 @@ export const userRouter = createTRPCRouter({
           OR: [
             {
               userBalances: {
+                // Named again so the lookup uses the key instead of reading every balance
                 some: {
+                  userId: input.friendId,
                   friendId: ctx.session.user.id,
                 },
               },
@@ -556,6 +583,7 @@ export const userRouter = createTRPCRouter({
             {
               friendships: {
                 some: {
+                  userId: input.friendId,
                   friendId: ctx.session.user.id,
                 },
               },
@@ -566,6 +594,15 @@ export const userRouter = createTRPCRouter({
 
       return friend;
     }),
+
+  /**
+   * The endpoint of the one browser that gets this user's notifications (the last to turn them on),
+   * so the others can tell they don't.
+   */
+  getPushEndpoint: protectedProcedure.query(async ({ ctx }) => {
+    const saved = await db.pushNotification.findUnique({ where: { userId: ctx.session.user.id } });
+    return saved && getPushEndpoint(saved.subscription);
+  }),
 
   updatePushNotification: protectedProcedure
     .input(
@@ -726,13 +763,13 @@ export const userRouter = createTRPCRouter({
     return env.WEB_PUSH_PUBLIC_KEY;
   }),
 
-  /** What the native app needs from the server config, which the web reads in getServerSideProps. */
+  /** What the web and native apps need from the server config. */
   getAppConfig: protectedProcedure.query(() => ({
     categorySuggestions: !!env.TYPESAFE_API_KEY,
     invitesEnabled: env.ENABLE_SENDING_INVITES,
     storagePublicUrl: receiptBaseUrl(),
-    /** "Paid by: multiple people" in the app, on with the web's MULTI_PAYER_UI_ENABLED. */
-    multiPayerEnabled: isMultiPayerUiEnabled(),
+    /** "Paid by: multiple people". Always on, but installed apps read it and default to off. */
+    multiPayerEnabled: true,
   })),
 
   getAdConfig: protectedProcedure.query(() => {

@@ -1,24 +1,10 @@
-import { Globe } from 'lucide-react';
-import { AndroidLogo, AppleLogo } from '~/components/AppDownload';
 import { cn } from '~/lib/utils';
-import { type ChangelogPlatform, type ChangelogTag } from '~/lib/whatsNew';
+import { type ChangelogTag } from '~/lib/whatsNew';
 
 const TAG_STYLES: Record<ChangelogTag, string> = {
   New: 'bg-primary text-primary-foreground ring-primary',
   Improved: 'text-foreground ring-border',
   Fixed: 'text-positive ring-positive/40',
-};
-
-const PLATFORM_LABELS: Record<ChangelogPlatform, string> = {
-  web: 'Web',
-  ios: 'iPhone',
-  android: 'Android',
-};
-
-const PLATFORM_ICONS: Record<ChangelogPlatform, React.FC<{ className?: string }>> = {
-  web: Globe,
-  ios: AppleLogo,
-  android: AndroidLogo,
 };
 
 export const pillClass =
@@ -28,16 +14,6 @@ export const pillClass =
 export const TagPill: React.FC<{ tag: ChangelogTag; label?: string }> = ({ tag, label }) => (
   <span className={cn(pillClass, TAG_STYLES[tag])}>{label ?? tag}</span>
 );
-
-export const PlatformBadge: React.FC<{ platform: ChangelogPlatform }> = ({ platform }) => {
-  const Icon = PLATFORM_ICONS[platform];
-  return (
-    <span className={cn(pillClass, 'gap-1.5 pl-1.5 text-muted-foreground ring-border')}>
-      <Icon className="h-3 w-3 text-muted-foreground" />
-      {PLATFORM_LABELS[platform]}
-    </span>
-  );
-};
 
 /** Dec 11, 2026 */
 export const formatChangelogDate = (date: string, withYear = true, locale = 'en-US') =>

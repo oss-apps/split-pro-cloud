@@ -1080,16 +1080,17 @@ export const formatSplitShare = (splitShare: number | undefined) =>
   undefined === splitShare ? undefined : String(Math.round(splitShare * 100) / 100);
 
 /**
- * Whether "Paid by" offers several people: behind the `enabled` flag, for an expense (not a
- * payment) that doesn't repeat, with at least two people who can pay. An expense that several
- * people already paid always shows it, so it can be read and changed back.
+ * Whether "Paid by" offers several people: for an expense (not a payment) that doesn't repeat,
+ * with at least two people who can pay. An expense that several people already paid always shows
+ * it, so it can be read and changed back. The app passes `enabled` from the server's config, which
+ * is false until it loads.
  */
 export const canChooseSeveralPayers = (
   state: Pick<
     AddExpenseState,
     'payers' | 'splitType' | 'recurrence' | 'hasRecurringRule' | 'participants'
   >,
-  enabled: boolean,
+  enabled = true,
 ) =>
   !!state.payers?.length ||
   (enabled &&

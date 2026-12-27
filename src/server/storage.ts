@@ -124,24 +124,29 @@ export const withSignedReceipt = async <
 /** Only detach private references. Storage cleanup belongs exclusively to the daily sweep. */
 export const detachPrivateReceipts = async (tx: Prisma.TransactionClient, userId: number) => {
   const prefix = `${userId}/`;
+  const receipts = await tx.expense.findMany({
+    where: { deletedAt: null, fileKey: { not: null } },
+    select: { id: true, fileKey: true },
+  });
+  const own = receipts.filter(({ fileKey }) => receiptKey(fileKey)?.startsWith(prefix));
+  if (0 === own.length) return;
+
+  const ids = own.map(({ id }) => id);
   const other = { id: { not: userId }, deletedAt: null };
-  const inaccessible = {
-    NOT: { paidByUser: other },
-    expenseParticipants: { none: { user: other } },
-    // Explicitly include personal expenses: NULL groupId never matches a NOT IN subquery.
-    OR: [{ groupId: null }, { group: { groupUsers: { none: { user: other } } } }],
-  } satisfies Prisma.ExpenseWhereInput;
-  const where = { ...inaccessible, deletedAt: null, fileKey: { not: null } };
-  const candidates = await tx.expense.findMany({ where, select: { fileKey: true } });
-  const files = candidates.flatMap(({ fileKey }) =>
-    fileKey && receiptKey(fileKey)?.startsWith(prefix) ? [fileKey] : [],
-  );
-  if (files.length) {
-    await tx.expense.updateMany({
-      where: { ...where, fileKey: { in: files } },
-      data: { fileKey: null },
-    });
-  }
+  await tx.expense.updateMany({
+    where: {
+      id: { in: ids },
+      fileKey: { in: own.map(({ fileKey }) => fileKey!) },
+      deletedAt: null,
+      NOT: { paidByUser: other },
+      // Prisma turns `none` into NOT IN (every match in the table). Without the ids that is every
+      // participant there is, read again for each receipt: deleting an account took minutes.
+      expenseParticipants: { none: { expenseId: { in: ids }, user: other } },
+      // Explicitly include personal expenses: NULL groupId never matches a NOT IN subquery.
+      OR: [{ groupId: null }, { group: { groupUsers: { none: { user: other } } } }],
+    },
+    data: { fileKey: null },
+  });
 };
 
 export const receiptBucket = () => {

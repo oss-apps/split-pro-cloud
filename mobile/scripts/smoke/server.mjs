@@ -23,8 +23,6 @@ const serverEnv = (databaseUrl) => ({
   FROM_EMAIL: 'smoke@splitpro.test',
   REVIEW_LOGIN_EMAIL: SMOKE.email,
   REVIEW_LOGIN_CODE: SMOKE.code,
-  // "Paid by: multiple people", so the test covers it whatever production has.
-  MULTI_PAYER_UI_ENABLED: 'true',
   NEXT_TELEMETRY_DISABLED: '1',
 });
 

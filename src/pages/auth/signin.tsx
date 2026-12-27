@@ -26,15 +26,9 @@ import {
   FormDescription,
   FormField,
   FormItem,
-  FormLabel,
   FormMessage,
 } from '~/components/ui/form';
-import {
-  InputOTP,
-  InputOTPGroup,
-  InputOTPSeparator,
-  InputOTPSlot,
-} from '~/components/ui/input-otp';
+import { InputOTP, InputOTPGroup, InputOTPSlot } from '~/components/ui/input-otp';
 import { REGEXP_ONLY_DIGITS_AND_CHARS } from 'input-otp';
 import type { NextPageWithUser } from '~/types';
 import AddPage from '~/pages/add';
