@@ -102,15 +102,89 @@ void describe('changing the split type before entering an amount', () => {
     });
   });
 
-  void it('keeps the proportions of values typed without an amount', () => {
-    SPLIT_TYPES.filter((type) => SplitType.EQUAL !== type).forEach((splitType) => {
+  void it('keeps typed values as they are, in the smallest whole shares for percentages', () => {
+    const cases: [from: SplitType, typed: number[], to: SplitType, shown: number[]][] = [
+      [SplitType.SHARE, [30, 70], SplitType.PERCENTAGE, [30, 70]],
+      [SplitType.SHARE, [1, 3], SplitType.ADJUSTMENT, [1, 3]],
+      [SplitType.EXACT, [30, 70], SplitType.SHARE, [30, 70]],
+      [SplitType.ADJUSTMENT, [2, 5], SplitType.EXACT, [2, 5]],
+      [SplitType.PERCENTAGE, [50, 50], SplitType.SHARE, [1, 1]],
+      [SplitType.PERCENTAGE, [25, 75], SplitType.SHARE, [1, 3]],
+      [SplitType.PERCENTAGE, [0, 100], SplitType.SHARE, [0, 1]],
+      // No whole shares: 1 and 2.33 would only be nearly the same
+      [SplitType.PERCENTAGE, [30, 70], SplitType.SHARE, [30, 70]],
+      [SplitType.PERCENTAGE, [-100, 200], SplitType.SHARE, [-100, 200]],
+      [SplitType.PERCENTAGE, [0, 0], SplitType.SHARE, [0, 0]],
+    ];
+    cases.forEach(([from, typed, to, shown]) => {
       start(friend);
-      actions.setSplitType(SplitType.SHARE);
+      actions.setSplitType(from);
+      setShares(...typed);
+      actions.setSplitType(to);
+      assert.deepEqual(shares(), shown, `${from} ${typed.join()} as ${to}`);
+    });
+  });
+
+  void it('adds someone to the equal split on the screen, whatever was typed before', () => {
+    [SplitType.SHARE, SplitType.PERCENTAGE, SplitType.EXACT].forEach((splitType) => {
+      start(friend);
+      actions.setSplitType(splitType);
       setShares(1, 3);
+      actions.setSplitType(SplitType.EQUAL);
+      actions.addOrUpdateParticipant(third);
+      actions.setAmount(100);
+      assert.deepEqual(saved(), [66.66, -33.33, -33.33], splitType);
+    });
+  });
+
+  void it('starts even while someone in the split has no value yet', () => {
+    [SplitType.EQUAL, SplitType.SHARE, SplitType.PERCENTAGE].forEach((splitType) => {
+      start(friend);
+      actions.setSplitType(SplitType.EXACT);
+      actions.addOrUpdateParticipant({ ...state().participants[1]!, splitShare: 30 });
       actions.setSplitType(splitType);
       actions.setAmount(100);
-      assert.deepEqual(saved(), [75, -75], splitType);
+      assert.deepEqual(saved(), [50, -50], splitType);
     });
+    // But a 0 typed by hand leaves them out
+    start(friend);
+    actions.setSplitType(SplitType.EXACT);
+    setShares(5, 30);
+    setShares(0);
+    actions.setSplitType(SplitType.EQUAL);
+    actions.setAmount(100);
+    assert.deepEqual(saved(), [100, -100]);
+  });
+
+  void it('still leaves out who was unticked before an adjustment', () => {
+    [SplitType.EQUAL, SplitType.SHARE, SplitType.PERCENTAGE, SplitType.EXACT].forEach((type) => {
+      start(friend, third);
+      actions.addOrUpdateParticipant({ ...state().participants[2]!, splitShare: 0 });
+      actions.setSplitType(SplitType.ADJUSTMENT);
+      actions.addOrUpdateParticipant({ ...state().participants[1]!, splitShare: 5 });
+      actions.setSplitType(type);
+      actions.setAmount(100);
+      assert.deepEqual(saved(), [50, -50, 0], type);
+    });
+  });
+
+  void it('still leaves out a deleted member of a group after an adjustment', () => {
+    const deleted = { ...third, deletedAt: new Date() };
+    actions.selectGroup({ id: 1, defaultCurrency: 'USD' } as Group, [me, friend, deleted]);
+    actions.setSplitType(SplitType.ADJUSTMENT);
+    actions.addOrUpdateParticipant({ ...state().participants[1]!, splitShare: 5 });
+    actions.setSplitType(SplitType.EQUAL);
+    actions.setAmount(100);
+    assert.deepEqual(shares(), [1, 1, 0]);
+    assert.deepEqual(saved(), [50, -50]);
+  });
+
+  void it('shows even percentages with two decimals that add up', () => {
+    actions.addOrUpdateParticipant(third);
+    actions.setSplitType(SplitType.PERCENTAGE);
+    assert.deepEqual(shares(), [33.34, 33.33, 33.33]);
+    actions.addOrUpdateParticipant(fourth);
+    assert.deepEqual(shares(), [25, 25, 25, 25]);
   });
 
   void it('gives typed values back after looking at another type', () => {
@@ -136,24 +210,34 @@ void describe('changing the split type before entering an amount', () => {
     assert.equal(state().canSplitScreenClosed, false);
   });
 
-  void it('is the same for people added, removed or replaced, and another payer, afterwards', () => {
+  void it('stays even for people added, removed or replaced and another payer afterwards', () => {
     SPLIT_TYPES.forEach((splitType) => {
       start(friend);
       actions.setSplitType(splitType);
       actions.addOrUpdateParticipant(third);
-      actions.addOrUpdateParticipant(fourth);
-      actions.removeParticipant(third.id);
+      actions.removeParticipant(friend.id);
+      actions.replaceParticipant(third.id, fourth);
+      actions.addOrUpdateParticipant(friend);
+      actions.addOrUpdateParticipant(third);
+      actions.removeLastParticipant();
       actions.setPaidBy(friend);
       actions.setAmount(100);
-      assert.deepEqual(saved(), [-33.34, 66.67, -33.33], splitType);
-      actions.replaceParticipant(fourth.id, third);
-      actions.removeLastParticipant();
       assert.deepEqual(
         state().participants.map((p) => p.id),
-        [me.id, friend.id],
+        [me.id, fourth.id, friend.id],
       );
-      assert.deepEqual(saved(), [-50, 50], splitType);
+      assert.deepEqual(saved(), [-33.34, -33.33, 66.67], splitType);
     });
+  });
+
+  void it('leaves out whoever replaces someone who was left out', () => {
+    actions.addOrUpdateParticipant(third);
+    actions.addOrUpdateParticipant({ ...state().participants[2]!, splitShare: 0 });
+    actions.setSplitType(SplitType.ADJUSTMENT);
+    actions.replaceParticipant(third.id, fourth);
+    actions.setSplitType(SplitType.EQUAL);
+    actions.setAmount(100);
+    assert.deepEqual(saved(), [50, -50, 0]);
   });
 
   void it('takes the split along to a group', () => {
