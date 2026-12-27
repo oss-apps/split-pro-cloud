@@ -10,13 +10,23 @@ import { getNetForUser } from '~/utils/expenseLabels';
 import { orderPayers } from '~/utils/multiPayer';
 
 import { formatPayersPaid } from '@/components/expense/payersText';
-import { Avatar, Icon, type IconName, ListRow, Section, Text, icons } from '@/components/ui';
+import {
+  Avatar,
+  Icon,
+  type IconName,
+  ListRow,
+  Section,
+  Spinner,
+  Text,
+  icons,
+} from '@/components/ui';
 import { type RouterOutputs } from '@/lib/api';
 import { formatDate } from '@/lib/dates';
 import { compactMoney, compactSignedMoney } from '@/lib/money';
 import { balanceColor, colors, radii, spacing } from '@/theme/tokens';
 
-import { type ParticipantLine, getParticipantLines } from './expenseDetail';
+import { type DetailUser, type ParticipantLine, getParticipantLines } from './expenseDetail';
+import { type ListedExpense } from './listedExpense';
 import { ReceiptRow } from './ReceiptImage';
 import { ExpenseRecurringRule } from './RecurringRule';
 
@@ -45,7 +55,7 @@ const StatusNotice: React.FC<{ icon: IconName; title: string; description: strin
 );
 
 const PersonRow: React.FC<{
-  user: { id: number; name: string | null; email: string | null; image: string | null };
+  user: DetailUser;
   isYou: boolean;
   subtitle?: string;
   right: React.ReactNode;
@@ -55,13 +65,17 @@ const PersonRow: React.FC<{
   return (
     <ListRow
       left={
-        <Avatar
-          id={user.id}
-          name={user.name}
-          email={user.email}
-          image={user.image}
-          size={AVATAR_SIZE}
-        />
+        undefined === user.image ? (
+          <View style={styles.unknownPhoto} />
+        ) : (
+          <Avatar
+            id={user.id}
+            name={user.name}
+            email={user.email}
+            image={user.image}
+            size={AVATAR_SIZE}
+          />
+        )
       }
       title={isYou ? t('expense.payer_you') : nameOf(user)}
       subtitle={subtitle}
@@ -71,7 +85,10 @@ const PersonRow: React.FC<{
 };
 
 /** Shares stay neutral. A settlement received by the current user is money back. */
-const ShareRow: React.FC<{ line: ParticipantLine; expense: Expense }> = ({ line, expense }) => {
+const ShareRow: React.FC<{
+  line: ParticipantLine;
+  expense: Pick<Expense, 'currency' | 'deletedBy'>;
+}> = ({ line, expense }) => {
   const { t } = useTranslation();
   const amount = 'share' === line.kind ? line.share : line.amount;
   // A share is just an amount under "Split equally" & co; only a refund's is marked
@@ -103,18 +120,26 @@ const ShareRow: React.FC<{ line: ParticipantLine; expense: Expense }> = ({ line,
   );
 };
 
-/** The expense like a Wallet transaction: a header, then inset-grouped sections. */
-export const ExpenseDetails: React.FC<{ expense: Expense; userId: number }> = ({
-  expense,
+/**
+ * The expense like a Wallet transaction: a header, then inset-grouped sections. Until its details
+ * are loaded, what a list knows about it, with a spinner where the rest will come.
+ */
+export const ExpenseDetails: React.FC<{ expense: Expense | ListedExpense; userId: number }> = ({
+  expense: shown,
   userId,
 }) => {
   const { t } = useTranslation();
+  const details = 'addedByUser' in shown ? shown : undefined;
+  // A list that doesn't have everyone's share has you in it.
+  const isEveryone = !!shown.expenseParticipants;
+  const expense = { ...shown, expenseParticipants: shown.expenseParticipants ?? [] };
   const isSettlement = SplitType.SETTLEMENT === expense.splitType;
   const total = compactSignedMoney(expense.amount, expense.currency);
   const [expanded, setExpanded] = useState(false);
   const net = getNetForUser(expense, userId);
   const lines = getParticipantLines(expense, userId);
   const isInvolved =
+    !isEveryone ||
     userId === expense.paidBy ||
     expense.expenseParticipants.some((participant) => userId === participant.userId);
   // Several people paid: each with what they paid, who paid the most first.
@@ -305,30 +330,34 @@ export const ExpenseDetails: React.FC<{ expense: Expense; userId: number }> = ({
         </Section>
       ) : null}
 
-      {expense.recurringId ? <ExpenseRecurringRule ruleId={expense.recurringId} /> : null}
+      {details?.recurringId ? <ExpenseRecurringRule ruleId={details.recurringId} /> : null}
 
-      {expense.fileKey ? (
+      {details?.fileKey ? (
         <Section>
-          <ReceiptRow fileKey={expense.fileKey} />
+          <ReceiptRow fileKey={details.fileKey} />
         </Section>
       ) : null}
 
-      <View style={styles.footer}>
-        <Text variant="footnote" align="center">
-          {t('expense.detail.added_by', {
-            name: nameOf(expense.addedByUser),
-            date: formatDate(expense.createdAt),
-          })}
-        </Text>
-        {expense.updatedByUser ? (
+      {details ? (
+        <View style={styles.footer}>
           <Text variant="footnote" align="center">
-            {t('expense.detail.edited_by', {
-              name: nameOf(expense.updatedByUser),
-              date: formatDate(expense.updatedAt),
+            {t('expense.detail.added_by', {
+              name: nameOf(details.addedByUser),
+              date: formatDate(details.createdAt),
             })}
           </Text>
-        ) : null}
-      </View>
+          {details.updatedByUser ? (
+            <Text variant="footnote" align="center">
+              {t('expense.detail.edited_by', {
+                name: nameOf(details.updatedByUser),
+                date: formatDate(details.updatedAt),
+              })}
+            </Text>
+          ) : null}
+        </View>
+      ) : (
+        <Spinner />
+      )}
     </View>
   );
 };
@@ -365,6 +394,12 @@ const styles = StyleSheet.create({
     borderRadius: radii.section,
     borderCurve: 'continuous',
     backgroundColor: colors.secondaryGroupedBackground,
+  },
+  unknownPhoto: {
+    width: AVATAR_SIZE,
+    height: AVATAR_SIZE,
+    borderRadius: AVATAR_SIZE / 2,
+    backgroundColor: colors.fill,
   },
   footer: {
     gap: spacing[1],
