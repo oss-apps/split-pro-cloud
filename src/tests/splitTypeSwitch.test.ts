@@ -149,16 +149,16 @@ void describe('a share over the limit, or no share at all', () => {
     assert.equal(state().splitType, SplitType.SHARE);
   });
 
-  void it('allows a change without an amount, which keeps the values', () => {
+  void it('allows a change without an amount, which keeps uneven values', () => {
     actions.setAmount(100);
     actions.setSplitType(SplitType.EXACT);
-    setShares(0, 25_000_000);
+    setShares(1, 25_000_000);
     actions.setAmount(0);
     actions.setSplitType(SplitType.SHARE);
     assert.equal(state().splitType, SplitType.SHARE);
     assert.deepEqual(
       state().participants.map((p) => p.splitShare),
-      [0, 25_000_000],
+      [1, 25_000_000],
     );
   });
 });

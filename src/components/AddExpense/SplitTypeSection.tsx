@@ -63,9 +63,6 @@ const SplitExpenseForm: React.FC = () => {
   const isWaitingForInvite = useAddExpenseStore(isSplitWaitingForInvite);
   const canSwitchType = useAddExpenseStore(canSwitchSplitType);
   const { setSplitType } = useAddExpenseStore((s) => s.actions);
-  // The inputs read their values once. They start over when someone joins or leaves, e.g. an invite
-  // that fails, as that can change everyone's.
-  const peopleKey = useAddExpenseStore((s) => s.participants.map((p) => p.id).join());
 
   return (
     <fieldset disabled={isWaitingForInvite} className="disabled:opacity-60">
@@ -100,16 +97,16 @@ const SplitExpenseForm: React.FC = () => {
           <SplitEqualSection />
         </TabsContent>
         <TabsContent value={SplitType.PERCENTAGE}>
-          <SplitByPercentageSection key={peopleKey} />
+          <SplitByPercentageSection />
         </TabsContent>
         <TabsContent value={SplitType.EXACT}>
-          <SplitByAmountSection key={peopleKey} />
+          <SplitByAmountSection />
         </TabsContent>
         <TabsContent value={SplitType.SHARE}>
-          <SplitByShareSection key={peopleKey} />
+          <SplitByShareSection />
         </TabsContent>
         <TabsContent value={SplitType.ADJUSTMENT}>
-          <SplitByAdjustmentSection key={peopleKey} />
+          <SplitByAdjustmentSection />
         </TabsContent>
       </Tabs>
     </fieldset>

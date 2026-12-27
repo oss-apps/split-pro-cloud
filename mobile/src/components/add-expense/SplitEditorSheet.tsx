@@ -249,7 +249,6 @@ export const SplitEditorSheet: React.FC = () => {
   const keyboardHeight = useKeyboardRoom();
 
   const canSwitchType = useAddExpenseStore(canSwitchSplitType);
-  const peopleKey = useAddExpenseStore((s) => s.participants.map((p) => p.id).join());
   const { canConfirm, canDismiss } = useAddExpenseStore(useShallow(getSplitEditorClosing));
 
   const editableType = SplitType.SETTLEMENT === splitType ? SplitType.EQUAL : splitType;
@@ -303,9 +302,8 @@ export const SplitEditorSheet: React.FC = () => {
         ]}
       >
         <SplitInputs
-          // Starts over once an invite returned: its value may have gone to someone in the form. And
-          // when someone joins or leaves, as that can change everyone's values.
-          key={`${splitType}-${isWaitingForInvite}-${peopleKey}`}
+          // Starts over once an invite returned: its value may have gone to someone in the form
+          key={`${splitType}-${isWaitingForInvite}`}
           splitType={editableType}
           disabled={isWaitingForInvite}
         />
