@@ -29,7 +29,7 @@ import { SHARE_TONE_CLASS, getNetForUser, getNetShareLabel } from '~/utils/expen
 import Link from 'next/link';
 import { RowList } from '~/components/ui/row-list';
 import { CategoryIcon } from '~/components/ui/categoryIcons';
-import { env } from '~/env';
+import { useAppConfig } from '~/hooks/useAppConfig';
 import { Fragment, useCallback, useState } from 'react';
 import { DateColumn, MonthHeader } from '~/components/Expense/ExpenseListDate';
 import { isNewMonth } from '~/utils/dates';
@@ -55,9 +55,8 @@ import { useTranslation } from 'react-i18next';
 import { formatMonthDayYear } from '~/utils/i18nMessages';
 import { ExpenseSearch, useExpenseSearch } from '~/components/Expense/ExpenseSearch';
 
-const BalancePage: NextPageWithUser<{
-  enableSendingInvites: boolean;
-}> = ({ user, enableSendingInvites }) => {
+const BalancePage: NextPageWithUser = ({ user }) => {
+  const enableSendingInvites = !!useAppConfig().data?.invitesEnabled;
   const { t, i18n } = useTranslation();
   const router = useRouter();
   const groupId = parseInt(router.query.groupId as string);
@@ -542,11 +541,3 @@ const BalancePage: NextPageWithUser<{
 BalancePage.auth = true;
 
 export default BalancePage;
-
-export async function getServerSideProps() {
-  return {
-    props: {
-      enableSendingInvites: env.ENABLE_SENDING_INVITES,
-    },
-  };
-}
