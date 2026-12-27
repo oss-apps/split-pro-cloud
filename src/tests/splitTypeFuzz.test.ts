@@ -2,10 +2,12 @@
  * Random use of the add form, compared after every step with main's store (./fixtures/mainAddStore):
  * it must save the same, or refuse alike. Without an amount, entering one must.
  *
- * Only one thing may differ: changing the split type without an amount. Main took over every number,
+ * What may differ is changing the split type without an amount. Main took over every number,
  * so with nothing typed the split was uneven, and someone without a value was left out. There the
  * split must be the even one worked out here, and stay even when people are added or removed.
  * An even split on the screen is one with nothing typed, whoever made it so.
+ * Also, exact amounts must all be entered, and even percentages that lose someone stay even, where
+ * main had them add up to less than 100.
  *
  * After such a difference one run continues with main's store on the same screen, so everything after
  * it is compared too. The other never copies a value: it compares again once both must be the same.
@@ -107,8 +109,9 @@ const stepArb = fc.oneof(
   },
   { weight: 2, arbitrary: step('add', person) },
   { weight: 2, arbitrary: step('remove', person) },
-  { weight: 1, arbitrary: step('invite', person) },
-  { weight: 1, arbitrary: step('return', person) },
+  { weight: 3, arbitrary: step('invite', person) },
+  { weight: 3, arbitrary: step('return', person) },
+  { weight: 2, arbitrary: step('fail', person) },
   { weight: 1, arbitrary: step('group', fc.constant({})) },
   { weight: 1, arbitrary: step('edit', fc.record({ stored: fc.constantFrom(...STORED) })) },
 );
@@ -185,6 +188,28 @@ const FOUND: [Step[], number][] = [
   [[type(SHARE), change(0, 3), type(EQUAL), { do: 'add', person: 2 }], 1],
   [[type(EXACT), change(1, 30), type(EQUAL)], 1],
   [[change(2, 0), type(ADJUSTMENT), change(1, 5), type(EQUAL)], 2],
+  // An exact amount for one of two
+  [[type(EXACT), change(0, 100), amounts(100)], 1],
+  [[type(EXACT), amounts(90), change(1, 90), change(0, 0)], 1],
+  // An invite in even percentages that is someone already there, or fails
+  [[type(PERCENTAGE), { do: 'invite', person: 1 }, { do: 'return', person: 1 }], 1],
+  [[type(PERCENTAGE), { do: 'invite', person: 2 }, amounts(90), { do: 'fail', person: 2 }], 1],
+  [
+    [
+      type(PERCENTAGE),
+      { do: 'invite', person: 2 },
+      amounts(90),
+      change(0, 50),
+      change(1, 30),
+      { do: 'fail', person: 2 },
+    ],
+    1,
+  ],
+  // Exact thirds stay as they are when someone without a part leaves
+  [[amounts(1234.56), type(PERCENTAGE), { do: 'add', person: 3 }, { do: 'remove', person: 3 }], 2],
+  // Everyone unticked, and someone added to adjustments of 0
+  [[change(0, 0), change(1, 0), type(ADJUSTMENT), type(EQUAL)], 1],
+  [[amounts(90), type(ADJUSTMENT), amounts(0), { do: 'add', person: 2 }, type(EQUAL)], 1],
 ];
 
 const isEvenScreen = (splitType: SplitType, values: Values) => {
@@ -215,7 +240,15 @@ const saveWith = (store: Store, amount: number) => {
 };
 
 const run = (copiesValues: boolean) => {
-  const seen = { compared: 0, saved: 0, even: 0, typedKept: 0, ticksKept: 0, comparedAgain: 0 };
+  const seen = {
+    compared: 0,
+    saved: 0,
+    even: 0,
+    rebalanced: 0,
+    typedKept: 0,
+    ticksKept: 0,
+    comparedAgain: 0,
+  };
 
   const property = fc.property(
     fc.array(stepArb, { minLength: 2, maxLength: 14 }),
@@ -277,6 +310,18 @@ const run = (copiesValues: boolean) => {
           );
           assert.deepEqual(ours, theirs, 'values');
         }
+        if (EXACT === splitType && valuesOf(pr).some(([, value]) => undefined === value)) {
+          // Main read an exact amount that wasn't entered as 0. The stored amount of an expense that
+          // is edited brings back its stored split, where all are entered.
+          (0 === amount ? [100, 90, 30, 0.05] : [amount]).forEach((entered) => {
+            const isStored = current.matchesEditSnapshot({
+              ...current.useAddExpenseStore.getState(),
+              amount: entered,
+            });
+            assert.deepEqual(saveWith(pr, entered), isStored ? saveWith(main, entered) : 'refused');
+          });
+          return;
+        }
         // Selecting a group keeps a split changed by hand, which main's may not have been
         const isSameType = splitType === stateOf(main).splitType;
         if (!isSame && EQUAL === splitType && isSameType) {
@@ -313,13 +358,16 @@ const run = (copiesValues: boolean) => {
         if (participants.some((p) => p.id === user.id)) {
           return;
         }
-        const isEven = 0 === amount && EQUAL !== splitType && isEvenScreen(splitType, valuesOf(pr));
-        if (isEven) {
-          readZeroAdjustments();
-        }
+        const isAnyoneIn = valuesOf(pr).some(([, value]) => 0 !== value);
+        const isEven =
+          0 === amount &&
+          EQUAL !== splitType &&
+          isAnyoneIn &&
+          isEvenScreen(splitType, valuesOf(pr));
         act((store) => stateOf(store).actions.addOrUpdateParticipant(user));
-        // With an amount, someone added to another type than an equal split starts at 0
-        isIn.set(user.id, 0 === amount || EQUAL === splitType);
+        // With an amount, or nobody in the split, someone added to another type than an equal split
+        // starts at 0
+        isIn.set(user.id, EQUAL === splitType || (0 === amount && isAnyoneIn));
         if (isEven) {
           keepsEven();
         } else {
@@ -334,12 +382,24 @@ const run = (copiesValues: boolean) => {
         seen.even += 1;
         differ();
       };
-      const readZeroAdjustments = () => {
+      /** Someone leaves. Even percentages that lose a part are worked out again, no other value. */
+      const leave = (id: number, action: (store: Store) => void) => {
         const { splitType } = stateOf(pr);
-        // Adjustments of 0 for everyone are a split between everyone
-        if (ADJUSTMENT === splitType && valuesOf(pr).every(([, value]) => 0 === value)) {
-          isIn = new Map(valuesOf(pr).map(([id]) => [id, true]));
+        const values = valuesOf(pr);
+        const isRebalanced =
+          PERCENTAGE === splitType && isIn.get(id) && isEvenScreen(splitType, values);
+        act(action);
+        isIn.delete(id);
+        if (isRebalanced) {
+          keepsEven();
+          seen.rebalanced += 1;
+          return;
         }
+        assert.deepEqual(
+          valuesOf(pr),
+          values.filter(([other]) => other !== id),
+          'someone leaving changed a value',
+        );
       };
 
       const changeType = (to: SplitType) => {
@@ -353,9 +413,7 @@ const run = (copiesValues: boolean) => {
         }
         const values = valuesOf(pr);
         const hasNoValue = values.some(([, value]) => undefined === value);
-        const isWorkedOut =
-          0 !== amount && !(EXACT === from && hasNoValue && !before.canSplitScreenClosed);
-        readZeroAdjustments();
+        const isWorkedOut = 0 !== amount && !(EXACT === from && hasNoValue);
         act((store) => stateOf(store).actions.setSplitType(to));
         if (isWorkedOut) {
           // From what everyone owes, by the same code
@@ -403,18 +461,8 @@ const run = (copiesValues: boolean) => {
       };
 
       const remove = (id: number) => {
-        const { amount, splitType, participants } = stateOf(pr);
-        if (me.id === id || !participants.some((p) => p.id === id)) {
-          return;
-        }
-        const isEven = 0 === amount && EQUAL !== splitType && isEvenScreen(splitType, valuesOf(pr));
-        if (isEven) {
-          readZeroAdjustments();
-        }
-        act((store) => stateOf(store).actions.removeParticipant(id));
-        isIn.delete(id);
-        if (isEven) {
-          keepsEven();
+        if (me.id !== id && stateOf(pr).participants.some((p) => p.id === id)) {
+          leave(id, (store) => stateOf(store).actions.removeParticipant(id));
         }
       };
 
@@ -456,15 +504,17 @@ const run = (copiesValues: boolean) => {
           takeEarlierValues(giveBack);
           return;
         }
+        if (wasIn && isAlready) {
+          leave(invite.id, giveBack);
+          return;
+        }
         act(giveBack);
         if (!wasIn) {
           return;
         }
-        if (!isAlready) {
-          isIn.set(user.id, isIn.get(invite.id)!);
-          if (setByHand.has(invite.id)) {
-            setByHand.add(user.id);
-          }
+        isIn.set(user.id, isIn.get(invite.id)!);
+        if (setByHand.has(invite.id)) {
+          setByHand.add(user.id);
         }
         isIn.delete(invite.id);
       };
@@ -495,6 +545,9 @@ const run = (copiesValues: boolean) => {
           case 'remove':
             remove(users[next.person]!.id);
             break;
+          case 'fail':
+            remove(toInvite(users[next.person]!).id);
+            break;
           case 'return':
             giveAccountBack(users[next.person]!);
             break;
@@ -518,10 +571,11 @@ const run = (copiesValues: boolean) => {
   fc.assert(property, { ...fcOptions(RUNS), examples: FOUND });
 
   // It must reach what it checks, which a shorter run can't promise
-  const { comparedAgain, ...always } = seen;
+  const { comparedAgain, rebalanced, ...always } = seen;
   assert.ok(
     RUNS > fcRuns(RUNS) ||
       (Object.values(always).every((count) => 100 < count) &&
+        10 < rebalanced &&
         (copiesValues || 100 < comparedAgain)),
     JSON.stringify(seen),
   );

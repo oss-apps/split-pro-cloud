@@ -342,6 +342,10 @@ const splitWithParticipants = (
 
 const isInSplit = (participant: Participant) => 0 !== participant.splitShare;
 
+/** Whether someone's exact amount wasn't entered. A 0 was, and only then do they owe nothing. */
+const isExactAmountMissing = (participants: Array<Participant>, splitType: SplitType) =>
+  SplitType.EXACT === splitType && participants.some((p) => undefined === p.splitShare);
+
 /** Whether the values are those of an even split between whoever is in it, so nothing was typed. */
 const isEvenSplit = (participants: Array<Participant>, splitType: SplitType) => {
   const values = participants.filter(isInSplit).map((p) => p.splitShare);
@@ -367,12 +371,8 @@ const isEvenSplit = (participants: Array<Participant>, splitType: SplitType) => 
 };
 
 /** Everyone who is in the split with 1, as in an equal split, and everyone else with 0. */
-const toEqualShares = (participants: Array<Participant>, splitType: SplitType) => {
-  // Adjustments of 0 for everyone are an even split between everyone
-  const isEveryoneIn =
-    SplitType.ADJUSTMENT === splitType && participants.every((p) => 0 === p.splitShare);
-  return participants.map((p) => ({ ...p, splitShare: isEveryoneIn || isInSplit(p) ? 1 : 0 }));
-};
+const toEqualShares = (participants: Array<Participant>) =>
+  participants.map((p) => ({ ...p, splitShare: isInSplit(p) ? 1 : 0 }));
 
 /** Shares of 1 and 0 as an even split of another type, which has no amounts yet. */
 const fromEqualShares = (
@@ -409,7 +409,7 @@ const convertSplitValues = (
     return participants;
   }
   if (SplitType.EQUAL === to) {
-    return toEqualShares(participants, from);
+    return toEqualShares(participants);
   }
   // Amounts typed for some aren't proportions yet: whoever has none would owe nothing
   const leavesSomeoneOut =
@@ -417,22 +417,43 @@ const convertSplitValues = (
     (SplitType.SHARE === to || SplitType.PERCENTAGE === to) &&
     participants.some((p) => undefined === p.splitShare);
   return isEvenSplit(participants, from) || leavesSomeoneOut
-    ? fromEqualShares(toEqualShares(participants, from), to)
+    ? fromEqualShares(toEqualShares(participants), to)
     : participants;
 };
 
-/** Adds or removes people. Without an amount, an even split stays even. */
-const updatePeople = (
-  state: AddExpenseState,
-  update: (participants: Array<Participant>, splitType: SplitType) => Array<Participant>,
-) => {
+/** Adds someone. Without an amount, an even split stays even between whoever is in it. */
+const addPerson = (state: AddExpenseState, user: User) => {
   const { amount, participants, splitType } = state;
+  if (SplitType.EQUAL === splitType) {
+    return splitWithParticipants(state, [...participants, { ...user, splitShare: 1 }]);
+  }
+  // With nobody in the split they start out of it too, or they would owe everything
+  if (0 !== amount || !participants.some(isInSplit)) {
+    return splitWithParticipants(state, [...participants, { ...user, splitShare: 0 }]);
+  }
+  const people = [...participants, { ...user, splitShare: undefined }];
   return splitWithParticipants(
     state,
-    0 === amount && SplitType.EQUAL !== splitType && isEvenSplit(participants, splitType)
-      ? fromEqualShares(update(toEqualShares(participants, splitType), SplitType.EQUAL), splitType)
-      : update(participants, splitType),
+    isEvenSplit(participants, splitType)
+      ? fromEqualShares(toEqualShares(people), splitType)
+      : people,
   );
+};
+
+/**
+ * The people left without `userId`. Even percentages are worked out again when they lose a part, or
+ * they wouldn't add up to 100 anymore. Those changed by hand stay as they are.
+ */
+const withoutPerson = (
+  { participants, splitType }: Pick<AddExpenseState, 'participants' | 'splitType'>,
+  userId: number,
+) => {
+  const people = participants.filter((p) => p.id !== userId);
+  return SplitType.PERCENTAGE === splitType &&
+    participants.some((p) => p.id === userId && isInSplit(p)) &&
+    isEvenSplit(participants, splitType)
+    ? fromEqualShares(toEqualShares(people), splitType)
+    : people;
 };
 
 /** The split as changed by hand, kept while it is one a group could also use as its default. */
@@ -698,14 +719,9 @@ export const useAddExpenseStore = create<AddExpenseState>()((set) => ({
           return {};
         }
 
-        // Without an amount nobody owes anything to work the new values out from. The same while exact
-        // amounts don't add up yet because someone has no value.
-        if (
-          0 === state.amount ||
-          (SplitType.EXACT === state.splitType &&
-            !state.canSplitScreenClosed &&
-            state.participants.some((p) => undefined === p.splitShare))
-        ) {
+        // Without an amount nobody owes anything to work the new values out from, nor while someone's
+        // exact amount is still to be entered
+        if (0 === state.amount || isExactAmountMissing(state.participants, state.splitType)) {
           const participants = convertSplitValues(state.participants, state.splitType, splitType);
           return withEditSnapshot(state, {
             splitType,
@@ -816,13 +832,7 @@ export const useAddExpenseStore = create<AddExpenseState>()((set) => ({
         const participants = [...state.participants];
         const userIndex = participants.findIndex((p) => p.id === user.id);
         if (userIndex === -1) {
-          return updatePeople(state, (people, splitType) => [
-            ...people,
-            {
-              ...user,
-              splitShare: SplitType.EQUAL === splitType ? 1 : 0 === state.amount ? undefined : 0,
-            },
-          ]);
+          return addPerson(state, user);
         }
 
         if (isSplitWaitingForInvite(state)) {
@@ -857,16 +867,12 @@ export const useAddExpenseStore = create<AddExpenseState>()((set) => ({
       }),
     removeLastParticipant: () => {
       set((state) => {
-        if (state.participants.length === 1) return {};
         const removed = state.participants.at(-1);
+        if (!removed || state.participants.length === 1) return {};
         return {
-          ...updatePeople(state, (people) => people.slice(0, -1)),
-          manualSplit: removed
-            ? moveInManualSplit(state.manualSplit, removed.id)
-            : state.manualSplit,
-          unreadableSplit: removed
-            ? moveUnreadableSplit(state.unreadableSplit, removed.id)
-            : state.unreadableSplit,
+          ...splitWithParticipants(state, withoutPerson(state, removed.id)),
+          manualSplit: moveInManualSplit(state.manualSplit, removed.id),
+          unreadableSplit: moveUnreadableSplit(state.unreadableSplit, removed.id),
         };
       });
     },
@@ -880,7 +886,7 @@ export const useAddExpenseStore = create<AddExpenseState>()((set) => ({
         }
 
         return {
-          ...updatePeople(state, (people) => people.filter((p) => p.id !== userId)),
+          ...splitWithParticipants(state, withoutPerson(state, userId)),
           manualSplit,
           pendingInviteSplit,
           unreadableSplit,
@@ -896,15 +902,11 @@ export const useAddExpenseStore = create<AddExpenseState>()((set) => ({
         // Keeps the position, split value and payer choice. If they were already added, the
         // placeholder just goes away.
         const isAlreadyParticipant = state.participants.some((p) => p.id === user.id);
-        const participants = state.participants.flatMap((p) => {
-          if (p.id !== fromId) {
-            return [p];
-          }
-
-          return isAlreadyParticipant
-            ? []
-            : [{ ...user, splitShare: p.splitShare, amount: p.amount }];
-        });
+        const participants = isAlreadyParticipant
+          ? withoutPerson(state, fromId)
+          : state.participants.map((p) =>
+              p.id === fromId ? { ...user, splitShare: p.splitShare, amount: p.amount } : p,
+            );
         const paidBy = state.paidBy?.id === fromId ? user : state.paidBy;
 
         return {
@@ -1059,7 +1061,8 @@ const computeNets = (
   return {
     nets,
     fits,
-    canSplitScreenClosed: result.canSplitScreenClosed,
+    canSplitScreenClosed:
+      result.canSplitScreenClosed && !isExactAmountMissing(participants, splitType),
     tooLarge: !fits || (!result.canSplitScreenClosed && !!result.tooLarge),
   };
 };

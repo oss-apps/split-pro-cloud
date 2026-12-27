@@ -258,6 +258,75 @@ void describe('changing the split type before entering an amount', () => {
     assert.deepEqual(saved(), [60, -30, -30]);
   });
 
+  void it('keeps even percentages at 100 when an invite is someone already there, or fails', () => {
+    const invite = { ...friend, id: -9 };
+    const leave: [string, () => void][] = [
+      ['already there', () => actions.replaceParticipant(invite.id, friend)],
+      ['failed', () => actions.removeParticipant(invite.id)],
+      ['removed last', () => actions.removeLastParticipant()],
+    ];
+    leave.forEach(([how, invited]) =>
+      [true, false].forEach((isAmountFirst) => {
+        start(friend);
+        actions.setSplitType(SplitType.PERCENTAGE);
+        actions.addOrUpdateParticipant(invite);
+        assert.deepEqual(shares(), [33.34, 33.33, 33.33]);
+        if (isAmountFirst) {
+          actions.setAmount(100);
+        }
+        invited();
+        actions.setAmount(100);
+        assert.deepEqual(shares(), [50, 50], how);
+        assert.deepEqual(saved(), [50, -50], how);
+      }),
+    );
+  });
+
+  void it('leaves percentages changed while an invite was pending as they are', () => {
+    const invite = { ...third, id: -9 };
+    actions.setSplitType(SplitType.PERCENTAGE);
+    actions.addOrUpdateParticipant(invite);
+    actions.setAmount(100);
+    setShares(50, 30, 20);
+    actions.removeParticipant(invite.id);
+    assert.deepEqual(shares(), [50, 30]);
+    assert.equal(state().canSplitScreenClosed, false);
+
+    start(friend);
+    actions.setSplitType(SplitType.PERCENTAGE);
+    actions.addOrUpdateParticipant(invite);
+    actions.setAmount(100);
+    setShares(60, 40, 0);
+    actions.replaceParticipant(invite.id, friend);
+    assert.deepEqual(saved(), [40, -40]);
+  });
+
+  void it('leaves everyone out who was unticked, also after an adjustment', () => {
+    SPLIT_TYPES.forEach((splitType) => {
+      start(friend);
+      setShares(0, 0);
+      actions.setSplitType(SplitType.ADJUSTMENT);
+      actions.setSplitType(splitType);
+      actions.setSplitType(SplitType.EQUAL);
+      assert.deepEqual(shares(), [0, 0], splitType);
+      actions.setAmount(100);
+      assert.equal(state().canSplitScreenClosed, false, splitType);
+    });
+  });
+
+  void it('does not have only the person added owe everything after adjustments of 0', () => {
+    actions.setAmount(90);
+    actions.setSplitType(SplitType.ADJUSTMENT);
+    actions.setAmount(0);
+    actions.addOrUpdateParticipant(third);
+    actions.setAmount(90);
+    assert.deepEqual(saved(), [60, -30, -30]);
+    actions.setAmount(0);
+    actions.setSplitType(SplitType.EQUAL);
+    actions.setAmount(90);
+    assert.equal(state().canSplitScreenClosed, false);
+  });
+
   void it('keeps a value changed by hand when the amount changes', () => {
     actions.setSplitType(SplitType.EXACT);
     actions.setAmount(100);
