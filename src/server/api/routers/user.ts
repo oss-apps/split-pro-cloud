@@ -468,13 +468,16 @@ export const userRouter = createTRPCRouter({
       },
     });
 
-    const payers = await withPayers(
+    // `paid` is set on every row of an expense several people paid, yours included, so nothing has
+    // to be looked up for the rest (nearly all of them).
+    const severalPaid = await withPayers(
       db,
-      expenses.map((row) => ({ id: row.expenseId })),
+      expenses.filter((row) => null !== row.paid).map((row) => ({ id: row.expenseId })),
     );
-    return expenses.map((row, index) => ({
+    const payers = new Map(severalPaid.map((expense) => [expense.id, expense.payers]));
+    return expenses.map((row) => ({
       ...row,
-      expense: { ...row.expense, fileKey: null, payers: payers[index]!.payers },
+      expense: { ...row.expense, fileKey: null, payers: payers.get(row.expenseId) ?? null },
     }));
   }),
 
