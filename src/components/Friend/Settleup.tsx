@@ -3,6 +3,7 @@ import { emptyCopy, emptyNotice } from '~/utils/emptyStates';
 import React from 'react';
 import { ArrowLeftRight } from 'lucide-react';
 import clsx from 'clsx';
+import { nanoid } from 'nanoid';
 import { Button } from '../ui/button';
 import { AppDrawer, DrawerClose } from '../ui/drawer';
 import { type User } from '@prisma/client';
@@ -22,6 +23,7 @@ import {
   resolveSelection,
 } from '~/utils/settleUp';
 import { parseDateInput } from '~/utils/dates';
+import { type DraftKey, keyForDraft } from '~/utils/draftKey';
 import { type TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { translateMessage } from '~/utils/i18nMessages';
@@ -98,6 +100,8 @@ export const SettleUp: React.FC<{
   const addExpenseMutation = api.user.addOrEditExpense.useMutation();
   const addGroupExpenseMutation = api.group.addOrEditExpense.useMutation();
   const utils = api.useUtils();
+  // Saving the same payment again after an error reuses its key, so it's recorded once
+  const draftKey = React.useRef<DraftKey | null>(null);
 
   function saveExpense() {
     if (!canSave || !breakdown || !selectedDestination) {
@@ -106,6 +110,7 @@ export const SettleUp: React.FC<{
 
     const callbacks = {
       onSuccess: () => {
+        draftKey.current = null;
         utils.user.invalidate().catch(console.error);
         utils.group.invalidate().catch(console.error);
       },
@@ -124,10 +129,17 @@ export const SettleUp: React.FC<{
       friendId: friend.id,
       expenseDate: parseDateInput(date),
     });
+    // With the balance it was for: once that shows the payment, the same one again is a new one.
+    draftKey.current = keyForDraft(
+      draftKey.current,
+      JSON.stringify([settlement, selectedDestination.amount]),
+      nanoid,
+    );
+    const clientKey = draftKey.current.key;
     if ('group' === settlement.kind) {
-      addGroupExpenseMutation.mutate(settlement.payment, callbacks);
+      addGroupExpenseMutation.mutate({ ...settlement.payment, clientKey }, callbacks);
     } else {
-      addExpenseMutation.mutate(settlement.payment, callbacks);
+      addExpenseMutation.mutate({ ...settlement.payment, clientKey }, callbacks);
     }
   }
 

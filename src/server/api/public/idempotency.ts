@@ -22,6 +22,13 @@ export const IDEMPOTENCY_TTL_MS = 24 * 60 * 60_000;
 /** A claim this old without a result belongs to a request that died before committing anything. */
 const ABANDONED_AFTER_MS = 5 * 60_000;
 
+export type ClaimOptions = {
+  /** Put before the stored key, so keys from different callers never meet. */
+  keyPrefix?: string;
+  /** When a claim without a result may be taken over; safe at any age, see above. */
+  abandonedAfterMs?: number;
+};
+
 export const idempotencyKeySchema = z
   .string()
   .min(1)
@@ -32,6 +39,9 @@ export const idempotencyKeySchema = z
 const canonical = (value: unknown): unknown => {
   if (Array.isArray(value)) {
     return value.map(canonical);
+  }
+  if (value instanceof Date) {
+    return value.toISOString();
   }
   if (value && 'object' === typeof value) {
     return Object.fromEntries(
@@ -56,16 +66,20 @@ export type Claim =
 /** Claims a key for this request, or returns the result to replay. */
 export const claimIdempotencyKey = async (
   userId: number,
-  key: string,
+  rawKey: string,
   operation: string,
   requestHash: string,
+  options: ClaimOptions = {},
 ): Promise<Claim> => {
-  const parsed = idempotencyKeySchema.safeParse(key);
+  const parsed = idempotencyKeySchema.safeParse(rawKey);
   if (!parsed.success) {
     throw new ApiError('invalid_input', `Idempotency key: ${parsed.error.issues[0]?.message}`, {
       details: { issues: [{ field: 'idempotency_key', message: parsed.error.issues[0]?.message }] },
     });
   }
+
+  const { keyPrefix = '', abandonedAfterMs = ABANDONED_AFTER_MS } = options;
+  const key = `${keyPrefix}${rawKey}`;
 
   // Expired keys are free again; cleaned up opportunistically, there is no cron for this.
   db.apiIdempotencyKey
@@ -86,7 +100,7 @@ export const claimIdempotencyKey = async (
       "expiresAt" = EXCLUDED."expiresAt"
     WHERE "ApiIdempotencyKey"."expiresAt" < NOW()
        OR ("ApiIdempotencyKey"."completedAt" IS NULL
-           AND "ApiIdempotencyKey"."createdAt" < ${new Date(Date.now() - ABANDONED_AFTER_MS)}
+           AND "ApiIdempotencyKey"."createdAt" < ${new Date(Date.now() - abandonedAfterMs)}
            AND "ApiIdempotencyKey"."requestHash" = EXCLUDED."requestHash")`;
 
   if (1 === inserted) {
@@ -98,7 +112,7 @@ export const claimIdempotencyKey = async (
   });
   if (!existing) {
     // Released between the insert and the read: try once more.
-    return claimIdempotencyKey(userId, key, operation, requestHash);
+    return claimIdempotencyKey(userId, rawKey, operation, requestHash, options);
   }
   if (existing.operation !== operation || existing.requestHash !== requestHash) {
     throw new ApiError(
@@ -129,12 +143,20 @@ export const completeIdempotencyKey = async (
   claim: Extract<Claim, { kind: 'claimed' }>,
   response: unknown,
 ) => {
-  // Only while this attempt still holds the key; otherwise the change in this transaction rolls back.
-  const { count } = await client.apiIdempotencyKey.updateMany({
-    where: { userId: claim.userId, key: claim.key, attemptId: claim.attemptId, completedAt: null },
-    data: { response: JSON.stringify(response) as Prisma.InputJsonValue, completedAt: new Date() },
-  });
-  if (1 !== count) {
+  // Only while this attempt still holds the key; otherwise the change in this transaction rolls
+  // back. An upsert, not an update: an update reads the table, which in a serializable transaction
+  // makes unrelated people's writes conflict with each other. A missing claim comes back without
+  // `completedAt`.
+  const [row] = await client.$queryRaw<{ completedAt: Date | null }[]>`
+    INSERT INTO "ApiIdempotencyKey" ("userId", "key", "operation", "requestHash", "attemptId", "expiresAt")
+    VALUES (${claim.userId}, ${claim.key}, '', '', ${claim.attemptId}, ${new Date()})
+    ON CONFLICT ("userId", "key") DO UPDATE SET
+      "response" = to_jsonb(${JSON.stringify(response)}::text),
+      "completedAt" = ${new Date()}
+    WHERE "ApiIdempotencyKey"."attemptId" = ${claim.attemptId}
+      AND "ApiIdempotencyKey"."completedAt" IS NULL
+    RETURNING "completedAt"`;
+  if (!row?.completedAt) {
     throw new IdempotencyClaimLostError('Another attempt now holds this idempotency key');
   }
 };

@@ -21,6 +21,7 @@ import {
   deleteFriendship,
 } from '../services/accessControl';
 import { addFriendsByEmail } from '../services/groups';
+import { clientKeySchema, saveExpenseOnce } from '../services/saveExpenseOnce';
 import { TRPCError } from '@trpc/server';
 import { randomUUID } from 'crypto';
 import { getDocumentUploadUrl, receiptBaseUrl, withSignedReceipt } from '~/server/storage';
@@ -251,6 +252,8 @@ export const userRouter = createTRPCRouter({
         expenseId: z.string().optional(),
         /** How a new expense repeats. For an edit, `null` stops it repeating. */
         recurrence: recurrenceInputSchema.nullable().optional(),
+        /** New expenses only: a retry with the same key is saved once. */
+        clientKey: clientKeySchema,
       }),
     )
     .mutation(async ({ input, ctx }) => {
@@ -273,19 +276,26 @@ export const userRouter = createTRPCRouter({
               input.recurrence,
               getMultiPayerOptions(input, ctx),
             )
-          : await addUserExpense(
-              input.paidBy,
-              input.name,
-              input.category,
-              input.amount,
-              input.splitType,
-              input.currency,
-              input.participants,
+          : await saveExpenseOnce(
               ctx.session.user.id,
-              input.expenseDate ?? new Date(),
-              input.fileKey,
-              input.recurrence ?? undefined,
-              getMultiPayerOptions(input, ctx),
+              'app.user.addOrEditExpense',
+              input,
+              (extras) =>
+                addUserExpense(
+                  input.paidBy,
+                  input.name,
+                  input.category,
+                  input.amount,
+                  input.splitType,
+                  input.currency,
+                  input.participants,
+                  ctx.session.user.id,
+                  input.expenseDate ?? new Date(),
+                  input.fileKey,
+                  input.recurrence ?? undefined,
+                  getMultiPayerOptions(input, ctx),
+                  extras,
+                ),
             );
 
         return expense;
