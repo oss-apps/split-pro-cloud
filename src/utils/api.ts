@@ -11,6 +11,7 @@ import superjson from 'superjson';
 
 import { type AppRouter } from '~/server/api/root';
 import { CLIENT_FEATURES_HEADER, MULTI_PAYER_FEATURE } from '~/utils/multiPayer';
+import { fetchForPageUser } from '~/utils/pageUser';
 
 /**
  * What this web build supports, sent with every API request. The server lets only clients that
@@ -23,6 +24,9 @@ const getBaseUrl = () => {
   if (process.env.VERCEL_URL) return `https://${process.env.VERCEL_URL}`; // SSR should use vercel url
   return `http://localhost:${process.env.PORT ?? 3000}`; // dev SSR should use localhost
 };
+
+/** For NextPageWithUser.prefetch: prefetches don't retry by default, the page's own queries do. */
+export const PREFETCH = { retry: 3 };
 
 /** A set of type-safe react-query hooks for your tRPC API. */
 export const api = createTRPCNext<AppRouter>({
@@ -44,6 +48,7 @@ export const api = createTRPCNext<AppRouter>({
         httpBatchLink({
           url: `${getBaseUrl()}/api/trpc`,
           headers: () => CLIENT_FEATURE_HEADERS,
+          fetch: fetchForPageUser,
         }),
       ],
     };

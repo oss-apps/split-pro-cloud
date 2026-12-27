@@ -7,7 +7,7 @@ import clsx from 'clsx';
 import { Button } from '~/components/ui/button';
 import { ArrowUpOnSquareIcon } from '@heroicons/react/24/outline';
 import { type User } from '@prisma/client';
-import { api } from '~/utils/api';
+import { api, PREFETCH } from '~/utils/api';
 import Link from 'next/link';
 import { toUIString } from '~/utils/numbers';
 import { UserAvatar } from '~/components/ui/avatar';
@@ -191,6 +191,8 @@ const FriendBalance: React.FC<{
 };
 
 BalancePage.auth = true;
+
+BalancePage.prefetch = (utils) => void utils.user.getBalances.prefetch(undefined, PREFETCH);
 
 // export const getServerSideProps = (async () => {
 

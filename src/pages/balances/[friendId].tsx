@@ -5,7 +5,7 @@ import { RowList } from '~/components/ui/row-list';
 import Head from 'next/head';
 import MainLayout from '~/components/Layout/MainLayout';
 import { SplitType } from '@prisma/client';
-import { api } from '~/utils/api';
+import { api, PREFETCH } from '~/utils/api';
 import { UserAvatar } from '~/components/ui/avatar';
 import Link from 'next/link';
 import { ArrowLeftRight, ChevronDown, ChevronLeftIcon, PlusIcon } from 'lucide-react';
@@ -342,5 +342,15 @@ const FriendPage: NextPageWithUser = ({ user }) => {
 };
 
 FriendPage.auth = true;
+
+FriendPage.prefetch = (utils, path) => {
+  const friendId = parseInt(path[2]!);
+  if (friendId) {
+    void utils.user.getFriend.prefetch({ friendId }, PREFETCH);
+    void utils.user.getExpensesWithFriend.prefetch({ friendId }, PREFETCH);
+    void utils.user.getBalancesWithFriend.prefetch({ friendId }, PREFETCH);
+    void utils.user.getBalanceBreakdownWithFriend.prefetch({ friendId }, PREFETCH);
+  }
+};
 
 export default FriendPage;

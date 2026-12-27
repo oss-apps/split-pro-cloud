@@ -19,6 +19,7 @@ import { useAppConfig } from '~/hooks/useAppConfig';
 import { useNewBuild } from '~/hooks/useNewBuild';
 import { useAppLanguage, useEnglishOnly } from '~/utils/i18n';
 import { getSafeCallbackPath } from '~/utils/callbackPath';
+import { holdAnswers, isSomeoneElse, openFor } from '~/utils/pageUser';
 
 const MyApp: AppType<{ session: Session | null }> = ({
   Component,
@@ -130,6 +131,10 @@ const EnglishOnly: React.FC<{ children: React.ReactNode }> = ({ children }) => {
 
 // NextAuth's default callback is absolute; our sign-in page accepts only local paths.
 const redirectToSignIn = () => {
+  // Offline, nobody could be asked. The page reloads when the connection is back.
+  if (!window.navigator.onLine) {
+    return;
+  }
   const { pathname, search, hash } = window.location;
   const path = getSafeCallbackPath(pathname + search + hash) ?? '/balances';
   window.location.replace(`/auth/signin?callbackUrl=${encodeURIComponent(path)}`);
@@ -155,7 +160,26 @@ const Auth: React.FC<{ Page: NextPageWithUser; pageProps: any }> = ({ Page, page
     }, 300);
   }, []);
 
+  const utils = api.useUtils();
+  useEffect(() => {
+    if ('loading' === status) {
+      holdAnswers();
+      Page.prefetch?.(utils, window.location.pathname.split('/'));
+    }
+    // Only for the page that opens the app: later ones know the session
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const userId = data?.user.id;
+  const isOtherUser = isSomeoneElse(userId);
+  useEffect(() => {
+    if (isOtherUser) {
+      window.location.reload();
+    } else if (userId && isReady) {
+      openFor(userId);
+    }
+  }, [isOtherUser, isReady, userId]);
+
   useEffect(() => {
     if (!userId) {
       return;
@@ -213,7 +237,7 @@ const Auth: React.FC<{ Page: NextPageWithUser; pageProps: any }> = ({ Page, page
     );
   }
 
-  return <Page user={data.user} {...pageProps} />;
+  return isOtherUser ? null : <Page user={data.user} {...pageProps} />;
 };
 
 export default api.withTRPC(MyApp);

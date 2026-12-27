@@ -4,7 +4,7 @@ import { RowList } from '~/components/ui/row-list';
 import Head from 'next/head';
 import MainLayout from '~/components/Layout/MainLayout';
 import { SplitType } from '@prisma/client';
-import { api } from '~/utils/api';
+import { api, PREFETCH } from '~/utils/api';
 import { formatShortDate } from '~/utils/dates';
 import { UserAvatar } from '~/components/ui/avatar';
 import { toUIString } from '~/utils/numbers';
@@ -152,5 +152,7 @@ const ActivityPage: NextPageWithUser = ({ user }) => {
 };
 
 ActivityPage.auth = true;
+
+ActivityPage.prefetch = (utils) => void utils.user.getAllExpenses.prefetch(undefined, PREFETCH);
 
 export default ActivityPage;

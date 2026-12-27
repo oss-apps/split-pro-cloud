@@ -163,6 +163,10 @@ const config = {
         new webpack.DefinePlugin({ 'process.env.APP_BUILD_ID': JSON.stringify(buildId) }),
       );
     }
+    // Tells worker/index.ts which build it belongs to: next-pwa passes these on to it
+    webpackConfig.plugins.push(
+      new webpack.DefinePlugin({ 'process.env.BUILD_ID': JSON.stringify(buildId) }),
+    );
     if (!isServer && !dev) {
       hideMiddlewareFromBrowser(webpackConfig);
     }
