@@ -451,6 +451,16 @@ function getProviders() {
   return providersList;
 }
 
+export type SignInProvider = { id: string; name: string };
+
+/**
+ * The configured ways to sign in, for the sign-in page. next-auth's own getProviders() asks our
+ * public URL for them, and the page has no buttons when that request fails. Only these two fields:
+ * the rest of a provider holds its secrets.
+ */
+export const getSignInProviders = (): SignInProvider[] =>
+  authOptions.providers.map(({ id, name }) => ({ id, name }));
+
 /**
  * Validates the environment variables that are related to authentication.
  * this will check if atleat one provider is set properly.

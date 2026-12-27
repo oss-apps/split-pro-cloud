@@ -3,7 +3,7 @@ import { emptyNotice } from '~/utils/emptyStates';
 import { Turnstile } from '@marsidev/react-turnstile';
 import { turnstileSiteKey } from '~/server/turnstile';
 
-import { type ClientSafeProvider, getProviders, signIn } from 'next-auth/react';
+import { signIn } from 'next-auth/react';
 import Head from 'next/head';
 import { useRouter } from 'next/router';
 import { BrandWordmark } from '~/components/BrandMark';
@@ -11,7 +11,7 @@ import { Button } from '~/components/ui/button';
 import Image from 'next/image';
 import { type GetServerSideProps } from 'next';
 import { getSafeCallbackPath } from '~/utils/callbackPath';
-import { getServerAuthSession } from '~/server/auth';
+import { type SignInProvider, getServerAuthSession, getSignInProviders } from '~/server/auth';
 import { useEffect, useState } from 'react';
 import { startWhatsNewFresh } from '~/components/WhatsNew/useWhatsNew';
 import { Input } from '~/components/ui/input';
@@ -104,7 +104,7 @@ const providerSvgs = {
 
 const Home: NextPage<{
   feedbackEmail: string;
-  providers: ClientSafeProvider[];
+  providers: SignInProvider[];
   siteKey: string | null;
 }> &
   TranslatedPage = ({ providers, feedbackEmail, siteKey }) => {
@@ -331,7 +331,6 @@ export default Home;
 
 export const getServerSideProps: GetServerSideProps = async (context) => {
   const session = await getServerAuthSession(context);
-  const providers = await getProviders();
 
   if (session) {
     return {
@@ -346,7 +345,7 @@ export const getServerSideProps: GetServerSideProps = async (context) => {
     props: {
       feedbackEmail: env.FEEDBACK_EMAIL ?? '',
       siteKey: turnstileSiteKey() ?? null,
-      providers: Object.values(providers ?? {}),
+      providers: getSignInProviders(),
     },
   };
 };
