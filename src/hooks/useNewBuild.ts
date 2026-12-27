@@ -3,6 +3,7 @@ import Router from 'next/router';
 import { useEffect } from 'react';
 
 import { shouldLoadNewBuild } from '~/utils/newBuild';
+import { retryFailedPrefetches } from '~/utils/routeLoader';
 
 const CHECK_INTERVAL_MS = 60_000;
 const CHECK_TIMEOUT_MS = 10_000;
@@ -11,6 +12,8 @@ const CHECK_TIMEOUT_MS = 10_000;
  * Moves a tab that stayed open during a deploy to the new build. Coming back to the tab asks the
  * server which build it runs, at most once a minute. If it's another one, the next page opens with
  * a full load. The tab never reloads by itself, and a failed check changes nothing.
+ *
+ * A tab that wasn't left hasn't asked. Next fully loads a page itself when its files are gone.
  */
 export const useNewBuild = () => {
   const queryClient = useQueryClient();
@@ -80,6 +83,8 @@ export const useNewBuild = () => {
     router.push = withNewBuild(push, (url) => window.location.assign(url));
     router.replace = withNewBuild(replace, (url) => window.location.replace(url));
 
+    const stopRetrying = retryFailedPrefetches(router.pageLoader.routeLoader);
+
     window.addEventListener('focus', check);
     document.addEventListener('visibilitychange', check);
     document.addEventListener('input', onUse);
@@ -88,6 +93,7 @@ export const useNewBuild = () => {
       router.push = push;
       router.replace = replace;
       unsubscribe();
+      stopRetrying();
       window.removeEventListener('focus', check);
       document.removeEventListener('visibilitychange', check);
       document.removeEventListener('input', onUse);
