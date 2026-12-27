@@ -73,6 +73,7 @@ export const GroupSettleUp: React.FC<{
 
   // With a single balance there is nothing to choose, so open straight on the payment.
   function onOpen() {
+    isSaved.current = false;
     setDate('');
     if (1 === balances.length && firstBalance && membersById.has(firstBalance.firendId)) {
       onSelectBalance(firstBalance);
@@ -85,11 +86,14 @@ export const GroupSettleUp: React.FC<{
   const utils = api.useUtils();
   // Saving the same payment again after an error reuses its key, so it's recorded once
   const draftKey = React.useRef<DraftKey | null>(null);
+  // Save stays on screen while the drawer closes: pressing it again must not pay twice
+  const isSaved = React.useRef(false);
 
   function saveExpense() {
-    if (!balanceToSettle || !friend || 0 >= value) {
+    if (isSaved.current || !balanceToSettle || !friend || 0 >= value) {
       return;
     }
+    isSaved.current = true;
 
     const payment = {
       groupId,
@@ -147,7 +151,7 @@ export const GroupSettleUp: React.FC<{
 
   const saveButton = (className: string, variant?: 'ghost') =>
     0 < value ? (
-      <DrawerClose>
+      <DrawerClose asChild>
         <Button size="sm" variant={variant} className={className} onClick={() => saveExpense()}>
           {t('common.save')}
         </Button>
@@ -180,11 +184,9 @@ export const GroupSettleUp: React.FC<{
           <div className="mb-2 mt-4 text-center">
             {balanceToSettle ? t('settle.settle_up') : t('settle.group_title')}
           </div>
-          {balanceToSettle && friend ? (
-            saveButton('mx-auto text-brand lg:hidden', 'ghost')
-          ) : (
-            <div></div>
-          )}
+          <div>
+            {balanceToSettle && friend ? saveButton('text-brand lg:hidden', 'ghost') : null}
+          </div>
         </div>
         {!balanceToSettle || !friend ? (
           balances.length ? (
@@ -236,7 +238,7 @@ export const GroupSettleUp: React.FC<{
         )}
         <div className="mt-8 hidden items-center justify-center gap-4 px-2 lg:flex">
           <div>{balanceToSettle && friend ? backButton('', 'secondary') : null}</div>
-          {balanceToSettle && friend ? saveButton('mx-auto') : null}
+          {balanceToSettle && friend ? saveButton('') : null}
         </div>
       </div>
     </AppDrawer>

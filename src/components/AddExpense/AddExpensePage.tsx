@@ -368,7 +368,7 @@ export const AddOrEditExpensePage: React.FC<{
                             const Icon =
                               CategoryIcons[key] ?? CategoryIcons[categoryName] ?? Banknote;
                             return (
-                              <DrawerClose key={key}>
+                              <DrawerClose key={key} asChild>
                                 <Button
                                   variant="ghost"
                                   className="flex w-[75px] flex-col gap-1 py-8 text-center"
