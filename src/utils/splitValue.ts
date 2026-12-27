@@ -23,10 +23,17 @@ export const parseSplitValue = (
     return 0;
   }
 
+  // Too many digits for a number give Infinity, which can't be used either
+  const readable = (value: number) => (Number.isFinite(value) ? value : null);
+
   if (!isMoneySplit(splitType)) {
-    return /^(\d+[.,٫]?\d*|[.,٫]\d+)$/.test(trimmed) ? Number(trimmed.replace(/[,٫]/, '.')) : null;
+    return /^(\d+([.,٫]\d*)?|[.,٫]\d+)$/.test(trimmed)
+      ? readable(Number(trimmed.replace(/[,٫]/, '.')))
+      : null;
   }
 
   const options = { currency, locale };
-  return null === parseAmountText(trimmed, options) ? null : enterAmount(trimmed, options).amount;
+  return null === parseAmountText(trimmed, options)
+    ? null
+    : readable(enterAmount(trimmed, options).amount);
 };

@@ -89,10 +89,14 @@ void describe('split fields of an expense of 2,000', () => {
     [SplitType.ADJUSTMENT, '-'],
     [SplitType.PERCENTAGE, '50%%'],
     [SplitType.EXACT, 'abc'],
+    // More digits than a number can hold
+    ...[SplitType.SHARE, SplitType.PERCENTAGE, SplitType.EXACT, SplitType.ADJUSTMENT].map(
+      (splitType): [SplitType, string] => [splitType, '9'.repeat(400)],
+    ),
   ];
   refused.forEach(
     ([splitType, text]) =>
-      void it(`${splitType}: "${text}" is red and can't be saved until it is fixed`, async () => {
+      void it(`${splitType}: "${text.slice(0, 20)}" is red and can't be saved until it is fixed`, async () => {
         actions.setSplitType(splitType);
         const [fixed, other] = {
           [SplitType.EXACT as string]: ['1500', '500'],
@@ -117,6 +121,22 @@ void describe('split fields of an expense of 2,000', () => {
         assert.ok(await pressSave());
       }),
   );
+
+  void it('reads whole numbers and either side of the separator', () => {
+    const read = (text: string) => parseSplitValue(text, SplitType.SHARE);
+    assert.deepEqual(
+      ['12', '12.', '12,', '1,5', '.5', ',5', '١٫٥', ''].map(read),
+      [12, 12, 12, 1.5, 0.5, 0.5, 1.5, 0],
+    );
+    ['.', ',', '1,,5', '1.5.', '1 5'].forEach((text) => assert.equal(read(text), null, text));
+  });
+
+  void it('refuses a very long paste without hanging', () => {
+    const start = performance.now();
+    assert.equal(parseSplitValue(`${'1'.repeat(200_000)}x`, SplitType.SHARE), null);
+    // Took 15 seconds when the pattern could split the digits anywhere
+    assert.ok(1000 > performance.now() - start);
+  });
 
   void it('is a text field with the decimal keyboard', () => {
     actions.setSplitType(SplitType.SHARE);
@@ -191,6 +211,9 @@ void describe("a group's default split", () => {
   void it('counts an empty or unreadable percentage as 0 in what is left', () => {
     assert.equal(getEditorRemainingPercentage(enter(SplitType.PERCENTAGE, '1.2.3', '40')), 60);
     assert.equal(getEditorRemainingPercentage(enter(SplitType.PERCENTAGE, '', '40')), 60);
+    const tooLong = enter(SplitType.PERCENTAGE, '9'.repeat(400), '40');
+    assert.equal(getEditorRemainingPercentage(tooLong), 60);
+    assert.equal(getDefaultSplitError(tooLong, ids), 'Use a value from 0 to 1,000,000.');
   });
 
   void it('saves the same split when nothing was changed', () => {
