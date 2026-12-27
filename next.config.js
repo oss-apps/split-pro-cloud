@@ -91,6 +91,11 @@ const config = {
         source: '/paper/v3/:path*',
         headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }],
       },
+      {
+        // The docs' own build: hashed names, like the app's /_next/static
+        source: '/docs/_next/static/:path*',
+        headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }],
+      },
     ];
   },
   output: process.env.DOCKER_OUTPUT ? 'standalone' : undefined,
