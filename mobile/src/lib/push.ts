@@ -226,6 +226,17 @@ export const getRegisteredPushToken = () => storage.getItem(TOKEN_KEY);
  */
 export const forgetRegisteredPushToken = () => storage.removeItem(TOKEN_KEY);
 
+/**
+ * Stops notifications on the phone itself, for a sign-out the server doesn't know about yet. iOS
+ * only, where it works offline; signing in registers the phone again (`syncPush`). Android needs a
+ * connection for it, and could finish after the next sign-in and undo that one's registration.
+ */
+export const stopPushOnDevice = async () => {
+  if ('ios' === Platform.OS && isPushSupported()) {
+    await Notifications.unregisterForNotificationsAsync();
+  }
+};
+
 const PUSH_ROUTES: { pattern: RegExp; route: (id: string) => string }[] = [
   // The web's group expense URL, in case a payload uses it.
   { pattern: /^\/groups\/\d+\/expenses\/([\w-]+)$/, route: (id) => `/expenses/${id}` },

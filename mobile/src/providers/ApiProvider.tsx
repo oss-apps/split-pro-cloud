@@ -9,7 +9,7 @@ import React, { useEffect, useState } from 'react';
 import { AppState, LogBox, Platform } from 'react-native';
 
 import { api, createTrpcClient, isUnauthorizedError } from '@/lib/api';
-import { useAuthStore } from '@/store/authStore';
+import { retrySignOuts, useAuthStore } from '@/store/authStore';
 import { paneActions } from '@/store/paneStore';
 
 // React Query 4 warns about the custom logger below on every launch.
@@ -43,6 +43,9 @@ export const ApiProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [trpcClient] = useState(createTrpcClient);
   const status = useAuthStore((state) => state.status);
 
+  // On launch and after signing in or out.
+  useEffect(retrySignOuts, [status]);
+
   // React Query only knows about browser focus; refetch when the app comes back to the foreground.
   useEffect(() => {
     if ('web' === Platform.OS) {
@@ -51,6 +54,9 @@ export const ApiProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     const subscription = AppState.addEventListener('change', (state) => {
       focusManager.setFocused('active' === state);
+      if ('active' === state) {
+        retrySignOuts();
+      }
     });
 
     return () => subscription.remove();
