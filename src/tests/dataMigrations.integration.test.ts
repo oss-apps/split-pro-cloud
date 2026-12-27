@@ -87,7 +87,8 @@ void test(
       assert.equal(await migrations.runDataMigrations(db, [ok, failing]), true);
       assert.deepEqual(runs, ['ok', 'failing', 'fixed']);
 
-      // The real list runs on a fresh database
+      // Production is at 1.2.0 and skips anything up to it. The real list runs on a fresh database
+      assert.ok(migrations.DATA_MIGRATIONS.every(({ version }) => version > '1.2.0'));
       await db.appMetadata.deleteMany();
       assert.equal(await migrations.runDataMigrations(db), true);
     } finally {
