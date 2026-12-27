@@ -155,7 +155,8 @@ const isStoredMultiPayer = async (tx: Prisma.TransactionClient, expenseId: strin
 /**
  * Applies (direction 1) or reverts (direction -1) an expense on the precomputed balances.
  * Each pair is written as a mirrored row on both sides so `Balance` and `GroupBalance` stay
- * antisymmetric.
+ * antisymmetric. All rows of a table go in one statement, so a save takes about as long for 50
+ * people as for 2. A pair can't appear twice: an expense has each person once.
  */
 const updateBalances = async (
   tx: Prisma.TransactionClient,
@@ -173,45 +174,38 @@ const updateBalances = async (
   direction: 1 | -1,
 ) => {
   const rows = getBalanceRows({ paidBy, expenseParticipants: participants }, direction);
+  if (!rows.length) {
+    return;
+  }
+  const userIds = rows.map((row) => row.userId);
+  const friendIds = rows.map((row) => row.friendId);
+  const amounts = rows.map((row) => row.amount);
+  // Written as UTC whatever the session's time zone is, like Prisma does.
+  const now = new Date();
 
-  await Promise.all(
-    rows.map((row) =>
-      tx.balance.upsert({
-        where: {
-          userId_currency_friendId: { userId: row.userId, currency, friendId: row.friendId },
-        },
-        create: { userId: row.userId, currency, friendId: row.friendId, amount: row.amount },
-        update: { amount: { increment: row.amount } },
-      }),
-    ),
-  );
+  await tx.$executeRaw`
+    INSERT INTO "Balance" ("userId", currency, "friendId", amount, "createdAt", "updatedAt")
+    SELECT r."userId", ${currency}, r."friendId", r.amount,
+      ${now}::timestamptz AT TIME ZONE 'UTC', ${now}::timestamptz AT TIME ZONE 'UTC'
+    FROM unnest(${userIds}::int[], ${friendIds}::int[], ${amounts}::int[])
+      AS r("userId", "friendId", amount)
+    ON CONFLICT ("userId", currency, "friendId") DO UPDATE SET
+      amount = "Balance".amount + EXCLUDED.amount,
+      "updatedAt" = EXCLUDED."updatedAt"`;
 
   if (null === groupId) {
     return;
   }
 
-  await Promise.all(
-    rows.map((row) =>
-      tx.groupBalance.upsert({
-        where: {
-          groupId_currency_firendId_userId: {
-            groupId,
-            currency,
-            userId: row.userId,
-            firendId: row.friendId,
-          },
-        },
-        create: {
-          groupId,
-          currency,
-          userId: row.userId,
-          firendId: row.friendId,
-          amount: row.amount,
-        },
-        update: { amount: { increment: row.amount } },
-      }),
-    ),
-  );
+  await tx.$executeRaw`
+    INSERT INTO "GroupBalance" ("groupId", currency, "userId", "firendId", amount, "updatedAt")
+    SELECT ${groupId}, ${currency}, r."userId", r."friendId", r.amount,
+      ${now}::timestamptz AT TIME ZONE 'UTC'
+    FROM unnest(${userIds}::int[], ${friendIds}::int[], ${amounts}::int[])
+      AS r("userId", "friendId", amount)
+    ON CONFLICT ("groupId", currency, "firendId", "userId") DO UPDATE SET
+      amount = "GroupBalance".amount + EXCLUDED.amount,
+      "updatedAt" = EXCLUDED."updatedAt"`;
 };
 
 /**
