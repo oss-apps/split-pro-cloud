@@ -1,6 +1,7 @@
 import { EmptyState } from '~/components/EmptyState';
 import { compactMoney } from '~/utils/compactMoney';
 import { emptyCopy } from '~/utils/emptyStates';
+import { LongList } from '~/components/ui/long-list';
 import { RowList } from '~/components/ui/row-list';
 import Head from 'next/head';
 import MainLayout from '~/components/Layout/MainLayout';
@@ -261,78 +262,82 @@ const FriendPage: NextPageWithUser = ({ user }) => {
               {expenseSearch.isFiltering && !expenseSearch.filtered?.length ? (
                 <EmptyState id="friend-search" onAction={expenseSearch.clear} />
               ) : null}
-              {expenseSearch.filtered?.map((e, index, expenseList) => {
-                const youPaid = e.paidBy === user.id;
-                const yourShare = getNetShareLabel(getNetWithFriend(e, user.id, _friendId));
-                const isSettlement = e.splitType === SplitType.SETTLEMENT;
+              <LongList key={expenseSearch.listKey} items={expenseSearch.filtered ?? []}>
+                {(e, index, expenseList) => {
+                  const youPaid = e.paidBy === user.id;
+                  const yourShare = getNetShareLabel(getNetWithFriend(e, user.id, _friendId));
+                  const isSettlement = e.splitType === SplitType.SETTLEMENT;
 
-                return (
-                  <Fragment key={e.id}>
-                    {isNewMonth(e.expenseDate, expenseList[index - 1]?.expenseDate) ? (
-                      <MonthHeader date={e.expenseDate} />
-                    ) : null}
-                    <Link
-                      href={`/balances/${friendQuery.data?.id}/expenses/${e.id}`}
-                      className="flex items-start justify-between gap-2 px-2 py-2"
-                    >
-                      <div className="flex min-w-0 items-center gap-3 px-1">
-                        <DateColumn date={e.expenseDate} />
-                        <div className="">
-                          <CategoryIcon
-                            category={e.category}
-                            className="h-5 w-5 text-muted-foreground"
-                          />
-                        </div>
-                        <div>
-                          {!isSettlement ? (
-                            <p className="flex items-center gap-1 text-sm lg:text-base">
-                              <span className="max-w-[180px] truncate lg:max-w-md">{e.name}</span>
-                              {e.recurringId ? <RepeatIcon /> : null}
+                  return (
+                    <Fragment key={e.id}>
+                      {isNewMonth(e.expenseDate, expenseList[index - 1]?.expenseDate) ? (
+                        <MonthHeader date={e.expenseDate} />
+                      ) : null}
+                      <Link
+                        href={`/balances/${friendQuery.data?.id}/expenses/${e.id}`}
+                        className="flex items-start justify-between gap-2 px-2 py-2"
+                      >
+                        <div className="flex min-w-0 items-center gap-3 px-1">
+                          <DateColumn date={e.expenseDate} />
+                          <div className="">
+                            <CategoryIcon
+                              category={e.category}
+                              className="h-5 w-5 text-muted-foreground"
+                            />
+                          </div>
+                          <div>
+                            {!isSettlement ? (
+                              <p className="flex items-center gap-1 text-sm lg:text-base">
+                                <span className="max-w-[180px] truncate lg:max-w-md">{e.name}</span>
+                                {e.recurringId ? <RepeatIcon /> : null}
+                              </p>
+                            ) : null}
+                            <p
+                              className={`flex ${isSettlement ? 'text-sm text-muted-foreground' : 'text-xs text-muted-foreground'}`}
+                            >
+                              <span className={`text-[8px] ${isSettlement ? 'mr-1' : ''} `}>
+                                {isSettlement ? '  🎉 ' : null}
+                              </span>
+                              <span>
+                                {translatePayersPaid(
+                                  t,
+                                  e.payers,
+                                  user.id,
+                                  `${e.currency} ${toSignedUIString(e.amount)}`,
+                                ) ??
+                                  (youPaid
+                                    ? t('expense.you_paid', {
+                                        amount: `${e.currency} ${toSignedUIString(e.amount)}`,
+                                      })
+                                    : t('expense.user_paid', {
+                                        name: friendQuery.data?.name,
+                                        amount: `${e.currency} ${toSignedUIString(e.amount)}`,
+                                      }))}
+                                {isSettlement && e.group
+                                  ? ` ${t('friend.in_group', { group: e.group.name })}`
+                                  : ''}{' '}
+                              </span>
                             </p>
-                          ) : null}
-                          <p
-                            className={`flex ${isSettlement ? 'text-sm text-muted-foreground' : 'text-xs text-muted-foreground'}`}
-                          >
-                            <span className={`text-[8px] ${isSettlement ? 'mr-1' : ''} `}>
-                              {isSettlement ? '  🎉 ' : null}
-                            </span>
-                            <span>
-                              {translatePayersPaid(
-                                t,
-                                e.payers,
-                                user.id,
-                                `${e.currency} ${toSignedUIString(e.amount)}`,
-                              ) ??
-                                (youPaid
-                                  ? t('expense.you_paid', {
-                                      amount: `${e.currency} ${toSignedUIString(e.amount)}`,
-                                    })
-                                  : t('expense.user_paid', {
-                                      name: friendQuery.data?.name,
-                                      amount: `${e.currency} ${toSignedUIString(e.amount)}`,
-                                    }))}
-                              {isSettlement && e.group
-                                ? ` ${t('friend.in_group', { group: e.group.name })}`
-                                : ''}{' '}
-                            </span>
-                          </p>
-                        </div>
-                      </div>
-                      {isSettlement ? null : (
-                        <div className="min-w-10 shrink-0">
-                          <div className={`text-right text-xs ${SHARE_TONE_CLASS[yourShare.tone]}`}>
-                            {t(`share.${yourShare.kind}`)}
-                          </div>
-                          <div className={`text-right ${SHARE_TONE_CLASS[yourShare.tone]}`}>
-                            <span className="font-light ">{e.currency}</span>{' '}
-                            {toUIString(yourShare.amount)}
                           </div>
                         </div>
-                      )}
-                    </Link>
-                  </Fragment>
-                );
-              })}
+                        {isSettlement ? null : (
+                          <div className="min-w-10 shrink-0">
+                            <div
+                              className={`text-right text-xs ${SHARE_TONE_CLASS[yourShare.tone]}`}
+                            >
+                              {t(`share.${yourShare.kind}`)}
+                            </div>
+                            <div className={`text-right ${SHARE_TONE_CLASS[yourShare.tone]}`}>
+                              <span className="font-light ">{e.currency}</span>{' '}
+                              {toUIString(yourShare.amount)}
+                            </div>
+                          </div>
+                        )}
+                      </Link>
+                    </Fragment>
+                  );
+                }}
+              </LongList>
             </RowList>
           </motion.div>
         )}

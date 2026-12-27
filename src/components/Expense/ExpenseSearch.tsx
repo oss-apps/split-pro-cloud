@@ -49,6 +49,8 @@ export const useExpenseSearch = <T extends SearchableExpense>(
     resetKey,
     options,
     filtered,
+    /** Changes with the filter: the key of the list that shows `filtered` */
+    listKey: JSON.stringify(filter),
     isFiltering: '' !== filter.query.trim() || null !== filter.category,
   };
 };
