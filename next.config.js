@@ -22,7 +22,12 @@ const withPwa = pwa({
       urlPattern: /^https?:\/\/.*(?:[?&]X-Amz-Signature=|\/api\/trpc\/[^?]*getExpenseDetails)/i,
       handler: 'NetworkOnly',
     },
-    ...defaultCaching,
+    // Its stale-while-revalidate rule for page data keeps the empty answer a link prefetch gets and
+    // serves it to the click, so the page opens without its props. The .json rule asks first.
+    ...defaultCaching.filter(
+      (/** @type {{ options?: { cacheName?: string } }} */ rule) =>
+        'next-data' !== rule.options?.cacheName,
+    ),
   ],
   // Next 15 emits this build-only manifest; it isn't served, so precaching it breaks SW install
   buildExcludes: [/dynamic-css-manifest\.json$/],
