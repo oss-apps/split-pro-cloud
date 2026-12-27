@@ -44,14 +44,15 @@ void describe('reading typed and pasted amounts', () => {
     ['-1,234.50', 'USD', -1234.5, -1234.5],
     ['$1,234.50', 'USD', 1234.5, 1234.5],
     ['1.234,50 €', 'EUR', 1234.5, 1234.5],
-    // Could be thousands or decimals: only read when one rule applies
+    // Could be thousands or decimals: only read when the currency and the locale agree
     ['1,500', 'USD', 1500, null],
     ['1.500', 'USD', null, 1500],
     ['1,500', 'KWD', null, 1.5],
     ['1.500', 'KWD', 1.5, null],
     // Three decimals
-    ['0,125', 'KWD', 0.125, 0.125],
-    ['0.125', 'KWD', 0.125, 0.125],
+    ['0,125', 'KWD', null, 0.125],
+    ['0.125', 'KWD', 0.125, null],
+    ['1234.567', 'KWD', 1234.567, null],
     ['1,234.567', 'KWD', 1234.567, 1234.567],
     // No decimals, so always thousands
     ['1,500', 'JPY', 1500, 1500],
@@ -78,7 +79,9 @@ void describe('reading typed and pasted amounts', () => {
   );
 
   void it('uses the same rules in Quick Split, in minor units', () => {
-    assert.equal(parseAmount('0,125', 'KWD', US), 125);
+    assert.equal(parseAmount('0.125', 'KWD', US), 125);
+    assert.equal(parseAmount('0,125', 'KWD', DE), 125);
+    assert.equal(parseAmount('0,125', 'KWD', US), 0);
     assert.equal(parseAmount('12,50', 'USD', US), 1250);
     assert.equal(parseAmount('1,500', 'KWD', US), 0);
     assert.equal(parseAmount('1,500', 'USD', US), 150_000);
@@ -229,20 +232,42 @@ void describe('currency marks', () => {
 
 void describe('a lone separator before three digits', () => {
   const cases: [text: string, locale: string, currency: string, value: number | null][] = [
-    // Not what these locales group with, so never thousands: a decimal, or refused
-    ['12.500', 'fr-FR', 'TND', 12.5],
+    // Three decimals: only the locale's own decimal point is one, everything else is refused
+    ['1.500', 'en-US', 'KWD', 1.5],
+    ['1,500', 'en-US', 'KWD', null],
+    ['1,500', 'fr-FR', 'TND', 1.5],
+    ['1.500', 'fr-FR', 'TND', null],
+    ['1.500', 'fr-FR', 'IQD', null],
+    ['12.500', 'fr-FR', 'TND', null],
+    ['1.000', 'fr-CH', 'KWD', null],
+    ['1,000', 'fr-CH', 'KWD', 1],
+    ['1,500', 'de-DE', 'KWD', 1.5],
+    ['1.500', 'de-DE', 'KWD', null],
+    ['12.500', 'de-DE', 'TND', null],
+    ['1٫500', 'ar-KW', 'KWD', 1.5],
+    ['١٫٥٠٠', 'ar-KW', 'KWD', 1.5],
+    ['1.500', 'ar-KW', 'KWD', null],
+    ['1,500', 'ar-KW', 'KWD', null],
+    ['1٫500', 'en-US', 'KWD', null],
+    ['1.500', 'ar-IQ', 'IQD', null],
+    ['1,500', 'ar-IQ', 'IQD', null],
+    // These can only be thousands
+    ['1 500', 'fr-FR', 'TND', 1500],
+    ['١٬٥٠٠', 'ar-KW', 'KWD', 1500],
+    // Two decimals: only thousands, as the locale groups them
+    ['12.500', 'de-DE', 'EUR', 12500],
     ['12.500', 'fr-FR', 'EUR', null],
     ['12.500', 'pl-PL', 'PLN', null],
     ['12.500', 'en-ZA', 'ZAR', null],
-    ['1.000', 'fr-CH', 'KWD', 1],
     ['1,500', 'de-CH', 'CHF', null],
-    // Writes its own digits, and groups with `٬`
-    ['1,500', 'ar-KW', 'KWD', 1.5],
     ['1,500', 'ar-EG', 'EGP', null],
-    // What it groups with, or no decimals to have. For TND it could be either
-    ['12.500', 'de-DE', 'EUR', 12500],
-    ['12.500', 'de-DE', 'TND', null],
+    ['1٫500', 'ar-EG', 'EGP', null],
+    // No decimals
     ['12.500', 'fr-FR', 'JPY', 12500],
+    ['1٫500', 'ar-KW', 'JPY', null],
+    // Never two decimal points
+    ['1٫234٫567', 'ar-KW', 'KWD', null],
+    ['1٫234.5', 'ar-KW', 'KWD', null],
   ];
   cases.forEach(
     ([text, locale, currency, value]) =>
@@ -273,9 +298,10 @@ const LOCALES: [locale: string, decimal: string, group: string][] = [
   ['cs-CZ', ',', ' '],
   ['hu-HU', ',', ' '],
   ['en-ZA', ',', ' '],
-  ['ar-KW', '.', '٬'],
+  ['ar-KW', '٫', '٬'],
+  ['ar-IQ', '٫', '٬'],
 ];
-const CURRENCY_DECIMALS = { USD: 2, EUR: 2, JPY: 0, KWD: 3, TND: 3 };
+const CURRENCY_DECIMALS = { USD: 2, EUR: 2, JPY: 0, KWD: 3, TND: 3, IQD: 3 };
 
 void describe('every locale and currency', () => {
   LOCALES.forEach(([locale, decimal, group]) =>
@@ -297,9 +323,9 @@ void describe('every locale and currency', () => {
               0 === decimals
                 ? thousands
                 : 3 === decimals
-                  ? isGroup
-                    ? null
-                    : small
+                  ? separator === decimal
+                    ? small
+                    : null
                   : isGroup
                     ? thousands
                     : null;
@@ -307,7 +333,8 @@ void describe('every locale and currency', () => {
           }
           assert.equal(read(`12${separator}5`), 12.5);
           assert.equal(read(`12${separator}50`), 12.5);
-          assert.equal(read(`0${separator}125`), 0.125);
+          const isRefused = 3 === decimals && separator !== decimal;
+          assert.equal(read(`0${separator}125`), isRefused ? null : 0.125);
         }
       });
 
@@ -317,13 +344,18 @@ void describe('every locale and currency', () => {
           const text = typed.slice(0, end);
           assert.equal(read(text), Number(text.replace(decimal, '.')), text);
         }
-        if ('٬' !== group) {
-          assert.equal(read(`1${group}234${group}567${decimal}5`), 1234567.5);
-        }
+        assert.equal(read(`1${group}234${group}567${decimal}5`), 1234567.5);
       });
 
       void it(`${locale} ${currency}: leaving the field at any key keeps the amount`, () => {
-        for (const typed of ['1234567', '12.500', '12,500', '1,234,567.89', '1.234.567,89']) {
+        for (const typed of [
+          '1234567',
+          '12.500',
+          '12,500',
+          '12٫500',
+          '1,234,567.89',
+          '1.234.567,89',
+        ]) {
           for (let end = 1; end <= typed.length; end += 1) {
             const text = typed.slice(0, end);
             const plain = ungroupAmountText(text, options);
@@ -339,6 +371,13 @@ void describe('every locale and currency', () => {
 });
 
 void describe('amounts put in an input', () => {
+  void it('are written with the decimal point of the locale', () => {
+    assert.equal(toInputAmount(1234, 'KWD', 'ar-KW'), '1٫234');
+    assert.equal(toInputAmount(1234, 'KWD', 'fr-FR'), '1,234');
+    assert.equal(leaveAmountText('١٢٫٣٤٥', { currency: 'KWD', locale: 'ar-KW' }), '12٫35');
+    assert.equal(groupAmountText('1234.50', { currency: 'KWD', locale: 'ar-KW' }), '1٬234٫50');
+  });
+
   void it('read back as the same amount in every locale', () => {
     LOCALES.forEach(([locale]) => {
       for (const [minor, currency] of [

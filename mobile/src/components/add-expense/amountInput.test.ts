@@ -68,6 +68,8 @@ test('a comma is always the decimal point in a percentage or a share', () => {
   assert.equal(parseSplitValue('33,333', SplitType.PERCENTAGE, 'USD'), 33.333);
   assert.equal(parseSplitValue('33.333', SplitType.PERCENTAGE, 'USD'), 33.333);
   assert.equal(parseSplitValue('1,5', SplitType.SHARE, 'JPY'), 1.5);
+  assert.equal(parseSplitValue('33٫333', SplitType.PERCENTAGE, 'USD'), 33.333);
+  assert.equal(parseSplitValue('١٫٥', SplitType.SHARE, 'KWD'), 1.5);
   assert.equal(parseSplitValue('', SplitType.SHARE, 'USD'), 0);
   assert.equal(parseSplitValue('1,2,3', SplitType.SHARE, 'USD'), null);
 });
@@ -147,6 +149,16 @@ test('the iPad keypad keeps a refund a refund', () => {
   // Typed on a keyboard with a real minus sign
   assert.ok(isRefundText('−7'));
   assert.equal(toggleAmountSign('−7'), '7');
+});
+
+test('three decimals can be typed on the keypad in every locale', () => {
+  for (const locale of [...TYPED_LOCALES, 'fr-CH', 'fa-IR', 'en-ZA']) {
+    for (const currency of ['KWD', 'TND', 'IQD']) {
+      const options = { locale, currency };
+      const text = keysOf('1.500').reduce((t, key) => applyAmountKey(t, key, options), '');
+      assert.equal(enterAmount(text, options).amount, 1.5, `${text} ${currency} in ${locale}`);
+    }
+  }
 });
 
 test('the refund toggle flips a pasted amount without changing its size', () => {

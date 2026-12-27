@@ -13,9 +13,13 @@ import { toFixedNumber, toInteger } from './numbers';
  * locale: many people type `12,50` on a phone or browser set to English.
  *
  * A single one followed by exactly three digits (`1,500`, `12.500`) could be either, a thousandfold
- * apart. It is read only when one rule applies and not the other: it is what the locale groups
- * thousands with (`1,500` for USD in en-US), or the currency has three decimals (`12.500` for TND in
- * fr-FR). A currency without decimals (JPY) has no decimal point, so there it is thousands.
+ * apart, so the currency and the locale have to agree:
+ * - with three decimals (KWD, TND) it is the decimal point if it is the locale's own: `1.500` in
+ *   en-US, `1,500` in fr-FR, `1٫500` in ar-KW. Never thousands, and any other separator is refused;
+ * - with two decimals it is thousands if the locale groups with it: `1,500` for USD in en-US;
+ * - without decimals (JPY) it is thousands.
+ *
+ * Arabic separators have one meaning each: `٫` is a decimal point, `٬` groups thousands.
  *
  * Anything else, e.g. `12.500` for EUR in fr-FR, `1,2345` in en-US or `1.2.3`, is null, never a
  * guess: the magnitude of an amount must not change silently.
@@ -63,9 +67,17 @@ export const fractionDigits = (currency: string) => {
   return digits;
 };
 
+const ARABIC_DECIMAL = '٫';
+
 /** The locale's decimal point. `formatToParts` isn't available in every app runtime. */
-export const decimalSeparator = (locale?: string) =>
-  (1.5).toLocaleString(locale).includes(',') ? ',' : '.';
+export const decimalSeparator = (locale?: string) => {
+  const text = (1.5).toLocaleString(locale);
+  return [',', ARABIC_DECIMAL].find((separator) => text.includes(separator)) ?? '.';
+};
+
+/** Arabic and Persian digits as 0-9. */
+export const toLatinDigits = (text: string) =>
+  text.replace(/[٠-٩۰-۹]/g, (digit) => String(digit.charCodeAt(0) % 16));
 
 /** What the locale groups thousands with, whatever digits it writes: `٬` in ar-KW. */
 const groupSeparator = (locale?: string) => {
@@ -123,7 +135,7 @@ const getMarks = (currency = '') => {
  * what a separator right after the mark is (`USD.50`, `$.500`); `$.50` is.
  */
 const stripSignAndCurrency = (text: string, currency?: string) => {
-  let rest = text.replace(DIRECTION_MARKS, '').trim().toLowerCase();
+  let rest = toLatinDigits(text).replace(DIRECTION_MARKS, '').trim().toLowerCase();
   let negative = false;
   const takeSign = () => {
     if (!negative && /^[-−]/.test(rest)) {
@@ -140,7 +152,7 @@ const stripSignAndCurrency = (text: string, currency?: string) => {
     if ('abbreviation' === before.kind) {
       rest = rest.replace(/^\./, '');
     }
-    if (('sign' === before.kind ? /^[.,]\d{3}$/ : /^[.,]/).test(rest)) {
+    if (('sign' === before.kind ? /^[.,٫]\d{3}$/ : /^[.,٫]/).test(rest)) {
       return null;
     }
     rest = rest.trim();
@@ -170,9 +182,9 @@ export const readAmount = (
     return null;
   }
   const { negative, rest } = stripped;
-  // Spaces (also non-breaking ones) and apostrophes (Swiss) only ever group thousands.
-  const digits = rest.replace(/[\s'’]/g, ' ');
-  if (!/^[\d., ]+$/.test(digits)) {
+  // Spaces (also non-breaking ones), apostrophes (Swiss) and `٬` only ever group thousands.
+  const digits = rest.replace(/[\s'’٬]/g, ' ');
+  if (!/^[\d.,٫ ]+$/.test(digits)) {
     return null;
   }
 
@@ -193,13 +205,16 @@ export const readAmount = (
     return null === whole ? null : { negative, whole };
   };
 
-  const separators = digits.match(/[., ]/g) ?? [];
+  const separators = digits.match(/[.,٫ ]/g) ?? [];
   const kinds = [...new Set(separators)];
   const [first, second] = kinds;
   if (!first) {
     return { negative, whole: digits };
   }
   if (2 < kinds.length) {
+    return null;
+  }
+  if (ARABIC_DECIMAL === first && 1 < separators.length) {
     return null;
   }
   if (second) {
@@ -209,23 +224,20 @@ export const readAmount = (
     return withoutDecimal(first);
   }
 
-  // A single comma or point.
-  const hasThreeDecimals = !!currency && THREE_DECIMALS.has(currency.toUpperCase());
+  // A single comma, point or `٫`.
+  const [whole = '', fraction = ''] = digits.split(first);
+  const isOwnDecimal = first === decimalSeparator(locale);
+  const decimals = currency ? fractionDigits(currency) : 2;
+  if (3 === fraction.length && currency && THREE_DECIMALS.has(currency.toUpperCase())) {
+    const isStorable = !inMinorUnits || 0 !== decimals;
+    return isOwnDecimal && isStorable ? withDecimal(first) : null;
+  }
   const thousands = withoutDecimal(first);
   if (thousands) {
     const isGroup = first === groupSeparator(locale);
-    if (hasThreeDecimals) {
-      const isStorable = !inMinorUnits || 0 !== fractionDigits(currency);
-      return isGroup || !isStorable ? null : withDecimal(first);
-    }
-    return isGroup || (currency && 0 === fractionDigits(currency)) ? thousands : null;
+    return isGroup || (0 === decimals && ARABIC_DECIMAL !== first) ? thousands : null;
   }
-  const [whole = '', fraction = ''] = digits.split(first);
-  const isDecimal =
-    first === decimalSeparator(locale) ||
-    fraction.length <= (hasThreeDecimals ? 3 : 2) ||
-    /^0*$/.test(whole);
-  return isDecimal ? withDecimal(first) : null;
+  return isOwnDecimal || 2 >= fraction.length || /^0*$/.test(whole) ? withDecimal(first) : null;
 };
 
 /** The amount in major units, or null when it can't be read. */
@@ -290,9 +302,7 @@ export const ungroupAmountText = (text: string, options?: AmountInputOptions) =>
 /** The same amount with the locale's thousands separators, keeping the decimals as typed. */
 export const groupAmountText = (text: string, options?: AmountInputOptions) => {
   const parts = readAmount(text, options);
-  const separator = groupSeparator(options?.locale) ?? '';
-  // One that isn't read back (`٬`) would be, as a space
-  const group = /^[.,\s'’]$/.test(separator) ? separator : '\u00a0';
+  const group = groupSeparator(options?.locale) ?? '\u00a0';
   return parts
     ? join(parts, parts.whole.replace(/\B(?=(\d{3})+$)/g, group), options?.locale)
     : text;

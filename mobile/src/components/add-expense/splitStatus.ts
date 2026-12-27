@@ -1,6 +1,6 @@
 import { SplitType, type User } from '@prisma/client';
 
-import { parseAmountText, toAmountText } from '~/utils/amountInput';
+import { parseAmountText, toAmountText, toLatinDigits } from '~/utils/amountInput';
 import { toFixedNumber, toInteger } from '~/utils/numbers';
 
 import {
@@ -64,13 +64,13 @@ export const parseSplitValue = (
   currency: string,
   locale?: string,
 ) => {
-  const trimmed = text.trim();
+  const trimmed = toLatinDigits(text).trim();
   if ('' === trimmed) {
     return 0;
   }
 
   if (!isMoneySplit(splitType)) {
-    return /^(\d+[.,]?\d*|[.,]\d+)$/.test(trimmed) ? Number(trimmed.replace(',', '.')) : null;
+    return /^(\d+[.,٫]?\d*|[.,٫]\d+)$/.test(trimmed) ? Number(trimmed.replace(/[,٫]/, '.')) : null;
   }
 
   const value = parseAmountText(trimmed, { currency, locale });
