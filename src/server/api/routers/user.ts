@@ -23,8 +23,12 @@ import {
 import { addFriendsByEmail } from '../services/groups';
 import { clientKeySchema, saveExpenseOnce } from '../services/saveExpenseOnce';
 import { TRPCError } from '@trpc/server';
-import { randomUUID } from 'crypto';
-import { getDocumentUploadUrl, receiptBaseUrl, withSignedReceipt } from '~/server/storage';
+import {
+  getDocumentUploadUrl,
+  newReceiptKey,
+  receiptBaseUrl,
+  withSignedReceipt,
+} from '~/server/storage';
 import { FILE_SIZE_LIMIT } from '~/lib/constants';
 import { sendInviteEmail } from '~/server/mailer';
 import { getPushEndpoint, isValidPushSubscription, pushNotification } from '~/server/notification';
@@ -516,9 +520,7 @@ export const userRouter = createTRPCRouter({
   getUploadUrl: protectedProcedure
     .input(z.object({ fileName: z.string(), fileType: z.string(), fileSize: z.number() }))
     .mutation(async ({ input, ctx }) => {
-      const randomId = randomUUID();
-      const extension = /\.([a-z0-9]{1,12})$/i.exec(input.fileName)?.[1] ?? 'img';
-      const key = `${ctx.session.user.id}/${randomId}.${Date.now()}.${extension}`;
+      const key = newReceiptKey(ctx.session.user.id, input.fileName);
 
       if (input.fileSize > FILE_SIZE_LIMIT) {
         throw new TRPCError({ code: 'BAD_REQUEST', message: 'File size limit exceeded' });

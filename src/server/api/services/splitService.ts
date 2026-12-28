@@ -660,12 +660,13 @@ export async function editExpense(
 }
 
 /**
- * Changes only an expense's name, category and date, never its money: for edits that don't touch
- * the amount or the split, so they can't write back an older version of either.
+ * Changes only an expense's name, category, date and receipt, never its money: for edits that don't
+ * touch the amount or the split, so they can't write back an older version of either.
  */
 export async function updateExpenseDetails(
   expenseId: string,
-  details: { name: string; category: string; expenseDate: Date },
+  /** `fileKey`: left out keeps the receipt, '' removes it. */
+  details: { name: string; category: string; expenseDate: Date; fileKey?: string },
   currentUserId: number,
   extras?: Pick<ExpenseWriteExtras, 'inTransaction'>,
 ) {
@@ -681,7 +682,11 @@ export async function updateExpenseDetails(
     await assertGroupNotArchived(tx, expense.groupId);
     await tx.expense.update({
       where: { id: expenseId },
-      data: { ...details, updatedBy: currentUserId },
+      data: {
+        ...details,
+        fileKey: receiptForSave(currentUserId, details.fileKey, expense.fileKey),
+        updatedBy: currentUserId,
+      },
     });
     const changed = await syncRuleTemplate(tx, expenseId, recurringId);
     await extras?.inTransaction?.(tx, expenseId);

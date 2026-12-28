@@ -8,9 +8,14 @@ import {
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { type Prisma } from '@prisma/client';
 import { TRPCError } from '@trpc/server';
+import { randomUUID } from 'crypto';
+
 import { env } from '~/env';
 
 let S3: S3Client | null = null;
+
+/** How long signed upload and receipt URLs work. */
+export const SIGNED_URL_SECONDS = 600;
 
 export const isStorageConfigured = () =>
   env.R2_URL && env.R2_ACCESS_KEY && env.R2_SECRET_KEY && env.R2_BUCKET;
@@ -36,7 +41,14 @@ const getClient = () => {
   return S3;
 };
 
-export const getDocumentUploadUrl = async (key: string, fileType: string) => {
+/** Always a new object: the server picks the key, under the uploader's own prefix. */
+export const newReceiptKey = (userId: number, fileName: string) => {
+  const extension = /\.([a-z0-9]{1,12})$/i.exec(fileName)?.[1] ?? 'img';
+  return `${userId}/${randomUUID()}.${Date.now()}.${extension}`;
+};
+
+/** With `fileSize`, storage refuses an upload of any other size or content type. */
+export const getDocumentUploadUrl = async (key: string, fileType: string, fileSize?: number) => {
   const s3Client = getClient();
 
   if (!s3Client) {
@@ -49,8 +61,13 @@ export const getDocumentUploadUrl = async (key: string, fileType: string) => {
       Bucket: env.R2_BUCKET,
       Key: key,
       ContentType: fileType,
+      ContentLength: fileSize,
     }),
-    { expiresIn: 600 },
+    {
+      expiresIn: SIGNED_URL_SECONDS,
+      // The presigner leaves the content type unsigned unless asked.
+      ...(undefined === fileSize ? {} : { signableHeaders: new Set(['content-type']) }),
+    },
   );
 
   return url;
@@ -116,7 +133,7 @@ export const withSignedReceipt = async <
       Key: key,
       ResponseCacheControl: 'private, no-store',
     }),
-    { expiresIn: 600 },
+    { expiresIn: SIGNED_URL_SECONDS },
   );
   return { ...expense, fileKey: url.startsWith(`${base}/`) ? url.slice(base.length + 1) : null };
 };

@@ -10,6 +10,7 @@ import {
 } from './expenses';
 import { sendFeedback } from './feedback';
 import { addFriend, addGroupMembers, createGroup, updateGroup } from './people';
+import { createReceiptUpload } from './receipts';
 import { findPeople, getBalances, listFriends, listGroups, me } from './read';
 
 /**
@@ -29,6 +30,7 @@ export const OPERATIONS: readonly Operation[] = [
   createGroup,
   updateGroup,
   addGroupMembers,
+  createReceiptUpload,
   createExpense,
   editExpenseOp,
   deleteExpenseOp,
@@ -39,4 +41,10 @@ export const OPERATIONS: readonly Operation[] = [
 export const getOperation = (name: string) => OPERATIONS.find((op) => op.name === name);
 
 /** REST operations returning HTTP 201, also used by the OpenAPI document. */
-export const CREATED = ['create_group', 'create_expense', 'record_settlement', 'send_feedback'];
+export const CREATED = [
+  'create_group',
+  'create_receipt_upload',
+  'create_expense',
+  'record_settlement',
+  'send_feedback',
+];

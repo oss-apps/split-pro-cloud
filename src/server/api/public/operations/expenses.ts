@@ -48,6 +48,7 @@ import {
   requireKnownPerson,
   requireVisibleExpense,
 } from './access';
+import { receiptKeySchema, receiptSchema, signReceipt, toFileKey } from './receipts';
 
 const positiveId = z.number().int().positive();
 const expenseIdSchema = z.string().min(1).max(64).describe('An expense id from list_expenses');
@@ -107,6 +108,11 @@ const expenseFields = {
     .describe('Who paid it all (a user id). Default: you. Leave out when sending payers.'),
   payers: payersSchema.optional(),
   split: splitSchema,
+  receipt_key: receiptKeySchema
+    .optional()
+    .describe(
+      'Attaches a receipt photo: the receipt_key from create_receipt_upload, once the file is uploaded',
+    ),
 };
 
 const newExpenseInput = z
@@ -239,6 +245,7 @@ const prepareNewExpense = async (principal: Principal, input: NewExpenseInput) =
     currency,
     computed,
     name: input.name,
+    fileKey: toFileKey(userId, input.receipt_key),
     date: input.date ? parseDate(input.date, 'date') : new Date(),
   };
 };
@@ -381,20 +388,23 @@ export const getExpense = defineOperation({
   name: 'get_expense',
   title: 'Get an expense',
   description:
-    'Gets one expense or settle-up you can see, with everyone in it and exactly what each paid, owes and nets.',
+    'Gets one expense or settle-up you can see, with everyone in it, exactly what each paid, owes and nets, and a short-lived link to its receipt photo if it has one.',
   scope: 'read',
   destructive: false,
   input: z.object({ expense_id: expenseIdSchema }).strict(),
-  output: z.object({ expense: expenseSchema }),
+  output: z.object({ expense: expenseSchema.extend({ receipt: receiptSchema }) }),
   rest: { method: 'GET', path: '/expenses/{expense_id}' },
   summarize: (output) =>
     `${output.expense.name}: ${output.expense.amount.amount} ${output.expense.amount.currency}${output.expense.deleted ? ' (deleted)' : ''}.`,
-  handler: async ({ principal }, { expense_id }) => ({
-    expense: serializeExpense(
-      await requireVisibleExpense(principal.user.id, expense_id),
-      principal.user.id,
-    ),
-  }),
+  handler: async ({ principal }, { expense_id }) => {
+    const expense = await requireVisibleExpense(principal.user.id, expense_id);
+    return {
+      expense: {
+        ...serializeExpense(expense, principal.user.id),
+        receipt: await signReceipt(expense),
+      },
+    };
+  },
 });
 
 const previewOutput = z.object({
@@ -441,7 +451,7 @@ export const createExpense = defineOperation({
   name: 'create_expense',
   title: 'Create an expense',
   description:
-    "Adds a shared expense to SplitPro (in a group, or between friends) and updates everyone's balances. SplitPro computes each person's share exactly from the split; send per-person amounts only for an exact split, and they must add up to the amount. Returns the saved expense with every person's paid, owed and net amounts. Retrying with the same idempotency key never adds it twice.",
+    "Adds a shared expense to SplitPro (in a group, or between friends) and updates everyone's balances. SplitPro computes each person's share exactly from the split; send per-person amounts only for an exact split, and they must add up to the amount. Returns the saved expense with every person's paid, owed and net amounts. To attach a receipt photo, upload it with create_receipt_upload first and send its receipt_key. Retrying with the same idempotency key never adds it twice.",
   scope: 'write',
   destructive: false,
   input: newExpenseInput,
@@ -476,7 +486,7 @@ export const createExpense = defineOperation({
               computed.participants,
               ctx.principal.user.id,
               prepared.date,
-              undefined,
+              prepared.fileKey,
               undefined,
               multiPayerOptions(computed),
               extras(inTransaction),
@@ -491,7 +501,7 @@ export const createExpense = defineOperation({
               computed.participants,
               ctx.principal.user.id,
               prepared.date,
-              undefined,
+              prepared.fileKey,
               undefined,
               multiPayerOptions(computed),
               extras(inTransaction),
@@ -516,6 +526,12 @@ const editInput = z
       .describe(
         'The new split, given in full (type and participants). Required when changing the amount, currency, payer(s) or split; leave out to keep the money as it is.',
       ),
+    receipt_key: receiptKeySchema
+      .nullable()
+      .optional()
+      .describe(
+        'Adds or replaces the receipt photo: the receipt_key from create_receipt_upload, once the file is uploaded. null removes the receipt; leave out to keep it.',
+      ),
   })
   .strict();
 
@@ -523,7 +539,7 @@ export const editExpenseOp = defineOperation({
   name: 'edit_expense',
   title: 'Edit an expense',
   description:
-    'Changes an expense or settle-up you are part of. Send only what changes. Renaming or changing the date or category leaves the money as it is. To change the amount, currency, who paid or the split, send the full new split (type and participants); balances move from the old version to the new one. A settle-up can only change its amount, date, name and category. Overwrites the previous version.',
+    'Changes an expense or settle-up you are part of. Send only what changes. Changing the name, date, category or receipt leaves the money as it is. To change the amount, currency, who paid or the split, send the full new split (type and participants); balances move from the old version to the new one. A settle-up can only change its amount, date, name, category and receipt. To add or replace a receipt photo, upload it with create_receipt_upload first and send its receipt_key. Overwrites the previous version.',
   scope: 'write',
   destructive: true,
   input: editInput,
@@ -557,9 +573,10 @@ export const editExpenseOp = defineOperation({
       changes.split,
     ].some((value) => undefined !== value);
     const date = changes.date ? parseDate(changes.date, 'date') : expense.expenseDate;
+    const fileKey = toFileKey(userId, changes.receipt_key, expense.fileKey);
 
-    // Name, category or date only: the money isn't sent back at all, so a concurrent change to
-    // the amount or split can never be overwritten by this one.
+    // Name, category, date or receipt only: the money isn't sent back at all, so a concurrent
+    // change to the amount or split can never be overwritten by this one.
     if (!changesMoney) {
       return runWrite(
         ctx,
@@ -570,6 +587,7 @@ export const editExpenseOp = defineOperation({
               name: changes.name ?? expense.name,
               category: changes.category ?? expense.category,
               expenseDate: date,
+              fileKey,
             },
             userId,
             { inTransaction },
@@ -591,7 +609,7 @@ export const editExpenseOp = defineOperation({
       ) {
         throw new ApiError(
           'invalid_input',
-          'A settle-up can only change its amount, date, name and category. To change who paid whom, delete it and record a new one.',
+          'A settle-up can only change its amount, date, name, category and receipt. To change who paid whom, delete it and record a new one.',
         );
       }
       const amountMinor = changes.amount
@@ -657,7 +675,7 @@ export const editExpenseOp = defineOperation({
           money.participants,
           userId,
           date,
-          expense.fileKey ?? undefined,
+          fileKey,
           undefined,
           { payers: money.payers, supportsMultiPayer: true },
           // Computed from the version read above: refused if it changed since
