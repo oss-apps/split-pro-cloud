@@ -186,7 +186,7 @@ void test('receipt upload limits', { skip: !process.env.TEST_DATABASE_URL }, asy
     assert.equal(signed((await inApp(ana)).fileUrl), 'content-length;content-type;host');
     // A web session's token sent as the app sends its own (next-auth makes UUIDs)
     assert.equal(await withBearer(randomUUID()), 'content-length;content-type;host');
-    // Released Android apps declare another size than they send
+    // Released Android apps declare another size and type than they send
     assert.equal(await withBearer(generateOpaqueToken()), 'host');
   });
 });

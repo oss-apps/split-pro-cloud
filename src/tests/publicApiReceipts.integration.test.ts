@@ -206,6 +206,26 @@ void test('receipts', { skip: !process.env.TEST_DATABASE_URL }, async (t) => {
     },
   );
 
+  await t.test(
+    'sending the receipt an expense already has keeps it, whatever the file',
+    async () => {
+      const { receipt_key } = await upload();
+      const id = await create(receipt_key);
+      storage.files.set(receipt_key, { size: 6 * 1024 * 1024, type: 'text/html' });
+
+      const { split } = dinner();
+      for (const change of [{ name: 'Supper' }, { amount: '12.00', split }]) {
+        const body = { ...change, receipt_key };
+        assert.equal((await callRest(key, 'PATCH', `/expenses/${id}`, body)).status, 200);
+      }
+      assert.equal(await storedKey(id), receipt_key);
+      assert.ok(storage.files.has(receipt_key));
+
+      // Another expense can't take it
+      assert.equal((await callRest(key, 'POST', '/expenses', dinner(receipt_key))).status, 400);
+    },
+  );
+
   await t.test('still saves when storage does not answer', async (t) => {
     t.mock.method(console, 'error', () => undefined);
     const { receipt_key } = await upload();

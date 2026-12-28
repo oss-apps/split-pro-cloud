@@ -524,9 +524,10 @@ export const userRouter = createTRPCRouter({
         const { key, url } = await issueReceiptUpload(
           ctx.session.user.id,
           { name: input.fileName, type: input.fileType, size: input.fileSize },
-          // Released Android apps declare the original photo's size and send a compressed copy. Once
-          // the app declares the size it sends, this can go. Until then the file is checked when
-          // it is attached (checkReceiptFile) and by the sweep.
+          // Released Android apps declare the original photo's size and type and send a compressed
+          // copy, e.g. declare image/heic and send image/jpeg. Once the app declares what it sends,
+          // this can go. Until then the file is checked when it is attached (checkReceiptFile) and
+          // by the sweep.
           { exactFile: !ctx.isAppSession },
         );
         return { fileUrl: url, key };

@@ -3,7 +3,7 @@ import { TRPCError } from '@trpc/server';
 import { nanoid } from 'nanoid';
 import { db } from '~/server/db';
 import { createGroupWithArt, liveLookup, matchArt } from '~/server/groupArt';
-import { checkReceiptFile, receiptForSave } from '~/server/storage';
+import { checkReceiptFile, receiptForSave, receiptKey } from '~/server/storage';
 import { type SplitwiseGroup, type SplitwiseUser } from '~/types';
 import {
   type PayerInput,
@@ -604,6 +604,20 @@ const updateExpense = async (
   }
 };
 
+/** Sending the key an expense already has keeps its receipt, so there is no upload to check. */
+const checkNewReceipt = async (expenseId: string, userId: number, fileKey?: string) => {
+  if (!fileKey) {
+    return;
+  }
+  const expense = await db.expense.findUnique({
+    where: { id: expenseId },
+    select: { fileKey: true },
+  });
+  if (fileKey !== receiptKey(expense?.fileKey ?? null)) {
+    await checkReceiptFile(userId, fileKey);
+  }
+};
+
 export async function editExpense(
   expenseId: string,
   paidBy: number,
@@ -635,7 +649,7 @@ export async function editExpense(
     fileKey,
   };
 
-  await checkReceiptFile(currentUserId, fileKey);
+  await checkNewReceipt(expenseId, currentUserId, fileKey);
   const changedRuleIds = await runBalanceTransaction(async (tx) => {
     const recurringId = await lockRuleOfExpense(tx, expenseId);
     // Checked against the rule and expense as they were before this edit.
@@ -672,7 +686,7 @@ export async function updateExpenseDetails(
   currentUserId: number,
   extras?: Pick<ExpenseWriteExtras, 'inTransaction'>,
 ) {
-  await checkReceiptFile(currentUserId, details.fileKey);
+  await checkNewReceipt(expenseId, currentUserId, details.fileKey);
   const changedRuleIds = await runBalanceTransaction(async (tx) => {
     const recurringId = await lockRuleOfExpense(tx, expenseId);
     const expense = await tx.expense.findUnique({ where: { id: expenseId } });
