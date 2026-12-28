@@ -3,7 +3,7 @@ import * as AppleAuthentication from 'expo-apple-authentication';
 import { router } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Image, Pressable, StyleSheet, View } from 'react-native';
+import { Image, Platform, Pressable, StyleSheet, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { z } from 'zod';
 
@@ -150,6 +150,9 @@ const SignIn = () => {
       // Signing in flips the protected routes, which replaces this screen with the app
       if (result) {
         await signIn(result);
+      } else if ('android' === Platform.OS) {
+        // Some browsers don't bring people back to the app, which looks the same as closing them
+        toast.info(t('auth.google_not_finished'));
       }
     } catch (error) {
       toast.error(errorMessage(error, emptyNotice(t, 'signin-error')));

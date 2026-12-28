@@ -73,6 +73,7 @@
     "code_sent": "Enviámos um código para {{email}}. Insere-o abaixo.",
     "code_title": "Verifica o teu email",
     "continue_with_apple": "Iniciar sessão com a Apple",
+    "google_not_finished": "O início de sessão com o Google não foi concluído. Podes usar um código por e-mail.",
     "not_available": "Esta opção de início de sessão ainda não está disponível",
     "resend_code": "Reenviar código",
     "resend_code_in": "Reenviar código daqui a {{time}}",

@@ -71,6 +71,7 @@
     "code_sent": "Kódot küldtünk ide: {{email}}. Írd be lent.",
     "code_title": "Nézd meg az e-mailjeidet",
     "continue_with_apple": "Bejelentkezés Apple-lel",
+    "google_not_finished": "A Google-bejelentkezés nem fejeződött be. Használhatsz helyette e-mailben kapott kódot.",
     "not_available": "Ez a bejelentkezési mód még nem érhető el",
     "resend_code": "Kód újraküldése",
     "resend_code_in": "Kód újraküldése: {{time}}",

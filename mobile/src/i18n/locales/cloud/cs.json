@@ -75,6 +75,7 @@
     "code_sent": "Poslali jsme kód na {{email}}. Zadejte ho níže.",
     "code_title": "Zkontrolujte e-mail",
     "continue_with_apple": "Přihlásit se přes Apple",
+    "google_not_finished": "Přihlášení přes Google se nedokončilo. Můžete místo něj použít kód z e-mailu.",
     "not_available": "Tato možnost přihlášení zatím není k dispozici",
     "resend_code": "Znovu poslat kód",
     "resend_code_in": "Znovu poslat kód za {{time}}",

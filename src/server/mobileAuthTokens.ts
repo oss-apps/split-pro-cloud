@@ -8,6 +8,7 @@ import { createHash, createHmac, randomBytes, timingSafeEqual } from 'crypto';
 // development, since anyone can publish one and receive the handoff code.
 export const MOBILE_REDIRECT_URI = 'splitpro://oauth-callback';
 const EXPO_GO_PROTOCOL = 'exp:';
+const ANDROID_PACKAGE = 'app.splitpro';
 
 // Every Expo Go project signs in with Apple under Expo Go's bundle id, so it's development only
 const EXPO_GO_BUNDLE_ID = 'host.exp.Exponent';
@@ -74,35 +75,61 @@ export const parseAppleAudiences = (bundleIds: string, isDevelopment: boolean) =
 const challengeSignature = (payload: string, secret: string) =>
   createHmac('sha256', secret).update(`mobile-challenge:${payload}`).digest('base64url');
 
+const HANDED_OFF = 'handed-off';
+
 /**
- * Cookie value tying a handoff to the /start that issued it, and when.
+ * Cookie value tying a handoff to the /start that issued it, and when. `handedOff` once the browser
+ * was given a code.
  */
-export const signChallengeCookie = (challenge: string, issuedAt: number, secret: string) => {
-  const payload = `${challenge}.${issuedAt}`;
+export const signChallengeCookie = (
+  challenge: string,
+  issuedAt: number,
+  secret: string,
+  handedOff = false,
+) => {
+  const payload = `${challenge}.${issuedAt}${handedOff ? `.${HANDED_OFF}` : ''}`;
   return `${payload}.${challengeSignature(payload, secret)}`;
 };
 
 export const readChallengeCookie = (value: string | undefined, secret: string) => {
-  const [challenge, issuedAt, signature, ...rest] = value?.split('.') ?? [];
+  const parts = value?.split('.') ?? [];
+  const signature = parts.pop();
+  const [challenge, issuedAt, state, ...rest] = parts;
 
   if (!challenge || !issuedAt || !signature || 0 < rest.length || !/^\d+$/.test(issuedAt)) {
     return null;
   }
 
-  const expected = Buffer.from(challengeSignature(`${challenge}.${issuedAt}`, secret));
+  if (undefined !== state && HANDED_OFF !== state) {
+    return null;
+  }
+
+  const expected = Buffer.from(challengeSignature(parts.join('.'), secret));
   const actual = Buffer.from(signature);
 
   if (expected.length !== actual.length || !timingSafeEqual(expected, actual)) {
     return null;
   }
 
-  return { challenge, issuedAt: Number(issuedAt) };
+  return { challenge, issuedAt: Number(issuedAt), handedOff: HANDED_OFF === state };
 };
 
 export const appendQueryParams = (url: URL, params: Record<string, string>) => {
   const target = new URL(url);
   Object.entries(params).forEach(([key, value]) => target.searchParams.set(key, value));
   return target.toString();
+};
+
+/**
+ * The link that opens the app from a page. Android browsers open an intent link to our own package
+ * more reliably than the bare scheme, and no other app can claim it.
+ */
+export const appLink = (url: string, userAgent = '') => {
+  const { protocol, host, search } = new URL(url);
+
+  return /Android/i.test(userAgent) && url.startsWith(MOBILE_REDIRECT_URI)
+    ? `intent://${host}${search}#Intent;scheme=${protocol.slice(0, -1)};package=${ANDROID_PACKAGE};end`
+    : url;
 };
 
 export const handoffIdentifier = (challenge: string, userId: number) =>

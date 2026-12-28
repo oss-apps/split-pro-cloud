@@ -46,6 +46,7 @@
     "use_another_email": "Use a different email",
     "not_available": "This sign-in option isn't available yet",
     "sign_in_failed": "Sign in failed. Please try again.",
+    "google_not_finished": "Google sign-in didn't finish. You can use an email code instead.",
     "too_many_attempts": "Too many attempts. Try again in {{time}}.",
     "try_again_now": "You can try again now. If your code no longer works, request a new one.",
     "resend_code_in": "Resend code in {{time}}",

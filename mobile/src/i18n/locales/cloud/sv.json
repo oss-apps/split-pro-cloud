@@ -70,6 +70,7 @@
     "code_sent": "Vi har skickat en kod till {{email}}. Ange den nedan.",
     "code_title": "Kolla din mejl",
     "continue_with_apple": "Logga in med Apple",
+    "google_not_finished": "Google-inloggningen slutfördes inte. Du kan använda en kod via e-post i stället.",
     "not_available": "Det här inloggningsalternativet finns inte än",
     "resend_code": "Skicka koden igen",
     "resend_code_in": "Skicka koden igen om {{time}}",

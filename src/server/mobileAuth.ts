@@ -371,6 +371,18 @@ export const createHandoffCode = async (challenge: string, userId: number) => {
   return code;
 };
 
+/**
+ * A new code in place of the one the browser couldn't take to the app, which stops working. `null`
+ * if that one was used or has expired: the sign-in is over then.
+ */
+export const reissueHandoffCode = async (challenge: string, userId: number) => {
+  const { count } = await db.verificationToken.deleteMany({
+    where: { identifier: handoffIdentifier(challenge, userId), expires: { gt: new Date() } },
+  });
+
+  return 0 === count ? null : createHandoffCode(challenge, userId);
+};
+
 export const exchangeHandoffCode = async (code: string, verifier: string, ip: string) => {
   await assertRateLimits([[MOBILE_AUTH_LIMITS.exchangePerIpHour, ip]]);
 
@@ -526,7 +538,7 @@ const setChallengeCookie = (res: NextApiResponse, value: string, maxAgeSeconds: 
   const secure = isSecureOrigin() ? '; Secure' : '';
   appendSetCookie(
     res,
-    `${challengeCookieName()}=${value}; Path=/api/mobile/auth; Max-Age=${maxAgeSeconds}; HttpOnly; SameSite=Lax${secure}`,
+    `${challengeCookieName()}=${value}; Path=/api; Max-Age=${maxAgeSeconds}; HttpOnly; SameSite=Lax${secure}`,
   );
 };
 
@@ -542,10 +554,27 @@ export const rememberChallenge = (res: NextApiResponse, challenge: string) =>
     CHALLENGE_COOKIE_MAX_AGE_SECONDS,
   );
 
-export const consumeRememberedChallenge = (req: NextApiRequest, res: NextApiResponse) => {
-  setChallengeCookie(res, '', 0);
-  return readChallengeCookie(req.cookies[challengeCookieName()], getAuthSecret());
+export const readRememberedChallenge = (req: NextApiRequest) => {
+  const remembered = readChallengeCookie(req.cookies[challengeCookieName()], getAuthSecret());
+  const isExpired =
+    null !== remembered &&
+    CHALLENGE_COOKIE_MAX_AGE_SECONDS * 1000 < Date.now() - remembered.issuedAt;
+
+  return isExpired ? null : remembered;
 };
+
+export const forgetChallenge = (res: NextApiResponse) => setChallengeCookie(res, '', 0);
+
+/** Marks the challenge as handed off, so only a repeat of the same handoff can still use it. */
+export const markChallengeHandedOff = (
+  res: NextApiResponse,
+  { challenge, issuedAt }: { challenge: string; issuedAt: number },
+) =>
+  setChallengeCookie(
+    res,
+    signChallengeCookie(challenge, issuedAt, getAuthSecret(), true),
+    CHALLENGE_COOKIE_MAX_AGE_SECONDS,
+  );
 
 /**
  * Signs this browser out of the web before signing in for the app. Otherwise the handoff would

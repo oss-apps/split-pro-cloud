@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import { it } from 'node:test';
 
 import {
+  appLink,
   generateOpaqueToken,
   handoffIdentifier,
   handoffUserId,
@@ -91,7 +92,10 @@ void it('refuses forged challenge cookies, handoff codes and handoff identifiers
   assert.deepEqual(readChallengeCookie(value, secret), {
     challenge: RFC_CHALLENGE,
     issuedAt: 1_700_000_000_000,
+    handedOff: false,
   });
+  const handedOff = signChallengeCookie(RFC_CHALLENGE, 1_700_000_000_000, secret, true);
+  assert.equal(readChallengeCookie(handedOff, secret)?.handedOff, true);
   const [challenge, issuedAt, signature] = value.split('.');
   [
     undefined,
@@ -102,6 +106,10 @@ void it('refuses forged challenge cookies, handoff codes and handoff identifiers
     `${pkceChallenge('a'.repeat(43))}.${issuedAt}.${signature}`,
     `${challenge}.${issuedAt}.${signature}x`,
     `${value}.extra`,
+    // One state can't be turned into the other
+    `${challenge}.${issuedAt}.handed-off.${signature}`,
+    handedOff.replace('.handed-off', ''),
+    handedOff.replace('handed-off', 'other'),
     signChallengeCookie(RFC_CHALLENGE, 1_700_000_000_000, 'other-secret'),
   ].forEach((cookie) => {
     assert.equal(readChallengeCookie(cookie, secret), null, String(cookie));
@@ -117,4 +125,18 @@ void it('refuses forged challenge cookies, handoff codes and handoff identifiers
   assert.equal(handoffUserId(identifier, pkceChallenge('a'.repeat(43))), null);
   assert.equal(handoffUserId('someone@example.com', RFC_CHALLENGE), null);
   assert.equal(handoffUserId(`mobile-handoff:${RFC_CHALLENGE}:42x`, RFC_CHALLENGE), null);
+});
+
+void it('opens the app from a page with an intent link on Android only', () => {
+  const url = 'splitpro://oauth-callback?code=abc123';
+  const android = 'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 Chrome/159.0.0.0';
+
+  assert.equal(
+    appLink(url, android),
+    'intent://oauth-callback?code=abc123#Intent;scheme=splitpro;package=app.splitpro;end',
+  );
+  assert.equal(appLink(url, 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X)'), url);
+  assert.equal(appLink(url), url);
+  // Expo Go, in development, is another package
+  assert.equal(appLink('exp://192.168.1.20:8081/--/x', android), 'exp://192.168.1.20:8081/--/x');
 });

@@ -297,10 +297,18 @@ void test(
   'mobile auth: the Google handoff only hands over a session the sign-in from /start created',
   { skip: !databaseUrl },
   async () => {
-    const { db, env, generateOpaqueToken, pkceChallenge } = await setup();
+    const {
+      db,
+      env,
+      secret,
+      generateOpaqueToken,
+      handoffIdentifier,
+      pkceChallenge,
+      signChallengeCookie,
+    } = await setup();
     const [{ default: start }, { default: handoff }, { default: exchange }] = await Promise.all([
       import('~/pages/api/mobile/auth/start'),
-      import('~/pages/api/mobile/auth/handoff'),
+      import('~/pages/api/auth/mobile-handoff'),
       import('~/pages/api/mobile/auth/exchange'),
     ]);
     const suffix = `${Date.now()}-${Math.round(Math.random() * 1e9)}`;
@@ -350,6 +358,8 @@ void test(
         String(started.body),
         /action="\/api\/auth\/signin\/google\?prompt=select_account"/,
       );
+      // Not under /api/mobile, where the web app's service worker breaks the redirect in Brave
+      assert.match(String(started.body), /value="\/api\/auth\/mobile-handoff\?challenge=/);
       assert.equal(await db.session.count({ where: { id: existing.id } }), 0);
       const jar = cookieJar(started.setCookies);
       assert.equal(jar['next-auth.session-token'], '');
@@ -385,24 +395,69 @@ void test(
       assert.equal(forged.location, `${redirect}?error=invalid_state`);
 
       // The session the Google sign-in creates after /start is handed over, once
-      const handedOff = await callRoute(handoff, {
-        query: { challenge, redirect },
+      const handOff = (cookie: string) =>
+        callRoute(handoff, {
+          query: { challenge, redirect },
+          headers: { 'user-agent': 'Mozilla/5.0 (Linux; Android 10; K) Chrome/159.0.0.0' },
+          cookies: {
+            'splitpro.mobile-challenge': cookie,
+            'next-auth.session-token': fresh.sessionToken,
+          },
+        });
+      const exchangeCode = (code: string) =>
+        callRoute(exchange, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: { code, verifier },
+        });
+      const handedOff = await handOff(challengeCookie);
+      assert.equal(handedOff.status, 302);
+      const firstCode = new URL(handedOff.location).searchParams.get('code');
+      assert.ok(handedOff.location.startsWith(`${redirect}?code=`) && firstCode);
+      const handedOffCookie = cookieJar(handedOff.setCookies)['splitpro.mobile-challenge'] ?? '';
+      assert.ok(handedOffCookie.startsWith(`${challenge}.`) && handedOffCookie !== challengeCookie);
+
+      // A browser that asks again couldn't open the app: it gets a button, with a code of its own
+      const repeated = await handOff(handedOffCookie);
+      assert.equal(repeated.status, 200);
+      const code = /href="intent:\/\/oauth-callback\?code=([0-9a-f]{64})#Intent;/.exec(
+        String(repeated.body),
+      )?.[1];
+      assert.ok(code && code !== firstCode);
+      assert.ok(!String(repeated.body).includes(firstCode));
+      assert.equal((await exchangeCode(firstCode)).status, 400);
+
+      const exchanged = await exchangeCode(code);
+      assert.equal(exchanged.status, 200);
+      assert.equal((exchanged.body as { user: { id: number } }).user.id, victim.id);
+      assert.equal((await exchangeCode(code)).status, 400);
+
+      // Once a code was used the sign-in is over
+      const afterSignIn = await handOff(handedOffCookie);
+      assert.equal(afterSignIn.location, `${redirect}?error=invalid_state`);
+      assert.equal(cookieJar(afterSignIn.setCookies)['splitpro.mobile-challenge'], '');
+
+      // Nor does a repeat work for another challenge, or after the sign-in expired
+      const otherChallenge = await callRoute(handoff, {
+        query: { challenge: pkceChallenge(generateOpaqueToken()), redirect },
         cookies: {
-          'splitpro.mobile-challenge': challengeCookie,
+          'splitpro.mobile-challenge': handedOffCookie,
           'next-auth.session-token': fresh.sessionToken,
         },
       });
-      const code = new URL(handedOff.location).searchParams.get('code');
-      assert.ok(handedOff.location.startsWith(`${redirect}?code=`) && code);
-      assert.equal(cookieJar(handedOff.setCookies)['splitpro.mobile-challenge'], '');
-
-      const exchanged = await callRoute(exchange, {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: { code, verifier },
-      });
-      assert.equal(exchanged.status, 200);
-      assert.equal((exchanged.body as { user: { id: number } }).user.id, victim.id);
+      assert.equal(otherChallenge.location, `${redirect}?error=invalid_state`);
+      for (const isRepeat of [false, true]) {
+        const expired = await handOff(
+          signChallengeCookie(challenge, Date.now() - 16 * 60_000, secret, isRepeat),
+        );
+        assert.equal(expired.location, `${redirect}?error=invalid_state`);
+      }
+      assert.equal(
+        await db.verificationToken.count({
+          where: { identifier: handoffIdentifier(challenge, victim.id) },
+        }),
+        0,
+      );
 
       // Over https the challenge cookie is __Secure- prefixed
       env.NEXTAUTH_URL = 'https://splitpro.example';

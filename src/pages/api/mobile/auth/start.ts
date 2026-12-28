@@ -9,25 +9,7 @@ import {
   rememberChallenge,
   signOutBrowserSession,
 } from '~/server/mobileAuth';
-
-const escapeHtml = (value: string) =>
-  value.replace(
-    /[&<>"']/g,
-    (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]!,
-  );
-
-const renderPage = (title: string, body: string) => `<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="robots" content="noindex" />
-    <title>${title}</title>
-  </head>
-  <body style="font-family: system-ui, sans-serif; text-align: center; padding-top: 30vh">
-${body}
-  </body>
-</html>`;
+import { escapeHtml, renderPage } from '~/server/mobileAuthPage';
 
 /**
  * next-auth only starts OAuth from a POST with a CSRF token, so this page fetches one and submits
@@ -57,6 +39,13 @@ const renderSignInPage = (provider: string, callbackUrl: string) =>
     </script>`,
   );
 
+/**
+ * The handoff (./handoff.ts) under next-auth's path, which the web app's service worker leaves
+ * alone. Brave fails a redirect to an app that goes through a service worker, so under
+ * /api/mobile/auth nobody who had opened the web app in Brave could sign in to the Android app.
+ */
+const HANDOFF_PATH = '/api/auth/mobile-handoff';
+
 const querySchema = z.object({ provider: z.literal('google') });
 
 export default mobileAuthRoute('GET', async (req, res) => {
@@ -71,7 +60,7 @@ export default mobileAuthRoute('GET', async (req, res) => {
 
   // Sign the browser out first, so the handoff can only see the session Google creates next. This
   // can't be limited to the app's own browser: Android's Custom Tabs look like any cross-site link.
-  const callbackUrl = `/api/mobile/auth/handoff?${new URLSearchParams({ challenge, redirect }).toString()}`;
+  const callbackUrl = `${HANDOFF_PATH}?${new URLSearchParams({ challenge, redirect }).toString()}`;
 
   await signOutBrowserSession(req, res);
   rememberChallenge(res, challenge);
