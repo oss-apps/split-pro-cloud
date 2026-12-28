@@ -237,6 +237,9 @@
     "no_other_person": "Füge mindestens eine Person hinzu, mit der geteilt wird.",
     "paid_sum": "Die bezahlten Beträge müssen den Betrag der Ausgabe ergeben",
     "percentage_sum": "Die Prozente müssen zusammen 100 % ergeben.",
+    "receipt_day_limit": "Du hast das heutige Limit für Belege erreicht. Versuche es morgen erneut.",
+    "receipt_month_limit": "Du hast das Limit für Belege in diesem Monat erreicht. Versuche es später erneut.",
+    "receipts_paused": "Das Hochladen von Belegen ist gerade pausiert. Versuche es später erneut.",
     "repeating_one_payer": "Wiederkehrende Ausgaben können vorerst nur eine zahlende Person haben",
     "share_range": "Verwende einen Wert von 0 bis 1.000.000."
   },

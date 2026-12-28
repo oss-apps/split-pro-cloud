@@ -237,6 +237,9 @@
     "no_other_person": "Dodaj co najmniej jedną osobę do podziału.",
     "paid_sum": "Zapłacone kwoty muszą dać razem kwotę wydatku",
     "percentage_sum": "Procenty muszą sumować się do 100%.",
+    "receipt_day_limit": "Osiągnięto dzisiejszy limit przesyłania paragonów. Spróbuj ponownie jutro.",
+    "receipt_month_limit": "Osiągnięto limit przesyłania paragonów w tym miesiącu. Spróbuj ponownie później.",
+    "receipts_paused": "Przesyłanie paragonów jest na razie wstrzymane. Spróbuj ponownie później.",
     "repeating_one_payer": "Wydatki cykliczne mogą na razie mieć tylko jednego płacącego",
     "share_range": "Użyj wartości od 0 do 1 000 000."
   },

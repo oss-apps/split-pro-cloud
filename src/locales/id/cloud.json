@@ -78,7 +78,10 @@
     "share_range": "Gunakan nilai dari 0 sampai 1.000.000.",
     "paid_sum": "Jumlah yang dibayar harus sama dengan jumlah pengeluaran",
     "repeating_one_payer": "Untuk saat ini, pengeluaran berulang hanya bisa punya satu pembayar",
-    "no_other_person": "Tambahkan minimal satu orang untuk berbagi."
+    "no_other_person": "Tambahkan minimal satu orang untuk berbagi.",
+    "receipt_day_limit": "Anda telah mencapai batas unggah struk hari ini. Coba lagi besok.",
+    "receipt_month_limit": "Anda telah mencapai batas unggah struk bulan ini. Coba lagi nanti.",
+    "receipts_paused": "Unggah struk sedang dijeda. Coba lagi nanti."
   },
   "expense": {
     "delete_failed": "Gagal menghapus pengeluaran",

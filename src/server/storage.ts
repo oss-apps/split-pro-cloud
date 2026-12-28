@@ -47,8 +47,8 @@ export const newReceiptKey = (userId: number, fileName: string) => {
   return `${userId}/${randomUUID()}.${Date.now()}.${extension}`;
 };
 
-/** With `fileSize`, storage refuses an upload of any other size or content type. */
-export const getDocumentUploadUrl = async (key: string, fileType: string, fileSize?: number) => {
+/** With `exactSize`, storage refuses an upload of any other size or content type. */
+export const getDocumentUploadUrl = async (key: string, fileType: string, exactSize?: number) => {
   const s3Client = getClient();
 
   if (!s3Client) {
@@ -61,12 +61,15 @@ export const getDocumentUploadUrl = async (key: string, fileType: string, fileSi
       Bucket: env.R2_BUCKET,
       Key: key,
       ContentType: fileType,
-      ContentLength: fileSize,
+      ContentLength: exactSize,
     }),
     {
       expiresIn: SIGNED_URL_SECONDS,
-      // The presigner leaves the content type unsigned unless asked.
-      ...(undefined === fileSize ? {} : { signableHeaders: new Set(['content-type']) }),
+      // The presigner leaves the content type unsigned unless asked. Browsers send none when they
+      // don't know it.
+      ...(undefined !== exactSize && fileType
+        ? { signableHeaders: new Set(['content-type']) }
+        : {}),
     },
   );
 

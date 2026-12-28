@@ -237,6 +237,9 @@
     "no_other_person": "Voeg minstens één persoon toe om mee te delen.",
     "paid_sum": "De betaalde bedragen moeten optellen tot het bedrag van de uitgave",
     "percentage_sum": "Percentages moeten samen 100% zijn.",
+    "receipt_day_limit": "Je hebt de limiet voor kastickets van vandaag bereikt. Probeer het morgen opnieuw.",
+    "receipt_month_limit": "Je hebt de limiet voor kastickets van deze maand bereikt. Probeer het later opnieuw.",
+    "receipts_paused": "Het uploaden van kastickets is even gepauzeerd. Probeer het later opnieuw.",
     "repeating_one_payer": "Terugkerende uitgaven kunnen voorlopig maar één betaler hebben",
     "share_range": "Gebruik een waarde van 0 tot 1.000.000."
   },

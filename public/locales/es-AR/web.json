@@ -237,6 +237,9 @@
     "no_other_person": "Agregá al menos una persona con quien dividir.",
     "paid_sum": "Los montos pagados deben sumar el importe del gasto",
     "percentage_sum": "Los porcentajes deben sumar 100 %.",
+    "receipt_day_limit": "Alcanzaste el límite de recibos de hoy. Intentá de nuevo mañana.",
+    "receipt_month_limit": "Alcanzaste el límite de recibos de este mes. Intentá de nuevo más tarde.",
+    "receipts_paused": "La subida de recibos está en pausa por ahora. Intentá de nuevo más tarde.",
     "repeating_one_payer": "Por ahora, los gastos recurrentes solo pueden tener un pagador",
     "share_range": "Usa un valor de 0 a 1.000.000."
   },

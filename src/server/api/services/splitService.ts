@@ -665,8 +665,8 @@ export async function editExpense(
  */
 export async function updateExpenseDetails(
   expenseId: string,
-  /** `fileKey`: left out keeps the receipt, '' removes it. */
-  details: { name: string; category: string; expenseDate: Date; fileKey?: string },
+  /** What is left out stays as it is. An empty `fileKey` removes the receipt. */
+  details: { name?: string; category?: string; expenseDate?: Date; fileKey?: string },
   currentUserId: number,
   extras?: Pick<ExpenseWriteExtras, 'inTransaction'>,
 ) {

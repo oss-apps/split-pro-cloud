@@ -1,10 +1,9 @@
 import { z } from 'zod/v4';
 
 import { FILE_SIZE_LIMIT } from '~/lib/constants';
+import { issueReceiptUpload } from '~/server/api/services/receiptUploads';
 import {
   SIGNED_URL_SECONDS,
-  getDocumentUploadUrl,
-  newReceiptKey,
   receiptBaseUrl,
   receiptForSave,
   withSignedReceipt,
@@ -102,9 +101,13 @@ export const createReceiptUpload = defineOperation({
   summarize: (output) =>
     `Now PUT the file to upload_url with the returned headers within ${output.expires_in / 60} minutes, then pass receipt_key to create_expense or edit_expense.`,
   handler: async ({ principal }, input) => {
-    const key = newReceiptKey(principal.user.id, input.file_name);
+    const { key, url } = await issueReceiptUpload(principal.user.id, {
+      name: input.file_name,
+      type: input.content_type,
+      size: input.size_bytes,
+    });
     return {
-      upload_url: await getDocumentUploadUrl(key, input.content_type, input.size_bytes),
+      upload_url: url,
       method: 'PUT' as const,
       headers: { 'Content-Type': input.content_type },
       expires_in: SIGNED_URL_SECONDS,

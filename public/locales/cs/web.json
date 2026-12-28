@@ -237,6 +237,9 @@
     "no_other_person": "Přidejte alespoň jednu osobu, se kterou se dělí.",
     "paid_sum": "Zaplacené částky musí dát dohromady částku výdaje",
     "percentage_sum": "Procenta musí dát dohromady 100 %.",
+    "receipt_day_limit": "Dosáhli jste dnešního limitu nahraných účtenek. Zkuste to znovu zítra.",
+    "receipt_month_limit": "Dosáhli jste měsíčního limitu nahraných účtenek. Zkuste to znovu později.",
+    "receipts_paused": "Nahrávání účtenek je teď pozastavené. Zkuste to znovu později.",
     "repeating_one_payer": "Opakované výdaje zatím mohou mít jen jednoho plátce",
     "share_range": "Použijte hodnotu od 0 do 1 000 000."
   },

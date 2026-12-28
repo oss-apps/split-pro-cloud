@@ -78,7 +78,10 @@
     "share_range": "Usa un valor de 0 a 1.000.000.",
     "paid_sum": "Los montos pagados deben sumar el importe del gasto",
     "repeating_one_payer": "Por ahora, los gastos recurrentes solo pueden tener un pagador",
-    "no_other_person": "Agrega al menos una persona con quien dividir."
+    "no_other_person": "Agrega al menos una persona con quien dividir.",
+    "receipt_day_limit": "Alcanzaste el límite de recibos de hoy. Inténtalo de nuevo mañana.",
+    "receipt_month_limit": "Alcanzaste el límite de recibos de este mes. Inténtalo de nuevo más tarde.",
+    "receipts_paused": "La subida de recibos está en pausa por ahora. Inténtalo de nuevo más tarde."
   },
   "expense": {
     "delete_failed": "No se pudo eliminar el gasto",

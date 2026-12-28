@@ -219,7 +219,7 @@ export const toApiError = (error: unknown): ApiError => {
             : 'This expense was changed since you read it. Read it again (get_expense) and resend your change.',
         );
       case 'TOO_MANY_REQUESTS':
-        return new ApiError('rate_limited', 'Too many requests.', {
+        return new ApiError('rate_limited', error.message, {
           retryAfterSeconds:
             error.cause instanceof RateLimitedError ? error.cause.retryAfterSeconds : 60,
         });

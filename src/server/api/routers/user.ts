@@ -23,12 +23,8 @@ import {
 import { addFriendsByEmail } from '../services/groups';
 import { clientKeySchema, saveExpenseOnce } from '../services/saveExpenseOnce';
 import { TRPCError } from '@trpc/server';
-import {
-  getDocumentUploadUrl,
-  newReceiptKey,
-  receiptBaseUrl,
-  withSignedReceipt,
-} from '~/server/storage';
+import { issueReceiptUpload } from '../services/receiptUploads';
+import { receiptBaseUrl, withSignedReceipt } from '~/server/storage';
 import { FILE_SIZE_LIMIT } from '~/lib/constants';
 import { sendInviteEmail } from '~/server/mailer';
 import { getPushEndpoint, isValidPushSubscription, pushNotification } from '~/server/notification';
@@ -520,17 +516,21 @@ export const userRouter = createTRPCRouter({
   getUploadUrl: protectedProcedure
     .input(z.object({ fileName: z.string(), fileType: z.string(), fileSize: z.number() }))
     .mutation(async ({ input, ctx }) => {
-      const key = newReceiptKey(ctx.session.user.id, input.fileName);
-
       if (input.fileSize > FILE_SIZE_LIMIT) {
         throw new TRPCError({ code: 'BAD_REQUEST', message: 'File size limit exceeded' });
       }
 
       try {
-        const fileUrl = await getDocumentUploadUrl(key, input.fileType);
-        return { fileUrl, key };
-      } catch {
-        console.error('Error getting upload URL', key);
+        const { key, url } = await issueReceiptUpload(
+          ctx.session.user.id,
+          { name: input.fileName, type: input.fileType, size: input.fileSize },
+          // Released Android apps declare the original photo's size and send a compressed copy.
+          { exactFile: !ctx.mobileSessionId },
+        );
+        return { fileUrl: url, key };
+      } catch (error) {
+        if (error instanceof TRPCError) throw error;
+        console.error('Error getting upload URL', error);
         throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: 'Error getting upload url' });
       }
     }),

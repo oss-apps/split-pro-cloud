@@ -237,6 +237,9 @@
     "no_other_person": "Lägg till minst en person att dela med.",
     "paid_sum": "De betalda beloppen måste bli utgiftens belopp",
     "percentage_sum": "Procentsatserna måste bli 100 % tillsammans.",
+    "receipt_day_limit": "Du har nått dagens gräns för kvitton. Försök igen i morgon.",
+    "receipt_month_limit": "Du har nått månadens gräns för kvitton. Försök igen senare.",
+    "receipts_paused": "Uppladdning av kvitton är pausad just nu. Försök igen senare.",
     "repeating_one_payer": "Återkommande utgifter kan bara ha en betalare tills vidare",
     "share_range": "Använd ett värde från 0 till 1 000 000."
   },

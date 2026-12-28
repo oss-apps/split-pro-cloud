@@ -40,6 +40,8 @@ curl --fail -T receipt.jpg -H "Content-Type: image/jpeg" "$UPLOAD_URL"
 
 A `403` means the link expired, or the file's type or size isn't what you asked for. Ask for a new link, with a new idempotency key if you use one.
 
+There is a [daily and monthly limit](/guides/rate-limits) on uploads.
+
 ## Add it to an expense
 
 Once the upload succeeds, send the `receipt_key` with the expense:

@@ -1,11 +1,14 @@
 import { emptyCopy, emptyNotice } from '~/utils/emptyStates';
+import { TRPCClientError } from '@trpc/client';
 import React from 'react';
 import { Input } from '../ui/input';
 import { Label } from '../ui/label';
 import { ImagePlus, Image as ImageUploaded, X } from 'lucide-react';
 import { uploadReceipt, useAddExpenseStore } from '~/store/addStore';
 import { api } from '~/utils/api';
+import { translateMessage } from '~/utils/i18nMessages';
 import { FILE_SIZE_LIMIT } from '~/lib/constants';
+import { type AppRouter } from '~/server/api/root';
 import { toast } from 'sonner';
 import { useTranslation } from 'react-i18next';
 
@@ -23,8 +26,11 @@ const getImgHeightAndWidth = (file: File) => {
   });
 };
 
+const isApiError = (error: unknown): error is TRPCClientError<AppRouter> =>
+  error instanceof TRPCClientError;
+
 export const UploadFile: React.FC = () => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const hasReceipt = useAddExpenseStore((s) => !!s.fileKey);
   const uploading = useAddExpenseStore((s) => s.isFileUploading);
   const setFileKey = useAddExpenseStore((s) => s.actions.setFileKey);
@@ -56,7 +62,12 @@ export const UploadFile: React.FC = () => {
       } else if ('failed' === result) {
         reportFailure();
       }
-    } catch {
+    } catch (error) {
+      // Over a limit, choosing another photo won't help.
+      if (isApiError(error) && 'TOO_MANY_REQUESTS' === error.data?.code) {
+        toast.error(translateMessage(t, error.message, i18n.language));
+        return;
+      }
       reportFailure();
     }
   };

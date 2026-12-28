@@ -3,6 +3,12 @@ import { format } from 'date-fns';
 import { type TFunction } from 'i18next';
 
 import {
+  RECEIPTS_PAUSED_MESSAGE,
+  RECEIPT_DAY_LIMIT_MESSAGE,
+  RECEIPT_MONTH_LIMIT_MESSAGE,
+} from '~/lib/constants';
+
+import {
   DECIMALS_MESSAGE,
   type DefaultSplit,
   MEMBERS_CHANGED_MESSAGE,
@@ -28,6 +34,9 @@ const KNOWN_MESSAGES: Record<string, string> = {
   'Include at least one member.': 'errors.include_one_member',
   'Give at least one member a share.': 'errors.give_one_share',
   [NO_OTHER_PERSON_MESSAGE]: 'errors.no_other_person',
+  [RECEIPT_DAY_LIMIT_MESSAGE]: 'errors.receipt_day_limit',
+  [RECEIPT_MONTH_LIMIT_MESSAGE]: 'errors.receipt_month_limit',
+  [RECEIPTS_PAUSED_MESSAGE]: 'errors.receipts_paused',
   // Several payers (src/utils/multiPayer.ts and the add form)
   'Paid amounts must add up to the expense amount': 'errors.paid_sum',
   'Choose who paid': 'split.no_payer',

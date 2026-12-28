@@ -575,8 +575,8 @@ export const editExpenseOp = defineOperation({
     const date = changes.date ? parseDate(changes.date, 'date') : expense.expenseDate;
     const fileKey = toFileKey(userId, changes.receipt_key, expense.fileKey);
 
-    // Name, category, date or receipt only: the money isn't sent back at all, so a concurrent
-    // change to the amount or split can never be overwritten by this one.
+    // Name, category, date or receipt only: nothing else is sent back, so a concurrent change to
+    // anything else can never be overwritten by this one.
     if (!changesMoney) {
       return runWrite(
         ctx,
@@ -584,9 +584,9 @@ export const editExpenseOp = defineOperation({
           updateExpenseDetails(
             expenseId,
             {
-              name: changes.name ?? expense.name,
-              category: changes.category ?? expense.category,
-              expenseDate: date,
+              name: changes.name,
+              category: changes.category,
+              expenseDate: changes.date ? date : undefined,
               fileKey,
             },
             userId,

@@ -154,6 +154,12 @@ void test('receipts', { skip: !process.env.TEST_DATABASE_URL }, async (t) => {
 
     await edit({ receipt_key: null });
     assert.equal(await storedKey(id), null);
+
+    // Edits at the same moment don't undo each other
+    const fourth = (await upload()).receipt_key;
+    await Promise.all([edit({ receipt_key: fourth }), edit({ name: 'Supper' }, boKey)]);
+    const saved = await db.expense.findUniqueOrThrow({ where: { id } });
+    assert.deepEqual([saved.name, saved.fileKey], ['Supper', fourth]);
     await api.assertReconciled([ana.id, bo.id]);
   });
 
