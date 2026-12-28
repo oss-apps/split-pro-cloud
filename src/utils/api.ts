@@ -36,6 +36,7 @@ export const api = createTRPCNext<AppRouter>({
         defaultOptions: {
           // Offline a save fails at once, like any lost connection. By default it would wait and be
           // sent once back online, even if the person has since left the page or saved it again.
+          // What is saved in the background, and shows no error, sets 'online' to wait instead.
           mutations: { networkMode: 'always' },
         },
       },
