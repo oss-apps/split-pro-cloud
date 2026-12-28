@@ -237,6 +237,9 @@
     "no_other_person": "Adj hozzá legalább egy személyt, akivel megosztod.",
     "paid_sum": "A kifizetett összegeknek ki kell adniuk a kiadás összegét",
     "percentage_sum": "A százalékok összegének 100%-nak kell lennie.",
+    "receipt_day_limit": "Elérted a mai nyugtafeltöltési korlátot. Próbáld újra holnap.",
+    "receipt_month_limit": "Elérted az e havi nyugtafeltöltési korlátot. Próbáld újra később.",
+    "receipts_paused": "A nyugták feltöltése jelenleg szünetel. Próbáld újra később.",
     "repeating_one_payer": "Az ismétlődő kiadásoknak egyelőre csak egy fizetője lehet",
     "share_range": "0 és 1 000 000 közötti értéket adj meg."
   },

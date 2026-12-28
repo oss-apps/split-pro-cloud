@@ -78,7 +78,10 @@
     "share_range": "Use um valor de 0 a 1.000.000.",
     "paid_sum": "Os valores pagos precisam somar o valor da despesa",
     "repeating_one_payer": "Por enquanto, despesas recorrentes só podem ter um pagador",
-    "no_other_person": "Adicione pelo menos uma pessoa para dividir."
+    "no_other_person": "Adicione pelo menos uma pessoa para dividir.",
+    "receipt_day_limit": "Você atingiu o limite de recibos de hoje. Tente novamente amanhã.",
+    "receipt_month_limit": "Você atingiu o limite de recibos deste mês. Tente novamente mais tarde.",
+    "receipts_paused": "O envio de recibos está pausado por enquanto. Tente novamente mais tarde."
   },
   "expense": {
     "delete_failed": "Não foi possível excluir a despesa",

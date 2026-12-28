@@ -37,6 +37,7 @@ export const SERVER_INSTRUCTIONS = `SplitPro keeps track of shared expenses and 
 - SplitPro computes everyone's share exactly. Only exact splits take per-person amounts, and they must add up to the amount. Use preview_expense to show the user the split before saving when anything is unclear.
 - Every write takes an optional idempotency_key. Send a fresh one (e.g. a UUID) per new change and reuse the same key and arguments when retrying, so a retry never saves it twice.
 - Balances: positive means the other person owes the user, negative means the user owes them. Currencies are never converted.
+- To attach a receipt photo: call create_receipt_upload, PUT the file to its upload_url with the returned headers (this needs shell or file access, e.g. curl), then pass receipt_key to create_expense or edit_expense.
 - record_settlement only records a settle-up in SplitPro. It never moves or sends money.
 - Errors say what to fix. retryable errors can be retried with the same idempotency_key.`;
 

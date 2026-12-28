@@ -78,7 +78,10 @@
     "share_range": "Verwende einen Wert von 0 bis 1.000.000.",
     "paid_sum": "Die bezahlten Beträge müssen den Betrag der Ausgabe ergeben",
     "repeating_one_payer": "Wiederkehrende Ausgaben können vorerst nur eine zahlende Person haben",
-    "no_other_person": "Füge mindestens eine Person hinzu, mit der geteilt wird."
+    "no_other_person": "Füge mindestens eine Person hinzu, mit der geteilt wird.",
+    "receipt_day_limit": "Du hast das heutige Limit für Belege erreicht. Versuche es morgen erneut.",
+    "receipt_month_limit": "Du hast das Limit für Belege in diesem Monat erreicht. Versuche es später erneut.",
+    "receipts_paused": "Das Hochladen von Belegen ist gerade pausiert. Versuche es später erneut."
   },
   "expense": {
     "delete_failed": "Ausgabe konnte nicht gelöscht werden",

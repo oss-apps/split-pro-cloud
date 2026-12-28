@@ -3,7 +3,7 @@ import { TRPCError } from '@trpc/server';
 import { nanoid } from 'nanoid';
 import { db } from '~/server/db';
 import { createGroupWithArt, liveLookup, matchArt } from '~/server/groupArt';
-import { receiptForSave } from '~/server/storage';
+import { checkReceiptFile, receiptForSave, receiptKey } from '~/server/storage';
 import { type SplitwiseGroup, type SplitwiseUser } from '~/types';
 import {
   type PayerInput,
@@ -349,6 +349,7 @@ const createExpense = async (
   recurrence?: RecurrenceInput,
   inTransaction?: ExpenseWriteExtras['inTransaction'],
 ) => {
+  await checkReceiptFile(input.currentUserId, input.fileKey);
   const expense = await runBalanceTransaction(async (tx) => {
     const occurrence = recurrence
       ? await createRecurringRule(
@@ -603,6 +604,20 @@ const updateExpense = async (
   }
 };
 
+/** Sending the key an expense already has keeps its receipt, so there is no upload to check. */
+const checkNewReceipt = async (expenseId: string, userId: number, fileKey?: string) => {
+  if (!fileKey) {
+    return;
+  }
+  const expense = await db.expense.findUnique({
+    where: { id: expenseId },
+    select: { fileKey: true },
+  });
+  if (fileKey !== receiptKey(expense?.fileKey ?? null)) {
+    await checkReceiptFile(userId, fileKey);
+  }
+};
+
 export async function editExpense(
   expenseId: string,
   paidBy: number,
@@ -634,6 +649,7 @@ export async function editExpense(
     fileKey,
   };
 
+  await checkNewReceipt(expenseId, currentUserId, fileKey);
   const changedRuleIds = await runBalanceTransaction(async (tx) => {
     const recurringId = await lockRuleOfExpense(tx, expenseId);
     // Checked against the rule and expense as they were before this edit.
@@ -660,15 +676,17 @@ export async function editExpense(
 }
 
 /**
- * Changes only an expense's name, category and date, never its money: for edits that don't touch
- * the amount or the split, so they can't write back an older version of either.
+ * Changes only an expense's name, category, date and receipt, never its money: for edits that don't
+ * touch the amount or the split, so they can't write back an older version of either.
  */
 export async function updateExpenseDetails(
   expenseId: string,
-  details: { name: string; category: string; expenseDate: Date },
+  /** What is left out stays as it is. An empty `fileKey` removes the receipt. */
+  details: { name?: string; category?: string; expenseDate?: Date; fileKey?: string },
   currentUserId: number,
   extras?: Pick<ExpenseWriteExtras, 'inTransaction'>,
 ) {
+  await checkNewReceipt(expenseId, currentUserId, details.fileKey);
   const changedRuleIds = await runBalanceTransaction(async (tx) => {
     const recurringId = await lockRuleOfExpense(tx, expenseId);
     const expense = await tx.expense.findUnique({ where: { id: expenseId } });
@@ -681,7 +699,11 @@ export async function updateExpenseDetails(
     await assertGroupNotArchived(tx, expense.groupId);
     await tx.expense.update({
       where: { id: expenseId },
-      data: { ...details, updatedBy: currentUserId },
+      data: {
+        ...details,
+        fileKey: receiptForSave(currentUserId, details.fileKey, expense.fileKey),
+        updatedBy: currentUserId,
+      },
     });
     const changed = await syncRuleTemplate(tx, expenseId, recurringId);
     await extras?.inTransaction?.(tx, expenseId);

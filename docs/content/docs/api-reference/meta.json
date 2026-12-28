@@ -13,6 +13,7 @@
     "create_group",
     "update_group",
     "add_group_members",
+    "create_receipt_upload",
     "create_expense",
     "edit_expense",
     "delete_expense",

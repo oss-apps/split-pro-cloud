@@ -89,7 +89,7 @@ void test(
 );
 
 void test(
-  'the sweep keeps referenced receipts and removes only orphans older than seven days',
+  'the sweep removes orphans older than seven days, and recent files that are too large',
   { skip: !databaseUrl },
   async () => {
     const { db, runReceiptSweepIfDue } = await setup();
@@ -99,6 +99,10 @@ void test(
     const encoded = key();
     const orphan = key();
     const recent = key();
+    const large = key();
+    const largeAttached = key();
+    const largeAttachedBefore = key();
+    const tooLarge = new Set([large, largeAttached, largeAttachedBefore]);
     const day = 86_400_000;
     const now = new Date();
     const removed: string[] = [];
@@ -107,9 +111,15 @@ void test(
         $metadata: {},
         IsTruncated: !token,
         NextContinuationToken: token ? undefined : 'next',
-        Contents: (token ? [orphan, recent] : [shared, encoded]).map((Key) => ({
+        Contents: (token
+          ? [orphan, recent, large, largeAttached, largeAttachedBefore]
+          : [shared, encoded]
+        ).map((Key) => ({
           Key,
-          LastModified: new Date(now.getTime() - (Key === recent ? 1 : 9) * day),
+          Size: 5 * 1024 * 1024 + (tooLarge.has(Key) ? 1 : 0),
+          LastModified: new Date(
+            now.getTime() - ([recent, large, largeAttached].includes(Key) ? 1 : 9) * day,
+          ),
         })),
       }),
       remove: async (keys: string[]) => {
@@ -135,13 +145,15 @@ void test(
           { ...expense, fileKey: `https://old.example.test/${encodeURIComponent(shared)}` },
           { ...expense, fileKey: encodeURIComponent(encoded) },
           { ...expense, fileKey: orphan, deletedAt: now },
+          { ...expense, fileKey: largeAttached },
+          { ...expense, fileKey: largeAttachedBefore },
         ],
       });
       await runReceiptSweepIfDue(now, bucket);
       await runReceiptSweepIfDue(now, bucket);
       assert.deepEqual(removed, [], 'first run is a preview, including across replicas');
       await runReceiptSweepIfDue(new Date(now.getTime() + day), bucket);
-      assert.deepEqual(removed, [orphan]);
+      assert.deepEqual(removed, [orphan, large, largeAttached]);
     } finally {
       await clearClaim();
       await db.user.delete({ where: { id: owner.id } });

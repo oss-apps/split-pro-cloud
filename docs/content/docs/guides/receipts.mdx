@@ -1,0 +1,77 @@
+---
+title: Attach a receipt
+description: Upload a receipt photo and add it to an expense.
+---
+
+Upload the photo first, then pass its `receipt_key` when you create or edit an expense. This needs a **Read and write** key.
+
+Photos can be JPEG, PNG, WebP or GIF, up to 5 MB. Convert other files, like HEIC or PDF, to JPEG first.
+
+## Upload the photo
+
+Ask for an upload link with the file's name, type and exact size in bytes:
+
+```bash
+curl https://splitpro.app/api/v1/receipts \
+  -H "Authorization: Bearer $SPLITPRO_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d "{
+    \"file_name\": \"receipt.jpg\",
+    \"content_type\": \"image/jpeg\",
+    \"size_bytes\": $(wc -c < receipt.jpg)
+  }"
+```
+
+```json
+{
+  "upload_url": "https://...",
+  "method": "PUT",
+  "headers": { "Content-Type": "image/jpeg" },
+  "expires_in": 600,
+  "receipt_key": "7/0b0e6a52-....1796900000000.jpg"
+}
+```
+
+Send the file to `upload_url` with the returned headers, within 10 minutes. Don't send your API key here.
+
+```bash
+curl --fail -T receipt.jpg -H "Content-Type: image/jpeg" "$UPLOAD_URL"
+```
+
+A `403` means the link expired, or the file's type or size isn't what you asked for. Ask for a new link, with a new idempotency key if you use one.
+
+There is a [daily and monthly limit](/guides/rate-limits) on uploads.
+
+## Add it to an expense
+
+Once the upload succeeds, send the `receipt_key` with the expense:
+
+```bash
+curl https://splitpro.app/api/v1/expenses \
+  -H "Authorization: Bearer $SPLITPRO_API_KEY" \
+  -H "Content-Type: application/json" \
+  -H "Idempotency-Key: $(uuidgen)" \
+  -d "{
+    \"name\": \"Dinner\",
+    \"amount\": \"60.00\",
+    \"group_id\": 42,
+    \"split\": { \"type\": \"equal\" },
+    \"receipt_key\": \"$RECEIPT_KEY\"
+  }"
+```
+
+You can only attach photos you uploaded yourself. Photos that aren't on an expense are deleted after about a week.
+
+## Change or remove it
+
+In `PATCH /expenses/{expense_id}`:
+
+| `receipt_key` | What happens                 |
+| ------------- | ---------------------------- |
+| A new key     | Adds or replaces the receipt |
+| `null`        | Removes the receipt          |
+| Left out      | Keeps the receipt            |
+
+## See it
+
+`GET /expenses/{expense_id}` returns `receipt` with a private `url` that works for 10 minutes, or `null` if there is no receipt. Anyone who has the link can open it until then.

@@ -78,7 +78,10 @@
     "share_range": "Utilise une valeur entre 0 et 1 000 000.",
     "paid_sum": "Les montants payés doivent faire le montant de la dépense",
     "repeating_one_payer": "Les dépenses récurrentes ne peuvent avoir qu'un seul payeur pour l'instant",
-    "no_other_person": "Ajoute au moins une personne avec qui partager."
+    "no_other_person": "Ajoute au moins une personne avec qui partager.",
+    "receipt_day_limit": "Vous avez atteint la limite de reçus pour aujourd’hui. Réessayez demain.",
+    "receipt_month_limit": "Vous avez atteint la limite de reçus pour ce mois-ci. Réessayez plus tard.",
+    "receipts_paused": "L’envoi de reçus est en pause pour le moment. Réessayez plus tard."
   },
   "expense": {
     "delete_failed": "Impossible de supprimer la dépense",

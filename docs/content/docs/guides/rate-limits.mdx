@@ -10,4 +10,6 @@ description: The API and MCP share these limits.
 
 Each account can create **50 new people an hour and 200 a day** across all keys and apps. Existing users don't count. A group request can include up to 50 members and counts as one write. If it exceeds a limit, nothing in the request is saved.
 
+Each account can upload **100 receipts in 24 hours and 500 in 30 days**, in the app and through the API and MCP together. Every upload link counts, used or not. If SplitPro gets unusually many receipts from everyone, uploads can pause for a while. Expenses still save without a receipt.
+
 Writes also count as calls. A `rate_limited` error names the limit you hit. Wait `retry_after_seconds` before retrying with the same idempotency key. REST returns HTTP `429` with the same wait in `Retry-After`.

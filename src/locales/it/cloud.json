@@ -78,7 +78,10 @@
     "share_range": "Usa un valore da 0 a 1.000.000.",
     "paid_sum": "Gli importi pagati devono fare l'importo della spesa",
     "repeating_one_payer": "Per ora le spese ricorrenti possono avere un solo pagante",
-    "no_other_person": "Aggiungi almeno una persona con cui dividere."
+    "no_other_person": "Aggiungi almeno una persona con cui dividere.",
+    "receipt_day_limit": "Hai raggiunto il limite di ricevute di oggi. Riprova domani.",
+    "receipt_month_limit": "Hai raggiunto il limite di ricevute di questo mese. Riprova più tardi.",
+    "receipts_paused": "Il caricamento delle ricevute è in pausa per ora. Riprova più tardi."
   },
   "expense": {
     "delete_failed": "Impossibile eliminare la spesa",
