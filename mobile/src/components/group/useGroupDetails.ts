@@ -1,7 +1,8 @@
 import { TRPCClientError } from '@trpc/client';
 import { useLocalSearchParams } from 'expo-router';
 
-import { api, isUnauthorizedError } from '@/lib/api';
+import { api } from '@/lib/api';
+import { retryQuery } from '@/lib/queryRetry';
 
 /** The server answers FORBIDDEN for groups you're not in, including deleted ones. */
 export const isForbiddenError = (error: unknown) =>
@@ -9,7 +10,7 @@ export const isForbiddenError = (error: unknown) =>
 
 /** Not being a member won't change on retry. */
 export const retryGroupQuery = (failureCount: number, error: unknown) =>
-  !isUnauthorizedError(error) && !isForbiddenError(error) && 2 > failureCount;
+  !isForbiddenError(error) && retryQuery(failureCount, error);
 
 /** The `[groupId]` route param as a number, `NaN` when it isn't one. */
 export const useGroupIdParam = () => {

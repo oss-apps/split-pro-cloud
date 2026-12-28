@@ -301,6 +301,12 @@ const states = {
     line: 'empty.form_error_line',
     button: 'groups.add_expense',
   },
+  'people-error': {
+    art: 'rain',
+    title: 'common.something_went_wrong',
+    line: 'empty.connection',
+    button: 'common.retry',
+  },
   'settle-error': {
     art: 'rain',
     title: 'empty.balances_error_title',

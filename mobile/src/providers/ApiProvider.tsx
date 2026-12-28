@@ -8,7 +8,8 @@ import {
 import React, { useEffect, useState } from 'react';
 import { AppState, LogBox, Platform } from 'react-native';
 
-import { api, createTrpcClient, isUnauthorizedError } from '@/lib/api';
+import { api, createTrpcClient } from '@/lib/api';
+import { isUnauthorizedError, retryQuery } from '@/lib/queryRetry';
 import { retrySignOuts, useAuthStore } from '@/store/authStore';
 import { paneActions } from '@/store/paneStore';
 
@@ -33,7 +34,7 @@ const createQueryClient = () =>
     defaultOptions: {
       queries: {
         staleTime: 30 * 1000,
-        retry: (failureCount, error) => !isUnauthorizedError(error) && 2 > failureCount,
+        retry: retryQuery,
       },
     },
   });
