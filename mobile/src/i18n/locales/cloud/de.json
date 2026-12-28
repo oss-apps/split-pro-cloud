@@ -70,6 +70,7 @@
     "code_sent": "Wir haben einen Code an {{email}} geschickt. Gib ihn unten ein.",
     "code_title": "Schau in deine E-Mails",
     "continue_with_apple": "Mit Apple anmelden",
+    "google_not_finished": "Die Anmeldung mit Google wurde nicht abgeschlossen. Du kannst stattdessen einen Code per E-Mail nutzen.",
     "not_available": "Diese Anmeldeoption ist noch nicht verfügbar",
     "resend_code": "Code erneut senden",
     "resend_code_in": "Code erneut senden in {{time}}",

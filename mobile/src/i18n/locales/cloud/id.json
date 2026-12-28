@@ -68,6 +68,7 @@
     "code_sent": "Kami telah mengirim kode ke {{email}}. Masukkan di bawah.",
     "code_title": "Periksa email Anda",
     "continue_with_apple": "Masuk dengan Apple",
+    "google_not_finished": "Proses masuk dengan Google belum selesai. Anda bisa memakai kode email sebagai gantinya.",
     "not_available": "Opsi masuk ini belum tersedia",
     "resend_code": "Kirim ulang kode",
     "resend_code_in": "Kirim ulang kode dalam {{time}}",

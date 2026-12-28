@@ -75,6 +75,7 @@
     "code_sent": "Wysłaliśmy kod na adres {{email}}. Wpisz go poniżej.",
     "code_title": "Sprawdź pocztę",
     "continue_with_apple": "Zaloguj się przez Apple",
+    "google_not_finished": "Logowanie przez Google nie zostało ukończone. Możesz zamiast tego użyć kodu z e-maila.",
     "not_available": "Ta opcja logowania nie jest jeszcze dostępna",
     "resend_code": "Wyślij kod ponownie",
     "resend_code_in": "Wyślij kod ponownie za {{time}}",

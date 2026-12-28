@@ -72,6 +72,7 @@
     "code_sent": "Abbiamo inviato un codice a {{email}}. Inseriscilo qui sotto.",
     "code_title": "Controlla la tua email",
     "continue_with_apple": "Accedi con Apple",
+    "google_not_finished": "L’accesso con Google non è stato completato. Puoi usare un codice via email.",
     "not_available": "Questa opzione di accesso non è ancora disponibile",
     "resend_code": "Invia di nuovo il codice",
     "resend_code_in": "Invia di nuovo il codice tra {{time}}",

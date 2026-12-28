@@ -72,6 +72,7 @@
     "code_sent": "Nous avons envoyé un code à {{email}}. Saisis-le ci-dessous.",
     "code_title": "Vérifie tes e-mails",
     "continue_with_apple": "Se connecter avec Apple",
+    "google_not_finished": "La connexion avec Google n’a pas abouti. Tu peux utiliser un code par e-mail à la place.",
     "not_available": "Ce mode de connexion n’est pas encore disponible",
     "resend_code": "Renvoyer le code",
     "resend_code_in": "Renvoyer le code dans {{time}}",

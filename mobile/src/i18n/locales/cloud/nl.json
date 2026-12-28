@@ -70,6 +70,7 @@
     "code_sent": "We hebben een code naar {{email}} gestuurd. Voer die hieronder in.",
     "code_title": "Bekijk je e-mail",
     "continue_with_apple": "Inloggen met Apple",
+    "google_not_finished": "Inloggen met Google is niet afgerond. Je kunt in plaats daarvan een code per e-mail gebruiken.",
     "not_available": "Deze inlogoptie is nog niet beschikbaar",
     "resend_code": "Code opnieuw sturen",
     "resend_code_in": "Code opnieuw sturen over {{time}}",

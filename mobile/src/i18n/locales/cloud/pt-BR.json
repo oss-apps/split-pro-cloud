@@ -72,6 +72,7 @@
     "code_sent": "Enviamos um código para {{email}}. Digite abaixo.",
     "code_title": "Confira seu e-mail",
     "continue_with_apple": "Entrar com a Apple",
+    "google_not_finished": "O login com o Google não foi concluído. Você pode usar um código por e-mail.",
     "not_available": "Esta opção de login ainda não está disponível",
     "resend_code": "Reenviar código",
     "resend_code_in": "Reenviar código em {{time}}",
