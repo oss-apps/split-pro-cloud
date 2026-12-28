@@ -578,8 +578,7 @@ model ApiKey {
     @@index([userId])
 }
 
-/// A write sent with an idempotency key, so a retry replays the first result instead of doing it
-/// again. Keyed by user, so a retry still matches after a token refresh. Kept for a day.
+/// A receipt upload link given out, to count them against the upload limits. Kept for 30 days.
 model ReceiptUpload {
     id        Int      @id @default(autoincrement())
     /// Not a relation: deleting an account must not give its uploads back to the global limit
@@ -590,6 +589,8 @@ model ReceiptUpload {
     @@index([createdAt])
 }
 
+/// A write sent with an idempotency key, so a retry replays the first result instead of doing it
+/// again. Keyed by user, so a retry still matches after a token refresh. Kept for a day.
 model ApiIdempotencyKey {
     userId      Int
     key         String

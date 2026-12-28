@@ -3,6 +3,7 @@
  * the public API count toward the same limits, also when asked for at the same moment.
  */
 import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
 import { test } from 'node:test';
 
 import { setupPublicApi } from './helpers/publicApi';
@@ -34,12 +35,11 @@ void test('receipt upload limits', { skip: !process.env.TEST_DATABASE_URL }, asy
     [bo.id, (await api.makeKey(bo.id)).key],
   ]);
 
-  const inApp = (user: typeof ana, mobileSessionId?: string) =>
+  const inApp = (user: typeof ana) =>
     appRouter
       .createCaller({
         db,
         ip: 'test',
-        mobileSessionId,
         session: {
           user: { id: user.id, currency: 'USD' },
           expires: new Date(Date.now() + HOUR).toISOString(),
@@ -162,9 +162,31 @@ void test('receipt upload limits', { skip: !process.env.TEST_DATABASE_URL }, asy
   });
 
   await t.test('storage takes only the declared file, except from the native apps', async () => {
+    const [{ createTRPCContext }, { generateOpaqueToken }] = await Promise.all([
+      import('~/server/api/trpc'),
+      import('~/server/mobileAuthTokens'),
+    ]);
     const signed = (url: string) => new URL(url).searchParams.get('X-Amz-SignedHeaders');
+    const withBearer = async (sessionToken: string) => {
+      const expires = new Date(Date.now() + DAY);
+      await db.session.create({ data: { sessionToken, userId: ana.id, expires } });
+      const ctx = await createTRPCContext({
+        req: {
+          headers: { authorization: `Bearer ${sessionToken}`, 'user-agent': 'okhttp/4.12.0' },
+          socket: {},
+        },
+        res: {},
+      } as unknown as Parameters<typeof createTRPCContext>[0]);
+      const { fileUrl } = await appRouter
+        .createCaller(ctx)
+        .user.getUploadUrl({ fileName: 'a.jpg', fileType: 'image/jpeg', fileSize: 1 });
+      return signed(fileUrl);
+    };
+
     assert.equal(signed((await inApp(ana)).fileUrl), 'content-length;content-type;host');
+    // A web session's token sent as the app sends its own (next-auth makes UUIDs)
+    assert.equal(await withBearer(randomUUID()), 'content-length;content-type;host');
     // Released Android apps declare another size than they send
-    assert.equal(signed((await inApp(ana, 'session')).fileUrl), 'host');
+    assert.equal(await withBearer(generateOpaqueToken()), 'host');
   });
 });

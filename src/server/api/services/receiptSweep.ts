@@ -1,4 +1,5 @@
 import { env } from '~/env';
+import { FILE_SIZE_LIMIT } from '~/lib/constants';
 import { db } from '~/server/db';
 import { RECEIPT_GRACE_MS, receiptBucket, receiptKey } from '~/server/storage';
 
@@ -37,15 +38,14 @@ export const runReceiptSweepIfDue = async (now = new Date(), bucket = receiptBuc
 
     // Never delete unrelated objects or guess at missing ages. Use the exact listed key for
     // deletion, not a decoded variant which might point at a different object.
-    const orphans = (page.Contents ?? []).flatMap(({ Key, LastModified }) =>
-      Key &&
-      LastModified &&
-      LastModified.getTime() < cutoff &&
-      receiptKey(Key) === Key &&
-      !live.has(Key)
-        ? [Key]
-        : [],
-    );
+    const orphans = (page.Contents ?? []).flatMap(({ Key, LastModified, Size = 0 }) => {
+      if (!Key || !LastModified || receiptKey(Key) !== Key) return [];
+      const isRecent = LastModified.getTime() >= cutoff;
+      // Too large: no grace period, and not even when attached, since an upload link can still
+      // replace the file after it was checked. Attached ones from before that check are kept.
+      const isTooLarge = Size > FILE_SIZE_LIMIT;
+      return (isTooLarge && isRecent) || (!isRecent && !live.has(Key)) ? [Key] : [];
+    });
     candidates += orphans.length;
     if (!dryRun && orphans.length) failed += await bucket.remove(orphans);
   } while (token);

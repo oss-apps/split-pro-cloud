@@ -1,9 +1,13 @@
 import {
+  DeleteObjectCommand,
   DeleteObjectsCommand,
   GetObjectCommand,
+  HeadObjectCommand,
+  type HeadObjectCommandOutput,
   ListObjectsV2Command,
   PutObjectCommand,
   S3Client,
+  S3ServiceException,
 } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { type Prisma } from '@prisma/client';
@@ -11,6 +15,7 @@ import { TRPCError } from '@trpc/server';
 import { randomUUID } from 'crypto';
 
 import { env } from '~/env';
+import { FILE_SIZE_LIMIT } from '~/lib/constants';
 
 let S3: S3Client | null = null;
 
@@ -79,6 +84,9 @@ export const getDocumentUploadUrl = async (key: string, fileType: string, exactS
 // Older uploads used fileName.split('.').pop(): an extensionless photo put its entire
 // filename after the UUID. Only the uploader/UUID prefix has a predictable shape.
 const uploadKey = /^\d+\/[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}(?:\.[^/\\]*)?$/i;
+export const RECEIPT_MISSING_MESSAGE = "The receipt didn't finish uploading. Upload it again.";
+export const RECEIPT_REFUSED_MESSAGE =
+  "This receipt can't be used. Upload a photo of up to 5 MB instead.";
 export const RECEIPT_GRACE_MS = 7 * 24 * 60 * 60 * 1000;
 
 export const receiptKey = (value: string | null) => {
@@ -94,6 +102,21 @@ export const receiptKey = (value: string | null) => {
   }
 };
 
+/** A key issued to this user, young enough to attach. */
+const isAttachable = (userId: number, input: string) => {
+  // A new reference must be younger than the sweep cutoff, even if the save races the
+  // delete batch. The issue time is part of the actual PUT key: changing it names a
+  // different object. Allow an hour for clock skew and in-flight transactions.
+  const issued = /\.(\d{13})\.[a-z0-9]{1,12}$/i.exec(input)?.[1];
+  return (
+    !!issued &&
+    Date.now() - Number(issued) < RECEIPT_GRACE_MS - 60 * 60 * 1000 &&
+    input.startsWith(`${userId}/`) &&
+    uploadKey.test(input) &&
+    !/[?#%]/.test(input)
+  );
+};
+
 /** Clients echo the signed path on edit. It can only keep the same attachment, never grant access. */
 export const receiptForSave = (userId: number, input?: string, stored: string | null = null) => {
   if (undefined === input || input === stored) return stored;
@@ -101,20 +124,44 @@ export const receiptForSave = (userId: number, input?: string, stored: string | 
   const previous = receiptKey(stored);
   if (previous && receiptKey(input.split('?')[0]!) === previous) return stored;
 
-  // A new reference must be younger than the sweep cutoff, even if the save races the
-  // delete batch. The issue time is part of the actual PUT key: changing it names a
-  // different object. Allow an hour for clock skew and in-flight transactions.
-  const issued = /\.(\d{13})\.[a-z0-9]{1,12}$/i.exec(input)?.[1];
-  if (
-    !issued ||
-    Date.now() - Number(issued) >= RECEIPT_GRACE_MS - 60 * 60 * 1000 ||
-    !input.startsWith(`${userId}/`) ||
-    !uploadKey.test(input) ||
-    /[?#%]/.test(input)
-  ) {
+  if (!isAttachable(userId, input)) {
     throw new TRPCError({ code: 'BAD_REQUEST', message: 'Invalid receipt' });
   }
   return input;
+};
+
+/** Phones and browsers that don't know a photo's type send none, or this one. */
+const isReceiptType = (type = '') => /^(image\/|(application|binary)\/octet-stream|$)/i.test(type);
+
+/**
+ * Refuses to attach an upload that isn't there, is too large or isn't an image, and deletes it.
+ * Only new references are looked at; receiptForSave decides about the rest. Call it before the
+ * transaction, never in it. When storage doesn't answer, the expense still saves: the sweep
+ * deletes files that are too large.
+ */
+export const checkReceiptFile = async (userId: number, input?: string) => {
+  const client = getClient();
+  if (!client || !input || !isAttachable(userId, input)) return;
+
+  const object = { Bucket: env.R2_BUCKET, Key: input };
+  let file: HeadObjectCommandOutput;
+  try {
+    file = await client.send(new HeadObjectCommand(object), {
+      abortSignal: AbortSignal.timeout(5_000),
+    });
+  } catch (error) {
+    if (error instanceof S3ServiceException && 404 === error.$metadata.httpStatusCode) {
+      throw new TRPCError({ code: 'BAD_REQUEST', message: RECEIPT_MISSING_MESSAGE });
+    }
+    console.error('[receipts] could not check an upload', error instanceof Error && error.name);
+    return;
+  }
+  if ((file.ContentLength ?? 0) <= FILE_SIZE_LIMIT && isReceiptType(file.ContentType)) return;
+
+  await client
+    .send(new DeleteObjectCommand(object), { abortSignal: AbortSignal.timeout(5_000) })
+    .catch(() => console.error('[receipts] could not delete a refused upload'));
+  throw new TRPCError({ code: 'BAD_REQUEST', message: RECEIPT_REFUSED_MESSAGE });
 };
 
 /** Only call after the expense detail access check. Lists and exports don't need a signed URL. */

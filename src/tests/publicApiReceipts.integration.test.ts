@@ -1,19 +1,14 @@
 /**
  * Receipts through the public API: create_receipt_upload checks the file and signs an upload to a
  * new key of the caller's own; create_expense and edit_expense attach only the caller's uploads;
- * get_expense gives a signed link to people who can see the expense. Storage itself isn't called.
+ * get_expense gives a signed link to people who can see the expense. A file that is missing, too
+ * large or not an image can't be attached, from the API or the app.
  */
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
+import { startFakeStorage } from './helpers/fakeStorage';
 import { setupPublicApi } from './helpers/publicApi';
-
-Object.assign(process.env, {
-  R2_URL: 'https://storage.example.test',
-  R2_BUCKET: 'receipts',
-  R2_ACCESS_KEY: 'test',
-  R2_SECRET_KEY: 'test',
-});
 
 type Upload = {
   upload_url: string;
@@ -30,6 +25,8 @@ type Failure = { error: { code: string; message: string } };
 const FILE = { file_name: 'dinner.jpg', content_type: 'image/jpeg', size_bytes: 1234 };
 
 void test('receipts', { skip: !process.env.TEST_DATABASE_URL }, async (t) => {
+  const storage = await startFakeStorage();
+  t.after(storage.stop);
   const api = await setupPublicApi();
   const { db, callRest } = api;
   const ana = await api.makeUser('Ana');
@@ -40,10 +37,18 @@ void test('receipts', { skip: !process.env.TEST_DATABASE_URL }, async (t) => {
   const { key: boKey } = await api.makeKey(bo.id);
   const { key: outsiderKey } = await api.makeKey(outsider.id);
 
-  const upload = async (as = key) => {
+  // The 30 writes a minute are not what is tested here
+  t.beforeEach(() => db.rateLimit.deleteMany({}));
+
+  const upload = async (
+    as = key,
+    file: { size: number; type?: string } | null = { size: 1234, type: 'image/jpeg' },
+  ) => {
     const response = await callRest(as, 'POST', '/receipts', FILE);
     assert.equal(response.status, 201);
-    return response.body as Upload;
+    const issued = response.body as Upload;
+    if (file) await storage.put(issued.upload_url, file.size, file.type);
+    return issued;
   };
   const dinner = (receiptKey?: string) => ({
     name: 'Dinner',
@@ -132,6 +137,84 @@ void test('receipts', { skip: !process.env.TEST_DATABASE_URL }, async (t) => {
     assert.equal(await storedKey(id), own);
   });
 
+  await t.test(
+    'refuses files that are missing, too large or not images, and deletes them',
+    async () => {
+      const LIMIT = 5 * 1024 * 1024;
+      const { appRouter } = await import('~/server/api/root');
+      const app = appRouter.createCaller({
+        db,
+        ip: 'test',
+        session: {
+          user: { id: ana.id, currency: 'USD' },
+          expires: new Date(Date.now() + 60_000).toISOString(),
+        },
+      });
+      const inApp = (fileKey: string, expenseId?: string) =>
+        app.user.addOrEditExpense({
+          name: 'Dinner',
+          category: 'general',
+          amount: 10,
+          currency: 'USD',
+          splitType: 'EQUAL',
+          paidBy: ana.id,
+          participants: [
+            { userId: ana.id, amount: 5 },
+            { userId: bo.id, amount: -5 },
+          ],
+          fileKey,
+          expenseId,
+        });
+      const id = await create();
+      const before = await db.expense.count({ where: { addedBy: ana.id } });
+
+      for (const [file, message] of [
+        [null, /didn't finish uploading/],
+        [{ size: LIMIT + 1, type: 'image/jpeg' }, /can't be used/],
+        [{ size: 10, type: 'text/html' }, /can't be used/],
+      ] as const) {
+        const bad = async () => (await upload(key, file)).receipt_key;
+        const refusedByApi = async (method: string, path: string, body: unknown) => {
+          const response = await callRest(key, method, path, body);
+          assert.equal(response.status, 400);
+          assert.match((response.body as Failure).error.message, message);
+        };
+        await refusedByApi('POST', '/expenses', dinner(await bad()));
+        await refusedByApi('PATCH', `/expenses/${id}`, { receipt_key: await bad() });
+        await refusedByApi('PATCH', `/expenses/${id}`, {
+          amount: '12.00',
+          split: dinner().split,
+          receipt_key: await bad(),
+        });
+        await assert.rejects(inApp(await bad()), { code: 'BAD_REQUEST', message });
+        const last = await bad();
+        await assert.rejects(inApp(last, id), { code: 'BAD_REQUEST', message });
+        assert.equal(storage.files.has(last), false);
+      }
+      assert.equal(await db.expense.count({ where: { addedBy: ana.id } }), before);
+      assert.equal(await storedKey(id), null);
+
+      // At the limit, and photos from phones that don't say what they are
+      for (const file of [
+        { size: LIMIT, type: 'image/heic' },
+        { size: 10, type: 'application/octet-stream' },
+        { size: 10 },
+      ]) {
+        const { receipt_key } = await upload(key, file);
+        assert.equal(await storedKey((await inApp(receipt_key)).id), receipt_key);
+      }
+    },
+  );
+
+  await t.test('still saves when storage does not answer', async (t) => {
+    t.mock.method(console, 'error', () => undefined);
+    const { receipt_key } = await upload();
+    storage.setDown(true);
+    const id = await create(receipt_key);
+    storage.setDown(false);
+    assert.equal(await storedKey(id), receipt_key);
+  });
+
   await t.test('an edit keeps, replaces or removes the receipt', async () => {
     const first = (await upload()).receipt_key;
     const id = await create(first);
@@ -170,6 +253,7 @@ void test('receipts', { skip: !process.env.TEST_DATABASE_URL }, async (t) => {
       return (JSON.parse(data) as { result: { structuredContent: T } }).result.structuredContent;
     };
     const { receipt_key } = await structured<Upload>('create_receipt_upload', FILE);
+    storage.files.set(receipt_key, { size: 1234, type: 'image/jpeg' });
     const { expense } = await structured<Expense>('create_expense', dinner(receipt_key));
     assert.equal(await storedKey(expense.id), receipt_key);
     const seen = await structured<Expense>('get_expense', { expense_id: expense.id });

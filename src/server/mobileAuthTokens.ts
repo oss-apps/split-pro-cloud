@@ -27,6 +27,12 @@ export const VERIFIER_PATTERN = /^[A-Za-z0-9._~-]{43,128}$/;
 export const generateOpaqueToken = () => randomBytes(32).toString('hex');
 
 /**
+ * Whether a session token was issued to the native app. A web session's token also works as a
+ * bearer token, but the web's are UUIDs (next-auth and the reviewer sign-in).
+ */
+export const isAppSessionToken = (token: string | null) => /^[0-9a-f]{64}$/.test(token ?? '');
+
+/**
  * Same hash next-auth v4 stores on VerificationToken, so either side can consume the other's codes.
  */
 export const hashVerificationToken = (token: string, secret: string) =>

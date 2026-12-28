@@ -1,4 +1,4 @@
-import { randomBytes, timingSafeEqual } from 'crypto';
+import { randomUUID, timingSafeEqual } from 'crypto';
 
 import { env } from '~/env';
 import { authAdapter } from '~/server/auth';
@@ -78,7 +78,8 @@ export const signInReviewer = async (
     });
     return { ok: false, reason: 'invalid' };
   }
-  const sessionToken = randomBytes(32).toString('hex');
+  // A UUID like next-auth's: the app's own session tokens look different (isAppSessionToken)
+  const sessionToken = randomUUID();
   const expires = new Date(Date.now() + REVIEWER_SESSION_SECONDS * 1000);
   // A normal session row, like any sign-in (the adapter's ids are typed as strings)
   await authAdapter.createSession!({ sessionToken, userId: user.id as unknown as string, expires });

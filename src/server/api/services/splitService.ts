@@ -3,7 +3,7 @@ import { TRPCError } from '@trpc/server';
 import { nanoid } from 'nanoid';
 import { db } from '~/server/db';
 import { createGroupWithArt, liveLookup, matchArt } from '~/server/groupArt';
-import { receiptForSave } from '~/server/storage';
+import { checkReceiptFile, receiptForSave } from '~/server/storage';
 import { type SplitwiseGroup, type SplitwiseUser } from '~/types';
 import {
   type PayerInput,
@@ -349,6 +349,7 @@ const createExpense = async (
   recurrence?: RecurrenceInput,
   inTransaction?: ExpenseWriteExtras['inTransaction'],
 ) => {
+  await checkReceiptFile(input.currentUserId, input.fileKey);
   const expense = await runBalanceTransaction(async (tx) => {
     const occurrence = recurrence
       ? await createRecurringRule(
@@ -634,6 +635,7 @@ export async function editExpense(
     fileKey,
   };
 
+  await checkReceiptFile(currentUserId, fileKey);
   const changedRuleIds = await runBalanceTransaction(async (tx) => {
     const recurringId = await lockRuleOfExpense(tx, expenseId);
     // Checked against the rule and expense as they were before this edit.
@@ -670,6 +672,7 @@ export async function updateExpenseDetails(
   currentUserId: number,
   extras?: Pick<ExpenseWriteExtras, 'inTransaction'>,
 ) {
+  await checkReceiptFile(currentUserId, details.fileKey);
   const changedRuleIds = await runBalanceTransaction(async (tx) => {
     const recurringId = await lockRuleOfExpense(tx, expenseId);
     const expense = await tx.expense.findUnique({ where: { id: expenseId } });

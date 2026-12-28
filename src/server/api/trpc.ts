@@ -18,7 +18,11 @@ import { getServerAuthSession } from '~/server/auth';
 import { getClientIp } from '~/server/clientIp';
 import { db } from '~/server/db';
 import { findMobileSession } from '~/server/mobileAuth';
-import { getBearerToken, hasBearerAuthorization } from '~/server/mobileAuthTokens';
+import {
+  getBearerToken,
+  hasBearerAuthorization,
+  isAppSessionToken,
+} from '~/server/mobileAuthTokens';
 import { classifyPlatform, recordPlatformDay } from '~/server/platformActivity';
 import { RateLimitedError } from '~/server/rateLimit';
 import { CLIENT_FEATURES_HEADER, parseClientFeatures } from '~/utils/multiPayer';
@@ -35,6 +39,8 @@ interface CreateContextOptions {
   session: Session | null;
   /** The id of the app's Session row, when the request came with a bearer token. */
   mobileSessionId?: string;
+  /** The session was issued to the native app, not a web session sent as a bearer token. */
+  isAppSession?: boolean;
   ip?: string;
   /** The app the request came from, by its user agent, for the platform stats. */
   platform?: ClientPlatform | null;
@@ -58,6 +64,7 @@ const createInnerTRPCContext = (
   return {
     session: opts.session,
     mobileSessionId: opts.mobileSessionId,
+    isAppSession: opts.isAppSession ?? false,
     ip: opts.ip ?? 'unknown',
     platform: opts.platform ?? null,
     clientFeatures: opts.clientFeatures ?? [],
@@ -80,11 +87,13 @@ export const createTRPCContext = async (opts: CreateNextContextOptions) => {
   const clientFeatures = parseClientFeatures(req.headers[CLIENT_FEATURES_HEADER]);
 
   if (hasBearerAuthorization(authorization)) {
-    const mobileSession = await findMobileSession(getBearerToken(authorization));
+    const token = getBearerToken(authorization);
+    const mobileSession = await findMobileSession(token);
 
     return createInnerTRPCContext({
       session: mobileSession?.session ?? null,
       mobileSessionId: mobileSession?.id,
+      isAppSession: !!mobileSession && isAppSessionToken(token),
       ip: getClientIp(req),
       platform,
       clientFeatures,
