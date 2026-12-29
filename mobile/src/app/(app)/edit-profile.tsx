@@ -13,6 +13,7 @@ import { showMessage } from '@/lib/dialogs';
 import { goBackOr, useConfirmDiscard } from '@/lib/navigation';
 import { type ChosenPhoto, choosePhoto } from '@/lib/photos';
 import { runGuarded } from '@/lib/submitGuard';
+import { withTimeLimit } from '@/lib/timeLimit';
 import { useSubmitGuard } from '@/lib/useSubmitGuard';
 import { colors, spacing } from '@/theme/tokens';
 
@@ -40,7 +41,7 @@ const EditProfile = () => {
   /** From Save until it fails or the screen closes: the upload itself isn't a mutation. */
   const [saving, setSaving] = useState(false);
   const busy = saving || resizing.pending;
-  const allowClose = useConfirmDiscard(isDirty);
+  const allowClose = useConfirmDiscard(isDirty, { isSaving: saving });
   const showPhotoError = (error: unknown) => toast.error(translatePhotoError(t, error));
   const choose = () =>
     void resizing.run(
@@ -70,8 +71,11 @@ const EditProfile = () => {
     if (undefined !== photo) {
       try {
         const key =
-          photo && (await uploadPhoto(photo.blob, (file) => getImageUploadUrl.mutateAsync(file)));
-        await setImage.mutateAsync({ key });
+          photo &&
+          (await withTimeLimit(
+            uploadPhoto(photo.blob, (file) => getImageUploadUrl.mutateAsync(file)),
+          ));
+        await withTimeLimit(setImage.mutateAsync({ key }));
         setPhoto(undefined);
         // Shown next to people's names all over the app. Now, in case the name can't be saved.
         void utils.invalidate();
@@ -82,7 +86,7 @@ const EditProfile = () => {
     }
 
     try {
-      if (isRenamed) await updateDetails.mutateAsync({ name: trimmed });
+      if (isRenamed) await withTimeLimit(updateDetails.mutateAsync({ name: trimmed }));
     } catch (error) {
       console.warn(error);
       toast.error(t('account.details_failed'));
@@ -175,6 +179,7 @@ const EditProfile = () => {
       <ModalHeader
         title={t('account.edit_details')}
         onCancel={() => goBackOr('/account')}
+        cancelDisabled={saving}
         confirm={{
           label: t('account.save'),
           icon: icons.check,
