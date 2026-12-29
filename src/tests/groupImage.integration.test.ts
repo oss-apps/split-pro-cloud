@@ -129,6 +129,65 @@ void test('group photos', { skip: !process.env.TEST_DATABASE_URL }, async (t) =>
     assert.equal(searchParams.get('X-Amz-Expires'), String(7 * 24 * 60 * 60));
   });
 
+  await t.test('someone who left the group no longer gets a link, only the expenses', async () => {
+    const groupId = await makeGroup();
+    await as(ana).group.setImage({ groupId, key: await upload(ana, groupId) });
+    const { id: expenseId } = await as(ana).group.addOrEditExpense({
+      groupId,
+      paidBy: ana.id,
+      name: 'Dinner',
+      category: 'food',
+      amount: 10,
+      splitType: 'EQUAL',
+      currency: 'USD',
+      participants: [
+        { userId: ana.id, amount: 5 },
+        { userId: bo.id, amount: -5 },
+      ],
+    });
+    /** Every way to the group that works without being in it. */
+    const seenBy = async (user: typeof ana) => {
+      const caller = as(user).user;
+      const detail = await caller.getExpenseDetails({ expenseId });
+      const { circles } = await caller.getStats({ period: 'month', timeZone: 'UTC' });
+      const circle = circles.find(({ key }) => key === `group:${groupId}`);
+      assert.deepEqual([detail.group?.name, circle?.group?.name], ['Lisbon', 'Lisbon']);
+      const answers = [
+        detail,
+        circles,
+        await caller.getAllExpenses(),
+        await caller.getExpensesWithFriend({ friendId: ana.id }),
+        await caller.getBalanceBreakdownWithFriend({ friendId: ana.id }),
+        await caller.getBalances(),
+        await as(user).group.getAllGroups(),
+        await as(user).group.getAllGroupsWithBalances(),
+      ];
+      return {
+        images: [detail.group?.image, circle?.group?.image].map((url) => pathOf(url ?? null)),
+        // Bo's other groups have photos too
+        hasAnyLink: JSON.stringify(answers, (_, value: unknown) =>
+          'bigint' === typeof value ? String(value) : value,
+        ).includes((await storedKey(groupId))!),
+      };
+    };
+    const path = `/receipts/${await storedKey(groupId)}`;
+    assert.deepEqual(await seenBy(bo), { images: [path, path], hasAnyLink: true });
+
+    await db.groupBalance.updateMany({ where: { groupId }, data: { amount: 0 } });
+    await as(bo).group.leaveGroup({ groupId });
+    await assert.rejects(as(bo).group.getGroupDetails({ groupId }), { code: 'FORBIDDEN' });
+    await assert.rejects(as(bo).group.getExpenseDetails({ groupId, expenseId }), {
+      code: 'FORBIDDEN',
+    });
+    assert.deepEqual(await seenBy(bo), { images: [null, null], hasAnyLink: false });
+
+    // Nor to a photo added since
+    await as(ana).group.setImage({ groupId, key: await upload(ana, groupId) });
+    assert.deepEqual(await seenBy(bo), { images: [null, null], hasAnyLink: false });
+    const [seen] = (await seenBy(ana)).images;
+    assert.equal(seen, `/receipts/${await storedKey(groupId)}`);
+  });
+
   await t.test('takes only your own finished upload for a group', async () => {
     const groupId = await makeGroup();
     const set = (key: string, user = ana) => as(user).group.setImage({ groupId, key });
@@ -242,8 +301,11 @@ void test('group photos', { skip: !process.env.TEST_DATABASE_URL }, async (t) =>
     const groupId = await makeGroup();
     const live = await upload(ana, groupId);
     await as(ana).group.setImage({ groupId, key: live });
-    const key = () => `group-images/${ana.id}/${randomUUID()}.${Date.now()}.png`;
+    const key = (folder = 'group-images') =>
+      `${folder}/${ana.id}/${randomUUID()}.${Date.now()}.png`;
     const [orphan, recent, unrelated] = [key(), key(), 'group-images/readme.txt'];
+    // Like a newer version's photos, after a rollback
+    const otherFolder = key('other-images');
     const now = new Date();
     const removed: string[] = [];
     const claim = { key: 'receipt_sweep:receipts' };
@@ -255,7 +317,7 @@ void test('group photos', { skip: !process.env.TEST_DATABASE_URL }, async (t) =>
     await runReceiptSweepIfDue(now, {
       list: async () => ({
         $metadata: {},
-        Contents: [live, orphan, recent, unrelated].map((Key) => ({
+        Contents: [live, orphan, recent, unrelated, otherFolder].map((Key) => ({
           Key,
           Size: 1,
           LastModified: new Date(now.getTime() - (recent === Key ? DAY / 2 : 30 * DAY)),

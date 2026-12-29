@@ -26,8 +26,9 @@ export const IMAGE_UPLOAD_LIMITS = {
 /** Upload links work for 10 minutes, and photos are attached right after the upload. */
 const ATTACH_MS = 60 * 60_000;
 
+/** Only folders `findImageKeys` covers: the sweep deletes any other key that matches. */
 const IMAGE_KEY =
-  /^[a-z]+(?:-[a-z]+)*\/(\d+)\/[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}\.(\d{13})\.(?:jpeg|png|webp)$/;
+  /^group-images\/(\d+)\/[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}\.(\d{13})\.(?:jpeg|png|webp)$/;
 export const isImageKey = (key: string) => IMAGE_KEY.test(key);
 
 export const imageUploadInput = z.object({
@@ -95,6 +96,20 @@ export const checkImageUpload = async (userId: number, folder: ImageFolder, key:
     throw refused;
   }
 };
+
+/** Whether the person is in the group now: only then may they see its photo. */
+export const callerMembership = (userId: number) => ({
+  groupUsers: { where: { userId }, select: { userId: true } },
+});
+
+/**
+ * People keep seeing the expenses of a group they left, but not its photo. Load the group with
+ * `callerMembership` wherever the caller may have left it.
+ */
+export const withMemberImage = <T extends { image: string | null; groupUsers: unknown[] }>({
+  groupUsers,
+  ...group
+}: T) => ({ ...group, image: groupUsers.length ? group.image : null });
 
 /** Keys in use. Raw, because `db` reads them as links. */
 export const findImageKeys = async (client: Prisma.TransactionClient) => {

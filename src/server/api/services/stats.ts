@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { db } from '~/server/db';
 import { pgTimeZone } from '~/server/pgTimeZone';
 import { isValidTimeZone } from '~/utils/recurrence';
+import { callerMembership, withMemberImage } from './images';
 import {
   STATS_PERIODS,
   STATS_SECTIONS,
@@ -447,16 +448,17 @@ const circlesOf = async (userId: number, tz: Prisma.Sql, currency: string, range
   const friendIds = [
     ...new Set(rows.flatMap(({ friendId }) => (null === friendId ? [] : [friendId]))),
   ];
-  const [groups, friends] = await Promise.all([
+  const [allGroups, friends] = await Promise.all([
     db.group.findMany({
       where: { id: { in: groupIds } },
-      select: { id: true, name: true, artKey: true, image: true },
+      select: { id: true, name: true, artKey: true, image: true, ...callerMembership(userId) },
     }),
     db.user.findMany({
       where: { id: { in: friendIds } },
       select: { id: true, name: true, email: true, image: true },
     }),
   ]);
+  const groups = allGroups.map(withMemberImage);
   type Circle = {
     key: string;
     group: (typeof groups)[number] | null;
