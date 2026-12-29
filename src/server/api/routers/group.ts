@@ -19,7 +19,8 @@ import {
 import { assertCanSaveGroupExpense } from '../services/accessControl';
 import { clientKeySchema, saveExpenseOnce } from '../services/saveExpenseOnce';
 import { MAX_EXPENSE_PEOPLE, MAX_MEMBERS_PER_ADD } from '../inputLimits';
-import { addMembersIn, createGroupIn, prepareGroupUpdate, updateGroupIn } from '../services/groups';
+import { addMembersIn, createGroupIn, prepareGroupUpdate, updateGroup } from '../services/groups';
+import { imageUploadInput, issueImageUpload, takeImageUpload } from '../services/images';
 import { archiveGroup, assertGroupNotArchived, unarchiveGroup } from '../services/groupArchive';
 import { TRPCError } from '@trpc/server';
 import { CURRENCIES } from '~/lib/currency';
@@ -58,7 +59,23 @@ export const groupRouter = createTRPCRouter({
     .mutation(async ({ ctx, input }) => {
       const userId = ctx.session.user.id;
       const changes = await prepareGroupUpdate(ctx.db, userId, input);
-      return ctx.db.$transaction((tx) => updateGroupIn(tx, userId, input.groupId, changes));
+      return updateGroup(userId, input.groupId, changes);
+    }),
+
+  /** Where to upload a photo for the group. Pass its key to `setImage` afterwards. */
+  getImageUploadUrl: groupProcedure
+    .input(imageUploadInput)
+    .mutation(({ ctx, input }) => issueImageUpload(ctx.session.user.id, 'group-images', input)),
+
+  /** Shows a photo instead of the picture chosen with `setPicture`, or goes back to it (`null`). */
+  setImage: groupProcedure
+    .input(z.object({ key: z.string().min(1).max(200).nullable() }))
+    .mutation(async ({ ctx, input }) => {
+      const userId = ctx.session.user.id;
+      await assertGroupNotArchived(ctx.db, input.groupId);
+      const image =
+        null === input.key ? null : await takeImageUpload(userId, 'group-images', input.key);
+      return updateGroup(userId, input.groupId, { image });
     }),
 
   rename: groupProcedure
@@ -66,7 +83,7 @@ export const groupRouter = createTRPCRouter({
     .mutation(async ({ ctx, input }) => {
       const userId = ctx.session.user.id;
       const changes = await prepareGroupUpdate(ctx.db, userId, input);
-      return ctx.db.$transaction((tx) => updateGroupIn(tx, userId, input.groupId, changes));
+      return updateGroup(userId, input.groupId, changes);
     }),
 
   /** The groups an expense can be added to: archived ones are left out. */

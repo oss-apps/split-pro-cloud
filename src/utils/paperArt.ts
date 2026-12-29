@@ -100,7 +100,13 @@ export const keywordArt = (name: string) => {
   return rules.find(({ words }) => words.some((word) => text.includes(word)))?.key;
 };
 
-export type PaperGroup = { id: number; name: string; artKey?: string | null };
+export type PaperGroup = {
+  id: number;
+  name: string;
+  artKey?: string | null;
+  /** A link to the group's own photo, shown instead of the art. */
+  image?: string | null;
+};
 
 /** Older servers and rows waiting for the background migration have no stored picture yet. */
 export const groupArt = ({ id, name, artKey }: PaperGroup) =>

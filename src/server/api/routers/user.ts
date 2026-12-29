@@ -23,6 +23,7 @@ import {
 import { addFriendsByEmail } from '../services/groups';
 import { clientKeySchema, saveExpenseOnce } from '../services/saveExpenseOnce';
 import { TRPCError } from '@trpc/server';
+import { callerMembership, withMemberImage } from '../services/images';
 import { issueReceiptUpload } from '../services/receiptUploads';
 import { receiptBaseUrl, withSignedReceipt } from '~/server/storage';
 import { FILE_SIZE_LIMIT } from '~/lib/constants';
@@ -412,7 +413,7 @@ export const userRouter = createTRPCRouter({
           paidByUser: true,
           deletedByUser: true,
           updatedByUser: true,
-          group: true,
+          group: { include: callerMembership(ctx.session.user.id) },
           recurring: { select: { id: true, frequency: true, status: true } },
         },
       });
@@ -421,7 +422,10 @@ export const userRouter = createTRPCRouter({
         throw new TRPCError({ code: 'NOT_FOUND', message: 'Expense not found' });
       }
 
-      return withSignedReceipt(expense);
+      return withSignedReceipt({
+        ...expense,
+        group: expense.group && withMemberImage(expense.group),
+      });
     }),
 
   updateUserDetail: protectedProcedure

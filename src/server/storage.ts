@@ -1,4 +1,5 @@
 import {
+  CopyObjectCommand,
   DeleteObjectCommand,
   DeleteObjectsCommand,
   GetObjectCommand,
@@ -130,6 +131,41 @@ export const receiptForSave = (userId: number, input?: string, stored: string | 
   return input;
 };
 
+/** `null` when there is no such file. Throws when storage doesn't answer. */
+export const findFile = async (Key: string): Promise<HeadObjectCommandOutput | null> => {
+  const client = getClient();
+  if (!client) throw new Error('R2 is not configured');
+  try {
+    return await client.send(new HeadObjectCommand({ Bucket: env.R2_BUCKET, Key }), {
+      abortSignal: AbortSignal.timeout(5_000),
+    });
+  } catch (error) {
+    if (error instanceof S3ServiceException && 404 === error.$metadata.httpStatusCode) return null;
+    throw error;
+  }
+};
+
+/** Copies a file, unless it changed since `ETag` was read. */
+export const copyFile = async (from: string, Key: string, ETag: string) => {
+  const client = getClient();
+  if (!client) throw new Error('R2 is not configured');
+  await client.send(
+    new CopyObjectCommand({
+      Bucket: env.R2_BUCKET,
+      Key,
+      CopySource: `${env.R2_BUCKET}/${from}`,
+      CopySourceIfMatch: ETag,
+    }),
+    { abortSignal: AbortSignal.timeout(5_000) },
+  );
+};
+
+export const deleteFile = async (Key: string) => {
+  await getClient()?.send(new DeleteObjectCommand({ Bucket: env.R2_BUCKET, Key }), {
+    abortSignal: AbortSignal.timeout(5_000),
+  });
+};
+
 /** Phones and browsers that don't know a photo's type send none, or this one. */
 const isReceiptType = (type = '') => /^(image\/|(application|binary)\/octet-stream|$)/i.test(type);
 
@@ -140,27 +176,21 @@ const isReceiptType = (type = '') => /^(image\/|(application|binary)\/octet-stre
  * deletes files that are too large.
  */
 export const checkReceiptFile = async (userId: number, input?: string) => {
-  const client = getClient();
-  if (!client || !input || !isAttachable(userId, input)) return;
+  if (!getClient() || !input || !isAttachable(userId, input)) return;
 
-  const object = { Bucket: env.R2_BUCKET, Key: input };
-  let file: HeadObjectCommandOutput;
+  let file: HeadObjectCommandOutput | null;
   try {
-    file = await client.send(new HeadObjectCommand(object), {
-      abortSignal: AbortSignal.timeout(5_000),
-    });
+    file = await findFile(input);
   } catch (error) {
-    if (error instanceof S3ServiceException && 404 === error.$metadata.httpStatusCode) {
-      throw new TRPCError({ code: 'BAD_REQUEST', message: RECEIPT_MISSING_MESSAGE });
-    }
     console.error('[receipts] could not check an upload', error instanceof Error && error.name);
     return;
   }
+  if (!file) throw new TRPCError({ code: 'BAD_REQUEST', message: RECEIPT_MISSING_MESSAGE });
   if ((file.ContentLength ?? 0) <= FILE_SIZE_LIMIT && isReceiptType(file.ContentType)) return;
 
-  await client
-    .send(new DeleteObjectCommand(object), { abortSignal: AbortSignal.timeout(5_000) })
-    .catch(() => console.error('[receipts] could not delete a refused upload'));
+  await deleteFile(input).catch(() =>
+    console.error('[receipts] could not delete a refused upload'),
+  );
   throw new TRPCError({ code: 'BAD_REQUEST', message: RECEIPT_REFUSED_MESSAGE });
 };
 

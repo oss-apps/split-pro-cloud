@@ -140,7 +140,14 @@ export const AddExpenseForm: React.FC<{
             title={t('expense.detail.group')}
             right={
               <View style={styles.group}>
-                <Avatar id={group.id} artKey={group.artKey} name={group.name} group size={24} />
+                <Avatar
+                  id={group.id}
+                  artKey={group.artKey}
+                  image={group.image}
+                  name={group.name}
+                  group
+                  size={24}
+                />
                 <Text color="secondaryLabel" numberOfLines={1} style={styles.groupName}>
                   {group.name}
                 </Text>

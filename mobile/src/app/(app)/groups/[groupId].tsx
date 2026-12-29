@@ -5,6 +5,7 @@ import { useHeaderHeight } from 'expo-router/react-navigation';
 import React, { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
+  Platform,
   RefreshControl,
   ScrollView,
   SectionList,
@@ -33,6 +34,7 @@ import { FoldedPlaceholder, useFoldIntoPane } from '@/components/twoPane/TwoPane
 import { useGroupExit } from '@/components/group/useGroupExit';
 import { useSideInsets } from '@/components/ui/ScreenInsets';
 import {
+  AndroidHeaderBack,
   EmptyState,
   FullScreenSpinner,
   HeaderActions,
@@ -109,15 +111,26 @@ export const GroupDetail: React.FC<{ groupId: number }> = ({ groupId }) => {
   const params = { groupId: String(groupId) };
   const addExpense = () => pane.open({ kind: 'add', params });
 
+  // The art suits the bar's colors in light and dark; a photo can be anything. iOS buttons have a
+  // surface of their own.
+  const onPhoto = 'android' === Platform.OS && !!group?.image;
+
   const header = isPreview ? null : (
     <>
       {pane.inPane ? null : (
         <Stack.Screen
-          options={{ title: '', headerTransparent: true, headerShadowVisible: false }}
+          options={{
+            title: '',
+            headerTransparent: true,
+            headerShadowVisible: false,
+            headerBackVisible: onPhoto ? false : undefined,
+            headerLeft: onPhoto ? () => <AndroidHeaderBack /> : undefined,
+          }}
         />
       )}
       {group ? (
         <HeaderActions
+          grouped={onPhoto}
           actions={[
             // iPad: Stats one tap away in the pane's row, like the mockups.
             ...(pane.row

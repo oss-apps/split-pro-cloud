@@ -61,7 +61,7 @@ export const GroupSummary: React.FC<{
         accessibilityLabel={`${name}, ${t('groups.info')}`}
         onPress={onInfo}
       >
-        <PaperCover artKey={groupArt(group)} />
+        <PaperCover artKey={groupArt(group)} photo={group.image} />
         <View style={styles.scrim} pointerEvents="none">
           <Svg width="100%" height="100%" accessible={false}>
             <Defs>

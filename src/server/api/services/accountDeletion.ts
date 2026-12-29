@@ -23,6 +23,7 @@ import { getAppleRevokeConfig, revokeAppleAuthorization } from '~/server/appleRe
 
 import { sendRecurringStatusPushNotification } from './notificationService';
 import { archiveGroupIn } from './groupArchive';
+import { detachPrivateImages } from './images';
 import { lockAndPrepareAccountRemoval } from './recurringService';
 
 /** What other people see in place of someone who deleted their account. */
@@ -402,6 +403,7 @@ const anonymiseAccount = async (
   });
 
   await detachPrivateReceipts(tx, userId);
+  await detachPrivateImages(tx, userId);
   return { pausedIds: [...new Set([...pausedIds, ...archivedPausedIds])] };
 };
 

@@ -406,6 +406,13 @@
     "subscribe_failed": "Une erreur est survenue lors de l'abonnement aux notifications",
     "unsubscribe_failed": "Une erreur est survenue lors du désabonnement des notifications"
   },
+  "photos": {
+    "choose": "Choisir une photo",
+    "limit": "Vous avez atteint la limite d’envoi de photos. Réessayez plus tard.",
+    "paused": "L’envoi de photos est en pause pour le moment. Réessayez plus tard.",
+    "refused": "Impossible d’envoyer cette photo. Réessayez ou choisissez-en une autre.",
+    "remove": "Supprimer la photo"
+  },
   "recurrence": {
     "dont_repeat": "Ne pas répéter",
     "every_day": "Tous les jours",

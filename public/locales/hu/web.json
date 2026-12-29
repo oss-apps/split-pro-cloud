@@ -406,6 +406,13 @@
     "subscribe_failed": "Nem lehet feliratkozni az értesítésekre",
     "unsubscribe_failed": "Hiba az értesítésekről történő leiratkozáskor"
   },
+  "photos": {
+    "choose": "Fotó kiválasztása",
+    "limit": "Elérted a fotófeltöltési korlátot. Próbáld újra később.",
+    "paused": "A fotók feltöltése jelenleg szünetel. Próbáld újra később.",
+    "refused": "Ezt a fotót nem sikerült feltölteni. Próbáld újra, vagy válassz másikat.",
+    "remove": "Fotó eltávolítása"
+  },
   "recurrence": {
     "dont_repeat": "Nincs ismétlés",
     "every_day": "Minden nap",

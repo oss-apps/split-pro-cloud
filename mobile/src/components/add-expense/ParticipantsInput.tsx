@@ -110,6 +110,7 @@ export const ParticipantsInput: React.FC<{ isEditing: boolean }> = ({ isEditing 
             group
             id={group.id}
             artKey={group.artKey}
+            image={group.image}
             name={group.name}
             onRemove={isGroupLocked ? undefined : removeGroup}
             removeLabel={t('expense.remove_named', { name: group.name })}

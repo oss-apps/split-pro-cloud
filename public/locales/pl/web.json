@@ -406,6 +406,13 @@
     "subscribe_failed": "Nie można zasubskrybować powiadomień",
     "unsubscribe_failed": "Błąd podczas anulowania subskrypcji powiadomień"
   },
+  "photos": {
+    "choose": "Wybierz zdjęcie",
+    "limit": "Osiągnięto limit przesyłania zdjęć. Spróbuj ponownie później.",
+    "paused": "Przesyłanie zdjęć jest na razie wstrzymane. Spróbuj ponownie później.",
+    "refused": "Nie udało się przesłać tego zdjęcia. Spróbuj ponownie lub wybierz inne.",
+    "remove": "Usuń zdjęcie"
+  },
   "recurrence": {
     "dont_repeat": "Nie powtarzaj",
     "every_day": "Codziennie",

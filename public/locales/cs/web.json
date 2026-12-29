@@ -406,6 +406,13 @@
     "subscribe_failed": "Nelze se přihlásit k odběru oznámení",
     "unsubscribe_failed": "Chyba při odhlášení odběru oznámení"
   },
+  "photos": {
+    "choose": "Vybrat fotku",
+    "limit": "Dosáhli jste limitu nahraných fotek. Zkuste to znovu později.",
+    "paused": "Nahrávání fotek je teď pozastavené. Zkuste to znovu později.",
+    "refused": "Tuto fotku se nepodařilo nahrát. Zkuste to znovu nebo vyberte jinou.",
+    "remove": "Odebrat fotku"
+  },
   "recurrence": {
     "dont_repeat": "Neopakovat",
     "every_day": "Každý den",

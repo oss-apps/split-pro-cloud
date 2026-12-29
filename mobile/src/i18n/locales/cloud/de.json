@@ -563,5 +563,12 @@
     "list_failed": "Couldn’t load these expenses.",
     "try_again": "Try again",
     "list_truncated": "Showing the newest 300."
+  },
+  "photos": {
+    "choose": "Foto auswählen",
+    "remove": "Foto entfernen",
+    "refused": "Dieses Foto konnte nicht hochgeladen werden. Versuche es erneut oder wähle ein anderes.",
+    "limit": "Du hast das Limit für hochgeladene Fotos erreicht. Versuche es später erneut.",
+    "paused": "Das Hochladen von Fotos ist gerade pausiert. Versuche es später erneut."
   }
 }

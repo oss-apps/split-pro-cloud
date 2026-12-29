@@ -406,6 +406,13 @@
     "subscribe_failed": "Kan inte prenumerera på notifikationer",
     "unsubscribe_failed": "Fel vid avslutning av prenumeration"
   },
+  "photos": {
+    "choose": "Välj foto",
+    "limit": "Du har nått gränsen för uppladdning av foton. Försök igen senare.",
+    "paused": "Uppladdning av foton är pausad just nu. Försök igen senare.",
+    "refused": "Det gick inte att ladda upp fotot. Försök igen eller välj ett annat.",
+    "remove": "Ta bort foto"
+  },
   "recurrence": {
     "dont_repeat": "Upprepa inte",
     "every_day": "Varje dag",

@@ -2,10 +2,12 @@ import { type Prisma, type User } from '@prisma/client';
 import { TRPCError } from '@trpc/server';
 import { nanoid } from 'nanoid';
 
+import { db } from '~/server/db';
 import { tryNormalizeEmail } from '~/server/emailIdentifier';
 import { createGroupWithArt, liveLookup, matchArt, seededArt } from '~/server/groupArt';
 import { assertKnownUsers } from './accessControl';
 import { assertGroupNotArchived } from './groupArchiveGuard';
+import { deleteImage } from './images';
 
 /** Both the app and public API normalize contact emails with tryNormalizeEmail on input. */
 type Contact = { email: string; name?: string };
@@ -89,13 +91,21 @@ const lockMembership = async (tx: Prisma.TransactionClient, callerId: number, gr
   }
 };
 
+type GroupChanges = {
+  name?: string;
+  artKey?: string;
+  artSource?: string;
+  /** The storage key of a photo shown instead of the art, or `null` to go back to the art. */
+  image?: string | null;
+};
+
 /** Resolve automatic artwork before taking locks. An explicit picture always wins. */
 export const prepareGroupUpdate = async (
   client: Prisma.TransactionClient,
   callerId: number,
   { groupId, name, artKey }: { groupId: number; name?: string; artKey?: string },
-) => {
-  if (artKey) return { name, artKey, artSource: 'user' };
+): Promise<GroupChanges> => {
+  if (artKey) return { name, artKey, artSource: 'user', image: null };
   const group = await client.group.findFirst({
     where: { id: groupId, groupUsers: { some: { userId: callerId } } },
     select: { name: true, artSource: true, archivedAt: true },
@@ -110,28 +120,39 @@ export const prepareGroupUpdate = async (
   return { name, ...(art ?? seededArt(groupId)) };
 };
 
+/** `replacedImage` is the key of a photo the group no longer shows: delete it after the commit. */
 export const updateGroupIn = async (
   tx: Prisma.TransactionClient,
   callerId: number,
   groupId: number,
-  changes: Awaited<ReturnType<typeof prepareGroupUpdate>>,
+  changes: GroupChanges,
 ) => {
   await lockMembership(tx, callerId, groupId);
   // A member may have chosen a picture while the automatic lookup was running.
-  const [current] = await tx.$queryRaw<{ name: string; artSource: string | null }[]>`
-    SELECT name, "artSource" FROM "Group" WHERE id = ${groupId} FOR UPDATE`;
+  const [current] = await tx.$queryRaw<
+    { name: string; artSource: string | null; image: string | null }[]
+  >`SELECT name, "artSource", image FROM "Group" WHERE id = ${groupId} FOR UPDATE`;
   await assertGroupNotArchived(tx, groupId);
   const where = { id: groupId };
   if (changes.artSource !== 'user' && current?.name === changes.name) {
-    return tx.group.findUniqueOrThrow({ where });
+    return { group: await tx.group.findUniqueOrThrow({ where }), replacedImage: null };
   }
-  return tx.group.update({
+  const { name, image } = changes;
+  const group = await tx.group.update({
     where,
-    data:
-      changes.artSource !== 'user' && current?.artSource === 'user'
-        ? { name: changes.name }
-        : changes,
+    data: changes.artSource !== 'user' && current?.artSource === 'user' ? { name, image } : changes,
   });
+  const isReplaced = undefined !== image && current?.image !== image;
+  return { group, replacedImage: isReplaced ? current?.image ?? null : null };
+};
+
+/** Changes the group's name or picture, for the app and the web. */
+export const updateGroup = async (callerId: number, groupId: number, changes: GroupChanges) => {
+  const { group, replacedImage } = await db.$transaction((tx) =>
+    updateGroupIn(tx, callerId, groupId, changes),
+  );
+  await deleteImage(replacedImage);
+  return group;
 };
 
 export const addMembersIn = async (

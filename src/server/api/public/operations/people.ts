@@ -8,6 +8,7 @@ import {
   prepareGroupUpdate,
   updateGroupIn,
 } from '~/server/api/services/groups';
+import { deleteImage } from '~/server/api/services/images';
 import { db } from '~/server/db';
 import { tryNormalizeEmail } from '~/server/emailIdentifier';
 import { liveLookup, matchArt } from '~/server/groupArt';
@@ -166,10 +167,12 @@ export const updateGroup = defineOperation({
       name,
       artKey: art_key,
     });
-    return db.$transaction(async (tx) => {
-      await updateGroupIn(tx, userId, group_id, changes);
-      return recordGroup(tx, ctx, group_id);
+    const { output, replacedImage } = await db.$transaction(async (tx) => {
+      const { replacedImage } = await updateGroupIn(tx, userId, group_id, changes);
+      return { output: await recordGroup(tx, ctx, group_id), replacedImage };
     });
+    await deleteImage(replacedImage);
+    return output;
   },
 });
 

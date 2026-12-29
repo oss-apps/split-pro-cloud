@@ -5,7 +5,7 @@ export { CodeInput } from './CodeInput';
 export { CurrencySheet } from './CurrencySheet';
 export { EmptyState } from './EmptyState';
 export { Fab } from './Fab';
-export { HeaderActions } from './HeaderActions';
+export { AndroidHeaderBack, HeaderActions } from './HeaderActions';
 export { Icon, icons } from './Icon';
 export { Input } from './Input';
 export { InsetStickyHeader } from './InsetStickyHeader';

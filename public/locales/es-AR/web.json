@@ -406,6 +406,13 @@
     "subscribe_failed": "No se puede suscribir a las notificaciones",
     "unsubscribe_failed": "Error al cancelar la suscripción a las notificaciones"
   },
+  "photos": {
+    "choose": "Elegir foto",
+    "limit": "Alcanzaste el límite de subida de fotos. Intentá de nuevo más tarde.",
+    "paused": "La subida de fotos está en pausa por ahora. Intentá de nuevo más tarde.",
+    "refused": "No se pudo subir esta foto. Intentá de nuevo o elegí otra.",
+    "remove": "Quitar foto"
+  },
   "recurrence": {
     "dont_repeat": "No repetir",
     "every_day": "Todos los días",

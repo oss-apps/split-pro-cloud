@@ -77,7 +77,14 @@ const GroupInfo = () => {
     >
       <View style={styles.title}>
         <View style={styles.identity}>
-          <Avatar group id={group.id} name={group.name} artKey={group.artKey} size={56} />
+          <Avatar
+            group
+            id={group.id}
+            name={group.name}
+            artKey={group.artKey}
+            image={group.image}
+            size={56}
+          />
           <Text variant="title3" style={styles.name} numberOfLines={2} accessibilityRole="header">
             {group.name}
           </Text>

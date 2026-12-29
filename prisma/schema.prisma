@@ -120,6 +120,8 @@ model Group {
     name             String
     artKey           String?
     artSource        String?
+    /// Storage key of a photo members see instead of the art. `db` reads it as a signed link.
+    image            String?        @unique
     userId           Int
     defaultCurrency  String         @default("USD")
     createdAt        DateTime       @default(now())
@@ -586,6 +588,8 @@ model ReceiptUpload {
     id        Int      @id @default(autoincrement())
     /// Not a relation: deleting an account must not give its uploads back to the global limit
     userId    Int
+    /// `receipt`, or `image` for group photos, which have limits of their own
+    kind      String   @default("receipt")
     createdAt DateTime @default(now())
 
     @@index([userId, createdAt])

@@ -563,5 +563,12 @@
     "list_failed": "Couldn’t load these expenses.",
     "try_again": "Try again",
     "list_truncated": "Showing the newest 300."
+  },
+  "photos": {
+    "choose": "Välj foto",
+    "remove": "Ta bort foto",
+    "refused": "Det gick inte att ladda upp fotot. Försök igen eller välj ett annat.",
+    "limit": "Du har nått gränsen för uppladdning av foton. Försök igen senare.",
+    "paused": "Uppladdning av foton är pausad just nu. Försök igen senare."
   }
 }

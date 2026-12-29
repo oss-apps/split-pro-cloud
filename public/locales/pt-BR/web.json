@@ -406,6 +406,13 @@
     "subscribe_failed": "Não foi possível inscrever-se nas notificações",
     "unsubscribe_failed": "Erro ao desinscrever-se das notificações"
   },
+  "photos": {
+    "choose": "Escolher foto",
+    "limit": "Você atingiu o limite de envio de fotos. Tente novamente mais tarde.",
+    "paused": "O envio de fotos está pausado por enquanto. Tente novamente mais tarde.",
+    "refused": "Não foi possível enviar esta foto. Tente novamente ou escolha outra.",
+    "remove": "Remover foto"
+  },
   "recurrence": {
     "dont_repeat": "Não repetir",
     "every_day": "Todos os dias",
