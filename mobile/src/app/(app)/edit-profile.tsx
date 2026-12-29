@@ -1,3 +1,4 @@
+import { useNavigation } from 'expo-router';
 import React, { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ScrollView, StyleSheet, type TextInputInstance, View } from 'react-native';
@@ -22,6 +23,7 @@ const EditProfile = () => {
   const { t } = useTranslation();
   const afterClose = useToastAfterClose();
   const user = useCurrentUser();
+  const navigation = useNavigation();
   const utils = api.useUtils();
   // The user saved at sign-in doesn't say whether the picture is their own photo
   const { data: me } = api.user.me.useQuery();
@@ -30,6 +32,11 @@ const EditProfile = () => {
   const setImage = api.user.setImage.useMutation();
   /** A photo just chosen, `null` to remove the current one, `undefined` to keep it. */
   const [photo, setPhoto] = useState<ChosenPhoto | null>();
+  /**
+   * Whether the server may have saved a new photo without us hearing back. Removing the photo then
+   * has to be sent, even if `me` doesn't have one.
+   */
+  const sentPhoto = useRef(false);
   const resizing = useLatestTask();
   const savedName = user?.name ?? '';
   const [name, setName] = useState(savedName);
@@ -75,12 +82,15 @@ const EditProfile = () => {
           (await withTimeLimit(
             uploadPhoto(photo.blob, (file) => getImageUploadUrl.mutateAsync(file)),
           ));
+        sentPhoto.current ||= !!key;
         await withTimeLimit(setImage.mutateAsync({ key }));
         setPhoto(undefined);
         // Shown next to people's names all over the app. Now, in case the name can't be saved.
         void utils.invalidate();
       } catch (error) {
         showPhotoError(error);
+        // It may have been saved all the same
+        void utils.user.me.invalidate();
         return false;
       }
     }
@@ -90,19 +100,27 @@ const EditProfile = () => {
     } catch (error) {
       console.warn(error);
       toast.error(t('account.details_failed'));
+      void utils.user.me.invalidate();
       return false;
     }
 
     // Saved: a failed refresh shouldn't keep the screen open.
     await utils.user.me.invalidate().catch(console.warn);
     const message = t('account.details_updated');
+    // A notification opened another screen meanwhile: going back would close that one instead.
+    if (!navigation.isFocused()) {
+      toast.success(message);
+      return false;
+    }
+
     afterClose(() => toast.success(message));
     allowClose();
     goBackOr('/account');
     return true;
   };
 
-  // Guarded so a second tap before the next render is ignored. Any failure makes Save work again.
+  // Guarded so a second tap before the next render is ignored. Save works again after any failure,
+  // or if the screen stays open.
   const save = () =>
     void runGuarded(submitGuard, submit, (error) => {
       console.warn(error);
@@ -154,7 +172,7 @@ const EditProfile = () => {
               variant="plain"
               size="small"
               disabled={busy}
-              onPress={() => setPhoto(me?.hasPhoto ? null : undefined)}
+              onPress={() => setPhoto(me?.hasPhoto || sentPhoto.current ? null : undefined)}
             />
           ) : null}
         </View>
