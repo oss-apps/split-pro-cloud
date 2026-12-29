@@ -56,6 +56,7 @@ export async function sendExpensePushNotification(expenseId: string) {
       name: true,
       deletedBy: true,
       updatedBy: true,
+      scheduled: true,
       splitType: true,
       deletedByUser: {
         select: {
@@ -91,7 +92,8 @@ export async function sendExpensePushNotification(expenseId: string) {
     },
   });
 
-  if (!expense) {
+  // A scheduled expense is announced once it is added, on its date.
+  if (!expense || expense.scheduled) {
     return;
   }
 

@@ -60,7 +60,8 @@ const UNDELIVERABLE_EMAIL_SQL = Prisma.sql`(lower(u."email") LIKE '%@example.com
 const activitySql = (from: Date, to?: Date) => Prisma.sql`EXISTS (
   SELECT 1 FROM "ExpenseParticipant" ep
   JOIN "Expense" e ON e."id" = ep."expenseId"
-  WHERE ep."userId" = u."id" AND e."deletedAt" IS NULL AND e."createdAt" >= ${from}
+  WHERE ep."userId" = u."id" AND e."deletedAt" IS NULL AND NOT e."scheduled"
+  AND e."createdAt" >= ${from}
   ${to ? Prisma.sql`AND e."createdAt" < ${to}` : Prisma.empty}
 )`;
 

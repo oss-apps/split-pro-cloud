@@ -56,7 +56,7 @@ type Scope = { userId: number; groupId?: number };
 const PAID = Prisma.sql`COALESCE(p.paid, CASE WHEN e."paidBy" = p."userId" THEN e.amount ELSE 0 END)::bigint`;
 // In bigint before subtracting: both columns are int4, and paid − net can be just outside it.
 const SHARE = Prisma.sql`(${PAID} - p.amount)`;
-const COUNTED = Prisma.sql`e."deletedAt" IS NULL
+const COUNTED = Prisma.sql`e."deletedAt" IS NULL AND NOT e."scheduled"
   AND e."splitType"::text NOT IN ('SETTLEMENT', 'CURRENCY_CONVERSION')`;
 const localDay = (tz: Prisma.Sql) =>
   Prisma.sql`(e."expenseDate" AT TIME ZONE 'UTC' AT TIME ZONE ${tz})::date`;

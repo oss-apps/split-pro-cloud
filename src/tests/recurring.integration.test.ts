@@ -139,6 +139,12 @@ const setup = async () => {
       include: { expenseParticipants: { orderBy: { userId: 'asc' } } },
     });
 
+  /** The dates the rule has added, leaving out one still scheduled. A tick runs every due rule. */
+  const added = async (ruleId: number) =>
+    (await occurrences(ruleId))
+      .filter((e) => !e.scheduled && !e.deletedAt)
+      .map((e) => recurrence.formatLocalDate(recurrence.fromDbDate(e.occurrenceDate!)));
+
   const dates = async (ruleId: number) =>
     (await occurrences(ruleId)).map((e) =>
       recurrence.formatLocalDate(recurrence.fromDbDate(e.occurrenceDate!)),
@@ -226,6 +232,7 @@ const setup = async () => {
     setNext,
     occurrences,
     dates,
+    added,
     assertBalancesMatchExpenses,
     cleanUp,
     isTrpcError,
@@ -536,6 +543,250 @@ void test(
       assert.deepEqual([tick.created, tick.deferred, tick.failed], [0, 1, 0]);
       assert.deepEqual(await t.dates(rule.id), ['2026-01-01', '2026-01-02']);
       await t.assertBalancesMatchExpenses([alice.id, bob.id]);
+    } finally {
+      await t.cleanUp();
+    }
+  },
+);
+
+/** Dates relative to today in UTC, as a new expense is compared with the real clock. */
+const inDays = (days: number) =>
+  new Date(Date.now() + days * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+const at = (date: string, time = '00:30') => new Date(`${date}T${time}:00Z`);
+
+/** An app edit of an equal split between two, paid by the first. */
+const editInput = (
+  expenseId: string,
+  [payer, other]: [number, number],
+  changes: { amount?: number; name?: string; date: string; recurrence?: null },
+) => {
+  const { amount = 50, name = 'Rent', date, recurrence } = changes;
+  return {
+    expenseId,
+    paidBy: payer,
+    name,
+    category: 'rent',
+    amount,
+    splitType: 'EQUAL' as const,
+    currency: 'USD',
+    participants: [
+      { userId: payer, amount: amount / 2 },
+      { userId: other, amount: -amount / 2 },
+    ],
+    expenseDate: new Date(`${date}T12:00:00Z`),
+    recurrence,
+  };
+};
+
+void test(
+  'a repeating expense that starts later is added once, on its date, by the runner',
+  { skip: !databaseUrl },
+  async () => {
+    const t = await setup();
+    try {
+      const alice = await t.createUser('Alice');
+      const bob = await t.createUser('Bob');
+      const group = await t.createGroup('Flat', alice.id, [alice.id, bob.id]);
+      const start = inDays(18);
+      const balanceOf = async () =>
+        (await t.db.balance.findFirst({ where: { userId: alice.id, friendId: bob.id } }))?.amount ??
+        0;
+
+      for (const groupId of [group.id, undefined]) {
+        const before = await balanceOf();
+        notifiedUserIds.length = 0;
+        const source = await t.addEqualExpense(alice, {
+          groupId,
+          amount: 50,
+          userIds: [alice.id, bob.id],
+          date: start,
+          frequency: 'DAILY',
+        });
+        const rule = await t.getRule(source.id);
+
+        // Nothing counts yet, nobody is told, and lists and totals leave it out.
+        await settle();
+        assert.equal(notifiedUserIds.length, 0);
+        assert.equal(await balanceOf(), before);
+        assert.deepEqual(t.fromDbDate(rule.nextOccurrenceDate), t.d(start));
+        const listed = groupId
+          ? await t.callerFor(bob).group.getExpenses({ groupId })
+          : await t.callerFor(bob).user.getExpensesWithFriend({ friendId: alice.id });
+        assert.ok(!listed.some((e) => e.id === source.id));
+        if (groupId) {
+          assert.deepEqual(await t.callerFor(bob).group.getGroupTotals({ groupId }), []);
+          const [shown] = await t.callerFor(bob).recurring.getGroupRules({ groupId });
+          assert.equal(shown?.latest?.name, 'Rent');
+          assert.equal(shown?.canManage, true);
+        }
+        // It can be opened, from the activity too.
+        const activity = await t.callerFor(bob).user.getAllExpenses();
+        assert.ok(activity.some((e) => e.expenseId === source.id && e.expense.scheduled));
+        const detail = await t.callerFor(bob).user.getExpenseDetails({ expenseId: source.id });
+        assert.equal(detail.recurringId, rule.id);
+
+        await t.runRecurringTick({ now: at(inDays(17), '23:59') });
+        assert.deepEqual(await t.added(rule.id), []);
+        assert.equal(await balanceOf(), before);
+
+        // Two runners at once, then again: added once.
+        await Promise.all([
+          t.runSingleTick({ now: at(start) }),
+          t.runSingleTick({ now: at(start) }),
+        ]);
+        await t.runRecurringTick({ now: at(start) });
+        await t.runRecurringTick({ now: at(start, '23:00') });
+        assert.deepEqual(await t.added(rule.id), [start]);
+        assert.equal(await balanceOf(), before + 2500);
+        await settle();
+        assert.ok(notifiedUserIds.includes(bob.id));
+
+        // Then it goes on from there.
+        await t.runRecurringTick({ now: at(inDays(19)) });
+        assert.deepEqual(await t.dates(rule.id), [start, inDays(19)]);
+        assert.equal(await balanceOf(), before + 5000);
+        await t.assertBalancesMatchExpenses([alice.id, bob.id]);
+        await t.callerFor(alice).recurring.delete({ ruleId: rule.id });
+      }
+    } finally {
+      await t.cleanUp();
+    }
+  },
+);
+
+void test(
+  'one that starts today or earlier is added right away, by the date in its time zone',
+  { skip: !databaseUrl },
+  async () => {
+    const t = await setup();
+    try {
+      const alice = await t.createUser('Alice');
+      const bob = await t.createUser('Bob');
+      await t.createGroup('Flat', alice.id, [alice.id, bob.id]);
+      for (const date of [inDays(0), inDays(-3)]) {
+        const source = await t.addEqualExpense(alice, {
+          amount: 50,
+          userIds: [alice.id, bob.id],
+          date,
+          frequency: 'MONTHLY',
+        });
+        assert.equal((await t.getRule(source.id)).status, 'ACTIVE');
+        assert.equal(
+          (await t.db.expense.findUniqueOrThrow({ where: { id: source.id } })).scheduled,
+          false,
+        );
+      }
+      const balance = await t.db.balance.findFirst({
+        where: { userId: alice.id, friendId: bob.id },
+      });
+      assert.equal(balance?.amount, 5000);
+
+      // The same instant is still today in Los Angeles, and already tomorrow in Auckland.
+      const now = new Date('2026-12-28T20:00:00Z');
+      const expense = { groupId: null, expenseDate: now, splitType: t.SplitType.EQUAL };
+      const scheduledIn = (timezone: string, expenseDate: Date) =>
+        t.db.$transaction(async (tx) => {
+          const { recurringId, scheduled } = await t.createRecurringRule(
+            tx,
+            { ...expense, expenseDate },
+            { frequency: 'MONTHLY', timezone },
+            alice.id,
+            { isNew: true, now },
+          );
+          const rule = await tx.recurringExpense.findUniqueOrThrow({ where: { id: recurringId } });
+          return [scheduled, rule.nextOccurrenceAt.toISOString()];
+        });
+      const later = new Date('2026-12-29T09:00:00Z');
+      assert.deepEqual(await scheduledIn('Pacific/Auckland', later), [
+        false,
+        '2027-01-28T11:00:00.000Z',
+      ]);
+      assert.deepEqual(await scheduledIn('America/Los_Angeles', later), [
+        true,
+        '2026-12-29T08:00:00.000Z',
+      ]);
+    } finally {
+      await t.cleanUp();
+    }
+  },
+);
+
+void test(
+  'a scheduled expense can be edited, moved, paused and cancelled before its date',
+  { skip: !databaseUrl },
+  async () => {
+    const t = await setup();
+    try {
+      const alice = await t.createUser('Alice');
+      const bob = await t.createUser('Bob');
+      await t.createGroup('Flat', alice.id, [alice.id, bob.id]);
+      const ids: [number, number] = [alice.id, bob.id];
+      const balanceOf = async () =>
+        (await t.db.balance.findFirst({ where: { userId: alice.id, friendId: bob.id } }))?.amount ??
+        0;
+      const schedule = async () => {
+        const { id } = await t.addEqualExpense(alice, {
+          amount: 50,
+          userIds: ids,
+          date: inDays(10),
+          frequency: 'DAILY',
+        });
+        return { id, rule: await t.getRule(id) };
+      };
+      const find = (id: string) => t.db.expense.findUniqueOrThrow({ where: { id } });
+
+      // Another amount and a later date: still nothing counts, then the new version is added.
+      const moved = await schedule();
+      await t
+        .callerFor(bob)
+        .user.addOrEditExpense(editInput(moved.id, ids, { amount: 80, date: inDays(12) }));
+      assert.equal(await balanceOf(), 0);
+      await t.runRecurringTick({ now: at(inDays(11)) });
+      assert.deepEqual(await t.added(moved.rule.id), []);
+      await t.runRecurringTick({ now: at(inDays(12)) });
+      assert.deepEqual(await t.added(moved.rule.id), [inDays(12)]);
+      assert.equal(await balanceOf(), 4000);
+      await t.callerFor(alice).recurring.delete({ ruleId: moved.rule.id });
+
+      // Moved to today: added at once, and only once.
+      const now = await schedule();
+      await t.callerFor(alice).user.addOrEditExpense(editInput(now.id, ids, { date: inDays(0) }));
+      assert.equal(await balanceOf(), 6500);
+      assert.deepEqual(t.fromDbDate((await t.getRule(now.id)).nextOccurrenceDate), t.d(inDays(1)));
+      await t.runRecurringTick({ now: at(inDays(0), '23:00') });
+      assert.deepEqual(await t.added(now.rule.id), [inDays(0)]);
+      await t.callerFor(alice).recurring.delete({ ruleId: now.rule.id });
+      assert.equal((await find(now.id)).deletedAt, null);
+
+      // No longer repeating: a normal expense, which counts whatever its date.
+      const single = await schedule();
+      await t
+        .callerFor(alice)
+        .user.addOrEditExpense(editInput(single.id, ids, { date: inDays(10), recurrence: null }));
+      assert.equal(await balanceOf(), 9000);
+      assert.equal((await find(single.id)).recurringId, null);
+
+      // Stopped or deleted: never added, and nothing is taken back.
+      const stopped = await schedule();
+      await t.callerFor(bob).recurring.delete({ ruleId: stopped.rule.id });
+      assert.equal((await find(stopped.id)).deletedBy, bob.id);
+      const deleted = await schedule();
+      await t.callerFor(bob).user.deleteExpense({ expenseId: deleted.id });
+      assert.equal((await t.getRule(deleted.id)).status, 'STOPPED');
+      await t.runRecurringTick({ now: at(inDays(20)) });
+      assert.deepEqual(await t.added(deleted.rule.id), []);
+      assert.equal(await balanceOf(), 9000);
+
+      // Paused over its date: resumed, it is added on the next one.
+      const paused = await schedule();
+      await t.callerFor(alice).recurring.setPaused({ ruleId: paused.rule.id, paused: true });
+      await t.runRecurringTick({ now: at(inDays(11)) });
+      assert.deepEqual(await t.added(paused.rule.id), []);
+      await t.setRulePaused(paused.rule.id, false, alice.id, at(inDays(13)));
+      await t.runRecurringTick({ now: at(inDays(13)) });
+      assert.deepEqual(await t.added(paused.rule.id), [inDays(13)]);
+      assert.equal(await balanceOf(), 11500);
+      await t.assertBalancesMatchExpenses(ids);
     } finally {
       await t.cleanUp();
     }

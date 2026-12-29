@@ -6,11 +6,13 @@ import { StyleSheet, View } from 'react-native';
 
 import { formatShortDate } from '~/utils/dates';
 import { type ShareTone, getNetShareLabel } from '~/utils/expenseLabels';
+import { fromDbDate } from '~/utils/recurrence';
 
 import { CategoryIcon, EXPENSE_ICON_SIZE, getPersonName, openExpense } from '@/components/expense';
 import { usePaneLink } from '@/components/twoPane/usePaneLink';
 import { Icon, ListRow, Text, icons } from '@/components/ui';
 import { getDeviceLocale } from '@/i18n';
+import { translateScheduleDate } from '@/i18n/shared';
 import { type RouterOutputs } from '@/lib/api';
 import { formatMoney } from '@/lib/money';
 import { type ColorName, colors, radii, spacing } from '@/theme/tokens';
@@ -101,6 +103,16 @@ export const ActivityItem: React.FC<ActivityItemProps> = ({ entry, currentUserId
         <Text variant="subheadline" color={paidByYou ? 'secondaryLabel' : 'positive'}>
           {t(paidByYou ? 'activity.you_paid' : 'activity.you_received', {
             amount: formatMoney(expense.amount, expense.currency),
+          })}
+        </Text>
+      );
+    }
+
+    if (expense.scheduled && expense.occurrenceDate) {
+      return (
+        <Text variant="subheadline" color="secondaryLabel">
+          {t('expense.next_on', {
+            date: translateScheduleDate(fromDbDate(expense.occurrenceDate)),
           })}
         </Text>
       );

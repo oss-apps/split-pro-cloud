@@ -163,7 +163,7 @@ export const mismatchCtes = (edges: FlowEdges) => Prisma.sql`
     SELECT e.currency, x.payer, x.other, e."groupId", sum(x.amount)::bigint AS total
     FROM ${expenseEdges(edges)} x
     JOIN "Expense" e ON e.id = x.id
-    WHERE e."deletedAt" IS NULL AND e."deletedBy" IS NULL
+    WHERE e."deletedAt" IS NULL AND e."deletedBy" IS NULL AND NOT e."scheduled"
     GROUP BY e.currency, x.payer, x.other, e."groupId"
   ),
   allocation AS MATERIALIZED (

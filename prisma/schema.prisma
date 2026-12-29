@@ -198,6 +198,9 @@ model Expense {
     /// The rule this expense was repeated by, and the local date it stands for.
     recurringId         Int?
     occurrenceDate      DateTime?            @db.Date
+    /// The first expense of a rule that starts on a later date: not in any balance, list or total
+    /// until the recurring runner adds it on that date.
+    scheduled           Boolean              @default(false)
     /// How it was added, when not in the app: `api` (an API key) or `oauth` (an app the user
     /// connected), with that app's name in `sourceName`. Null for the app itself.
     source              String?

@@ -2,7 +2,12 @@ import { Check, Repeat } from 'lucide-react';
 import React from 'react';
 
 import { useAddExpenseStore } from '~/store/addStore';
-import { RECURRING_FREQUENCIES, getLocalDate, getNextOccurrence } from '~/utils/recurrence';
+import {
+  RECURRING_FREQUENCIES,
+  getFirstOccurrence,
+  getLocalDate,
+  getNextOccurrence,
+} from '~/utils/recurrence';
 import { translateSchedule, translateScheduleDate } from '~/utils/i18nMessages';
 import { useTranslation } from 'react-i18next';
 import { Button } from '../ui/button';
@@ -52,7 +57,10 @@ export const RepeatInput: React.FC = () => {
                   {t('recurrence.next_on', {
                     date: translateScheduleDate(
                       i18n.language,
-                      getNextOccurrence(option, start, start, today),
+                      // A saved expense was added already, whatever its date
+                      undefined === loadedRecurrence
+                        ? getFirstOccurrence(option, start, today)
+                        : getNextOccurrence(option, start, start, today),
                     ),
                   })}
                 </p>

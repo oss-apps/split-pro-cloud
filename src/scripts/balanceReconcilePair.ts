@@ -137,7 +137,7 @@ export const pairDetail = async (
                  e."paidBy", e."groupId",
                  e."groupId" IS NOT NULL AND g.id IS NULL AS "groupDeleted",
                  e."recurringId", e."occurrenceDate", e."settlementAllocationVersion",
-                 e."deletedAt" IS NULL AND e."deletedBy" IS NULL AS live,
+                 e."deletedAt" IS NULL AND e."deletedBy" IS NULL AND NOT e."scheduled" AS live,
                  u.amount AS "userAmount", ${paid('u')} AS "userPaid",
                  f.amount AS "friendAmount", ${paid('f')} AS "friendPaid",
                  (SELECT coalesce(sum(CASE

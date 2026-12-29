@@ -3,6 +3,7 @@ import { SplitType } from '@prisma/client';
 export const getGroupTotalsWhere = (groupId: number) => ({
   groupId,
   deletedAt: null,
+  scheduled: false,
   splitType: { not: SplitType.SETTLEMENT },
 });
 

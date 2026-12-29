@@ -343,6 +343,7 @@ export const userRouter = createTRPCRouter({
           AND: [
             {
               deletedBy: null,
+              scheduled: false,
             },
           ],
         },

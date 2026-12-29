@@ -1,12 +1,15 @@
+import { type Expense } from '@prisma/client';
 import * as Crypto from 'expo-crypto';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { MAX_AMOUNT_CENTS, isAmountWithinLimit, toUIString } from '~/utils/numbers';
+import { fromDbDate } from '~/utils/recurrence';
 import { InvalidExpenseError, SETTLEMENT_PARTIES_MESSAGE } from '~/utils/splits';
 
 import { toast } from '@/components/ui';
 import { useToastAfterClose } from '@/components/ui/useToastAfterClose';
+import { translateScheduleDate } from '@/i18n/shared';
 import { api } from '@/lib/api';
 import { showMessage } from '@/lib/dialogs';
 import { usePaneNavigation } from '@/components/twoPane/paneNavigation';
@@ -115,13 +118,18 @@ export const useSaveExpense = (
     });
   };
 
-  const close = () => {
+  const close = (scheduledFor?: Date | null) => {
     Promise.all([
       utils.user.invalidate(),
       utils.group.invalidate(),
       utils.recurring.invalidate(),
     ]).catch(console.error);
-    const message = expenseId ? t('expense.updated') : t('expense.added');
+    // One that starts repeating later isn't in any list or balance yet: say when it will be.
+    const message = scheduledFor
+      ? t('expense.next_on', { date: translateScheduleDate(fromDbDate(scheduledFor)) })
+      : expenseId
+        ? t('expense.updated')
+        : t('expense.added');
     afterClose(() => toast.success(message));
     beforeClose?.();
     pane.close();
@@ -189,13 +197,12 @@ export const useSaveExpense = (
         : getSaveKey({ ...draft, groupId: group?.id }, () => Crypto.randomUUID()),
     };
 
-    if (group) {
-      await groupMutation.mutateAsync({ ...input, groupId: group.id });
-    } else {
-      await userMutation.mutateAsync(input);
-    }
+    const saved = group
+      ? await groupMutation.mutateAsync({ ...input, groupId: group.id })
+      : await userMutation.mutateAsync(input);
 
-    close();
+    const { scheduled, occurrenceDate }: Partial<Expense> = saved;
+    close(scheduled ? occurrenceDate : null);
     return true;
   };
 
