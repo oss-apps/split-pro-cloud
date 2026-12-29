@@ -54,6 +54,11 @@ void test('group photos', { skip: !process.env.TEST_DATABASE_URL }, async (t) =>
       SELECT image FROM "Group" WHERE id = ${groupId}`;
     return row!.image;
   };
+  /** Uploads a photo and shows it. Returns the key it is kept under. */
+  const setPhoto = async (user: typeof ana, groupId: number) => {
+    await as(user).group.setImage({ groupId, key: await upload(user, groupId) });
+    return (await storedKey(groupId))!;
+  };
   const pathOf = (url: string | null) => url && new URL(url).pathname;
 
   const reset = async () => {
@@ -65,18 +70,17 @@ void test('group photos', { skip: !process.env.TEST_DATABASE_URL }, async (t) =>
 
   await t.test('a member adds, replaces and removes it, and old files are deleted', async () => {
     const groupId = await makeGroup();
-    const first = await upload(ana, groupId);
-    assert.match(first, new RegExp(`^group-images/${ana.id}/[0-9a-f-]{36}\\.\\d{13}\\.jpeg$`));
-    const added = await as(ana).group.setImage({ groupId, key: first });
+    const uploaded = await upload(ana, groupId);
+    assert.match(uploaded, new RegExp(`^group-images/${ana.id}/[0-9a-f-]{36}\\.\\d{13}\\.jpeg$`));
+    const added = await as(ana).group.setImage({ groupId, key: uploaded });
+    const first = (await storedKey(groupId))!;
+    assert.match(first, new RegExp(`^group-images/${ana.id}/[0-9a-f-]{36}\\.jpeg$`));
     assert.equal(pathOf(added.image), `/receipts/${first}`);
-    // A retry after a lost answer keeps the file
-    await as(ana).group.setImage({ groupId, key: first });
-    assert.ok(storage.files.has(first));
+    assert.deepEqual([storage.files.has(uploaded), storage.files.has(first)], [false, true]);
 
-    const second = await upload(bo, groupId);
-    await as(bo).group.setImage({ groupId, key: second });
-    assert.equal(await storedKey(groupId), second);
-    assert.equal(storage.files.has(first), false);
+    const second = await setPhoto(bo, groupId);
+    assert.ok(second.startsWith(`group-images/${bo.id}/`));
+    assert.deepEqual([storage.files.has(first), storage.files.has(second)], [false, true]);
 
     // Renaming keeps the photo; removing it goes back to the art
     await as(ana).group.rename({ groupId, name: 'Pizza night' });
@@ -86,8 +90,7 @@ void test('group photos', { skip: !process.env.TEST_DATABASE_URL }, async (t) =>
     assert.equal(removed.artKey, 'scenes/pizza');
     assert.equal(storage.files.has(second), false);
 
-    const third = await upload(ana, groupId);
-    await as(ana).group.setImage({ groupId, key: third });
+    const third = await setPhoto(ana, groupId);
     const preset = await as(bo).group.setPicture({ groupId, artKey: 'scenes/beach' });
     assert.deepEqual([preset.image, preset.artKey], [null, 'scenes/beach']);
     assert.equal(storage.files.has(third), false);
@@ -95,8 +98,7 @@ void test('group photos', { skip: !process.env.TEST_DATABASE_URL }, async (t) =>
 
   await t.test('choosing a picture through the API removes the photo too', async () => {
     const groupId = await makeGroup();
-    const key = await upload(ana, groupId);
-    await as(ana).group.setImage({ groupId, key });
+    const key = await setPhoto(ana, groupId);
     const { key: apiKey } = await api.makeKey(ana.id);
     const { status } = await api.callRest(apiKey, 'PATCH', `/groups/${groupId}`, {
       art_key: 'scenes/beach',
@@ -108,8 +110,7 @@ void test('group photos', { skip: !process.env.TEST_DATABASE_URL }, async (t) =>
 
   await t.test('only members can change it or read its link', async () => {
     const groupId = await makeGroup();
-    const key = await upload(ana, groupId);
-    await as(ana).group.setImage({ groupId, key });
+    await setPhoto(ana, groupId);
     const stranger = as(outsider).group;
     const forbidden = { code: 'FORBIDDEN' };
     await assert.rejects(stranger.getImageUploadUrl({ groupId, ...FILE }), forbidden);
@@ -131,7 +132,7 @@ void test('group photos', { skip: !process.env.TEST_DATABASE_URL }, async (t) =>
 
   await t.test('someone who left the group no longer gets a link, only the expenses', async () => {
     const groupId = await makeGroup();
-    await as(ana).group.setImage({ groupId, key: await upload(ana, groupId) });
+    await setPhoto(ana, groupId);
     const { id: expenseId } = await as(ana).group.addOrEditExpense({
       groupId,
       paidBy: ana.id,
@@ -182,10 +183,33 @@ void test('group photos', { skip: !process.env.TEST_DATABASE_URL }, async (t) =>
     assert.deepEqual(await seenBy(bo), { images: [null, null], hasAnyLink: false });
 
     // Nor to a photo added since
-    await as(ana).group.setImage({ groupId, key: await upload(ana, groupId) });
+    await setPhoto(ana, groupId);
     assert.deepEqual(await seenBy(bo), { images: [null, null], hasAnyLink: false });
     const [seen] = (await seenBy(ana)).images;
     assert.equal(seen, `/receipts/${await storedKey(groupId)}`);
+  });
+
+  await t.test("an upload link can't change the photo a group shows", async (t) => {
+    t.mock.method(console, 'error', () => undefined);
+    const groupId = await makeGroup();
+    const { key, url } = await as(bo).group.getImageUploadUrl({ groupId, ...FILE });
+    await storage.put(url, FILE.size, FILE.type);
+    await as(bo).group.setImage({ groupId, key });
+    const shown = (await storedKey(groupId))!;
+    const before = storage.files.get(shown);
+
+    await as(bo).group.leaveGroup({ groupId });
+    await storage.put(url, FILE.size, FILE.type);
+    assert.equal(storage.files.get(shown), before, 'the link still works, but for another file');
+    await assert.rejects(as(bo).group.setImage({ groupId, key }), { code: 'FORBIDDEN' });
+    assert.equal(await storedKey(groupId), shown);
+
+    // Replaced between the check and the copy
+    const swapped = await as(ana).group.getImageUploadUrl({ groupId, ...FILE });
+    await storage.put(swapped.url, FILE.size, FILE.type);
+    storage.beforeCopy(() => storage.put(swapped.url, FILE.size, FILE.type));
+    await assert.rejects(as(ana).group.setImage({ groupId, key: swapped.key }), REFUSED);
+    assert.equal(await storedKey(groupId), shown);
   });
 
   await t.test('takes only your own finished upload for a group', async () => {
@@ -216,8 +240,12 @@ void test('group photos', { skip: !process.env.TEST_DATABASE_URL }, async (t) =>
     storage.setDown(false);
     await set(own);
 
+    // Neither the same upload again nor a photo in use
     const other = await makeGroup();
-    await assert.rejects(as(ana).group.setImage({ groupId: other, key: own }), REFUSED);
+    for (const key of [own, (await storedKey(groupId))!]) {
+      await assert.rejects(as(ana).group.setImage({ groupId: other, key }), REFUSED);
+    }
+    assert.ok(storage.files.has((await storedKey(groupId))!));
     // A receipt isn't a photo, nor the other way around
     const receipt = await as(ana).user.getUploadUrl({
       fileName: 'a.jpg',
@@ -252,8 +280,7 @@ void test('group photos', { skip: !process.env.TEST_DATABASE_URL }, async (t) =>
 
   await t.test('an archived group keeps its photo', async () => {
     const groupId = await makeGroup();
-    const key = await upload(ana, groupId);
-    await as(ana).group.setImage({ groupId, key });
+    const key = await setPhoto(ana, groupId);
     await as(ana).group.archive({ groupId });
     await assert.rejects(as(ana).group.setImage({ groupId, key: null }), { message: /archived/ });
     assert.equal(await storedKey(groupId), key);
@@ -299,8 +326,9 @@ void test('group photos', { skip: !process.env.TEST_DATABASE_URL }, async (t) =>
 
   await t.test('the sweep deletes photos no group shows', async () => {
     const groupId = await makeGroup();
-    const live = await upload(ana, groupId);
-    await as(ana).group.setImage({ groupId, key: live });
+    const live = await setPhoto(ana, groupId);
+    // Copied, but never saved
+    const unsaved = `group-images/${ana.id}/${randomUUID()}.jpeg`;
     const key = (folder = 'group-images') =>
       `${folder}/${ana.id}/${randomUUID()}.${Date.now()}.png`;
     const [orphan, recent, unrelated] = [key(), key(), 'group-images/readme.txt'];
@@ -317,7 +345,7 @@ void test('group photos', { skip: !process.env.TEST_DATABASE_URL }, async (t) =>
     await runReceiptSweepIfDue(now, {
       list: async () => ({
         $metadata: {},
-        Contents: [live, orphan, recent, unrelated, otherFolder].map((Key) => ({
+        Contents: [live, orphan, unsaved, recent, unrelated, otherFolder].map((Key) => ({
           Key,
           Size: 1,
           LastModified: new Date(now.getTime() - (recent === Key ? DAY / 2 : 30 * DAY)),
@@ -329,14 +357,14 @@ void test('group photos', { skip: !process.env.TEST_DATABASE_URL }, async (t) =>
       },
     });
     await db.appMetadata.deleteMany({ where: claim });
-    assert.deepEqual(removed, [orphan]);
+    assert.deepEqual(removed, [orphan, unsaved]);
   });
 
   await t.test('deleting an account takes its photo off groups nobody else is in', async () => {
     const { detachPrivateImages } = await import('~/server/api/services/images');
     const [alone, shared] = [await makeGroup([ana]), await makeGroup()];
     for (const groupId of [alone, shared]) {
-      await as(ana).group.setImage({ groupId, key: await upload(ana, groupId) });
+      await setPhoto(ana, groupId);
     }
     await db.$transaction((tx) => detachPrivateImages(tx, ana.id));
     assert.equal(await storedKey(alone), null);

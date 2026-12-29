@@ -1,4 +1,5 @@
 import {
+  CopyObjectCommand,
   DeleteObjectCommand,
   DeleteObjectsCommand,
   GetObjectCommand,
@@ -142,6 +143,21 @@ export const findFile = async (Key: string): Promise<HeadObjectCommandOutput | n
     if (error instanceof S3ServiceException && 404 === error.$metadata.httpStatusCode) return null;
     throw error;
   }
+};
+
+/** Copies a file, unless it changed since `ETag` was read. */
+export const copyFile = async (from: string, Key: string, ETag: string) => {
+  const client = getClient();
+  if (!client) throw new Error('R2 is not configured');
+  await client.send(
+    new CopyObjectCommand({
+      Bucket: env.R2_BUCKET,
+      Key,
+      CopySource: `${env.R2_BUCKET}/${from}`,
+      CopySourceIfMatch: ETag,
+    }),
+    { abortSignal: AbortSignal.timeout(5_000) },
+  );
 };
 
 export const deleteFile = async (Key: string) => {

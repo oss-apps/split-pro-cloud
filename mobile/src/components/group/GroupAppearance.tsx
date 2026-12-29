@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { useLatestTask } from '~/hooks/useLatestTask';
 import { groupArt, nextLandscape, type PaperGroup, scenes } from '~/utils/paperArt';
 import { GROUP_PHOTO_SIZE, uploadPhoto } from '~/utils/photos';
 import { Avatar, Button, Icon, Input, Sheet, SheetHeader, icons, toast } from '@/components/ui';
@@ -18,11 +19,17 @@ export const GroupAppearance = ({ group }: { group: PaperGroup }) => {
   const insets = useSafeAreaInsets();
   const utils = api.useUtils();
   const [editing, setEditing] = useState<'picture' | 'name'>();
-  const [selected, setSelected] = useState(() => groupArt(group));
+  /** A picture chosen here. Until then, the group's own. */
+  const [chosen, setChosen] = useState<string>();
+  const selected = chosen ?? groupArt(group);
   /** The photo shown instead of the picture: the group's own, or one just chosen. */
   const [photo, setPhoto] = useState<{ uri: string; blob?: ChosenPhoto['blob'] }>();
+  const resizing = useLatestTask();
   const [name, setName] = useState(group.name);
-  const close = () => setEditing(undefined);
+  const close = () => {
+    resizing.cancel();
+    setEditing(undefined);
+  };
   const options = {
     onSuccess: () => {
       close();
@@ -43,7 +50,7 @@ export const GroupAppearance = ({ group }: { group: PaperGroup }) => {
           getImageUploadUrl.mutateAsync({ groupId, ...file }),
         );
         await setImage.mutateAsync({ groupId, key });
-      } else if (!photo && group.image && selected === groupArt(group)) {
+      } else if (!photo && !chosen && group.image) {
         await setImage.mutateAsync({ groupId, key: null });
       } else if (!photo) {
         await setPicture.mutateAsync({ groupId, artKey: selected });
@@ -54,9 +61,19 @@ export const GroupAppearance = ({ group }: { group: PaperGroup }) => {
   const rename = api.group.rename.useMutation(options);
   const pending = picture.isLoading || rename.isLoading;
   const choose = () =>
-    choosePhoto(GROUP_PHOTO_SIZE)
-      .then((chosen) => chosen && setPhoto(chosen))
-      .catch(options.onError);
+    void resizing.run(
+      choosePhoto(GROUP_PHOTO_SIZE),
+      (chosenPhoto) => chosenPhoto && setPhoto(chosenPhoto),
+      options.onError,
+    );
+  const removePhoto = () => {
+    resizing.cancel();
+    setPhoto(undefined);
+  };
+  const choosePicture = (key: string) => {
+    removePhoto();
+    setChosen(key);
+  };
   return (
     <>
       <View style={styles.actions}>
@@ -66,7 +83,7 @@ export const GroupAppearance = ({ group }: { group: PaperGroup }) => {
           title={t('groups.change_picture')}
           disabled={pending}
           onPress={() => {
-            setSelected(groupArt(group));
+            setChosen(undefined);
             setPhoto(group.image ? { uri: group.image } : undefined);
             setEditing('picture');
           }}
@@ -104,7 +121,7 @@ export const GroupAppearance = ({ group }: { group: PaperGroup }) => {
           title={t('groups.change_picture')}
           confirm={{
             label: t('groups.save'),
-            disabled: pending,
+            disabled: pending || resizing.pending,
             onPress: () => picture.mutate(),
           }}
         />
@@ -119,22 +136,22 @@ export const GroupAppearance = ({ group }: { group: PaperGroup }) => {
             <Button
               title={t('photos.choose')}
               variant="plain"
-              disabled={pending}
-              onPress={() => void choose()}
+              disabled={pending || resizing.pending}
+              onPress={choose}
             />
             {photo ? (
               <Button
                 title={t('photos.remove')}
                 variant="plain"
                 disabled={pending}
-                onPress={() => setPhoto(undefined)}
+                onPress={removePhoto}
               />
             ) : (
               <Button
                 title={t('groups.surprise')}
                 variant="plain"
                 disabled={pending}
-                onPress={() => setSelected((key) => nextLandscape(group.id, key))}
+                onPress={() => choosePicture(nextLandscape(group.id, selected))}
               />
             )}
           </View>
@@ -145,10 +162,8 @@ export const GroupAppearance = ({ group }: { group: PaperGroup }) => {
                 accessibilityRole="button"
                 accessibilityLabel={title}
                 accessibilityState={{ selected: !photo && selected === key }}
-                onPress={() => {
-                  setPhoto(undefined);
-                  setSelected(key);
-                }}
+                disabled={pending}
+                onPress={() => choosePicture(key)}
                 style={styles.cell}
               >
                 <View style={[styles.frame, !photo && selected === key && styles.selected]}>

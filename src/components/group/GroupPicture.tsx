@@ -10,6 +10,7 @@ import { PaperThumbnail, UserAvatar } from '~/components/ui/avatar';
 import { Button } from '~/components/ui/button';
 import { AppDrawer } from '~/components/ui/drawer';
 import { Input } from '~/components/ui/input';
+import { useLatestTask } from '~/hooks/useLatestTask';
 import { api, type RouterOutputs } from '~/utils/api';
 import { translateMessage } from '~/utils/i18nMessages';
 import {
@@ -103,9 +104,12 @@ export const GroupAppearance = ({ group }: { group: Group }) => {
   const utils = api.useUtils();
   const [pictureOpen, setPictureOpen] = useState(false);
   const [nameOpen, setNameOpen] = useState(false);
-  const [selected, setSelected] = useState(() => groupArt(group));
+  /** A picture chosen here. Until then, the group's own. */
+  const [chosen, setChosen] = useState<string>();
+  const selected = chosen ?? groupArt(group);
   /** The photo shown instead of the picture: the group's own, or one just chosen. */
   const [photo, setPhoto] = useState<{ url: string; file?: ShrunkPhoto } | null>(null);
+  const resizing = useLatestTask();
   const fileInput = useRef<HTMLInputElement>(null);
   const [name, setName] = useState(group.name);
   const options = {
@@ -131,7 +135,7 @@ export const GroupAppearance = ({ group }: { group: Group }) => {
           getImageUploadUrl.mutateAsync({ groupId, ...file }),
         );
         await setImage.mutateAsync({ groupId, key });
-      } else if (!photo && group.image && selected === groupArt(group)) {
+      } else if (!photo && !chosen && group.image) {
         await setImage.mutateAsync({ groupId, key: null });
       } else if (!photo) {
         await setPicture.mutateAsync({ groupId, artKey: selected });
@@ -139,21 +143,24 @@ export const GroupAppearance = ({ group }: { group: Group }) => {
     },
     ...options,
   });
-  const choosePhoto = async (file: File | undefined) => {
+  const choosePhoto = (file: File | undefined) => {
     if (!file) return;
-    try {
-      const shrunk = await shrinkPhoto(file, GROUP_PHOTO_SIZE);
-      setPhoto({ url: URL.createObjectURL(shrunk), file: shrunk });
-    } catch (error) {
-      options.onError(error);
-    }
+    void resizing.run(
+      shrinkPhoto(file, GROUP_PHOTO_SIZE),
+      (shrunk) => setPhoto({ url: URL.createObjectURL(shrunk), file: shrunk }),
+      options.onError,
+    );
   };
   useEffect(() => {
     if (photo?.file) return () => URL.revokeObjectURL(photo.url);
   }, [photo]);
-  const choosePicture = (key: string) => {
+  const removePhoto = () => {
+    resizing.cancel();
     setPhoto(null);
-    setSelected(key);
+  };
+  const choosePicture = (key: string) => {
+    removePhoto();
+    setChosen(key);
   };
   const rename = api.group.rename.useMutation(options);
   return (
@@ -162,8 +169,9 @@ export const GroupAppearance = ({ group }: { group: Group }) => {
         className="h-[85vh]"
         open={pictureOpen}
         onOpenChange={(open) => {
+          resizing.cancel();
           if (open) {
-            setSelected(groupArt(group));
+            setChosen(undefined);
             setPhoto(group.image ? { url: group.image } : null);
           }
           setPictureOpen(open);
@@ -177,7 +185,7 @@ export const GroupAppearance = ({ group }: { group: Group }) => {
         }
         leftAction={t('common.cancel')}
         actionTitle={t('common.save')}
-        actionDisabled={picture.isLoading}
+        actionDisabled={picture.isLoading || resizing.pending}
         actionOnClick={() => picture.mutate()}
       >
         <div className="relative h-44 overflow-hidden rounded-xl">
@@ -190,20 +198,26 @@ export const GroupAppearance = ({ group }: { group: Group }) => {
             accept="image/*"
             className="hidden"
             onChange={({ target }) => {
-              void choosePhoto(target.files?.[0]);
+              choosePhoto(target.files?.[0]);
               target.value = '';
             }}
           />
           <Button
             variant="ghost"
             className="flex-1 text-primary"
+            disabled={picture.isLoading}
             onClick={() => fileInput.current?.click()}
           >
             <ImagePlus className="mr-2 h-4 w-4" />
             {t('photos.choose')}
           </Button>
           {photo ? (
-            <Button variant="ghost" className="flex-1 text-primary" onClick={() => setPhoto(null)}>
+            <Button
+              variant="ghost"
+              className="flex-1 text-primary"
+              disabled={picture.isLoading}
+              onClick={removePhoto}
+            >
               <Trash2 className="mr-2 h-4 w-4" />
               {t('photos.remove')}
             </Button>
@@ -211,7 +225,8 @@ export const GroupAppearance = ({ group }: { group: Group }) => {
             <Button
               variant="ghost"
               className="flex-1 text-primary"
-              onClick={() => setSelected((key) => nextLandscape(group.id, key))}
+              disabled={picture.isLoading}
+              onClick={() => choosePicture(nextLandscape(group.id, selected))}
             >
               <Shuffle className="mr-2 h-4 w-4" />
               {t('groups.surprise')}
@@ -226,6 +241,7 @@ export const GroupAppearance = ({ group }: { group: Group }) => {
               aria-label={title}
               title={title}
               aria-pressed={!photo && selected === key}
+              disabled={picture.isLoading}
               onClick={() => choosePicture(key)}
               className="relative aspect-square overflow-hidden rounded-xl ring-primary ring-offset-background hover:ring-1 focus-visible:ring-2 aria-pressed:ring-2 aria-pressed:ring-offset-2"
             >

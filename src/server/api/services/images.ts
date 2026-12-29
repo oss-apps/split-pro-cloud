@@ -10,7 +10,7 @@ import {
   PHOTO_LIMIT_MESSAGE,
   PHOTO_REFUSED_MESSAGE,
 } from '~/lib/constants';
-import { deleteFile, findFile, getDocumentUploadUrl } from '~/server/storage';
+import { copyFile, deleteFile, findFile, getDocumentUploadUrl } from '~/server/storage';
 
 import { countUpload } from './uploadLimits';
 
@@ -26,9 +26,12 @@ export const IMAGE_UPLOAD_LIMITS = {
 /** Upload links work for 10 minutes, and photos are attached right after the upload. */
 const ATTACH_MS = 60 * 60_000;
 
-/** Only folders `findImageKeys` covers: the sweep deletes any other key that matches. */
+/**
+ * An upload's key has the time it was issued, a photo in use has none. Only folders `findImageKeys`
+ * covers: the sweep deletes any other key that matches.
+ */
 const IMAGE_KEY =
-  /^group-images\/(\d+)\/[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}\.(\d{13})\.(?:jpeg|png|webp)$/;
+  /^group-images\/(\d+)\/[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}(?:\.(\d{13}))?\.(jpeg|png|webp)$/;
 export const isImageKey = (key: string) => IMAGE_KEY.test(key);
 
 export const imageUploadInput = z.object({
@@ -66,13 +69,15 @@ export const deleteImage = async (key: string | null) => {
 };
 
 /**
- * Refuses to attach anything but the caller's own recent upload for this use, and deletes a file
- * that shouldn't be there. Call it before the transaction, never in it.
+ * Takes the caller's own recent upload for this use and returns the key to save. That is a new file:
+ * the upload link keeps working for a while, and must not change a photo people see. Call it before
+ * the transaction, never in it. The sweep deletes the file if it doesn't get saved.
  */
-export const checkImageUpload = async (userId: number, folder: ImageFolder, key: string) => {
+export const takeImageUpload = async (userId: number, folder: ImageFolder, key: string) => {
   const refused = new TRPCError({ code: 'BAD_REQUEST', message: PHOTO_REFUSED_MESSAGE });
-  const [, owner, issued] = IMAGE_KEY.exec(key) ?? [];
+  const [, owner, issued, extension] = IMAGE_KEY.exec(key) ?? [];
   if (
+    !issued ||
     Number(owner) !== userId ||
     !key.startsWith(`${folder}/`) ||
     Date.now() - Number(issued) > ATTACH_MS
@@ -84,9 +89,9 @@ export const checkImageUpload = async (userId: number, folder: ImageFolder, key:
     console.error('[images] could not check an upload');
     throw refused;
   });
-  if (!file) throw refused;
+  if (!file?.ETag) throw refused;
 
-  const { ContentLength = 0, ContentType } = file;
+  const { ContentLength = 0, ContentType, ETag } = file;
   const isAllowed =
     0 < ContentLength &&
     ContentLength <= IMAGE_SIZE_LIMIT &&
@@ -95,6 +100,14 @@ export const checkImageUpload = async (userId: number, folder: ImageFolder, key:
     await deleteImage(key);
     throw refused;
   }
+
+  const saved = `${folder}/${userId}/${randomUUID()}.${extension}`;
+  await copyFile(key, saved, ETag).catch(() => {
+    console.error('[images] could not take an upload');
+    throw refused;
+  });
+  await deleteImage(key);
+  return saved;
 };
 
 /** Whether the person is in the group now: only then may they see its photo. */

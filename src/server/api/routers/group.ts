@@ -20,7 +20,7 @@ import { assertCanSaveGroupExpense } from '../services/accessControl';
 import { clientKeySchema, saveExpenseOnce } from '../services/saveExpenseOnce';
 import { MAX_EXPENSE_PEOPLE, MAX_MEMBERS_PER_ADD } from '../inputLimits';
 import { addMembersIn, createGroupIn, prepareGroupUpdate, updateGroup } from '../services/groups';
-import { checkImageUpload, imageUploadInput, issueImageUpload } from '../services/images';
+import { imageUploadInput, issueImageUpload, takeImageUpload } from '../services/images';
 import { archiveGroup, assertGroupNotArchived, unarchiveGroup } from '../services/groupArchive';
 import { TRPCError } from '@trpc/server';
 import { CURRENCIES } from '~/lib/currency';
@@ -72,8 +72,8 @@ export const groupRouter = createTRPCRouter({
     .input(z.object({ key: z.string().max(200).nullable() }))
     .mutation(async ({ ctx, input }) => {
       const userId = ctx.session.user.id;
-      if (null !== input.key) await checkImageUpload(userId, 'group-images', input.key);
-      return updateGroup(userId, input.groupId, { image: input.key });
+      const image = input.key && (await takeImageUpload(userId, 'group-images', input.key));
+      return updateGroup(userId, input.groupId, { image });
     }),
 
   rename: groupProcedure

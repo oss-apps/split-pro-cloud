@@ -2,7 +2,6 @@ import { type Prisma, type User } from '@prisma/client';
 import { TRPCError } from '@trpc/server';
 import { nanoid } from 'nanoid';
 
-import { PHOTO_REFUSED_MESSAGE } from '~/lib/constants';
 import { db } from '~/server/db';
 import { tryNormalizeEmail } from '~/server/emailIdentifier';
 import { createGroupWithArt, liveLookup, matchArt, seededArt } from '~/server/groupArt';
@@ -139,10 +138,6 @@ export const updateGroupIn = async (
     return { group: await tx.group.findUniqueOrThrow({ where }), replacedImage: null };
   }
   const { name, image } = changes;
-  if (image && (await tx.group.count({ where: { image, id: { not: groupId } } }))) {
-    // Deleting it from one group would break the other
-    throw new TRPCError({ code: 'BAD_REQUEST', message: PHOTO_REFUSED_MESSAGE });
-  }
   const group = await tx.group.update({
     where,
     data: changes.artSource !== 'user' && current?.artSource === 'user' ? { name, image } : changes,
