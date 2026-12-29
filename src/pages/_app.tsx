@@ -229,8 +229,9 @@ const Auth: React.FC<{ Page: NextPageWithUser; pageProps: any }> = ({ Page, page
     }
   }, [status, data?.user, setPreferredCurrency]);
 
-  // Static pages don't know their URL's parameters on the first render
-  if (status === 'loading' || !isReady) {
+  // Without a session there is no `data`. Its `update` also makes the status 'loading', and the page
+  // stays open meanwhile. Static pages don't know their URL's parameters on the first render.
+  if (!data || !isReady) {
     return (
       <div className="flex h-full w-full items-center justify-center">
         {showSpinner ? <LoadingSpinner className="text-primary" /> : null}

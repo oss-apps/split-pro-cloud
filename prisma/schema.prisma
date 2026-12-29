@@ -48,7 +48,10 @@ model User {
     name                String?
     email               String?              @unique
     emailVerified       DateTime?
+    /// The picture from the sign-in provider. `db` reads it as a link to `photo` when there is one.
     image               String?
+    /// Storage key of the person's own photo, shown instead of `image`. `db` always reads it as null.
+    photo               String?
     currency            String               @default("USD")
     /// Set when the person deleted their account. The row stays, without their name or email, so
     /// expenses and balances they share with others stay intact.
@@ -588,7 +591,7 @@ model ReceiptUpload {
     id        Int      @id @default(autoincrement())
     /// Not a relation: deleting an account must not give its uploads back to the global limit
     userId    Int
-    /// `receipt`, or `image` for group photos, which have limits of their own
+    /// `receipt`, or `image` for group and profile photos, which have limits of their own
     kind      String   @default("receipt")
     createdAt DateTime @default(now())
 

@@ -20,7 +20,13 @@ import { assertCanSaveGroupExpense } from '../services/accessControl';
 import { clientKeySchema, saveExpenseOnce } from '../services/saveExpenseOnce';
 import { MAX_EXPENSE_PEOPLE, MAX_MEMBERS_PER_ADD } from '../inputLimits';
 import { addMembersIn, createGroupIn, prepareGroupUpdate, updateGroup } from '../services/groups';
-import { imageUploadInput, issueImageUpload, takeImageUpload } from '../services/images';
+import {
+  imageUploadInput,
+  issueImageUpload,
+  knownPhotosFor,
+  takeImageUpload,
+  withKnownPhotos,
+} from '../services/images';
 import { archiveGroup, assertGroupNotArchived, unarchiveGroup } from '../services/groupArchive';
 import { TRPCError } from '@trpc/server';
 import { CURRENCIES } from '~/lib/currency';
@@ -274,12 +280,21 @@ export const groupRouter = createTRPCRouter({
         },
       });
 
-      return expenses.map((expense) => ({ ...expense, fileKey: null }));
+      const show = await knownPhotosFor(
+        ctx.session.user.id,
+        expenses.flatMap(({ paidByUser, deletedByUser }) => [paidByUser, deletedByUser]),
+      );
+      return expenses.map((expense) => ({
+        ...expense,
+        paidByUser: show(expense.paidByUser),
+        deletedByUser: show(expense.deletedByUser),
+        fileKey: null,
+      }));
     }),
 
   getExpenseDetails: groupProcedure
     .input(z.object({ expenseId: z.string() }))
-    .query(async ({ input }) => {
+    .query(async ({ input, ctx }) => {
       const expense = await db.expense.findUnique({
         where: {
           id: input.expenseId,
@@ -305,7 +320,7 @@ export const groupRouter = createTRPCRouter({
         throw new TRPCError({ code: 'NOT_FOUND', message: 'Expense not found' });
       }
 
-      return withSignedReceipt(expense);
+      return withSignedReceipt(await withKnownPhotos(ctx.session.user.id, expense));
     }),
 
   getGroupDetails: groupProcedure.query(async ({ input, ctx }) => {

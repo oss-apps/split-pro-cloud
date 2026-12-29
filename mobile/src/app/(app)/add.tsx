@@ -122,6 +122,7 @@ export const AddExpense: React.FC<{ params: AddParams }> = ({ params }) => {
       name: me.name ?? null,
       email: me.email ?? null,
       image: me.image ?? null,
+      photo: null,
     });
     resetState();
     setForm(() => ({

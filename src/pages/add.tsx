@@ -56,6 +56,7 @@ const AddPage: NextPageWithUser = ({ user }) => {
       name: user.name ?? null,
       email: user.email ?? null,
       image: user.image ?? null,
+      photo: null,
     });
     resetState();
     setForm({

@@ -23,7 +23,7 @@ import { getAppleRevokeConfig, revokeAppleAuthorization } from '~/server/appleRe
 
 import { sendRecurringStatusPushNotification } from './notificationService';
 import { archiveGroupIn } from './groupArchive';
-import { detachPrivateImages } from './images';
+import { deleteImage, detachPrivateImages, setUserPhotoIn } from './images';
 import { lockAndPrepareAccountRemoval } from './recurringService';
 
 /** What other people see in place of someone who deleted their account. */
@@ -391,6 +391,7 @@ const anonymiseAccount = async (
     },
   });
 
+  const photo = await setUserPhotoIn(tx, userId, null);
   await tx.user.update({
     where: { id: userId },
     data: {
@@ -404,7 +405,7 @@ const anonymiseAccount = async (
 
   await detachPrivateReceipts(tx, userId);
   await detachPrivateImages(tx, userId);
-  return { pausedIds: [...new Set([...pausedIds, ...archivedPausedIds])] };
+  return { pausedIds: [...new Set([...pausedIds, ...archivedPausedIds])], photo };
 };
 
 /**
@@ -428,7 +429,7 @@ export const deleteAccount = async (
 
   // Balances don't change, so not serializable like balance changes: that would conflict with
   // them for nothing. The rules and the account are locked row by row instead.
-  const { pausedIds } = await db.$transaction(async (tx) => {
+  const { pausedIds, photo } = await db.$transaction(async (tx) => {
     // Per statement: Prisma's timeout doesn't stop a running one, which keeps the account locked
     await tx.$executeRawUnsafe(
       `SET LOCAL statement_timeout = ${ACCOUNT_DELETION_TRANSACTION_OPTIONS.timeout}`,
@@ -446,6 +447,7 @@ export const deleteAccount = async (
 
   const key = String(userId);
   await Promise.all([
+    deleteImage(photo),
     resetRateLimit(ACCOUNT_DELETION_LIMITS.verifyPerCode, key),
     ...(email ? [db.rateLimit.deleteMany({ where: { key: { endsWith: `:${email}` } } })] : []),
   ]).catch(console.error);
