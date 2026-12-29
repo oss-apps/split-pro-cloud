@@ -121,13 +121,17 @@ const EditProfile = () => {
 
   // Guarded so a second tap before the next render is ignored. Save works again after any failure,
   // or if the screen stays open.
-  const save = () =>
+  const save = () => {
+    // The keyboard's Done during a save: it mustn't end that save's `saving`
+    if (submitGuard.busy) return;
+
     void runGuarded(submitGuard, submit, (error) => {
       console.warn(error);
       toast.error(t('common.something_went_wrong'));
     }).then((completed) => {
       if (!completed) setSaving(false);
     });
+  };
 
   return (
     // The scroll view comes first, so it scrolls under the header.
