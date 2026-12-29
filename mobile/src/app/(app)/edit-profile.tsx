@@ -37,8 +37,10 @@ const EditProfile = () => {
   const trimmed = name.trim();
   const isRenamed = trimmed !== savedName.trim();
   const isDirty = isRenamed || undefined !== photo;
-  const saving = getImageUploadUrl.isLoading || setImage.isLoading || updateDetails.isLoading;
-  const allowClose = useConfirmDiscard(isDirty && !saving);
+  /** From Save until it fails or the screen closes: the upload itself isn't a mutation. */
+  const [saving, setSaving] = useState(false);
+  const busy = saving || resizing.pending;
+  const allowClose = useConfirmDiscard(isDirty);
   const showPhotoError = (error: unknown) => toast.error(translatePhotoError(t, error));
   const choose = () =>
     void resizing.run(
@@ -64,6 +66,7 @@ const EditProfile = () => {
       return true;
     }
 
+    setSaving(true);
     if (undefined !== photo) {
       try {
         const key =
@@ -100,6 +103,8 @@ const EditProfile = () => {
     void runGuarded(submitGuard, submit, (error) => {
       console.warn(error);
       toast.error(t('common.something_went_wrong'));
+    }).then((completed) => {
+      if (!completed) setSaving(false);
     });
 
   return (
@@ -136,7 +141,7 @@ const EditProfile = () => {
             title={t('photos.choose')}
             variant="tinted"
             size="small"
-            disabled={saving || resizing.pending}
+            disabled={busy}
             onPress={choose}
           />
           {photo || (undefined === photo && me?.hasPhoto) ? (
@@ -144,11 +149,8 @@ const EditProfile = () => {
               title={t('photos.remove')}
               variant="plain"
               size="small"
-              disabled={saving}
-              onPress={() => {
-                resizing.cancel();
-                setPhoto(me?.hasPhoto ? null : undefined);
-              }}
+              disabled={busy}
+              onPress={() => setPhoto(me?.hasPhoto ? null : undefined)}
             />
           ) : null}
         </View>
@@ -176,8 +178,7 @@ const EditProfile = () => {
         confirm={{
           label: t('account.save'),
           icon: icons.check,
-          loading: saving,
-          disabled: resizing.pending,
+          loading: busy,
           onPress: save,
         }}
       />
