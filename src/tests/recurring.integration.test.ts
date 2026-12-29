@@ -786,6 +786,15 @@ void test(
       await t.runRecurringTick({ now: at(inDays(13)) });
       assert.deepEqual(await t.added(paused.rule.id), [inDays(13)]);
       assert.equal(await balanceOf(), 11500);
+
+      // It is still the first one: deleting it stops the rule, also once others followed.
+      await t.runRecurringTick({ now: at(inDays(14)) });
+      assert.deepEqual(await t.added(paused.rule.id), [inDays(13), inDays(14)]);
+      await t.callerFor(bob).user.deleteExpense({ expenseId: paused.id });
+      assert.equal((await t.getRule(paused.id)).status, 'STOPPED');
+      await t.runRecurringTick({ now: at(inDays(16)) });
+      assert.deepEqual(await t.added(paused.rule.id), [inDays(14)]);
+      assert.equal(await balanceOf(), 11500);
       await t.assertBalancesMatchExpenses(ids);
     } finally {
       await t.cleanUp();

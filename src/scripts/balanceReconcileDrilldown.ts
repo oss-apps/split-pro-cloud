@@ -94,7 +94,7 @@ const edgesOf = (edges: FlowEdges, where = '') =>
   Prisma.sql`(
     SELECT e.id, e.currency, x.payer, x.other, x.amount,
            e."groupId", e."splitType"::text AS "splitType", e."createdAt", e."updatedAt",
-           e."updatedBy" IS NOT NULL AS edited, (${Prisma.raw(live('e'))} AND NOT e."scheduled") AS live
+           e."updatedBy" IS NOT NULL AS edited, ${Prisma.raw(live('e'))} AS live
     FROM ${expenseEdges(edges)} x
     JOIN "Expense" e ON e.id = x.id
     ${Prisma.raw(where)}

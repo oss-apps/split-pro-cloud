@@ -216,6 +216,17 @@ const getLatestOccurrenceDate = async (tx: Prisma.TransactionClient, rule: Recur
   return fromDbDate(latest?.occurrenceDate ?? rule.startDate);
 };
 
+/**
+ * The expense the rule was set up on, deleted or not. Usually on its start date, but one that was
+ * scheduled can be added on a later date of the schedule (paused over its date, or downtime).
+ */
+const getFirstExpense = (tx: Prisma.TransactionClient, recurringId: number) =>
+  tx.expense.findFirst({
+    where: { recurringId },
+    orderBy: { occurrenceDate: 'asc' },
+    select: { id: true, deletedAt: true, source: true },
+  });
+
 const getRuleTemplate = (tx: Prisma.TransactionClient, templateExpenseId: string) =>
   tx.expense.findUnique({
     where: { id: templateExpenseId },
@@ -244,10 +255,7 @@ export async function checkRule(
     return stopped(CREATOR_GONE_REASON);
   }
 
-  const source = await tx.expense.findUnique({
-    where: { recurringId_occurrenceDate: { recurringId: rule.id, occurrenceDate: rule.startDate } },
-    select: { deletedAt: true, source: true },
-  });
+  const source = await getFirstExpense(tx, rule.id);
   if (source?.deletedAt) {
     return stopped(SOURCE_DELETED_REASON);
   }
@@ -575,25 +583,22 @@ export async function onOccurrenceDeleted(
     return undefined;
   }
 
-  const stopped = await tx.recurringExpense.updateMany({
-    where: {
-      id: expense.recurringId,
-      startDate: expense.occurrenceDate,
-      status: { not: RecurringStatus.STOPPED },
-    },
-    data: { status: RecurringStatus.STOPPED, statusReason: SOURCE_DELETED_REASON },
-  });
-  const paused = stopped.count
-    ? stopped
-    : await tx.recurringExpense.updateMany({
-        where: {
-          id: expense.recurringId,
-          templateExpenseId: expense.id,
-          status: RecurringStatus.ACTIVE,
-        },
-        data: { status: RecurringStatus.PAUSED, statusReason: LATEST_DELETED_REASON },
-      });
-  return paused.count ? expense.recurringId : undefined;
+  const first = await getFirstExpense(tx, expense.recurringId);
+  const changed =
+    first?.id === expense.id
+      ? await tx.recurringExpense.updateMany({
+          where: { id: expense.recurringId, status: { not: RecurringStatus.STOPPED } },
+          data: { status: RecurringStatus.STOPPED, statusReason: SOURCE_DELETED_REASON },
+        })
+      : await tx.recurringExpense.updateMany({
+          where: {
+            id: expense.recurringId,
+            templateExpenseId: expense.id,
+            status: RecurringStatus.ACTIVE,
+          },
+          data: { status: RecurringStatus.PAUSED, statusReason: LATEST_DELETED_REASON },
+        });
+  return changed.count ? expense.recurringId : undefined;
 }
 
 /**
