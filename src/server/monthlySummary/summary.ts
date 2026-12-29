@@ -158,6 +158,7 @@ export const countMonthActivity = async (db: Db, userId: number, month: MonthKey
   const where = {
     createdAt: { gte: start, lt: end },
     deletedAt: null,
+    scheduled: false,
     expenseParticipants: { some: { userId } },
   };
   const [expenses, settlements] = await Promise.all([

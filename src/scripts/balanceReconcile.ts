@@ -140,13 +140,14 @@ export const loadExpenseEdges = async (tx: Tx): Promise<FlowEdges> => {
 /**
  * Every edge of every expense, live or deleted, as (id, payer, other, amount): it moves
  * Balance(payer -> other) by -amount and Balance(other -> payer) by +amount. Single-payer
- * expenses give one edge per participant other than `paidBy`; multi-payer ones their flows.
+ * expenses give one edge per participant other than `paidBy`; multi-payer ones their flows. Ones
+ * still scheduled (always single-payer) move nothing yet, so they have none.
  */
 export const expenseEdges = (edges: FlowEdges) => Prisma.sql`(
     SELECT p."expenseId" AS id, e."paidBy" AS payer, p."userId" AS other, p.amount::bigint AS amount
     FROM "ExpenseParticipant" p
     JOIN "Expense" e ON e.id = p."expenseId"
-    WHERE p."userId" <> e."paidBy" AND p.paid IS NULL
+    WHERE p."userId" <> e."paidBy" AND p.paid IS NULL AND NOT e."scheduled"
     UNION ALL
     SELECT f.id, f.payer, f.other, f.amount
     FROM unnest(${edges.ids}::text[], ${edges.payers}::int[], ${edges.others}::int[],

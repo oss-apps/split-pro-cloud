@@ -23,7 +23,8 @@ import { type TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { ActivitySentence } from '~/components/Activity/ActivitySentence';
 import { BarChartHorizontal } from 'lucide-react';
-import { dateLocale } from '~/utils/i18nMessages';
+import { dateLocale, translateScheduleDate } from '~/utils/i18nMessages';
+import { fromDbDate } from '~/utils/recurrence';
 
 function getPaymentString(
   t: TFunction,
@@ -118,15 +119,28 @@ const ActivityPage: NextPageWithUser = ({ user }) => {
                           )}
 
                           <div>
-                            {getPaymentString(
-                              t,
-                              user,
-                              e.expense.amount,
-                              e.expense.paidBy,
-                              e.amount,
-                              e.expense.splitType === SplitType.SETTLEMENT,
-                              e.expense.currency,
-                              !!e.expense.deletedBy,
+                            {e.expense.scheduled &&
+                            e.expense.occurrenceDate &&
+                            !e.expense.deletedBy ? (
+                              <p className="text-sm text-muted-foreground">
+                                {t('recurrence.next_on', {
+                                  date: translateScheduleDate(
+                                    i18n.language,
+                                    fromDbDate(e.expense.occurrenceDate),
+                                  ),
+                                })}
+                              </p>
+                            ) : (
+                              getPaymentString(
+                                t,
+                                user,
+                                e.expense.amount,
+                                e.expense.paidBy,
+                                e.amount,
+                                e.expense.splitType === SplitType.SETTLEMENT,
+                                e.expense.currency,
+                                !!e.expense.deletedBy,
+                              )
                             )}
                           </div>
                           <p className="text-xs text-muted-foreground">

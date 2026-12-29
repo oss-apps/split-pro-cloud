@@ -1,4 +1,4 @@
-import { SplitType, type Prisma, type User } from '@prisma/client';
+import { RecurringStatus, SplitType, type Prisma, type User } from '@prisma/client';
 import { TRPCError } from '@trpc/server';
 import { nanoid } from 'nanoid';
 import { db } from '~/server/db';
@@ -35,6 +35,7 @@ import {
   assertCanChangeRecurrence,
   createRecurringRule,
   lockRuleOfExpense,
+  moveScheduledStart,
   onOccurrenceDeleted,
   setExpenseRecurrence,
   setRuleTemplate,
@@ -285,13 +286,14 @@ export async function joinGroup(userId: number, publicGroupId: string) {
 /**
  * Adds an expense and applies it to the balances, inside a balance transaction. Recurring
  * occurrences are added through here too, so they change balances exactly like a manual add.
+ * One that is `scheduled` is only saved: `addScheduledExpense` applies it on its date.
  * Send the notification once the transaction has committed.
  */
 export const insertExpense = async (
   tx: Prisma.TransactionClient,
   groupId: number | null,
   input: ExpenseInput,
-  occurrence?: { recurringId: number; occurrenceDate: Date },
+  occurrence?: { recurringId: number; occurrenceDate: Date; scheduled?: boolean },
 ) => {
   await assertGroupNotArchived(tx, groupId);
   const participants = getBalancedParticipants(groupId, input);
@@ -317,10 +319,15 @@ export const insertExpense = async (
       settlementAllocationVersion: tracksAllocations ? SETTLEMENT_ALLOCATION_VERSION : null,
       recurringId: occurrence?.recurringId,
       occurrenceDate: occurrence?.occurrenceDate,
+      scheduled: occurrence?.scheduled,
       source: input.source?.source,
       sourceName: input.source?.sourceName,
     },
   });
+
+  if (expense.scheduled) {
+    return expense;
+  }
 
   await updateBalances(
     tx,
@@ -343,6 +350,31 @@ export const insertExpense = async (
   return expense;
 };
 
+/**
+ * Adds a scheduled expense for real: from now on it counts in balances, lists and totals, as if it
+ * was just added. Only ever once, as only a scheduled one is added. Lock its rule first.
+ */
+export const addScheduledExpense = async (
+  tx: Prisma.TransactionClient,
+  expenseId: string,
+  occurrence?: { occurrenceDate: Date; expenseDate: Date },
+) => {
+  const { count } = await tx.expense.updateMany({
+    where: { id: expenseId, scheduled: true, deletedAt: null },
+    data: { ...occurrence, scheduled: false, createdAt: new Date(), updatedBy: null },
+  });
+  if (0 === count) {
+    throw new Error('Not a scheduled expense');
+  }
+
+  const expense = await tx.expense.findUniqueOrThrow({
+    where: { id: expenseId },
+    include: { expenseParticipants: true },
+  });
+  await updateBalances(tx, { ...expense, participants: expense.expenseParticipants }, 1);
+  return expense;
+};
+
 const createExpense = async (
   groupId: number | null,
   input: ExpenseInput,
@@ -357,6 +389,7 @@ const createExpense = async (
           { groupId, expenseDate: input.expenseDate, splitType: input.splitType },
           recurrence,
           input.currentUserId,
+          { isNew: true },
         )
       : undefined;
     const expense = await insertExpense(tx, groupId, input, occurrence);
@@ -478,17 +511,19 @@ export async function deleteExpense(
     }
 
     const changedRuleId = await onOccurrenceDeleted(tx, expense);
-    await restoreSettlementAllocations(tx, expenseId);
-    await updateBalances(
-      tx,
-      {
-        groupId: expense.groupId,
-        paidBy: expense.paidBy,
-        currency: expense.currency,
-        participants: expense.expenseParticipants,
-      },
-      -1,
-    );
+    if (!expense.scheduled) {
+      await restoreSettlementAllocations(tx, expenseId);
+      await updateBalances(
+        tx,
+        {
+          groupId: expense.groupId,
+          paidBy: expense.paidBy,
+          currency: expense.currency,
+          participants: expense.expenseParticipants,
+        },
+        -1,
+      );
+    }
     await extras?.inTransaction?.(tx, expenseId);
 
     return { deleted: true, changedRuleId };
@@ -502,7 +537,10 @@ export async function deleteExpense(
   }
 }
 
-/** Saves an edit and moves the balances from the old version to the new one. */
+/**
+ * Saves an edit and moves the balances from the old version to the new one. A scheduled expense
+ * isn't in them yet, so only the expense changes.
+ */
 const updateExpense = async (
   tx: Prisma.TransactionClient,
   expenseId: string,
@@ -550,6 +588,9 @@ const updateExpense = async (
     throw new TRPCError({ code: 'BAD_REQUEST', message: REPEATING_MULTI_PAYER_MESSAGE });
   }
   const isSettlement = SplitType.SETTLEMENT === splitType;
+  if (expense.scheduled && isSettlement) {
+    throw new TRPCError({ code: 'BAD_REQUEST', message: "Payments can't repeat" });
+  }
   // Settlements created before allocations existed keep their original semantics: they only
   // ever change `Balance`, never `GroupBalance`. Group settlements never track allocations.
   const settlementAllocationVersion =
@@ -559,17 +600,19 @@ const updateExpense = async (
         ? expense.settlementAllocationVersion
         : SETTLEMENT_ALLOCATION_VERSION;
 
-  await restoreSettlementAllocations(tx, expenseId);
-  await updateBalances(
-    tx,
-    {
-      groupId: expense.groupId,
-      paidBy: expense.paidBy,
-      currency: expense.currency,
-      participants: expense.expenseParticipants,
-    },
-    -1,
-  );
+  if (!expense.scheduled) {
+    await restoreSettlementAllocations(tx, expenseId);
+    await updateBalances(
+      tx,
+      {
+        groupId: expense.groupId,
+        paidBy: expense.paidBy,
+        currency: expense.currency,
+        participants: expense.expenseParticipants,
+      },
+      -1,
+    );
+  }
   await tx.expenseParticipant.deleteMany({ where: { expenseId } });
   await tx.expense.update({
     where: { id: expenseId },
@@ -587,6 +630,10 @@ const updateExpense = async (
       settlementAllocationVersion,
     },
   });
+  if (expense.scheduled) {
+    return;
+  }
+
   await updateBalances(
     tx,
     { groupId: expense.groupId, paidBy, currency, participants: newParticipants },
@@ -615,6 +662,26 @@ const checkNewReceipt = async (expenseId: string, userId: number, fileKey?: stri
   });
   if (fileKey !== receiptKey(expense?.fileKey ?? null)) {
     await checkReceiptFile(userId, fileKey);
+  }
+};
+
+/**
+ * A scheduled expense waits for its rule. When an edit ends that (it doesn't repeat anymore, or
+ * repeats by a new rule), it is a normal one, which counts right away whatever its date.
+ */
+const addIfRuleEnds = async (
+  tx: Prisma.TransactionClient,
+  expenseId: string,
+  recurrence: RecurrenceInput | null,
+) => {
+  const expense = await tx.expense.findFirst({
+    where: { id: expenseId, scheduled: true, deletedAt: null },
+    select: { recurring: { select: { status: true } } },
+  });
+  const keepsRule =
+    recurrence && expense?.recurring && RecurringStatus.STOPPED !== expense.recurring.status;
+  if (expense && !keepsRule) {
+    await addScheduledExpense(tx, expenseId);
   }
 };
 
@@ -656,6 +723,9 @@ export async function editExpense(
     const changesRecurrence =
       undefined !== recurrence &&
       (await assertCanChangeRecurrence(tx, expenseId, recurrence, currentUserId));
+    if (changesRecurrence) {
+      await addIfRuleEnds(tx, expenseId, recurrence);
+    }
     await updateExpense(tx, expenseId, input, extras?.expectedUpdatedAt);
     const changedRuleIds = await syncRuleTemplate(tx, expenseId, recurringId);
     if (changesRecurrence) {
@@ -663,6 +733,9 @@ export async function editExpense(
         throw new TRPCError({ code: 'BAD_REQUEST', message: REPEATING_MULTI_PAYER_MESSAGE });
       }
       await setExpenseRecurrence(tx, expenseId, recurrence, currentUserId);
+    }
+    if (await moveScheduledStart(tx, expenseId)) {
+      await addScheduledExpense(tx, expenseId);
     }
     await extras?.inTransaction?.(tx, expenseId);
     return changedRuleIds;
@@ -706,6 +779,9 @@ export async function updateExpenseDetails(
       },
     });
     const changed = await syncRuleTemplate(tx, expenseId, recurringId);
+    if (await moveScheduledStart(tx, expenseId)) {
+      await addScheduledExpense(tx, expenseId);
+    }
     await extras?.inTransaction?.(tx, expenseId);
     return changed;
   });

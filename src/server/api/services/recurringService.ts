@@ -10,11 +10,15 @@ import { z } from 'zod';
 
 import { detachPrivateReceipts } from '~/server/storage';
 import {
+  type LocalDate,
   RECURRING_FREQUENCIES,
+  compareLocalDates,
   fromDbDate,
   getDueAt,
+  getFirstOccurrence,
   getLocalDate,
   getNextOccurrence,
+  getOccurrenceExpenseDate,
   isValidTimeZone,
   recurrenceInputSchema,
   toDbDate,
@@ -212,6 +216,17 @@ const getLatestOccurrenceDate = async (tx: Prisma.TransactionClient, rule: Recur
   return fromDbDate(latest?.occurrenceDate ?? rule.startDate);
 };
 
+/**
+ * The expense the rule was set up on, deleted or not. Usually on its start date, but one that was
+ * scheduled can be added on a later date of the schedule (paused over its date, or downtime).
+ */
+const getFirstExpense = (tx: Prisma.TransactionClient, recurringId: number) =>
+  tx.expense.findFirst({
+    where: { recurringId },
+    orderBy: { occurrenceDate: 'asc' },
+    select: { id: true, deletedAt: true, source: true },
+  });
+
 const getRuleTemplate = (tx: Prisma.TransactionClient, templateExpenseId: string) =>
   tx.expense.findUnique({
     where: { id: templateExpenseId },
@@ -240,10 +255,7 @@ export async function checkRule(
     return stopped(CREATOR_GONE_REASON);
   }
 
-  const source = await tx.expense.findUnique({
-    where: { recurringId_occurrenceDate: { recurringId: rule.id, occurrenceDate: rule.startDate } },
-    select: { deletedAt: true, source: true },
-  });
+  const source = await getFirstExpense(tx, rule.id);
   if (source?.deletedAt) {
     return stopped(SOURCE_DELETED_REASON);
   }
@@ -333,6 +345,11 @@ export async function checkRule(
   return { template, createdById: creatorId };
 }
 
+const toPointer = (next: LocalDate, timezone: string) => ({
+  nextOccurrenceDate: toDbDate(next),
+  nextOccurrenceAt: getDueAt(next, timezone),
+});
+
 /** When the rule's next occurrence is due, after its latest one and not before today. */
 const getNextPointer = async (
   tx: Prisma.TransactionClient,
@@ -346,20 +363,83 @@ const getNextPointer = async (
     await getLatestOccurrenceDate(tx, rule),
     getLocalDate(now, rule.timezone),
   );
-  return { nextOccurrenceDate: toDbDate(next), nextOccurrenceAt: getDueAt(next, rule.timezone) };
+  return toPointer(next, rule.timezone);
 };
 
 /**
- * Starts repeating an expense being added, in the transaction that adds it: on the next date of
- * the schedule after the expense's own. The add itself checks the payer, participants and group.
- * Returns what the new expense is saved with to belong to the rule.
+ * When a rule whose first expense is still scheduled adds it, once resumed: on its date, or if that
+ * passed while paused, on the next one, which the expense moves to.
+ */
+const resumeScheduled = async (
+  tx: Prisma.TransactionClient,
+  rule: RecurringExpense,
+  expenseId: string,
+  now: Date,
+) => {
+  const planned = fromDbDate(rule.nextOccurrenceDate);
+  const today = getLocalDate(now, rule.timezone);
+  if (0 <= compareLocalDates(planned, today)) {
+    return toPointer(planned, rule.timezone);
+  }
+
+  const next = getNextOccurrence(rule.frequency, fromDbDate(rule.startDate), planned, today);
+  await tx.expense.update({
+    where: { id: expenseId },
+    data: {
+      occurrenceDate: toDbDate(next),
+      expenseDate: getOccurrenceExpenseDate(next, rule.timezone),
+    },
+  });
+  return toPointer(next, rule.timezone);
+};
+
+/**
+ * After an edit: moving a scheduled expense to another date moves the start of its rule with it.
+ * Returns whether that date has come, so the expense should be added now.
+ */
+export async function moveScheduledStart(
+  tx: Prisma.TransactionClient,
+  expenseId: string,
+  now = new Date(),
+) {
+  const expense = await tx.expense.findUnique({
+    where: { id: expenseId },
+    include: { recurring: true },
+  });
+  const rule = expense?.recurring;
+  if (!expense?.scheduled || !rule || RecurringStatus.STOPPED === rule.status) {
+    return false;
+  }
+
+  const start = getLocalDate(expense.expenseDate, rule.timezone);
+  const startDate = toDbDate(start);
+  if (startDate.getTime() === expense.occurrenceDate?.getTime()) {
+    return false;
+  }
+
+  const today = getLocalDate(now, rule.timezone);
+  const next = getFirstOccurrence(rule.frequency, start, today);
+  await tx.recurringExpense.update({
+    where: { id: rule.id },
+    data: { startDate, ...toPointer(next, rule.timezone) },
+  });
+  await tx.expense.update({ where: { id: expenseId }, data: { occurrenceDate: startDate } });
+  return 0 >= compareLocalDates(start, today);
+}
+
+/**
+ * Starts repeating an expense, in the transaction that saves it. The add itself checks the payer,
+ * participants and group. Returns what the expense is saved with to belong to the rule.
+ *
+ * A new expense (`isNew`) dated after today is `scheduled`: the runner adds it on its date, as the
+ * rule's first occurrence. Otherwise the rule goes on from the next date after the expense's own.
  */
 export async function createRecurringRule(
   tx: Prisma.TransactionClient,
   expense: { groupId: number | null; expenseDate: Date; splitType: SplitType },
   recurrence: RecurrenceInput,
   createdById: number,
-  now = new Date(),
+  { isNew = false, now = new Date() }: { isNew?: boolean; now?: Date } = {},
 ) {
   if (!isValidTimeZone(recurrence.timezone)) {
     throw new TRPCError({ code: 'BAD_REQUEST', message: 'Unknown time zone' });
@@ -369,24 +449,20 @@ export async function createRecurringRule(
   }
 
   const start = getLocalDate(expense.expenseDate, recurrence.timezone);
-  const next = getNextOccurrence(
-    recurrence.frequency,
-    start,
-    start,
-    getLocalDate(now, recurrence.timezone),
-  );
+  const today = getLocalDate(now, recurrence.timezone);
+  const scheduled = isNew && 0 < compareLocalDates(start, today);
+  const next = scheduled ? start : getNextOccurrence(recurrence.frequency, start, start, today);
   const rule = await tx.recurringExpense.create({
     data: {
       frequency: recurrence.frequency,
       timezone: recurrence.timezone,
       startDate: toDbDate(start),
-      nextOccurrenceDate: toDbDate(next),
-      nextOccurrenceAt: getDueAt(next, recurrence.timezone),
+      ...toPointer(next, recurrence.timezone),
       groupId: expense.groupId,
       createdById,
     },
   });
-  return { recurringId: rule.id, occurrenceDate: rule.startDate };
+  return { recurringId: rule.id, occurrenceDate: rule.startDate, scheduled };
 }
 
 /**
@@ -467,20 +543,27 @@ export async function setExpenseRecurrence(
       where: { id: rule.id },
       data: {
         frequency: recurrence.frequency,
-        ...(await getNextPointer(tx, rule, recurrence.frequency, now)),
+        // A first expense still to come keeps its date
+        ...(expense.scheduled ? {} : await getNextPointer(tx, rule, recurrence.frequency, now)),
       },
     });
     return;
   }
 
-  const occurrence = await createRecurringRule(tx, expense, recurrence, userId, now);
-  await tx.expense.update({ where: { id: expenseId }, data: occurrence });
-  await setRuleTemplate(tx, occurrence.recurringId, expenseId);
+  const { recurringId, occurrenceDate } = await createRecurringRule(
+    tx,
+    expense,
+    recurrence,
+    userId,
+    { now },
+  );
+  await tx.expense.update({ where: { id: expenseId }, data: { recurringId, occurrenceDate } });
+  await setRuleTemplate(tx, recurringId, expenseId);
 
   // A saved expense may be older than today's checks, e.g. without the payer's own row.
   const check = await checkRule(
     tx,
-    await tx.recurringExpense.findUniqueOrThrow({ where: { id: occurrence.recurringId } }),
+    await tx.recurringExpense.findUniqueOrThrow({ where: { id: recurringId } }),
   );
   if (check.problem) {
     throw new TRPCError({ code: 'BAD_REQUEST', message: check.problem.reason });
@@ -500,25 +583,22 @@ export async function onOccurrenceDeleted(
     return undefined;
   }
 
-  const stopped = await tx.recurringExpense.updateMany({
-    where: {
-      id: expense.recurringId,
-      startDate: expense.occurrenceDate,
-      status: { not: RecurringStatus.STOPPED },
-    },
-    data: { status: RecurringStatus.STOPPED, statusReason: SOURCE_DELETED_REASON },
-  });
-  const paused = stopped.count
-    ? stopped
-    : await tx.recurringExpense.updateMany({
-        where: {
-          id: expense.recurringId,
-          templateExpenseId: expense.id,
-          status: RecurringStatus.ACTIVE,
-        },
-        data: { status: RecurringStatus.PAUSED, statusReason: LATEST_DELETED_REASON },
-      });
-  return paused.count ? expense.recurringId : undefined;
+  const first = await getFirstExpense(tx, expense.recurringId);
+  const changed =
+    first?.id === expense.id
+      ? await tx.recurringExpense.updateMany({
+          where: { id: expense.recurringId, status: { not: RecurringStatus.STOPPED } },
+          data: { status: RecurringStatus.STOPPED, statusReason: SOURCE_DELETED_REASON },
+        })
+      : await tx.recurringExpense.updateMany({
+          where: {
+            id: expense.recurringId,
+            templateExpenseId: expense.id,
+            status: RecurringStatus.ACTIVE,
+          },
+          data: { status: RecurringStatus.PAUSED, statusReason: LATEST_DELETED_REASON },
+        });
+  return changed.count ? expense.recurringId : undefined;
 }
 
 /**
@@ -716,17 +796,23 @@ export async function setRulePaused(
       data: {
         status: RecurringStatus.ACTIVE,
         statusReason: null,
-        ...(await getNextPointer(tx, rule, rule.frequency, now)),
+        ...(check.template.scheduled
+          ? await resumeScheduled(tx, rule, check.template.id, now)
+          : await getNextPointer(tx, rule, rule.frequency, now)),
       },
     });
   });
 }
 
-/** Stops repeating for good. The expenses it added stay. */
+/** Stops repeating for good. The expenses it added stay; one still scheduled is never added. */
 export async function deleteRule(ruleId: number, callerId: number) {
   // Retried on a conflict: removing the rule also unlinks each of its expenses.
   await runBalanceTransaction(async (tx) => {
     await lockManageableRule(tx, callerId, ruleId);
+    await tx.expense.updateMany({
+      where: { recurringId: ruleId, scheduled: true, deletedAt: null },
+      data: { deletedAt: new Date(), deletedBy: callerId },
+    });
     await tx.recurringExpense.delete({ where: { id: ruleId } });
   });
 }

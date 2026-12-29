@@ -317,7 +317,9 @@ export const listExpenses = defineOperation({
   handler: async ({ principal }, input) => {
     const userId = principal.user.id;
     const limit = input.limit ?? 20;
-    const where: Prisma.ExpenseWhereInput[] = [{ deletedAt: null, deletedBy: null }];
+    const where: Prisma.ExpenseWhereInput[] = [
+      { deletedAt: null, deletedBy: null, scheduled: false },
+    ];
 
     if (input.group_id) {
       await requireGroupMembership(userId, input.group_id);

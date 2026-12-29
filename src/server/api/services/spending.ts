@@ -36,7 +36,7 @@ export const getSpending = async (
     SELECT to_char(e."expenseDate" AT TIME ZONE 'UTC' AT TIME ZONE ${zone}, 'YYYY-MM') AS month,
            e.currency, e.category, SUM(${amount})::bigint AS amount
     ${source}
-      AND e."deletedAt" IS NULL
+      AND e."deletedAt" IS NULL AND NOT e."scheduled"
       AND e."splitType"::text NOT IN ('SETTLEMENT', 'CURRENCY_CONVERSION')
     GROUP BY 1, 2, 3
     HAVING SUM(${amount}) <> 0

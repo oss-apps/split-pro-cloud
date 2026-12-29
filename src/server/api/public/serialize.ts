@@ -142,7 +142,8 @@ export const serializeExpense = (expense: ExpenseRow, callerId: number): ApiExpe
       : null,
     paid_by: toPerson(expense.paidByUser),
     participants,
-    debts: expenseFlows(expense)
+    // Balances don't count a scheduled expense until its date
+    debts: (expense.scheduled ? [] : expenseFlows(expense))
       .filter((flow) => 0 < flow.amount)
       .map((flow) => ({
         from: person(flow.from),

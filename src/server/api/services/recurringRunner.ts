@@ -19,7 +19,7 @@ import {
 } from './notificationService';
 import { checkRule } from './recurringService';
 import { runReceiptSweepIfDue } from './receiptSweep';
-import { insertExpense } from './splitService';
+import { addScheduledExpense, insertExpense } from './splitService';
 
 /** Set to "false" to stop adding occurrences without a deploy. Missing means enabled. */
 export const RECURRING_RUNNER_ENABLED_KEY = 'recurring_runner_enabled';
@@ -79,27 +79,34 @@ const processRule = async (ruleId: number, now: Date): Promise<RuleOutcome> => {
       }
 
       const { template, createdById } = check;
-      const expense = await insertExpense(
-        tx,
-        rule.groupId,
-        {
-          paidBy: template.paidBy,
-          name: template.name,
-          category: template.category,
-          amount: toFixedNumber(template.amount),
-          splitType: template.splitType,
-          currency: template.currency,
-          participants: template.expenseParticipants.map((participant) => ({
-            userId: participant.userId,
-            amount: toFixedNumber(participant.amount),
-          })),
-          currentUserId: createdById,
-          expenseDate: getOccurrenceExpenseDate(date, rule.timezone),
-          // `checkRule` decides whether one person may repeat
-          allowOnePerson: true,
-        },
-        { recurringId: ruleId, occurrenceDate: toDbDate(date) },
-      );
+      const occurrence = {
+        occurrenceDate: toDbDate(date),
+        expenseDate: getOccurrenceExpenseDate(date, rule.timezone),
+      };
+      // A rule set up for a later date starts with the expense it was set up with.
+      const expense = template.scheduled
+        ? await addScheduledExpense(tx, template.id, occurrence)
+        : await insertExpense(
+            tx,
+            rule.groupId,
+            {
+              paidBy: template.paidBy,
+              name: template.name,
+              category: template.category,
+              amount: toFixedNumber(template.amount),
+              splitType: template.splitType,
+              currency: template.currency,
+              participants: template.expenseParticipants.map((participant) => ({
+                userId: participant.userId,
+                amount: toFixedNumber(participant.amount),
+              })),
+              currentUserId: createdById,
+              expenseDate: occurrence.expenseDate,
+              // `checkRule` decides whether one person may repeat
+              allowOnePerson: true,
+            },
+            { recurringId: ruleId, occurrenceDate: occurrence.occurrenceDate },
+          );
 
       // The new occurrence is what the next one copies, with the same people.
       const next = getOccurrenceAfter(rule.frequency, fromDbDate(rule.startDate), date);

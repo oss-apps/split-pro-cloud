@@ -135,6 +135,17 @@ export const getNextOccurrence = (
   );
 };
 
+/**
+ * When a new repeating expense is next added: on its own date if that is still to come, else it is
+ * added right away and the next one follows on the schedule.
+ */
+export const getFirstOccurrence = (
+  frequency: RecurringFrequency,
+  start: LocalDate,
+  today: LocalDate,
+) =>
+  0 < compareLocalDates(start, today) ? start : getNextOccurrence(frequency, start, start, today);
+
 const formatters = new Map<string, Intl.DateTimeFormat>();
 const getFormatter = (timeZone: string) => {
   let formatter = formatters.get(timeZone);

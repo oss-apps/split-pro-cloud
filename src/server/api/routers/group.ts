@@ -243,6 +243,7 @@ export const groupRouter = createTRPCRouter({
         where: {
           groupId: input.groupId,
           deletedBy: null,
+          scheduled: false,
         },
         orderBy: {
           expenseDate: 'desc',

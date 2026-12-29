@@ -46,11 +46,13 @@ const ExpenseDetails: React.FC<ExpenseDetailsProps> = ({ user, expense, storageP
     [expense.paidBy, expense.paidByUser],
     ...expense.expenseParticipants.map((p) => [p.userId, p.user] as const),
   ]);
-  const yourDebts = isSettlement
-    ? []
-    : expenseFlows(expense).filter(
-        (flow) => 0 < flow.amount && (flow.from === user.id || flow.to === user.id),
-      );
+  // Nobody owes anything for a scheduled expense until its date.
+  const yourDebts =
+    isSettlement || expense.scheduled
+      ? []
+      : expenseFlows(expense).filter(
+          (flow) => 0 < flow.amount && (flow.from === user.id || flow.to === user.id),
+        );
 
   const CategoryIcon = CategoryIcons[expense.category] ?? Banknote;
 

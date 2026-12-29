@@ -8,6 +8,7 @@ import { Platform, Pressable, StyleSheet, View } from 'react-native';
 import {
   type LocalDate,
   RECURRING_FREQUENCIES,
+  getFirstOccurrence,
   getLocalDate,
   getNextOccurrence,
 } from '~/utils/recurrence';
@@ -292,9 +293,12 @@ export const useRepeatFooter = () => {
   const today = toLocalDate(new Date(), timeZone);
   const start = expenseDate ? toLocalDate(expenseDate, timeZone) : today;
 
-  return t('expense.next_on', {
-    date: translateScheduleDate(getNextOccurrence(recurrence, start, start, today)),
-  });
+  // A saved expense was added already, whatever its date.
+  const next =
+    undefined === loadedRecurrence
+      ? getFirstOccurrence(recurrence, start, today)
+      : getNextOccurrence(recurrence, start, start, today);
+  return t('expense.next_on', { date: translateScheduleDate(next) });
 };
 
 /** How the expense repeats, like the web's RepeatInput, as a menu. Settlements don't repeat. */
