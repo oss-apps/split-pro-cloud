@@ -69,10 +69,12 @@ export const groupRouter = createTRPCRouter({
 
   /** Shows a photo instead of the picture chosen with `setPicture`, or goes back to it (`null`). */
   setImage: groupProcedure
-    .input(z.object({ key: z.string().max(200).nullable() }))
+    .input(z.object({ key: z.string().min(1).max(200).nullable() }))
     .mutation(async ({ ctx, input }) => {
       const userId = ctx.session.user.id;
-      const image = input.key && (await takeImageUpload(userId, 'group-images', input.key));
+      await assertGroupNotArchived(ctx.db, input.groupId);
+      const image =
+        null === input.key ? null : await takeImageUpload(userId, 'group-images', input.key);
       return updateGroup(userId, input.groupId, { image });
     }),
 

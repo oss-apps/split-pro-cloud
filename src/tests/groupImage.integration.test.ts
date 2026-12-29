@@ -212,6 +212,37 @@ void test('group photos', { skip: !process.env.TEST_DATABASE_URL }, async (t) =>
     assert.equal(await storedKey(groupId), shown);
   });
 
+  await t.test('one upload link gives one photo, however often it is used', async () => {
+    const [groupId, other, archived] = [await makeGroup(), await makeGroup(), await makeGroup()];
+    await as(ana).group.archive({ groupId: archived });
+    const saved = () =>
+      [...storage.files.keys()].filter((name) => /^group-images\/\d+\/[^.]+\.jpeg$/.test(name));
+    const before = saved().length;
+
+    const { key, url } = await as(ana).group.getImageUploadUrl({ groupId, ...FILE });
+    const send = () => storage.put(url, FILE.size, FILE.type);
+    await send();
+    // Refused before it is copied, and still usable for a group that isn't archived
+    await assert.rejects(as(ana).group.setImage({ groupId: archived, key }), {
+      message: /archived/,
+    });
+    assert.deepEqual([saved().length, storage.files.has(key)], [before, true]);
+
+    const results = await Promise.allSettled(
+      [groupId, other, groupId, other].map((id) => as(ana).group.setImage({ groupId: id, key })),
+    );
+    assert.equal(results.filter(({ status }) => 'fulfilled' === status).length, 1);
+    const shown = [await storedKey(groupId), await storedKey(other)];
+    assert.equal(shown.filter(Boolean).length, 1);
+
+    for (const id of [groupId, other]) {
+      await send();
+      await assert.rejects(as(ana).group.setImage({ groupId: id, key }), REFUSED);
+    }
+    assert.deepEqual([await storedKey(groupId), await storedKey(other)], shown);
+    assert.equal(saved().length, before + 1);
+  });
+
   await t.test('takes only your own finished upload for a group', async () => {
     const groupId = await makeGroup();
     const set = (key: string, user = ana) => as(user).group.setImage({ groupId, key });
@@ -220,6 +251,7 @@ void test('group photos', { skip: !process.env.TEST_DATABASE_URL }, async (t) =>
     const own = await upload(ana, groupId);
     await refuses(own, bo);
     assert.ok(storage.files.has(own), "someone else's attempt leaves the file");
+    await assert.rejects(set(''), { code: 'BAD_REQUEST' });
     await refuses(own.replace('group-images/', ''));
     await refuses(own.replace('group-images/', 'other-images/'));
     await refuses(`https://storage.example.test/${own}`);

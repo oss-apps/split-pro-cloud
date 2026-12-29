@@ -10,6 +10,7 @@ import {
   PHOTO_LIMIT_MESSAGE,
   PHOTO_REFUSED_MESSAGE,
 } from '~/lib/constants';
+import { consumeRateLimit } from '~/server/rateLimit';
 import { copyFile, deleteFile, findFile, getDocumentUploadUrl } from '~/server/storage';
 
 import { countUpload } from './uploadLimits';
@@ -25,6 +26,8 @@ export const IMAGE_UPLOAD_LIMITS = {
 
 /** Upload links work for 10 minutes, and photos are attached right after the upload. */
 const ATTACH_MS = 60 * 60_000;
+/** One photo per upload link: it takes new files for a while after the first was attached. */
+const ATTACH_ONCE = { name: 'image-attach', limit: 1, windowSeconds: (2 * ATTACH_MS) / 1000 };
 
 /**
  * An upload's key has the time it was issued, a photo in use has none. Only folders `findImageKeys`
@@ -70,8 +73,9 @@ export const deleteImage = async (key: string | null) => {
 
 /**
  * Takes the caller's own recent upload for this use and returns the key to save. That is a new file:
- * the upload link keeps working for a while, and must not change a photo people see. Call it before
- * the transaction, never in it. The sweep deletes the file if it doesn't get saved.
+ * the upload link keeps working for a while, and must not change a photo people see. Each upload
+ * counts once, so check first that the caller may save it. Call it before the transaction, never in
+ * it. The sweep deletes the file if it doesn't get saved.
  */
 export const takeImageUpload = async (userId: number, folder: ImageFolder, key: string) => {
   const refused = new TRPCError({ code: 'BAD_REQUEST', message: PHOTO_REFUSED_MESSAGE });
@@ -100,6 +104,9 @@ export const takeImageUpload = async (userId: number, folder: ImageFolder, key: 
     await deleteImage(key);
     throw refused;
   }
+
+  // Leaves the file to the sweep: the attempt that counts may still be copying it
+  if (!(await consumeRateLimit(ATTACH_ONCE, key)).allowed) throw refused;
 
   const saved = `${folder}/${userId}/${randomUUID()}.${extension}`;
   await copyFile(key, saved, ETag).catch(() => {
