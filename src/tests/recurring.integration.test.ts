@@ -153,7 +153,11 @@ const setup = async () => {
   /** Balance and GroupBalance hold exactly what the expenses of these users add up to. */
   const assertBalancesMatchExpenses = async (ids: number[]) => {
     const expenses = await db.expense.findMany({
-      where: { deletedAt: null, expenseParticipants: { some: { userId: { in: ids } } } },
+      where: {
+        deletedAt: null,
+        scheduled: false,
+        expenseParticipants: { some: { userId: { in: ids } } },
+      },
       include: { expenseParticipants: true },
     });
     const expected = new Map<string, number>();
@@ -796,6 +800,129 @@ void test(
       assert.deepEqual(await t.added(paused.rule.id), [inDays(14)]);
       assert.equal(await balanceOf(), 11500);
       await t.assertBalancesMatchExpenses(ids);
+    } finally {
+      await t.cleanUp();
+    }
+  },
+);
+
+void test(
+  'a scheduled expense whose rule stopped is removed with its creator, or added by an edit',
+  { skip: !databaseUrl },
+  async () => {
+    const t = await setup();
+    try {
+      const [alice, bob, carol] = [
+        await t.createUser('Alice'),
+        await t.createUser('Bob'),
+        await t.createUser('Carol'),
+      ];
+      const group = await t.createGroup('Flat', bob.id, [alice.id, bob.id, carol.id]);
+      const ids: [number, number] = [alice.id, bob.id];
+      const find = (id: string) => t.db.expense.findUniqueOrThrow({ where: { id } });
+      const schedule = async (groupId?: number, timezone?: string) => {
+        const { id } = await t.addEqualExpense(alice, {
+          groupId,
+          amount: 50,
+          userIds: ids,
+          date: inDays(10),
+          frequency: 'DAILY',
+          timezone,
+        });
+        return { id, rule: await t.getRule(id) };
+      };
+      const stop = (ruleId: number) =>
+        t.db.recurringExpense.update({ where: { id: ruleId }, data: { status: 'STOPPED' } });
+      const editIn = (groupId: number | undefined, input: ReturnType<typeof editInput>) =>
+        groupId
+          ? t.callerFor(bob).group.addOrEditExpense({ ...input, groupId })
+          : t.callerFor(bob).user.addOrEditExpense(input);
+      /** What Alice is owed by Bob and what Bob owes Alice, in total and in the group. */
+      const assertOwed = async (total: number, inGroup: number) => {
+        const [balances, groupBalances] = await Promise.all([
+          t.db.balance.findMany({ where: { userId: { in: ids } } }),
+          t.db.groupBalance.findMany({ where: { groupId: group.id } }),
+        ]);
+        const of = (rows: Array<{ userId: number; amount: number }>, userId: number) =>
+          rows.find((row) => row.userId === userId)?.amount ?? 0;
+        assert.deepEqual([of(balances, alice.id), 0 - of(balances, bob.id)], [total, total]);
+        assert.deepEqual(
+          [of(groupBalances, alice.id), 0 - of(groupBalances, bob.id)],
+          [inGroup, inGroup],
+        );
+        await t.assertBalancesMatchExpenses(ids);
+      };
+
+      // Left behind by a rule that stopped: an edit to today adds it, once, also when it asks not
+      // to repeat. A later date still counts nothing.
+      let [total, inGroup] = [0, 0];
+      for (const groupId of [group.id, undefined]) {
+        for (const recurrence of [undefined, null]) {
+          const left = await schedule(groupId);
+          await stop(left.rule.id);
+          await editIn(groupId, editInput(left.id, ids, { date: inDays(5), recurrence }));
+          assert.equal((await find(left.id)).scheduled, true);
+          await assertOwed(total, inGroup);
+
+          total += 2500;
+          inGroup += groupId ? 2500 : 0;
+          const today = editInput(left.id, ids, { date: inDays(0), recurrence });
+          await editIn(groupId, today);
+          assert.equal((await find(left.id)).scheduled, false);
+          await assertOwed(total, inGroup);
+          await editIn(groupId, { ...today, name: 'Rent again' });
+          await t.runRecurringTick({ now: at(inDays(11)) });
+          await assertOwed(total, inGroup);
+        }
+      }
+
+      // Changing only its details, with a new amount in the same edit, and two edits at once.
+      const details = await schedule(group.id);
+      await stop(details.rule.id);
+      await Promise.all(
+        ['One', 'Two'].map((name) =>
+          t.updateExpenseDetails(details.id, { name, expenseDate: new Date() }, bob.id),
+        ),
+      );
+      await assertOwed((total += 2500), (inGroup += 2500));
+      const amount = await schedule();
+      await stop(amount.rule.id);
+      await editIn(undefined, editInput(amount.id, ids, { amount: 80, date: inDays(-1) }));
+      await assertOwed((total += 4000), inGroup);
+
+      // Today is the rule's: 12:00 UTC on a day is the next one in Auckland.
+      const zoned = await schedule(undefined, 'Pacific/Auckland');
+      await stop(zoned.rule.id);
+      const hasCome = (now: Date) =>
+        t.db.$transaction((tx) => t.moveScheduledStart(tx, zoned.id, now));
+      assert.equal(await hasCome(at(inDays(10), '10:00')), false);
+      assert.equal(await hasCome(at(inDays(10), '12:00')), true);
+
+      // Their creator's account goes: the ones not added yet go too, and nothing is taken back.
+      const [mine, inFlat] = [await schedule(), await schedule(group.id)];
+      const { id: bobsId } = await t.addEqualExpense(bob, {
+        groupId: group.id,
+        amount: 50,
+        userIds: [bob.id, carol.id],
+        date: inDays(10),
+        frequency: 'DAILY',
+      });
+      await t.db.$transaction((tx) => t.lockAndPrepareAccountRemoval(tx, alice.id));
+      for (const { id } of [mine, inFlat, zoned]) {
+        const gone = await find(id);
+        assert.ok(gone.deletedAt);
+        assert.equal(gone.deletedBy, alice.id);
+        assert.equal((await t.getRule(id)).status, 'STOPPED');
+        await assert.rejects(
+          t.updateExpenseDetails(id, { expenseDate: new Date() }, bob.id),
+          t.isTrpcError('BAD_REQUEST', /Deleted/),
+        );
+      }
+      assert.equal((await find(details.id)).deletedAt, null);
+      assert.equal((await find(bobsId)).deletedAt, null);
+      assert.equal((await t.getRule(bobsId)).status, 'ACTIVE');
+      await t.runRecurringTick({ now: at(inDays(9)) });
+      await assertOwed(total, inGroup);
     } finally {
       await t.cleanUp();
     }

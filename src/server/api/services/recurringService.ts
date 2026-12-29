@@ -395,7 +395,8 @@ const resumeScheduled = async (
 
 /**
  * After an edit: moving a scheduled expense to another date moves the start of its rule with it.
- * Returns whether that date has come, so the expense should be added now.
+ * Returns whether that date has come, so the expense should be added now. One whose rule stopped
+ * has no runner to add it anymore, so any edit that leaves it on a date that has come does.
  */
 export async function moveScheduledStart(
   tx: Prisma.TransactionClient,
@@ -406,25 +407,31 @@ export async function moveScheduledStart(
     where: { id: expenseId },
     include: { recurring: true },
   });
-  const rule = expense?.recurring;
-  if (!expense?.scheduled || !rule || RecurringStatus.STOPPED === rule.status) {
+  if (!expense?.scheduled) {
     return false;
   }
 
-  const start = getLocalDate(expense.expenseDate, rule.timezone);
+  const rule = expense.recurring;
+  const timezone = rule?.timezone ?? 'UTC';
+  const start = getLocalDate(expense.expenseDate, timezone);
+  const today = getLocalDate(now, timezone);
+  const hasCome = 0 >= compareLocalDates(start, today);
+  if (!rule || RecurringStatus.STOPPED === rule.status) {
+    return hasCome;
+  }
+
   const startDate = toDbDate(start);
   if (startDate.getTime() === expense.occurrenceDate?.getTime()) {
     return false;
   }
 
-  const today = getLocalDate(now, rule.timezone);
   const next = getFirstOccurrence(rule.frequency, start, today);
   await tx.recurringExpense.update({
     where: { id: rule.id },
     data: { startDate, ...toPointer(next, rule.timezone) },
   });
   await tx.expense.update({ where: { id: expenseId }, data: { occurrenceDate: startDate } });
-  return 0 >= compareLocalDates(start, today);
+  return hasCome;
 }
 
 /**
@@ -629,8 +636,9 @@ export async function pauseRulesWith(
 /**
  * Before an account is removed, in the same transaction: rules it set up stop, and rules it is
  * part of pause. Removing it would otherwise delete expenses it paid and its rows in others, and
- * the rule must not quietly go on without them. Returns the paused rules, whose creators should
- * be told.
+ * the rule must not quietly go on without them. A scheduled expense of a rule that stops would
+ * never be added, so it is deleted, as when someone stops the rule. Returns the paused rules,
+ * whose creators should be told.
  */
 export async function prepareAccountDeletion(tx: Prisma.TransactionClient, userId: number) {
   const lockedIds = await lockRulesOfUser(tx, userId);
@@ -641,6 +649,11 @@ export async function prepareAccountDeletion(tx: Prisma.TransactionClient, userI
       status: { not: RecurringStatus.STOPPED },
     },
     data: { status: RecurringStatus.STOPPED, statusReason: CREATOR_GONE_REASON },
+  });
+  // It never moved a balance, so there is nothing to take back
+  await tx.expense.updateMany({
+    where: { recurring: { createdById: userId }, scheduled: true, deletedAt: null },
+    data: { deletedAt: new Date(), deletedBy: userId },
   });
   const rules = await tx.recurringExpense.findMany({
     where: {
