@@ -237,13 +237,15 @@ export const stopPushOnDevice = async () => {
   }
 };
 
+const TAB_ROUTE = /^\/(activity|groups|balances|account)$/;
+
 const PUSH_ROUTES: { pattern: RegExp; route: (id: string) => string }[] = [
   // The web's group expense URL, in case a payload uses it.
   { pattern: /^\/groups\/\d+\/expenses\/([\w-]+)$/, route: (id) => `/expenses/${id}` },
   { pattern: /^\/expenses\/([\w-]+)$/, route: (id) => `/expenses/${id}` },
   { pattern: /^\/groups\/(\d+)$/, route: (id) => `/groups/${id}` },
   { pattern: /^\/balances\/(\d+)$/, route: (id) => `/balances/${id}` },
-  { pattern: /^\/(activity|groups|balances|account)$/, route: (tab) => `/${tab}` },
+  { pattern: TAB_ROUTE, route: (tab) => `/${tab}` },
 ];
 
 /** The app route for a notification's `data.url`, or `null` for anything we don't know. */
@@ -265,3 +267,6 @@ export const getPushRoute = (url: unknown): Href | null => {
 
   return (match ?? null) as Href | null;
 };
+
+/** Whether a route from `getPushRoute` is one of the tabs. */
+export const isTabRoute = (route: Href) => 'string' === typeof route && TAB_ROUTE.test(route);

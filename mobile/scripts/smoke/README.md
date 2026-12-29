@@ -26,6 +26,7 @@ node mobile/scripts/smoke/smoke.mjs            # both platforms; --platform andr
 | `11-invite-link`      | Open an invite link to another group: the app joins it and opens it                                           |
 | `12-lifecycle`        | Background and foreground, force-stop and relaunch signed in                                                  |
 | `13-quick-action`     | The home screen quick action (long-press the icon) opens a new expense                                        |
+| `14-link-over-sheet`  | Open a link while a sheet is up: Back returns to the sheet and what was typed                                 |
 
 After the flows pass, `expectations.mjs` checks what the server stored: each expense's amount,
 split type, payers and shares, the deleted one, the settlement, group members and the currency.

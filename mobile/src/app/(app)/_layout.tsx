@@ -6,6 +6,7 @@ import { Platform } from 'react-native';
 import { useOpenPendingLink } from '@/providers/usePendingLink';
 import { usePushNotifications } from '@/providers/usePushNotifications';
 import { useTwoPaneSync } from '@/components/twoPane/TwoPaneSync';
+import { OverSheetBack } from '@/components/ui/OverSheetBack';
 import { screenLayout } from '@/components/ui/ScreenInsets';
 import { useTwoPane } from '@/lib/twoPane';
 import { groupedScreenOptions, opaqueHeaderOptions, stackScreenOptions } from '@/theme/navigation';
@@ -14,6 +15,19 @@ import { groupedScreenOptions, opaqueHeaderOptions, stackScreenOptions } from '@
 export const unstable_settings = {
   anchor: '(tabs)',
 };
+
+/** Every screen here can open over a sheet, from a link or a notification. */
+const layoutWithBack: typeof screenLayout = ({ children, route }) =>
+  screenLayout({
+    route,
+    // The screen comes first: its scroll view has to be the first view.
+    children: (
+      <>
+        {children}
+        <OverSheetBack />
+      </>
+    ),
+  });
 
 /** Signed-in screens: the tabs plus every detail screen and modal pushed on top of them. */
 const AppLayout = () => {
@@ -25,7 +39,8 @@ const AppLayout = () => {
   const inPane = useTwoPane() ? ({ animation: 'none' } as const) : null;
 
   return (
-    <Stack screenOptions={stackScreenOptions} screenLayout={screenLayout}>
+    <Stack screenOptions={stackScreenOptions} screenLayout={layoutWithBack}>
+      {/* A screen that opens as a sheet goes in SHEET_ROUTES (lib/sheets.ts) too. */}
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
       <Stack.Screen
         name="balances/[friendId]"
@@ -63,7 +78,7 @@ const AppLayout = () => {
           ...groupedScreenOptions,
         }}
       />
-      <Stack.Screen name="join-group" options={{ headerShown: false }} />
+      <Stack.Screen name="join-group" options={{ headerShown: false, title: '' }} />
       <Stack.Screen
         name="expenses/[expenseId]"
         options={{ title: t('screens.expense'), ...groupedScreenOptions, ...inPane }}
