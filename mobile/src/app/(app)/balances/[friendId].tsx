@@ -7,7 +7,6 @@ import { useTranslation } from 'react-i18next';
 import {
   I18nManager,
   Platform,
-  Pressable,
   RefreshControl,
   ScrollView,
   SectionList,
@@ -27,11 +26,11 @@ import { canChangeExpense } from '@/components/expense-detail/expenseDetail';
 import { buildFriendExpensesCsv, shareCsv } from '@/components/friend/exportCsv';
 import { FriendSummary } from '@/components/friend/FriendSummary';
 import {
+  AndroidHeaderBack,
   Avatar,
   EmptyState,
   FullScreenSpinner,
   HeaderActions,
-  Icon,
   Screen,
   SectionCell,
   Text,
@@ -46,7 +45,6 @@ import { usePaneInsets } from '@/components/twoPane/paneInsets';
 import { FoldedPlaceholder, useFoldIntoPane } from '@/components/twoPane/TwoPaneSync';
 import { api } from '@/lib/api';
 import { confirmAction, showMessage } from '@/lib/dialogs';
-import { goBackOr } from '@/lib/navigation';
 import { PHONE_COLUMN } from '@/lib/twoPaneRule';
 import { androidHeaderPill, colors, layout, spacing, useSchemeColor } from '@/theme/tokens';
 
@@ -379,17 +377,7 @@ export const FriendBalance: React.FC<{ friendId: number }> = ({ friendId }) => {
               ? { headerBackVisible: true, headerLeft: contact }
               : {
                   headerBackVisible: false,
-                  headerLeft: () => (
-                    <Pressable
-                      accessibilityRole="button"
-                      accessibilityLabel={t('common.back')}
-                      onPress={() => goBackOr()}
-                      android_ripple={{ color: colors.highlight, borderless: true, radius: 24 }}
-                      style={styles.back}
-                    >
-                      <Icon name={icons.chevronLeft} size={24} color={colors.tint} />
-                    </Pressable>
-                  ),
+                  headerLeft: () => <AndroidHeaderBack />,
                   headerTitle: contact,
                 }),
           }}
@@ -476,14 +464,6 @@ const styles = StyleSheet.create({
   },
   content: {
     paddingBottom: spacing[12],
-  },
-  back: {
-    ...androidHeaderPill,
-    width: BUTTON_SIZE,
-    height: BUTTON_SIZE,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginHorizontal: spacing[2],
   },
   contact: {
     ...('android' === Platform.OS && androidHeaderPill),

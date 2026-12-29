@@ -1,14 +1,16 @@
 import { type MenuAction, MenuView } from '@expo/ui/community/menu';
 import { Stack } from 'expo-router';
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import { Platform, Pressable, StyleSheet, View } from 'react-native';
 
+import { goBackOr } from '@/lib/navigation';
 import { androidHeaderPill, colors, fontWeights, spacing } from '@/theme/tokens';
 
 import { useListPane, usePane } from '@/components/twoPane/paneContext';
 import { PaneToolbarItems } from '@/components/twoPane/paneToolbar';
 
-import { Icon, type IconName } from './Icon';
+import { Icon, type IconName, icons } from './Icon';
 import { useSideInsets } from './ScreenInsets';
 import { Spinner } from './Spinner';
 import { Text } from './Text';
@@ -182,6 +184,22 @@ const AndroidActions: React.FC<HeaderActionsProps> = ({ actions, grouped }) => (
   </View>
 );
 
+/** Android: a back button on a surface of its own, for screens where content runs under the bar. */
+export const AndroidHeaderBack = () => {
+  const { t } = useTranslation();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={t('common.back')}
+      onPress={() => goBackOr()}
+      android_ripple={{ color: colors.highlight, borderless: true, radius: 24 }}
+      style={styles.androidBack}
+    >
+      <Icon name={icons.chevronLeft} size={24} color={colors.tint} />
+    </Pressable>
+  );
+};
+
 /**
  * Buttons in the screen's native header, rendered from the screen itself. iOS gets bar button
  * items (SF Symbols or text, Liquid Glass, native menus); Android gets Material icon or text
@@ -236,6 +254,14 @@ const styles = StyleSheet.create({
   androidGroup: {
     ...androidHeaderPill,
     marginEnd: spacing[2],
+  },
+  androidBack: {
+    ...androidHeaderPill,
+    width: 48,
+    height: 48,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginHorizontal: spacing[2],
   },
   androidIconButton: {
     width: 48,
