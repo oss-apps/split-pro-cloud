@@ -201,6 +201,8 @@ Android), `layout.rowMinHeight` (44 iOS / 56 Android), `layout.rowAvatar`, `layo
   form sheet is a bottom sheet without a native header, so a form sheet whose buttons live in the
   header is a `'modal'` there (settle up). Declare modal routes in `(app)/_layout.tsx`, not in a
   tab's stack: on Android a modal only covers its own stack, so the tab bar would stay visible.
+  List them in `SHEET_ROUTES` (`lib/sheets.ts`) too: a link or notification can open a screen over
+  one, and iOS then gives that screen no back button. `OverSheetBack` adds it.
 - **Sheets with a confirm button** (`Sheet` content, e.g. the split editor) use `SheetHeader`, drawn
   to match `ModalHeader`. Sheets with `size="medium" | "large"` don't pad the bottom; give the list a
   bottom content inset of `useSafeAreaInsets().bottom` so it scrolls to the sheet's edge.

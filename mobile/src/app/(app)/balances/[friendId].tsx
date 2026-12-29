@@ -37,6 +37,7 @@ import {
   icons,
   toast,
 } from '@/components/ui';
+import { useIsOverSheet } from '@/components/ui/OverSheetBack';
 import { useSideInsets } from '@/components/ui/ScreenInsets';
 import { useToastAfterClose } from '@/components/ui/useToastAfterClose';
 import { usePaneNavigation } from '@/components/twoPane/paneNavigation';
@@ -92,6 +93,7 @@ export const FriendBalance: React.FC<{ friendId: number }> = ({ friendId }) => {
   const expensesQuery = api.user.getExpensesWithFriend.useQuery({ friendId }, { enabled });
   const balancesQuery = api.user.getBalancesWithFriend.useQuery({ friendId }, { enabled });
   const breakdownQuery = api.user.getBalanceBreakdownWithFriend.useQuery({ friendId }, { enabled });
+  const overSheet = useIsOverSheet();
   const deleteFriendMutation = api.user.deleteFriend.useMutation();
 
   const [refreshing, setRefreshing] = useState(false);
@@ -374,7 +376,10 @@ export const FriendBalance: React.FC<{ friendId: number }> = ({ friendId }) => {
             headerShadowVisible: false,
             headerLargeTitleEnabled: false,
             ...('ios' === Platform.OS
-              ? { headerBackVisible: true, headerLeft: contact }
+              ? overSheet
+                ? // The back button added there takes the place of `headerLeft`.
+                  { headerLeft: undefined, headerTitle: contact }
+                : { headerBackVisible: true, headerLeft: contact }
               : {
                   headerBackVisible: false,
                   headerLeft: () => <AndroidHeaderBack />,

@@ -1,0 +1,26 @@
+# A link opened while a sheet is up: the screen has a back button (iOS doesn't add one there), and
+# going back keeps what was typed in the sheet.
+appId: app.splitpro
+---
+- runFlow: common/launch.yaml
+- tapOn: 'Account'
+- scrollUntilVisible:
+    element: 'Send feedback'
+    speed: 30
+- tapOn: 'Send feedback'
+- extendedWaitUntil:
+    visible: 'Submit'
+    timeout: 10000
+- inputText: 'Still here'
+- openLink: ${INVITE_LINK}
+# iOS asks before an app opens a link with its own scheme.
+- tapOn:
+    text: 'Open'
+    optional: true
+- extendedWaitUntil:
+    visible: '${INVITE_GROUP}, Group info'
+    timeout: 30000
+- tapOn: 'Navigate up|Back'
+- extendedWaitUntil:
+    visible: 'Still here'
+    timeout: 10000

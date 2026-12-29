@@ -1,10 +1,17 @@
 import * as Notifications from 'expo-notifications';
-import { router } from 'expo-router';
+import { type Href, router, useNavigationContainerRef } from 'expo-router';
 import { useEffect } from 'react';
 
 import { api } from '@/lib/api';
 import { hasPendingLink } from '@/lib/pendingLink';
-import { configurePushHandler, getPushRoute, isPushSupported, syncPush } from '@/lib/push';
+import {
+  configurePushHandler,
+  getPushRoute,
+  isPushSupported,
+  isTabRoute,
+  syncPush,
+} from '@/lib/push';
+import { type NavState, isSheetOpen } from '@/lib/sheets';
 import { useAuthStore } from '@/store/authStore';
 
 configurePushHandler();
@@ -28,16 +35,15 @@ const markOpened = (response: Notifications.NotificationResponse) => {
   return true;
 };
 
-const openNotification = (response: Notifications.NotificationResponse) => {
-  if (!markOpened(response)) {
+const openRoute = (route: Href, state: NavState | undefined) => {
+  // Pushed over a sheet, a tab would be a second copy of the tabs with no way back. Close the
+  // sheet instead, which asks first if it has unsaved changes.
+  if (isTabRoute(route) && isSheetOpen(state)) {
+    router.dismissTo(route);
     return;
   }
 
-  const route = getPushRoute(response.notification.request.content.data?.url);
-
-  if (route) {
-    router.push(route);
-  }
+  router.push(route);
 };
 
 /**
@@ -48,6 +54,7 @@ const openNotification = (response: Notifications.NotificationResponse) => {
 export const usePushNotifications = () => {
   const sessionToken = useAuthStore((state) => state.token);
   const utils = api.useUtils();
+  const navigation = useNavigationContainerRef();
 
   useEffect(() => {
     if (!sessionToken || !isPushSupported()) {
@@ -62,6 +69,18 @@ export const usePushNotifications = () => {
       return;
     }
 
+    const openNotification = (response: Notifications.NotificationResponse) => {
+      if (!markOpened(response)) {
+        return;
+      }
+
+      const route = getPushRoute(response.notification.request.content.data?.url);
+
+      if (route) {
+        openRoute(route, navigation.getRootState() as NavState | undefined);
+      }
+    };
+
     const launchResponse = Notifications.getLastNotificationResponse();
 
     // A link opened while signed out came after the notification that launched the app, and
@@ -74,7 +93,7 @@ export const usePushNotifications = () => {
 
     const subscription = Notifications.addNotificationResponseReceivedListener(openNotification);
     return () => subscription.remove();
-  }, []);
+  }, [navigation]);
 
   useEffect(() => {
     if (!isPushSupported()) {
