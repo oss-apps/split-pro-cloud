@@ -246,10 +246,9 @@ export const AddExpense: React.FC<{ params: AddParams }> = ({ params }) => {
 
   const isReady = !!currentUser && isFormReady;
   const snapshot = useAddExpenseStore(getFormSnapshot);
-  const allowClose = useConfirmDiscard(
-    isReady && snapshot !== form?.seeded,
-    shortcutText('discard'),
-  );
+  const allowClose = useConfirmDiscard(isReady && snapshot !== form?.seeded, {
+    title: shortcutText('discard'),
+  });
   const amountRef = useRef<TextInputInstance>(null);
   const descriptionRef = useRef<TextInputInstance>(null);
   const { save, isSaving, isAmountTooLarge } = useSaveExpense(expenseId, allowClose, (field) => {

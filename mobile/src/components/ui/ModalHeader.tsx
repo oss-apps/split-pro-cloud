@@ -20,6 +20,8 @@ export interface ModalHeaderProps {
   title?: string;
   /** Cancel (✕) on the left: closes the modal. */
   onCancel?: () => void;
+  /** E.g. while saving. The screen has to stop swipes and Android's back button itself. */
+  cancelDisabled?: boolean;
   /** Read out (and shown before iOS 26) instead of "Cancel", e.g. "Close" when nothing is lost. */
   cancelLabel?: string;
   /** Back (‹) on the left instead of Cancel, for a later step inside the modal. */
@@ -42,6 +44,7 @@ export interface ModalHeaderProps {
 export const ModalHeader: React.FC<ModalHeaderProps> = ({
   title,
   onCancel,
+  cancelDisabled,
   cancelLabel,
   onBack,
   confirm,
@@ -70,6 +73,7 @@ export const ModalHeader: React.FC<ModalHeaderProps> = ({
           label: cancelLabel ?? t('common.cancel'),
           icon: cancelHasIcon ? icons.close : undefined,
           onPress: onCancel,
+          disabled: cancelDisabled,
         }
       : undefined;
 

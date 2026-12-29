@@ -1,3 +1,4 @@
+import { useNavigation } from 'expo-router';
 import React, { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ScrollView, StyleSheet, type TextInputInstance, View } from 'react-native';
@@ -13,6 +14,7 @@ import { showMessage } from '@/lib/dialogs';
 import { goBackOr, useConfirmDiscard } from '@/lib/navigation';
 import { type ChosenPhoto, choosePhoto } from '@/lib/photos';
 import { runGuarded } from '@/lib/submitGuard';
+import { withTimeLimit } from '@/lib/timeLimit';
 import { useSubmitGuard } from '@/lib/useSubmitGuard';
 import { colors, spacing } from '@/theme/tokens';
 
@@ -21,6 +23,7 @@ const EditProfile = () => {
   const { t } = useTranslation();
   const afterClose = useToastAfterClose();
   const user = useCurrentUser();
+  const navigation = useNavigation();
   const utils = api.useUtils();
   // The user saved at sign-in doesn't say whether the picture is their own photo
   const { data: me } = api.user.me.useQuery();
@@ -29,6 +32,11 @@ const EditProfile = () => {
   const setImage = api.user.setImage.useMutation();
   /** A photo just chosen, `null` to remove the current one, `undefined` to keep it. */
   const [photo, setPhoto] = useState<ChosenPhoto | null>();
+  /**
+   * Whether the server may have saved a new photo without us hearing back. Removing the photo then
+   * has to be sent, even if `me` doesn't have one.
+   */
+  const sentPhoto = useRef(false);
   const resizing = useLatestTask();
   const savedName = user?.name ?? '';
   const [name, setName] = useState(savedName);
@@ -37,8 +45,10 @@ const EditProfile = () => {
   const trimmed = name.trim();
   const isRenamed = trimmed !== savedName.trim();
   const isDirty = isRenamed || undefined !== photo;
-  const saving = getImageUploadUrl.isLoading || setImage.isLoading || updateDetails.isLoading;
-  const allowClose = useConfirmDiscard(isDirty && !saving);
+  /** From Save until it fails or the screen closes: the upload itself isn't a mutation. */
+  const [saving, setSaving] = useState(false);
+  const busy = saving || resizing.pending;
+  const allowClose = useConfirmDiscard(isDirty, { isSaving: saving });
   const showPhotoError = (error: unknown) => toast.error(translatePhotoError(t, error));
   const choose = () =>
     void resizing.run(
@@ -64,42 +74,59 @@ const EditProfile = () => {
       return true;
     }
 
+    setSaving(true);
     if (undefined !== photo) {
       try {
         const key =
-          photo && (await uploadPhoto(photo.blob, (file) => getImageUploadUrl.mutateAsync(file)));
-        await setImage.mutateAsync({ key });
+          photo &&
+          (await withTimeLimit(
+            uploadPhoto(photo.blob, (file) => getImageUploadUrl.mutateAsync(file)),
+          ));
+        sentPhoto.current ||= !!key;
+        await withTimeLimit(setImage.mutateAsync({ key }));
         setPhoto(undefined);
         // Shown next to people's names all over the app. Now, in case the name can't be saved.
         void utils.invalidate();
       } catch (error) {
         showPhotoError(error);
+        // It may have been saved all the same
+        void utils.user.me.invalidate();
         return false;
       }
     }
 
     try {
-      if (isRenamed) await updateDetails.mutateAsync({ name: trimmed });
+      if (isRenamed) await withTimeLimit(updateDetails.mutateAsync({ name: trimmed }));
     } catch (error) {
       console.warn(error);
       toast.error(t('account.details_failed'));
+      void utils.user.me.invalidate();
       return false;
     }
 
     // Saved: a failed refresh shouldn't keep the screen open.
     await utils.user.me.invalidate().catch(console.warn);
     const message = t('account.details_updated');
+    // A notification opened another screen meanwhile: going back would close that one instead.
+    if (!navigation.isFocused()) {
+      toast.success(message);
+      return false;
+    }
+
     afterClose(() => toast.success(message));
     allowClose();
     goBackOr('/account');
     return true;
   };
 
-  // Guarded so a second tap before the next render is ignored. Any failure makes Save work again.
+  // Guarded so a second tap before the next render is ignored. Save works again after any failure,
+  // or if the screen stays open.
   const save = () =>
     void runGuarded(submitGuard, submit, (error) => {
       console.warn(error);
       toast.error(t('common.something_went_wrong'));
+    }).then((completed) => {
+      if (!completed) setSaving(false);
     });
 
   return (
@@ -136,7 +163,7 @@ const EditProfile = () => {
             title={t('photos.choose')}
             variant="tinted"
             size="small"
-            disabled={saving || resizing.pending}
+            disabled={busy}
             onPress={choose}
           />
           {photo || (undefined === photo && me?.hasPhoto) ? (
@@ -144,11 +171,8 @@ const EditProfile = () => {
               title={t('photos.remove')}
               variant="plain"
               size="small"
-              disabled={saving}
-              onPress={() => {
-                resizing.cancel();
-                setPhoto(me?.hasPhoto ? null : undefined);
-              }}
+              disabled={busy}
+              onPress={() => setPhoto(me?.hasPhoto || sentPhoto.current ? null : undefined)}
             />
           ) : null}
         </View>
@@ -173,11 +197,11 @@ const EditProfile = () => {
       <ModalHeader
         title={t('account.edit_details')}
         onCancel={() => goBackOr('/account')}
+        cancelDisabled={saving}
         confirm={{
           label: t('account.save'),
           icon: icons.check,
-          loading: saving,
-          disabled: resizing.pending,
+          loading: busy,
           onPress: save,
         }}
       />
