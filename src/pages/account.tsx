@@ -75,11 +75,7 @@ const AccountPage: NextPageWithUser = ({ user }) => {
                 <div className="text-sm text-muted-foreground">{user.email}</div>
               </div>
             </div>
-            <div>
-              {!userQuery.isLoading ? (
-                <UpdateDetails defaultName={userQuery.data?.name ?? ''} />
-              ) : null}
-            </div>
+            <div>{userQuery.data ? <UpdateDetails user={userQuery.data} /> : null}</div>
           </div>
           <div className="mt-8">
             <NotificationSettings />

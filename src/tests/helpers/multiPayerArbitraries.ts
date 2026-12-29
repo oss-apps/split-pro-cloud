@@ -36,6 +36,7 @@ export const createUser = (id: number): User => ({
   deletedAt: null,
   createdAt: null,
   image: null,
+  photo: null,
   currency: 'USD',
 });
 

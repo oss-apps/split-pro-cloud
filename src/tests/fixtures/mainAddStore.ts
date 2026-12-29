@@ -1274,6 +1274,7 @@ export const inviteParticipant = async (
     email,
     emailVerified: new Date(),
     image: null,
+    photo: null,
     currency: 'USD',
     deletedAt: null,
     createdAt: null,

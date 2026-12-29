@@ -5,7 +5,7 @@ import { z } from 'zod';
 import { db } from '~/server/db';
 import { pgTimeZone } from '~/server/pgTimeZone';
 import { isValidTimeZone } from '~/utils/recurrence';
-import { callerMembership, withMemberImage } from './images';
+import { callerMembership, knownPhotosFor, withMemberImage } from './images';
 import {
   STATS_PERIODS,
   STATS_SECTIONS,
@@ -373,7 +373,7 @@ export const getGroupStats = async (
   const [spent, share, members, bills] = await Promise.all([
     viewWithDriver(scope, input, base, 'spent'),
     viewWithDriver(scope, input, base, 'share'),
-    chosen ? whoPaid(groupId, base.zone, chosen.currency, range) : [],
+    chosen ? whoPaid(scope, base.zone, chosen.currency, range) : [],
     chosen
       ? expenseRows({
           scope,
@@ -391,7 +391,12 @@ export const getGroupStats = async (
 };
 
 /** Who paid at the till against their own share, over the period. */
-const whoPaid = async (groupId: number, tz: Prisma.Sql, currency: string, range: StatsRange) => {
+const whoPaid = async (
+  { groupId, userId: callerId }: { groupId: number; userId: number },
+  tz: Prisma.Sql,
+  currency: string,
+  range: StatsRange,
+) => {
   const rows = await db.$queryRaw<{ userId: number; paid: bigint; share: bigint }[]>`
     SELECT p."userId", SUM(${PAID})::bigint AS paid, SUM(${SHARE})::bigint AS share
     FROM "Expense" e JOIN "ExpenseParticipant" p ON p."expenseId" = e.id
@@ -403,7 +408,8 @@ const whoPaid = async (groupId: number, tz: Prisma.Sql, currency: string, range:
     where: { id: { in: rows.map(({ userId }) => userId) } },
     select: { id: true, name: true, email: true, image: true },
   });
-  const byId = new Map(users.map((user) => [user.id, user]));
+  const show = await knownPhotosFor(callerId, users);
+  const byId = new Map(users.map((user) => [user.id, show(user)]));
   return rows
     .map(({ userId, paid, share }) => ({
       user: byId.get(userId) ?? { id: userId, name: null, email: null, image: null },
@@ -448,7 +454,7 @@ const circlesOf = async (userId: number, tz: Prisma.Sql, currency: string, range
   const friendIds = [
     ...new Set(rows.flatMap(({ friendId }) => (null === friendId ? [] : [friendId]))),
   ];
-  const [allGroups, friends] = await Promise.all([
+  const [allGroups, allFriends] = await Promise.all([
     db.group.findMany({
       where: { id: { in: groupIds } },
       select: { id: true, name: true, artKey: true, image: true, ...callerMembership(userId) },
@@ -459,6 +465,8 @@ const circlesOf = async (userId: number, tz: Prisma.Sql, currency: string, range
     }),
   ]);
   const groups = allGroups.map(withMemberImage);
+  const show = await knownPhotosFor(userId, allFriends);
+  const friends = allFriends.map(show);
   type Circle = {
     key: string;
     group: (typeof groups)[number] | null;

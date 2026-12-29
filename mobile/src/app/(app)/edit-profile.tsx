@@ -2,12 +2,16 @@ import React, { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ScrollView, StyleSheet, type TextInputInstance, View } from 'react-native';
 
+import { useLatestTask } from '~/hooks/useLatestTask';
+import { PROFILE_PHOTO_SIZE, uploadPhoto } from '~/utils/photos';
 import { useCurrentUser } from '@/components/expense';
-import { Avatar, Input, ModalHeader, Section, Text, icons, toast } from '@/components/ui';
+import { Avatar, Button, Input, ModalHeader, Section, Text, icons, toast } from '@/components/ui';
 import { useToastAfterClose } from '@/components/ui/useToastAfterClose';
+import { translatePhotoError } from '@/i18n/shared';
 import { api } from '@/lib/api';
 import { showMessage } from '@/lib/dialogs';
 import { goBackOr, useConfirmDiscard } from '@/lib/navigation';
+import { type ChosenPhoto, choosePhoto } from '@/lib/photos';
 import { runGuarded } from '@/lib/submitGuard';
 import { useSubmitGuard } from '@/lib/useSubmitGuard';
 import { colors, spacing } from '@/theme/tokens';
@@ -18,16 +22,35 @@ const EditProfile = () => {
   const afterClose = useToastAfterClose();
   const user = useCurrentUser();
   const utils = api.useUtils();
+  // The user saved at sign-in doesn't say whether the picture is their own photo
+  const { data: me } = api.user.me.useQuery();
   const updateDetails = api.user.updateUserDetail.useMutation();
+  const getImageUploadUrl = api.user.getImageUploadUrl.useMutation();
+  const setImage = api.user.setImage.useMutation();
+  /** A photo just chosen, `null` to remove the current one, `undefined` to keep it. */
+  const [photo, setPhoto] = useState<ChosenPhoto | null>();
+  const resizing = useLatestTask();
   const savedName = user?.name ?? '';
   const [name, setName] = useState(savedName);
   const nameRef = useRef<TextInputInstance>(null);
   const submitGuard = useSubmitGuard();
   const trimmed = name.trim();
-  const isDirty = trimmed !== savedName.trim();
-  const allowClose = useConfirmDiscard(isDirty && !updateDetails.isLoading);
+  const isRenamed = trimmed !== savedName.trim();
+  const isDirty = isRenamed || undefined !== photo;
+  const saving = getImageUploadUrl.isLoading || setImage.isLoading || updateDetails.isLoading;
+  const allowClose = useConfirmDiscard(isDirty && !saving);
+  const showPhotoError = (error: unknown) => toast.error(translatePhotoError(t, error));
+  const choose = () =>
+    void resizing.run(
+      choosePhoto(PROFILE_PHOTO_SIZE),
+      (chosen) => chosen && setPhoto(chosen),
+      showPhotoError,
+    );
 
   const submit = async () => {
+    // The keyboard's Done gets here even while Save is off
+    if (resizing.pending) return false;
+
     if (!trimmed) {
       showMessage(t('common.cant_save'), t('account.name_missing'), t('common.ok'), () =>
         nameRef.current?.focus(),
@@ -41,8 +64,22 @@ const EditProfile = () => {
       return true;
     }
 
+    if (undefined !== photo) {
+      try {
+        const key =
+          photo && (await uploadPhoto(photo.blob, (file) => getImageUploadUrl.mutateAsync(file)));
+        await setImage.mutateAsync({ key });
+        setPhoto(undefined);
+        // Shown next to people's names all over the app. Now, in case the name can't be saved.
+        void utils.invalidate();
+      } catch (error) {
+        showPhotoError(error);
+        return false;
+      }
+    }
+
     try {
-      await updateDetails.mutateAsync({ name: trimmed });
+      if (isRenamed) await updateDetails.mutateAsync({ name: trimmed });
     } catch (error) {
       console.warn(error);
       toast.error(t('account.details_failed'));
@@ -80,7 +117,7 @@ const EditProfile = () => {
             id={user?.id ?? 0}
             name={user?.name}
             email={user?.email}
-            image={user?.image}
+            image={photo ? photo.uri : null === photo ? me?.providerImage : user?.image}
             size={56}
           />
           {user?.email ? (
@@ -92,6 +129,27 @@ const EditProfile = () => {
             >
               {user.email}
             </Text>
+          ) : null}
+        </View>
+        <View style={styles.actions}>
+          <Button
+            title={t('photos.choose')}
+            variant="tinted"
+            size="small"
+            disabled={saving || resizing.pending}
+            onPress={choose}
+          />
+          {photo || (undefined === photo && me?.hasPhoto) ? (
+            <Button
+              title={t('photos.remove')}
+              variant="plain"
+              size="small"
+              disabled={saving}
+              onPress={() => {
+                resizing.cancel();
+                setPhoto(me?.hasPhoto ? null : undefined);
+              }}
+            />
           ) : null}
         </View>
         <Section header={t('account.name_label')}>
@@ -118,7 +176,8 @@ const EditProfile = () => {
         confirm={{
           label: t('account.save'),
           icon: icons.check,
-          loading: updateDetails.isLoading,
+          loading: saving,
+          disabled: resizing.pending,
           onPress: save,
         }}
       />
@@ -139,6 +198,12 @@ const styles = StyleSheet.create({
     paddingVertical: spacing[3],
   },
   email: { flex: 1 },
+  actions: {
+    flexDirection: 'row',
+    gap: spacing[2],
+    paddingHorizontal: spacing[4],
+    paddingBottom: spacing[5],
+  },
 });
 
 export default EditProfile;

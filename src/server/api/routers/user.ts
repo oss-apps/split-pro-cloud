@@ -23,7 +23,15 @@ import {
 import { addFriendsByEmail } from '../services/groups';
 import { clientKeySchema, saveExpenseOnce } from '../services/saveExpenseOnce';
 import { TRPCError } from '@trpc/server';
-import { callerMembership, withMemberImage } from '../services/images';
+import {
+  callerMembership,
+  imageUploadInput,
+  issueImageUpload,
+  knownPhotosFor,
+  setUserPhoto,
+  withKnownPhotos,
+  withMemberImage,
+} from '../services/images';
 import { issueReceiptUpload } from '../services/receiptUploads';
 import { receiptBaseUrl, withSignedReceipt } from '~/server/storage';
 import { FILE_SIZE_LIMIT } from '~/lib/constants';
@@ -80,8 +88,28 @@ export const userRouter = createTRPCRouter({
     .query(({ ctx, input }) => getStatsExpenses({ userId: ctx.session.user.id }, input)),
 
   me: protectedProcedure.query(async ({ ctx }) => {
-    return ctx.session.user;
+    const { user } = ctx.session;
+    // Raw, because `db` reads `image` as the photo
+    const [row] = await db.$queryRaw<{ hasPhoto: boolean; providerImage: string | null }[]>`
+      SELECT photo IS NOT NULL AS "hasPhoto", image AS "providerImage"
+      FROM "User" WHERE id = ${user.id}`;
+    return {
+      ...user,
+      hasPhoto: row?.hasPhoto ?? false,
+      /** The picture shown once the photo is removed. */
+      providerImage: row?.providerImage ?? null,
+    };
   }),
+
+  /** Where to upload a profile picture. Pass its key to `setImage` afterwards. */
+  getImageUploadUrl: protectedProcedure
+    .input(imageUploadInput)
+    .mutation(({ ctx, input }) => issueImageUpload(ctx.session.user.id, 'profile-images', input)),
+
+  /** Your own profile picture, or `null` to go back to the one you had before. */
+  setImage: protectedProcedure
+    .input(z.object({ key: z.string().min(1).max(200).nullable() }))
+    .mutation(({ ctx, input }) => setUserPhoto(ctx.session.user.id, input.key)),
 
   /** Notification settings for Account: each kind and channel, with defaults filled in. */
   getNotificationPreferences: protectedProcedure.query(({ ctx }) =>
@@ -423,7 +451,7 @@ export const userRouter = createTRPCRouter({
       }
 
       return withSignedReceipt({
-        ...expense,
+        ...(await withKnownPhotos(ctx.session.user.id, expense)),
         group: expense.group && withMemberImage(expense.group),
       });
     }),
@@ -512,9 +540,19 @@ export const userRouter = createTRPCRouter({
       expenses.filter((row) => null !== row.paid).map((row) => ({ id: row.expenseId })),
     );
     const payers = new Map(severalPaid.map((expense) => [expense.id, expense.payers]));
+    const show = await knownPhotosFor(
+      ctx.session.user.id,
+      expenses.flatMap(({ expense }) => [expense.paidByUser, expense.deletedByUser]),
+    );
     return expenses.map((row) => ({
       ...row,
-      expense: { ...row.expense, fileKey: null, payers: payers.get(row.expenseId) ?? null },
+      expense: {
+        ...row.expense,
+        paidByUser: show(row.expense.paidByUser),
+        deletedByUser: show(row.expense.deletedByUser),
+        fileKey: null,
+        payers: payers.get(row.expenseId) ?? null,
+      },
     }));
   }),
 
