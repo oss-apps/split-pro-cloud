@@ -406,6 +406,13 @@
     "subscribe_failed": "Fehler beim Abonnieren der Benachrichtigung",
     "unsubscribe_failed": "Fehler beim Abbestellen der Benachrichtigung"
   },
+  "photos": {
+    "choose": "Foto auswählen",
+    "limit": "Du hast das Limit für hochgeladene Fotos erreicht. Versuche es später erneut.",
+    "paused": "Das Hochladen von Fotos ist gerade pausiert. Versuche es später erneut.",
+    "refused": "Dieses Foto konnte nicht hochgeladen werden. Versuche es erneut oder wähle ein anderes.",
+    "remove": "Foto entfernen"
+  },
   "recurrence": {
     "dont_repeat": "Nicht wiederholen",
     "every_day": "Jeden Tag",

@@ -84,10 +84,29 @@ const UserAvatar: React.FC<{
   );
 };
 
-const GroupAvatar: React.FC<{ group: PaperGroup; size?: number }> = ({ group, size = 44 }) => (
-  <span className="block shrink-0 overflow-hidden rounded-xl" style={{ width: size, height: size }}>
-    <PaperThumbnail artKey={groupArt(group)} alt={group.name} />
-  </span>
-);
+const GroupAvatar: React.FC<{ group: PaperGroup; size?: number }> = ({ group, size = 44 }) => {
+  // The link that failed, not a flag: a new photo gets its own try
+  const [failed, setFailed] = React.useState<string | null>(null);
+  return (
+    <span
+      className="block shrink-0 overflow-hidden rounded-xl bg-muted"
+      style={{ width: size, height: size }}
+    >
+      {group.image && group.image !== failed ? (
+        <Image
+          unoptimized
+          width={88}
+          height={88}
+          className="h-full w-full object-cover"
+          src={group.image}
+          alt={group.name}
+          onError={() => setFailed(group.image!)}
+        />
+      ) : (
+        <PaperThumbnail artKey={groupArt(group)} alt={group.name} />
+      )}
+    </span>
+  );
+};
 
 export { Avatar, AvatarImage, AvatarFallback, UserAvatar, GroupAvatar };

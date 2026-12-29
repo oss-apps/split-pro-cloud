@@ -387,5 +387,12 @@
     "list_failed": "Couldn’t load these expenses.",
     "try_again": "Try again",
     "list_truncated": "Showing the newest 300."
+  },
+  "photos": {
+    "choose": "Vybrat fotku",
+    "remove": "Odebrat fotku",
+    "refused": "Tuto fotku se nepodařilo nahrát. Zkuste to znovu nebo vyberte jinou.",
+    "limit": "Dosáhli jste limitu nahraných fotek. Zkuste to znovu později.",
+    "paused": "Nahrávání fotek je teď pozastavené. Zkuste to znovu později."
   }
 }

@@ -1,0 +1,283 @@
+/**
+ * Group photos: any member can add, replace or remove one with their own upload, it is checked in
+ * storage first, only members read a link to it, and photos have upload limits of their own.
+ */
+import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
+import { test } from 'node:test';
+
+import { startFakeStorage } from './helpers/fakeStorage';
+import { setupPublicApi } from './helpers/publicApi';
+
+const DAY = 24 * 60 * 60_000;
+const REFUSED = { code: 'BAD_REQUEST', message: /Couldn't upload this photo/ };
+const FILE = { type: 'image/jpeg', size: 1234 } as const;
+
+void test('group photos', { skip: !process.env.TEST_DATABASE_URL }, async (t) => {
+  const storage = await startFakeStorage();
+  t.after(storage.stop);
+  const api = await setupPublicApi();
+  const { db } = api;
+  const [{ appRouter }, { IMAGE_UPLOAD_LIMITS }, { runReceiptSweepIfDue }] = await Promise.all([
+    import('~/server/api/root'),
+    import('~/server/api/services/images'),
+    import('~/server/api/services/receiptSweep'),
+  ]);
+  const ana = await api.makeUser('Ana');
+  const bo = await api.makeUser('Bo');
+  const outsider = await api.makeUser('Olga');
+
+  const as = (user: typeof ana, isAppSession = false) =>
+    appRouter.createCaller({
+      db,
+      ip: 'test',
+      isAppSession,
+      session: {
+        user: { id: user.id, currency: 'USD' },
+        expires: new Date(Date.now() + DAY).toISOString(),
+      },
+    });
+  const makeGroup = async (members = [ana, bo]) => {
+    const { id } = await as(members[0]!).group.create({ name: 'Lisbon' });
+    await db.groupUser.createMany({
+      data: members.slice(1).map(({ id: userId }) => ({ groupId: id, userId })),
+    });
+    return id;
+  };
+  const upload = async (user: typeof ana, groupId: number, sent: Partial<typeof FILE> = FILE) => {
+    const { key, url } = await as(user).group.getImageUploadUrl({ groupId, ...FILE });
+    await storage.put(url, sent.size ?? FILE.size, sent.type);
+    return key;
+  };
+  const storedKey = async (groupId: number) => {
+    const [row] = await db.$queryRaw<{ image: string | null }[]>`
+      SELECT image FROM "Group" WHERE id = ${groupId}`;
+    return row!.image;
+  };
+  const pathOf = (url: string | null) => url && new URL(url).pathname;
+
+  const reset = async () => {
+    await db.receiptUpload.deleteMany({});
+    await db.rateLimit.deleteMany({});
+  };
+  t.beforeEach(reset);
+  t.after(reset);
+
+  await t.test('a member adds, replaces and removes it, and old files are deleted', async () => {
+    const groupId = await makeGroup();
+    const first = await upload(ana, groupId);
+    assert.match(first, new RegExp(`^group-images/${ana.id}/[0-9a-f-]{36}\\.\\d{13}\\.jpeg$`));
+    const added = await as(ana).group.setImage({ groupId, key: first });
+    assert.equal(pathOf(added.image), `/receipts/${first}`);
+    // A retry after a lost answer keeps the file
+    await as(ana).group.setImage({ groupId, key: first });
+    assert.ok(storage.files.has(first));
+
+    const second = await upload(bo, groupId);
+    await as(bo).group.setImage({ groupId, key: second });
+    assert.equal(await storedKey(groupId), second);
+    assert.equal(storage.files.has(first), false);
+
+    // Renaming keeps the photo; removing it goes back to the art
+    await as(ana).group.rename({ groupId, name: 'Pizza night' });
+    assert.equal(await storedKey(groupId), second);
+    const removed = await as(ana).group.setImage({ groupId, key: null });
+    assert.equal(removed.image, null);
+    assert.equal(removed.artKey, 'scenes/pizza');
+    assert.equal(storage.files.has(second), false);
+
+    const third = await upload(ana, groupId);
+    await as(ana).group.setImage({ groupId, key: third });
+    const preset = await as(bo).group.setPicture({ groupId, artKey: 'scenes/beach' });
+    assert.deepEqual([preset.image, preset.artKey], [null, 'scenes/beach']);
+    assert.equal(storage.files.has(third), false);
+  });
+
+  await t.test('choosing a picture through the API removes the photo too', async () => {
+    const groupId = await makeGroup();
+    const key = await upload(ana, groupId);
+    await as(ana).group.setImage({ groupId, key });
+    const { key: apiKey } = await api.makeKey(ana.id);
+    const { status } = await api.callRest(apiKey, 'PATCH', `/groups/${groupId}`, {
+      art_key: 'scenes/beach',
+    });
+    assert.equal(status, 200);
+    assert.equal(await storedKey(groupId), null);
+    assert.equal(storage.files.has(key), false);
+  });
+
+  await t.test('only members can change it or read its link', async () => {
+    const groupId = await makeGroup();
+    const key = await upload(ana, groupId);
+    await as(ana).group.setImage({ groupId, key });
+    const stranger = as(outsider).group;
+    const forbidden = { code: 'FORBIDDEN' };
+    await assert.rejects(stranger.getImageUploadUrl({ groupId, ...FILE }), forbidden);
+    await assert.rejects(stranger.setImage({ groupId, key: null }), forbidden);
+    await assert.rejects(stranger.getGroupDetails({ groupId }), forbidden);
+
+    const { group } = as(bo);
+    const links = [
+      (await group.getGroupDetails({ groupId }))?.image,
+      (await group.getAllGroups()).find((row) => row.groupId === groupId)?.group.image,
+      (await group.getAllGroupsWithBalances()).find(({ id }) => id === groupId)?.image,
+    ];
+    const [link] = links;
+    assert.deepEqual(links, [link, link, link], 'the same link everywhere, so it is cached');
+    const { searchParams } = new URL(link!);
+    assert.ok(searchParams.has('X-Amz-Signature'));
+    assert.equal(searchParams.get('X-Amz-Expires'), String(7 * 24 * 60 * 60));
+  });
+
+  await t.test('takes only your own finished upload for a group', async () => {
+    const groupId = await makeGroup();
+    const set = (key: string, user = ana) => as(user).group.setImage({ groupId, key });
+    const refuses = (key: string, user = ana) => assert.rejects(set(key, user), REFUSED);
+
+    const own = await upload(ana, groupId);
+    await refuses(own, bo);
+    assert.ok(storage.files.has(own), "someone else's attempt leaves the file");
+    await refuses(own.replace('group-images/', ''));
+    await refuses(own.replace('group-images/', 'other-images/'));
+    await refuses(`https://storage.example.test/${own}`);
+    await refuses(`group-images/${ana.id}/../${bo.id}/${own.split('/')[2]}`);
+    await refuses(own.replace(/\.\d{13}\./, `.${Date.now() - 2 * 60 * 60_000}.`));
+    const { key: neverSent } = await as(ana).group.getImageUploadUrl({ groupId, ...FILE });
+    await refuses(neverSent);
+
+    // The fake storage doesn't check signatures, so this is what the check itself catches
+    for (const sent of [{ size: 2 * 1024 * 1024 + 1 }, { type: 'image/svg+xml' }, { size: 0 }]) {
+      const key = await upload(ana, groupId, { ...FILE, ...sent } as typeof FILE);
+      await refuses(key);
+      assert.equal(storage.files.has(key), false, 'and deletes the file');
+    }
+
+    storage.setDown(true);
+    await refuses(own);
+    storage.setDown(false);
+    await set(own);
+
+    const other = await makeGroup();
+    await assert.rejects(as(ana).group.setImage({ groupId: other, key: own }), REFUSED);
+    // A receipt isn't a photo, nor the other way around
+    const receipt = await as(ana).user.getUploadUrl({
+      fileName: 'a.jpg',
+      fileType: 'image/jpeg',
+      fileSize: 1,
+    });
+    await storage.put(receipt.fileUrl, 1, 'image/jpeg');
+    await refuses(receipt.key);
+    const { receiptForSave } = await import('~/server/storage');
+    assert.throws(() => receiptForSave(ana.id, own), { message: 'Invalid receipt' });
+  });
+
+  await t.test('signs the exact size and type, for the app too', async () => {
+    const groupId = await makeGroup();
+    const signed = async (isAppSession: boolean) => {
+      const { url } = await as(ana, isAppSession).group.getImageUploadUrl({ groupId, ...FILE });
+      return new URL(url).searchParams.get('X-Amz-SignedHeaders');
+    };
+    assert.equal(await signed(false), 'content-length;content-type;host');
+    assert.equal(await signed(true), 'content-length;content-type;host');
+
+    const ask = (file: { type: string; size: number }) =>
+      as(ana).group.getImageUploadUrl({ groupId, ...file } as never);
+    for (const type of ['image/svg+xml', 'image/gif', 'image/heic', 'text/html', '']) {
+      await assert.rejects(ask({ type, size: 1 }), { code: 'BAD_REQUEST' }, type);
+    }
+    for (const size of [0, -1, 1.5, 2 * 1024 * 1024 + 1]) {
+      await assert.rejects(ask({ type: 'image/png', size }), { code: 'BAD_REQUEST' }, String(size));
+    }
+    await ask({ type: 'image/webp', size: 2 * 1024 * 1024 });
+  });
+
+  await t.test('an archived group keeps its photo', async () => {
+    const groupId = await makeGroup();
+    const key = await upload(ana, groupId);
+    await as(ana).group.setImage({ groupId, key });
+    await as(ana).group.archive({ groupId });
+    await assert.rejects(as(ana).group.setImage({ groupId, key: null }), { message: /archived/ });
+    assert.equal(await storedKey(groupId), key);
+    assert.ok(storage.files.has(key));
+  });
+
+  await t.test('photos have limits of their own, apart from receipts', async (t) => {
+    t.mock.method(console, 'error', () => undefined);
+    t.mock.method(console, 'warn', () => undefined);
+    assert.deepEqual(IMAGE_UPLOAD_LIMITS, {
+      user: { day: 20, month: 100 },
+      global: { day: 2_000, month: 40_000 },
+    });
+    const groupId = await makeGroup();
+    const photo = (user = ana) => as(user).group.getImageUploadUrl({ groupId, ...FILE });
+    const receipt = () =>
+      as(ana).user.getUploadUrl({ fileName: 'a.jpg', fileType: 'image/jpeg', fileSize: 1 });
+    const seed = (kind: string, count: number, ago: number, userId?: number) => db.$executeRaw`
+      INSERT INTO "ReceiptUpload" ("userId", "kind", "createdAt")
+      SELECT COALESCE(${userId ?? null}::int, -i), ${kind}, ${new Date(Date.now() - ago)}
+      FROM generate_series(1, ${count}::int) i`;
+    const over = { code: 'TOO_MANY_REQUESTS', message: /photo upload limit/ };
+
+    await seed('receipt', 100, DAY / 2, ana.id);
+    await seed('image', 15, DAY / 2, ana.id);
+    const results = await Promise.allSettled(Array.from({ length: 12 }, () => photo()));
+    assert.equal(results.filter(({ status }) => 'fulfilled' === status).length, 5);
+    await assert.rejects(photo(), over);
+    await photo(bo);
+    await assert.rejects(receipt(), { message: /receipt upload limit/ });
+    await db.receiptUpload.deleteMany({ where: { kind: 'receipt' } });
+    await receipt();
+
+    await reset();
+    await seed('image', 100, 2 * DAY, ana.id);
+    await assert.rejects(photo(), over);
+
+    await reset();
+    await seed('image', 2_000, DAY / 2);
+    await assert.rejects(photo(), { code: 'TOO_MANY_REQUESTS', message: /paused/ });
+    await receipt();
+  });
+
+  await t.test('the sweep deletes photos no group shows', async () => {
+    const groupId = await makeGroup();
+    const live = await upload(ana, groupId);
+    await as(ana).group.setImage({ groupId, key: live });
+    const key = () => `group-images/${ana.id}/${randomUUID()}.${Date.now()}.png`;
+    const [orphan, recent, unrelated] = [key(), key(), 'group-images/readme.txt'];
+    const now = new Date();
+    const removed: string[] = [];
+    const claim = { key: 'receipt_sweep:receipts' };
+    await db.appMetadata.upsert({
+      where: claim,
+      create: { ...claim, value: 'live', updatedAt: new Date(0) },
+      update: { value: 'live', updatedAt: new Date(0) },
+    });
+    await runReceiptSweepIfDue(now, {
+      list: async () => ({
+        $metadata: {},
+        Contents: [live, orphan, recent, unrelated].map((Key) => ({
+          Key,
+          Size: 1,
+          LastModified: new Date(now.getTime() - (recent === Key ? DAY / 2 : 30 * DAY)),
+        })),
+      }),
+      remove: async (keys: string[]) => {
+        removed.push(...keys);
+        return 0;
+      },
+    });
+    await db.appMetadata.deleteMany({ where: claim });
+    assert.deepEqual(removed, [orphan]);
+  });
+
+  await t.test('deleting an account takes its photo off groups nobody else is in', async () => {
+    const { detachPrivateImages } = await import('~/server/api/services/images');
+    const [alone, shared] = [await makeGroup([ana]), await makeGroup()];
+    for (const groupId of [alone, shared]) {
+      await as(ana).group.setImage({ groupId, key: await upload(ana, groupId) });
+    }
+    await db.$transaction((tx) => detachPrivateImages(tx, ana.id));
+    assert.equal(await storedKey(alone), null);
+    assert.ok(await storedKey(shared));
+  });
+});

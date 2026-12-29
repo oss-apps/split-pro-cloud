@@ -1553,6 +1553,7 @@ const Circles: React.FC<{
           id={circle.group.id}
           name={circle.group.name}
           artKey={circle.group.artKey}
+          image={circle.group.image}
           group
           size={size}
         />

@@ -406,6 +406,13 @@
     "subscribe_failed": "Aanmelden voor meldingen niet mogelijk",
     "unsubscribe_failed": "Fout bij het afmelden van meldingen"
   },
+  "photos": {
+    "choose": "Foto kiezen",
+    "limit": "Je hebt de limiet voor het uploaden van foto's bereikt. Probeer het later opnieuw.",
+    "paused": "Het uploaden van foto's is even gepauzeerd. Probeer het later opnieuw.",
+    "refused": "Deze foto kon niet worden geüpload. Probeer het opnieuw of kies een andere.",
+    "remove": "Foto verwijderen"
+  },
   "recurrence": {
     "dont_repeat": "Niet herhalen",
     "every_day": "Elke dag",

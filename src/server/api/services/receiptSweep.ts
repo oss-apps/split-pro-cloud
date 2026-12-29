@@ -3,7 +3,15 @@ import { FILE_SIZE_LIMIT } from '~/lib/constants';
 import { db } from '~/server/db';
 import { RECEIPT_GRACE_MS, receiptBucket, receiptKey } from '~/server/storage';
 
-/** A single claim across replicas, surviving restarts. Only a completed preview enables deletion. */
+import { findImageKeys, isImageKey } from './images';
+
+/** Photos are attached within the hour, or not at all. */
+const IMAGE_GRACE_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * Deletes receipts and photos nothing points to any more.
+ * A single claim across replicas, surviving restarts. Only a completed preview enables deletion.
+ */
 export const runReceiptSweepIfDue = async (now = new Date(), bucket = receiptBucket()) => {
   if (!bucket) return;
   const key = `receipt_sweep:${env.R2_BUCKET}`;
@@ -26,6 +34,8 @@ export const runReceiptSweepIfDue = async (now = new Date(), bucket = receiptBuc
   const live = new Set(rows.map(({ fileKey }) => receiptKey(fileKey)));
   if (live.has(null)) throw new Error('Unrecognized receipt reference; skipping cleanup');
 
+  const liveImages = await findImageKeys(db);
+
   let candidates = 0;
   let failed = 0;
   let token: string | undefined;
@@ -39,7 +49,12 @@ export const runReceiptSweepIfDue = async (now = new Date(), bucket = receiptBuc
     // Never delete unrelated objects or guess at missing ages. Use the exact listed key for
     // deletion, not a decoded variant which might point at a different object.
     const orphans = (page.Contents ?? []).flatMap(({ Key, LastModified, Size = 0 }) => {
-      if (!Key || !LastModified || receiptKey(Key) !== Key) return [];
+      if (!Key || !LastModified) return [];
+      if (isImageKey(Key)) {
+        const isOld = LastModified.getTime() < now.getTime() - IMAGE_GRACE_MS;
+        return isOld && !liveImages.has(Key) ? [Key] : [];
+      }
+      if (receiptKey(Key) !== Key) return [];
       const isRecent = LastModified.getTime() >= cutoff;
       // Too large: no grace period, and not even when attached, since an upload link can still
       // replace the file after it was checked. Attached ones from before that check are kept.

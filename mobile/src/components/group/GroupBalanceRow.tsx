@@ -18,6 +18,7 @@ export interface GroupBalanceRowProps {
     id: number;
     name: string;
     artKey: string | null;
+    image?: string | null;
     publicId: string;
     defaultCurrency: string;
     balances: Record<string, number>;
@@ -42,7 +43,16 @@ export const GroupBalanceRow: React.FC<GroupBalanceRowProps> = ({ group }) => {
 
   const row = (
     <ListRow
-      left={<Avatar group id={group.id} artKey={group.artKey} name={group.name} size={44} />}
+      left={
+        <Avatar
+          group
+          id={group.id}
+          artKey={group.artKey}
+          image={group.image}
+          name={group.name}
+          size={44}
+        />
+      }
       title={group.name}
       subtitle={
         settled

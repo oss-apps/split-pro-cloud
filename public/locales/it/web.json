@@ -406,6 +406,13 @@
     "subscribe_failed": "Impossibile attivare le notifiche",
     "unsubscribe_failed": "Errore durante la disattivazione delle notifiche"
   },
+  "photos": {
+    "choose": "Scegli foto",
+    "limit": "Hai raggiunto il limite di caricamento delle foto. Riprova più tardi.",
+    "paused": "Il caricamento delle foto è in pausa per ora. Riprova più tardi.",
+    "refused": "Impossibile caricare questa foto. Riprova o scegline un’altra.",
+    "remove": "Rimuovi foto"
+  },
   "recurrence": {
     "dont_repeat": "Non ripetere",
     "every_day": "Ogni giorno",

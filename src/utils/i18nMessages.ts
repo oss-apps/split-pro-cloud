@@ -3,6 +3,9 @@ import { format } from 'date-fns';
 import { type TFunction } from 'i18next';
 
 import {
+  PHOTOS_PAUSED_MESSAGE,
+  PHOTO_LIMIT_MESSAGE,
+  PHOTO_REFUSED_MESSAGE,
   RECEIPTS_PAUSED_MESSAGE,
   RECEIPT_DAY_LIMIT_MESSAGE,
   RECEIPT_MONTH_LIMIT_MESSAGE,
@@ -37,6 +40,9 @@ const KNOWN_MESSAGES: Record<string, string> = {
   [RECEIPT_DAY_LIMIT_MESSAGE]: 'errors.receipt_day_limit',
   [RECEIPT_MONTH_LIMIT_MESSAGE]: 'errors.receipt_month_limit',
   [RECEIPTS_PAUSED_MESSAGE]: 'errors.receipts_paused',
+  [PHOTO_REFUSED_MESSAGE]: 'photos.refused',
+  [PHOTO_LIMIT_MESSAGE]: 'photos.limit',
+  [PHOTOS_PAUSED_MESSAGE]: 'photos.paused',
   // Several payers (src/utils/multiPayer.ts and the add form)
   'Paid amounts must add up to the expense amount': 'errors.paid_sum',
   'Choose who paid': 'split.no_payer',

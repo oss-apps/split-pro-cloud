@@ -6,7 +6,7 @@ import { groupArt, paperFace, portraitCut } from '~/utils/paperArt';
 import { paperFaces, thumbnails } from '@/lib/paperAssets';
 import { colors, radii } from '@/theme/tokens';
 
-import { shouldShowImage } from './avatarImage';
+import { imageSource, shouldShowImage } from './avatarImage';
 
 export interface AvatarProps {
   id: number;
@@ -41,7 +41,7 @@ export const Avatar: React.FC<AvatarProps> = ({
   if (shouldShowImage(image, failedImage)) {
     return (
       <Image
-        source={{ uri: image }}
+        source={imageSource(image)}
         style={[styles.base, shape]}
         accessibilityLabel={label}
         onError={() => setFailedImage(image)}

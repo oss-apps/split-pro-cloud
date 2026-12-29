@@ -1,5 +1,6 @@
 import i18n, { type TFunction } from 'i18next';
 
+import { PHOTOS_PAUSED_MESSAGE, PHOTO_LIMIT_MESSAGE, PHOTO_REFUSED_MESSAGE } from '~/lib/constants';
 import {
   DECIMALS_MESSAGE,
   type DefaultSplit,
@@ -17,6 +18,21 @@ import { type LocalDate, describeSchedule, formatScheduleDate, toDbDate } from '
 
 const currentLanguage = () => i18n.language ?? 'en';
 const isEnglish = (language: string) => language.startsWith('en');
+
+/** Why a photo couldn't be saved. */
+export const translatePhotoError = (t: TFunction, error: unknown) => {
+  const message = error instanceof Error ? error.message : '';
+  switch (message) {
+    case PHOTO_REFUSED_MESSAGE:
+      return t('photos.refused');
+    case PHOTO_LIMIT_MESSAGE:
+      return t('photos.limit');
+    case PHOTOS_PAUSED_MESSAGE:
+      return t('photos.paused');
+    default:
+      return message || t('common.something_went_wrong');
+  }
+};
 
 /** "A, B and C". */
 export const formatNames = (t: TFunction, names: string[], language = currentLanguage()) =>

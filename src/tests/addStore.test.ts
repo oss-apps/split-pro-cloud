@@ -21,6 +21,7 @@ const createGroup = (
   name: 'Trip',
   artKey: null,
   artSource: null,
+  image: null,
   userId: me.id,
   defaultCurrency: 'USD',
   createdAt: new Date(0),

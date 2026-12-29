@@ -450,7 +450,7 @@ const circlesOf = async (userId: number, tz: Prisma.Sql, currency: string, range
   const [groups, friends] = await Promise.all([
     db.group.findMany({
       where: { id: { in: groupIds } },
-      select: { id: true, name: true, artKey: true },
+      select: { id: true, name: true, artKey: true, image: true },
     }),
     db.user.findMany({
       where: { id: { in: friendIds } },

@@ -1,7 +1,8 @@
-import { Check, ChevronRight, ImageIcon, Pencil, Shuffle } from 'lucide-react';
+import { useMutation } from '@tanstack/react-query';
+import { Check, ChevronRight, ImageIcon, ImagePlus, Pencil, Shuffle, Trash2 } from 'lucide-react';
 import Image from 'next/image';
 import { useTheme } from 'next-themes';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 
@@ -10,6 +11,7 @@ import { Button } from '~/components/ui/button';
 import { AppDrawer } from '~/components/ui/drawer';
 import { Input } from '~/components/ui/input';
 import { api, type RouterOutputs } from '~/utils/api';
+import { translateMessage } from '~/utils/i18nMessages';
 import {
   groupArt,
   headerColors,
@@ -18,6 +20,8 @@ import {
   paperScrimStops,
   scenes,
 } from '~/utils/paperArt';
+import { GROUP_PHOTO_SIZE, uploadPhoto } from '~/utils/photos';
+import { shrinkPhoto, type ShrunkPhoto } from '~/utils/shrinkPhoto';
 
 type Group = NonNullable<RouterOutputs['group']['getGroupDetails']>;
 
@@ -25,10 +29,12 @@ const paperScrim = `linear-gradient(to bottom, ${paperScrimStops
   .map(({ offset, opacity }) => `rgba(0,0,0,${opacity}) ${offset}`)
   .join(', ')})`;
 
-const Cover = ({ artKey }: { artKey: string }) => {
+const Cover = ({ artKey, photo }: { artKey: string; photo?: string | null }) => {
   const { resolvedTheme } = useTheme();
   const theme = resolvedTheme === 'dark' ? 'dark' : 'light';
-  const url = `${PAPER_ROOT}/headers/${artKey}/${theme}`;
+  const [failed, setFailed] = useState('');
+  const url =
+    photo && photo !== failed ? photo : `${PAPER_ROOT}/headers/${artKey}/${theme}@2x.webp`;
   const [loaded, setLoaded] = useState('');
   return (
     <div
@@ -44,9 +50,9 @@ const Cover = ({ artKey }: { artKey: string }) => {
         loading="eager"
         className="object-cover transition-opacity duration-200 motion-reduce:transition-none"
         style={{ opacity: loaded === url ? 1 : 0 }}
-        src={`${url}@2x.webp`}
+        src={url}
         onLoad={({ currentTarget }) => setLoaded(currentTarget.naturalWidth ? url : '')}
-        onError={() => setLoaded('')}
+        onError={() => (url === photo ? setFailed(url) : setLoaded(''))}
       />
     </div>
   );
@@ -56,7 +62,7 @@ export const GroupCover = ({ group, onInfo }: { group: Group; onInfo: () => void
   const { t } = useTranslation();
   return (
     <div className="relative mx-4 mb-5 aspect-[402/260] max-h-96 w-[calc(100%-2rem)] overflow-hidden rounded-2xl bg-muted">
-      <Cover artKey={groupArt(group)} />
+      <Cover artKey={groupArt(group)} photo={group.image} />
       <div
         className="absolute inset-x-0 bottom-0 flex h-[45%] min-h-[104px] items-end px-4 pb-3 text-white sm:px-5 sm:pb-4"
         style={{ backgroundImage: paperScrim }}
@@ -93,11 +99,14 @@ export const GroupCover = ({ group, onInfo }: { group: Group; onInfo: () => void
 };
 
 export const GroupAppearance = ({ group }: { group: Group }) => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const utils = api.useUtils();
   const [pictureOpen, setPictureOpen] = useState(false);
   const [nameOpen, setNameOpen] = useState(false);
   const [selected, setSelected] = useState(() => groupArt(group));
+  /** The photo shown instead of the picture: the group's own, or one just chosen. */
+  const [photo, setPhoto] = useState<{ url: string; file?: ShrunkPhoto } | null>(null);
+  const fileInput = useRef<HTMLInputElement>(null);
   const [name, setName] = useState(group.name);
   const options = {
     onSuccess: () => {
@@ -107,11 +116,45 @@ export const GroupAppearance = ({ group }: { group: Group }) => {
       void utils.group.getAllGroups.invalidate();
       void utils.group.getAllGroupsWithBalances.invalidate();
     },
-    onError: (error: { message: string }) => {
-      toast.error(error.message);
+    onError: (error: unknown) => {
+      toast.error(translateMessage(t, (error as Error).message, i18n.language));
     },
   };
-  const picture = api.group.setPicture.useMutation(options);
+  const setPicture = api.group.setPicture.useMutation();
+  const getImageUploadUrl = api.group.getImageUploadUrl.useMutation();
+  const setImage = api.group.setImage.useMutation();
+  const picture = useMutation({
+    mutationFn: async () => {
+      const groupId = group.id;
+      if (photo?.file) {
+        const key = await uploadPhoto(photo.file, (file) =>
+          getImageUploadUrl.mutateAsync({ groupId, ...file }),
+        );
+        await setImage.mutateAsync({ groupId, key });
+      } else if (!photo && group.image && selected === groupArt(group)) {
+        await setImage.mutateAsync({ groupId, key: null });
+      } else if (!photo) {
+        await setPicture.mutateAsync({ groupId, artKey: selected });
+      }
+    },
+    ...options,
+  });
+  const choosePhoto = async (file: File | undefined) => {
+    if (!file) return;
+    try {
+      const shrunk = await shrinkPhoto(file, GROUP_PHOTO_SIZE);
+      setPhoto({ url: URL.createObjectURL(shrunk), file: shrunk });
+    } catch (error) {
+      options.onError(error);
+    }
+  };
+  useEffect(() => {
+    if (photo?.file) return () => URL.revokeObjectURL(photo.url);
+  }, [photo]);
+  const choosePicture = (key: string) => {
+    setPhoto(null);
+    setSelected(key);
+  };
   const rename = api.group.rename.useMutation(options);
   return (
     <div className="mb-5 flex flex-wrap gap-2">
@@ -119,7 +162,10 @@ export const GroupAppearance = ({ group }: { group: Group }) => {
         className="h-[85vh]"
         open={pictureOpen}
         onOpenChange={(open) => {
-          if (open) setSelected(groupArt(group));
+          if (open) {
+            setSelected(groupArt(group));
+            setPhoto(group.image ? { url: group.image } : null);
+          }
           setPictureOpen(open);
         }}
         title={t('groups.change_picture')}
@@ -132,19 +178,46 @@ export const GroupAppearance = ({ group }: { group: Group }) => {
         leftAction={t('common.cancel')}
         actionTitle={t('common.save')}
         actionDisabled={picture.isLoading}
-        actionOnClick={() => picture.mutate({ groupId: group.id, artKey: selected })}
+        actionOnClick={() => picture.mutate()}
       >
         <div className="relative h-44 overflow-hidden rounded-xl">
-          <Cover artKey={selected} />
+          <Cover artKey={selected} photo={photo?.url} />
         </div>
-        <Button
-          variant="ghost"
-          className="my-2 w-full text-primary"
-          onClick={() => setSelected((key) => nextLandscape(group.id, key))}
-        >
-          <Shuffle className="mr-2 h-4 w-4" />
-          {t('groups.surprise')}
-        </Button>
+        <div className="my-2 flex">
+          <input
+            ref={fileInput}
+            type="file"
+            accept="image/*"
+            className="hidden"
+            onChange={({ target }) => {
+              void choosePhoto(target.files?.[0]);
+              target.value = '';
+            }}
+          />
+          <Button
+            variant="ghost"
+            className="flex-1 text-primary"
+            onClick={() => fileInput.current?.click()}
+          >
+            <ImagePlus className="mr-2 h-4 w-4" />
+            {t('photos.choose')}
+          </Button>
+          {photo ? (
+            <Button variant="ghost" className="flex-1 text-primary" onClick={() => setPhoto(null)}>
+              <Trash2 className="mr-2 h-4 w-4" />
+              {t('photos.remove')}
+            </Button>
+          ) : (
+            <Button
+              variant="ghost"
+              className="flex-1 text-primary"
+              onClick={() => setSelected((key) => nextLandscape(group.id, key))}
+            >
+              <Shuffle className="mr-2 h-4 w-4" />
+              {t('groups.surprise')}
+            </Button>
+          )}
+        </div>
         <div className="grid grid-cols-4 gap-3 p-1 sm:grid-cols-5">
           {scenes.map(({ key, title }) => (
             <button
@@ -152,12 +225,12 @@ export const GroupAppearance = ({ group }: { group: Group }) => {
               type="button"
               aria-label={title}
               title={title}
-              aria-pressed={selected === key}
-              onClick={() => setSelected(key)}
+              aria-pressed={!photo && selected === key}
+              onClick={() => choosePicture(key)}
               className="relative aspect-square overflow-hidden rounded-xl ring-primary ring-offset-background hover:ring-1 focus-visible:ring-2 aria-pressed:ring-2 aria-pressed:ring-offset-2"
             >
               <PaperThumbnail artKey={key} />
-              {selected === key && (
+              {!photo && selected === key && (
                 <Check className="absolute bottom-1 right-1 h-5 w-5 rounded-full bg-primary p-1 text-primary-foreground" />
               )}
             </button>

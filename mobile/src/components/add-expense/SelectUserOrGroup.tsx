@@ -166,6 +166,7 @@ export const SelectUserOrGroup: React.FC = () => {
                   group
                   id={entry.group.id}
                   artKey={entry.group.artKey}
+                  image={entry.group.image}
                   name={entry.group.name}
                   size={AVATAR_SIZE}
                 />

@@ -406,6 +406,13 @@
     "subscribe_failed": "Tidak dapat berlangganan notifikasi",
     "unsubscribe_failed": "Gagal berhenti berlangganan notifikasi"
   },
+  "photos": {
+    "choose": "Pilih foto",
+    "limit": "Anda telah mencapai batas unggah foto. Coba lagi nanti.",
+    "paused": "Unggah foto sedang dijeda. Coba lagi nanti.",
+    "refused": "Foto ini tidak dapat diunggah. Coba lagi atau pilih foto lain.",
+    "remove": "Hapus foto"
+  },
   "recurrence": {
     "dont_repeat": "Jangan ulangi",
     "every_day": "Setiap hari",

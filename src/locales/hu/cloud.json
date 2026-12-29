@@ -387,5 +387,12 @@
     "list_failed": "Couldn’t load these expenses.",
     "try_again": "Try again",
     "list_truncated": "Showing the newest 300."
+  },
+  "photos": {
+    "choose": "Fotó kiválasztása",
+    "remove": "Fotó eltávolítása",
+    "refused": "Ezt a fotót nem sikerült feltölteni. Próbáld újra, vagy válassz másikat.",
+    "limit": "Elérted a fotófeltöltési korlátot. Próbáld újra később.",
+    "paused": "A fotók feltöltése jelenleg szünetel. Próbáld újra később."
   }
 }

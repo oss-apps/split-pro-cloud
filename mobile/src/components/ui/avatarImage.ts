@@ -3,3 +3,7 @@ export const shouldShowImage = (
   image: string | null | undefined,
   failedImage: string | null,
 ): image is string => !!image && image !== failedImage;
+
+/** Links to uploaded photos are signed again every day. The file stays the same, so keep it. */
+export const imageSource = (uri: string) =>
+  uri.includes('X-Amz-Signature=') ? { uri, cacheKey: uri.split('?')[0] } : { uri };

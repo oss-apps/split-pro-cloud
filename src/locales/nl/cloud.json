@@ -384,5 +384,12 @@
     "list_failed": "Couldn’t load these expenses.",
     "try_again": "Try again",
     "list_truncated": "Showing the newest 300."
+  },
+  "photos": {
+    "choose": "Foto kiezen",
+    "remove": "Foto verwijderen",
+    "refused": "Deze foto kon niet worden geüpload. Probeer het opnieuw of kies een andere.",
+    "limit": "Je hebt de limiet voor het uploaden van foto's bereikt. Probeer het later opnieuw.",
+    "paused": "Het uploaden van foto's is even gepauzeerd. Probeer het later opnieuw."
   }
 }
