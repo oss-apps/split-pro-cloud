@@ -235,7 +235,8 @@
       "add_note": "Ajouter une note",
       "send_note": "Envoyer la note",
       "delete_note": "Supprimer la note",
-      "delete_note_title": "Supprimer cette note ?"
+      "delete_note_title": "Supprimer cette note ?",
+      "note_limit": "Trop de notes ajoutées. Réessaie plus tard."
     },
     "details": "Détails",
     "done": "Terminé",

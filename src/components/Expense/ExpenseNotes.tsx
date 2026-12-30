@@ -5,7 +5,7 @@ import { toast } from 'sonner';
 
 import { NOTE_MAX_LENGTH } from '~/lib/constants';
 import { type RouterOutputs, api } from '~/utils/api';
-import { dateLocale, formatDayMonthYear } from '~/utils/i18nMessages';
+import { dateLocale, formatDayMonthYear, translateMessage } from '~/utils/i18nMessages';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -23,8 +23,8 @@ import { Textarea } from '../ui/textarea';
 
 type Expense = Pick<
   RouterOutputs['user']['getExpenseDetails'],
-  'id' | 'deletedAt' | 'expenseNotes' | 'canAddNote'
-> & { group: { archivedAt: Date | null } | null };
+  'id' | 'expenseNotes' | 'canAddNote'
+>;
 
 const useRefreshNotes = () => {
   const utils = api.useUtils();
@@ -42,20 +42,23 @@ export const ExpenseNotes: React.FC<{ expense: Expense; userId: number }> = ({
 }) => {
   const { t } = useTranslation();
   const { expenseNotes: notes, canAddNote } = expense;
-  // Like the expense itself, read-only once it's deleted or its group is archived
-  const isOpen = !expense.deletedAt && !expense.group?.archivedAt;
 
   if (!notes.length && !canAddNote) {
     return null;
   }
 
   return (
-    <section className="mx-6 mt-8 border-t pt-6 lg:pb-6" data-testid="expense-notes">
+    <section className="mx-6 mt-8 border-t pb-6 pt-6" data-testid="expense-notes">
       <h2 className="font-medium">{t('expense.notes')}</h2>
       {notes.length ? (
         <RowList as="ul" className="mt-4 gap-5">
           {notes.map((note) => (
-            <Note key={note.id} note={note} isYou={userId === note.createdById} isOpen={isOpen} />
+            <Note
+              key={note.id}
+              note={note}
+              isYou={userId === note.createdById}
+              canChange={canAddNote}
+            />
           ))}
         </RowList>
       ) : null}
@@ -67,8 +70,8 @@ export const ExpenseNotes: React.FC<{ expense: Expense; userId: number }> = ({
 const Note: React.FC<{
   note: Expense['expenseNotes'][number];
   isYou: boolean;
-  isOpen: boolean;
-}> = ({ note, isYou, isOpen }) => {
+  canChange: boolean;
+}> = ({ note, isYou, canChange }) => {
   const { t, i18n } = useTranslation();
   const refresh = useRefreshNotes();
   const deleteNote = api.user.deleteExpenseNote.useMutation({ onSuccess: refresh });
@@ -90,7 +93,7 @@ const Note: React.FC<{
           {note.note}
         </p>
       </div>
-      {isYou && isOpen ? (
+      {isYou && canChange ? (
         <AlertDialog>
           <AlertDialogTrigger asChild>
             <Button
@@ -131,7 +134,7 @@ const Note: React.FC<{
 };
 
 const AddNote: React.FC<{ expenseId: string }> = ({ expenseId }) => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [text, setText] = useState('');
   const refresh = useRefreshNotes();
   const addNote = api.user.addExpenseNote.useMutation({ onSuccess: refresh });
@@ -144,7 +147,10 @@ const AddNote: React.FC<{ expenseId: string }> = ({ expenseId }) => {
     }
     addNote.mutate(
       { expenseId, note },
-      { onSuccess: () => setText(''), onError: (error) => toast.error(error.message) },
+      {
+        onSuccess: () => setText(''),
+        onError: (error) => toast.error(translateMessage(t, error.message, i18n.language)),
+      },
     );
   };
 

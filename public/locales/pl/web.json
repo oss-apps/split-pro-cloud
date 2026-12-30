@@ -257,6 +257,7 @@
     "edited_by": "Edytowane przez: {name}, {date}",
     "friend_owes_you": "{friend} ma do oddania Tobie {amount}",
     "list_title": "Wydatki",
+    "note_limit": "Dodano zbyt wiele notatek. Spróbuj ponownie później.",
     "notes": "Notatki",
     "nothing": "Nic",
     "payers_many": "{actor, select, you {Ty i {count, plural, one {# inna osoba} few {# inne osoby} many {# innych osób} other {# innej osoby}} płacicie {amount}} other {{name} i {count, plural, one {# inna osoba} few {# inne osoby} many {# innych osób} other {# innej osoby}} płacą {amount}}}",

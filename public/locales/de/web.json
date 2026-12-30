@@ -257,6 +257,7 @@
     "edited_by": "Von {name} bearbeitet am {date}",
     "friend_owes_you": "{friend} schuldet dir {amount}",
     "list_title": "Ausgaben",
+    "note_limit": "Zu viele Notizen hinzugefügt. Versuche es später noch einmal.",
     "notes": "Notizen",
     "nothing": "Nichts",
     "payers_many": "{actor, select, you {Du und {count, plural, one {# weitere Person} other {# weitere Personen}} habt {amount} bezahlt} other {{name} und {count, plural, one {# weitere Person} other {# weitere Personen}} haben {amount} bezahlt}}",

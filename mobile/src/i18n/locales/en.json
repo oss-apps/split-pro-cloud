@@ -627,7 +627,8 @@
       "add_note": "Add a note",
       "send_note": "Send note",
       "delete_note": "Delete note",
-      "delete_note_title": "Delete this note?"
+      "delete_note_title": "Delete this note?",
+      "note_limit": "Too many notes added. Try again later."
     },
     "recurring": {
       "paused": "Paused",

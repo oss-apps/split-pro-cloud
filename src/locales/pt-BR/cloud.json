@@ -102,7 +102,8 @@
     "add_note": "Adicionar uma nota",
     "send_note": "Enviar nota",
     "delete_note": "Excluir nota",
-    "delete_note_title": "Excluir esta nota?"
+    "delete_note_title": "Excluir esta nota?",
+    "note_limit": "Muitas notas adicionadas. Tente de novo mais tarde."
   },
   "feedback": {
     "too_long": "O feedback deve ter no máximo 5000 caracteres"

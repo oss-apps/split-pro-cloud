@@ -257,6 +257,7 @@
     "edited_by": "Redigerad av {name} den {date}",
     "friend_owes_you": "{friend} är skyldig dig {amount}",
     "list_title": "Utgifter",
+    "note_limit": "För många anteckningar har lagts till. Försök igen senare.",
     "notes": "Anteckningar",
     "nothing": "Inget",
     "payers_many": "{actor, select, you {Du och {count, plural, one {# annan} other {# andra}} betalade {amount}} other {{name} och {count, plural, one {# annan} other {# andra}} betalade {amount}}}",

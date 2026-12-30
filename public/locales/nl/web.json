@@ -257,6 +257,7 @@
     "edited_by": "Aangepast door {name} op {date}",
     "friend_owes_you": "{friend} is je {amount} verschuldigd",
     "list_title": "Uitgaven",
+    "note_limit": "Te veel notities toegevoegd. Probeer het later opnieuw.",
     "notes": "Notities",
     "nothing": "Niets",
     "payers_many": "{actor, select, you {Jij en {count, plural, one {# ander} other {# anderen}} betaalden {amount}} other {{name} en {count, plural, one {# ander} other {# anderen}} betaalden {amount}}}",

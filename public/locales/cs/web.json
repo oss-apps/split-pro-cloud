@@ -257,6 +257,7 @@
     "edited_by": "Upraveno: {name}, {date}",
     "friend_owes_you": "{friend} vám dluží {amount}",
     "list_title": "Výdaje",
+    "note_limit": "Přidáno příliš mnoho poznámek. Zkus to později.",
     "notes": "Poznámky",
     "nothing": "Nic",
     "payers_many": "{actor, select, you {Vy a {count, plural, one {# další} few {# další} many {# dalšího} other {# dalších}}: zaplaceno {amount}} other {{name} a {count, plural, one {# další} few {# další} many {# dalšího} other {# dalších}}: zaplaceno {amount}}}",

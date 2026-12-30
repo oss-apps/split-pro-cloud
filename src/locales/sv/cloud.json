@@ -102,7 +102,8 @@
     "add_note": "Lägg till en anteckning",
     "send_note": "Skicka anteckning",
     "delete_note": "Ta bort anteckning",
-    "delete_note_title": "Ta bort anteckningen?"
+    "delete_note_title": "Ta bort anteckningen?",
+    "note_limit": "För många anteckningar har lagts till. Försök igen senare."
   },
   "feedback": {
     "too_long": "Feedback får vara högst 5000 tecken"

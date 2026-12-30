@@ -102,7 +102,8 @@
     "add_note": "Tambahkan catatan",
     "send_note": "Kirim catatan",
     "delete_note": "Hapus catatan",
-    "delete_note_title": "Hapus catatan ini?"
+    "delete_note_title": "Hapus catatan ini?",
+    "note_limit": "Terlalu banyak catatan ditambahkan. Coba lagi nanti."
   },
   "feedback": {
     "too_long": "Masukan maksimal 5000 karakter"

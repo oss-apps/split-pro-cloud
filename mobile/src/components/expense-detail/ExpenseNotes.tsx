@@ -1,15 +1,22 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Keyboard, Platform, Pressable, StyleSheet, View } from 'react-native';
+import {
+  Keyboard,
+  Platform,
+  Pressable,
+  StyleSheet,
+  type TextInputInstance,
+  View,
+} from 'react-native';
 
-import { NOTE_MAX_LENGTH } from '~/lib/constants';
+import { NOTE_LIMIT_MESSAGE, NOTE_MAX_LENGTH } from '~/lib/constants';
 
 import { Avatar, Icon, Input, Section, Spinner, Text, icons, toast } from '@/components/ui';
 import { type RouterOutputs, api } from '@/lib/api';
 import { formatDateTime } from '@/lib/dates';
 import { confirmAction } from '@/lib/dialogs';
 import { haptics } from '@/lib/haptics';
-import { runGuarded } from '@/lib/submitGuard';
+import { getErrorMessage, runGuarded } from '@/lib/submitGuard';
 import { useSubmitGuard } from '@/lib/useSubmitGuard';
 import { colors, layout, spacing } from '@/theme/tokens';
 
@@ -52,8 +59,8 @@ const RowButton: React.FC<{
 const NoteRow: React.FC<{
   note: Expense['expenseNotes'][number];
   isYou: boolean;
-  isOpen: boolean;
-}> = ({ note, isYou, isOpen }) => {
+  canChange: boolean;
+}> = ({ note, isYou, canChange }) => {
   const { t } = useTranslation();
   const deleteNote = api.user.deleteExpenseNote.useMutation({ onSuccess: useRefreshNotes() });
   const author = note.createdBy;
@@ -86,7 +93,7 @@ const NoteRow: React.FC<{
         <Text selectable>{note.note}</Text>
         <Text variant="footnote">{formatDateTime(note.createdAt)}</Text>
       </View>
-      {isYou && isOpen ? (
+      {isYou && canChange ? (
         <RowButton
           icon={icons.trash}
           label={t('expense.detail.delete_note')}
@@ -106,6 +113,7 @@ const AddNote: React.FC<{ expenseId: string; onTyping: (isTyping: boolean) => vo
 }) => {
   const { t } = useTranslation();
   const [text, setText] = useState('');
+  const inputRef = useRef<TextInputInstance>(null);
   const addNote = api.user.addExpenseNote.useMutation({ onSuccess: useRefreshNotes() });
   // Covers taps before the button re-renders with the spinner
   const submitGuard = useSubmitGuard();
@@ -120,13 +128,18 @@ const AddNote: React.FC<{ expenseId: string; onTyping: (isTyping: boolean) => vo
         Keyboard.dismiss();
         return false;
       },
-      (error) => toast.error(error instanceof Error ? error.message : String(error)),
+      (error) => {
+        const message = getErrorMessage(error, t('common.something_went_wrong'));
+        toast.error(NOTE_LIMIT_MESSAGE === message ? t('expense.detail.note_limit') : message);
+      },
     );
 
   return (
     <View style={styles.add}>
-      <View style={styles.field}>
+      {/* The padding is here, so long text scrolls inside it; tapping it types too. */}
+      <Pressable accessible={false} style={styles.field} onPress={() => inputRef.current?.focus()}>
         <Input
+          ref={inputRef}
           inline
           multiline
           placeholder={t('expense.detail.add_note')}
@@ -139,7 +152,7 @@ const AddNote: React.FC<{ expenseId: string; onTyping: (isTyping: boolean) => vo
           onBlur={() => onTyping(false)}
           style={styles.input}
         />
-      </View>
+      </Pressable>
       <View style={styles.send}>
         <RowButton
           icon={icons.sendFill}
@@ -164,8 +177,6 @@ export const ExpenseNotes: React.FC<{
 }> = ({ expense, userId, onTyping }) => {
   const { t } = useTranslation();
   const { expenseNotes: notes, canAddNote } = expense;
-  // Like the expense itself, read-only once it's deleted or its group is archived
-  const isOpen = !expense.deletedAt && !expense.group?.archivedAt;
 
   if (!notes.length && !canAddNote) {
     return null;
@@ -174,7 +185,12 @@ export const ExpenseNotes: React.FC<{
   return (
     <Section prominent dividerInset={64} header={t('expense.detail.notes')}>
       {notes.map((note) => (
-        <NoteRow key={note.id} note={note} isYou={userId === note.createdById} isOpen={isOpen} />
+        <NoteRow
+          key={note.id}
+          note={note}
+          isYou={userId === note.createdById}
+          canChange={canAddNote}
+        />
       ))}
       {canAddNote ? <AddNote key="add" expenseId={expense.id} onTyping={onTyping} /> : null}
     </Section>
@@ -206,10 +222,18 @@ const styles = StyleSheet.create({
     alignItems: 'flex-end',
   },
   send: { height: layout.rowMinHeight, justifyContent: 'center' },
-  field: { flex: 1 },
+  field: {
+    flex: 1,
+    minHeight: layout.rowMinHeight,
+    justifyContent: 'center',
+    // Like a ListRow
+    paddingVertical: Platform.select({ ios: 11, default: spacing[3] }),
+  },
   input: {
-    maxHeight: 160,
-    paddingTop: spacing[3],
-    paddingBottom: spacing[3],
+    minHeight: 0,
+    // Seven whole lines on iOS
+    maxHeight: 142,
+    paddingTop: 0,
+    paddingBottom: 0,
   },
 });

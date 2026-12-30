@@ -16,3 +16,4 @@ export const PHOTOS_PAUSED_MESSAGE = 'Photo uploads are paused for now. Try agai
 
 /** An expense note, trimmed. */
 export const NOTE_MAX_LENGTH = 500;
+export const NOTE_LIMIT_MESSAGE = 'Too many notes added. Try again later.';

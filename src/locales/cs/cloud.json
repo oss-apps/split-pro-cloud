@@ -102,7 +102,8 @@
     "add_note": "Přidat poznámku",
     "send_note": "Odeslat poznámku",
     "delete_note": "Smazat poznámku",
-    "delete_note_title": "Smazat tuto poznámku?"
+    "delete_note_title": "Smazat tuto poznámku?",
+    "note_limit": "Přidáno příliš mnoho poznámek. Zkus to později."
   },
   "feedback": {
     "too_long": "Zpětná vazba může mít nejvýše 5000 znaků"

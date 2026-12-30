@@ -231,7 +231,8 @@
       "add_note": "Notitie toevoegen",
       "send_note": "Notitie versturen",
       "delete_note": "Notitie verwijderen",
-      "delete_note_title": "Deze notitie verwijderen?"
+      "delete_note_title": "Deze notitie verwijderen?",
+      "note_limit": "Te veel notities toegevoegd. Probeer het later opnieuw."
     },
     "details": "Details",
     "done": "Klaar",

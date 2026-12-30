@@ -615,7 +615,7 @@ export const userRouter = createTRPCRouter({
     .input(z.object({ expenseId: z.string(), note: z.string().trim().min(1).max(NOTE_MAX_LENGTH) }))
     .mutation(({ input, ctx }) => addExpenseNote(ctx.session.user.id, input.expenseId, input.note)),
 
-  /** Your own note. */
+  /** Your own note, while you can edit the expense. */
   deleteExpenseNote: protectedProcedure
     .input(z.object({ noteId: z.string() }))
     .mutation(({ input, ctx }) => deleteExpenseNote(ctx.session.user.id, input.noteId)),

@@ -102,7 +102,8 @@
     "add_note": "Jegyzet hozzáadása",
     "send_note": "Jegyzet küldése",
     "delete_note": "Jegyzet törlése",
-    "delete_note_title": "Törlöd ezt a jegyzetet?"
+    "delete_note_title": "Törlöd ezt a jegyzetet?",
+    "note_limit": "Túl sok jegyzetet adtál hozzá. Próbáld újra később."
   },
   "feedback": {
     "too_long": "A visszajelzés legfeljebb 5000 karakter lehet"

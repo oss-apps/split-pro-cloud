@@ -257,6 +257,7 @@
     "edited_by": "Diedit oleh {name} pada {date}",
     "friend_owes_you": "{friend} berutang {amount} kepada Anda",
     "list_title": "Pengeluaran",
+    "note_limit": "Terlalu banyak catatan ditambahkan. Coba lagi nanti.",
     "notes": "Catatan",
     "nothing": "Tidak ada",
     "payers_many": "{actor, select, you {Anda dan {count, plural, other {# orang lainnya}} membayar {amount}} other {{name} dan {count, plural, other {# orang lainnya}} membayar {amount}}}",

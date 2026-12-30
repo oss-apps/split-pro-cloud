@@ -109,14 +109,17 @@ void test('expense notes', { skip: !databaseUrl }, async (t) => {
     await assert.rejects(add(cy, groupExpense), { code: 'FORBIDDEN' });
   });
 
-  await t.test('someone who left the group still reads, but cannot add', async () => {
+  await t.test('someone who left the group still reads, but changes nothing', async () => {
+    const { id: noteId } = await add(ben, groupExpense, 'Mine');
     const membership = { groupId_userId: { groupId: group.id, userId: ben.id } };
     await db.groupUser.delete({ where: membership });
     const details = await as(ben).user.getExpenseDetails({ expenseId: groupExpense });
-    assert.equal(details.expenseNotes.length, 1);
+    assert.equal(details.expenseNotes.at(-1)?.note, 'Mine');
     assert.equal(details.canAddNote, false);
     await assert.rejects(add(ben, groupExpense), { code: 'FORBIDDEN' });
+    await assert.rejects(as(ben).user.deleteExpenseNote({ noteId }), { code: 'FORBIDDEN' });
     await db.groupUser.create({ data: membership.groupId_userId });
+    await as(ben).user.deleteExpenseNote({ noteId });
   });
 
   await t.test('notes are trimmed, not empty, and at most 500 characters', async () => {
@@ -134,6 +137,15 @@ void test('expense notes', { skip: !databaseUrl }, async (t) => {
     assert.ok((await read(ben, friendExpense)).includes('Oops'));
     await as(ana).user.deleteExpenseNote({ noteId });
     assert.ok(!(await read(ben, friendExpense)).includes('Oops'));
+  });
+
+  await t.test('60 notes an hour per person', async () => {
+    const key = `expense-note-add:1h:${ben.id}`;
+    await db.rateLimit.update({ where: { key }, data: { count: 59 } });
+    await add(ben, friendExpense, 'Last one');
+    await assert.rejects(add(ben, friendExpense, 'One more'), { code: 'TOO_MANY_REQUESTS' });
+    assert.equal((await read(ben, friendExpense)).at(-1), 'Last one');
+    await add(ana, friendExpense, 'Not me');
   });
 
   await t.test('an archived group is read-only', async () => {
