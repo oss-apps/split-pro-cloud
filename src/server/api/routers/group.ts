@@ -19,6 +19,7 @@ import {
 import { assertCanSaveGroupExpense } from '../services/accessControl';
 import { clientKeySchema, saveExpenseOnce } from '../services/saveExpenseOnce';
 import { MAX_EXPENSE_PEOPLE, MAX_MEMBERS_PER_ADD } from '../inputLimits';
+import { canAddNote, notesInclude } from '../services/expenseNotes';
 import { addMembersIn, createGroupIn, prepareGroupUpdate, updateGroup } from '../services/groups';
 import {
   imageUploadInput,
@@ -306,7 +307,7 @@ export const groupRouter = createTRPCRouter({
               user: true,
             },
           },
-          expenseNotes: true,
+          expenseNotes: notesInclude,
           addedByUser: true,
           paidByUser: true,
           deletedByUser: true,
@@ -320,7 +321,10 @@ export const groupRouter = createTRPCRouter({
         throw new TRPCError({ code: 'NOT_FOUND', message: 'Expense not found' });
       }
 
-      return withSignedReceipt(await withKnownPhotos(ctx.session.user.id, expense));
+      return withSignedReceipt({
+        ...(await withKnownPhotos(ctx.session.user.id, expense)),
+        canAddNote: await canAddNote(ctx.session.user.id, expense),
+      });
     }),
 
   getGroupDetails: groupProcedure.query(async ({ input, ctx }) => {

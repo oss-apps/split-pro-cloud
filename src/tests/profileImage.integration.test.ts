@@ -128,6 +128,8 @@ void test('profile photos', { skip: !process.env.TEST_DATABASE_URL }, async (t) 
       ],
     });
 
+    await as(dee).user.addExpenseNote({ expenseId, note: 'Mine' });
+
     const range = { period: 'month', timeZone: 'UTC' } as const;
     /** The pictures of Ana, then Dee, everywhere an expense brings them to someone. */
     const seenBy = async (user: typeof ana) => {

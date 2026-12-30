@@ -20,6 +20,12 @@ import {
   canViewExpense,
   deleteFriendship,
 } from '../services/accessControl';
+import {
+  addExpenseNote,
+  canAddNote,
+  deleteExpenseNote,
+  notesInclude,
+} from '../services/expenseNotes';
 import { addFriendsByEmail } from '../services/groups';
 import { clientKeySchema, saveExpenseOnce } from '../services/saveExpenseOnce';
 import { TRPCError } from '@trpc/server';
@@ -34,7 +40,7 @@ import {
 } from '../services/images';
 import { issueReceiptUpload } from '../services/receiptUploads';
 import { receiptBaseUrl, withSignedReceipt } from '~/server/storage';
-import { FILE_SIZE_LIMIT } from '~/lib/constants';
+import { FILE_SIZE_LIMIT, NOTE_MAX_LENGTH } from '~/lib/constants';
 import { sendInviteEmail } from '~/server/mailer';
 import { getPushEndpoint, isValidPushSubscription, pushNotification } from '~/server/notification';
 import { DEVICE_PLATFORMS, isValidExpoPushToken } from '~/utils/expoPush';
@@ -436,7 +442,7 @@ export const userRouter = createTRPCRouter({
               user: true,
             },
           },
-          expenseNotes: true,
+          expenseNotes: notesInclude,
           addedByUser: true,
           paidByUser: true,
           deletedByUser: true,
@@ -453,6 +459,7 @@ export const userRouter = createTRPCRouter({
       return withSignedReceipt({
         ...(await withKnownPhotos(ctx.session.user.id, expense)),
         group: expense.group && withMemberImage(expense.group),
+        canAddNote: await canAddNote(ctx.session.user.id, expense),
       });
     }),
 
@@ -602,6 +609,16 @@ export const userRouter = createTRPCRouter({
 
       await deleteExpense(input.expenseId, ctx.session.user.id);
     }),
+
+  /** For anyone who can edit the expense. */
+  addExpenseNote: protectedProcedure
+    .input(z.object({ expenseId: z.string(), note: z.string().trim().min(1).max(NOTE_MAX_LENGTH) }))
+    .mutation(({ input, ctx }) => addExpenseNote(ctx.session.user.id, input.expenseId, input.note)),
+
+  /** Your own note. */
+  deleteExpenseNote: protectedProcedure
+    .input(z.object({ noteId: z.string() }))
+    .mutation(({ input, ctx }) => deleteExpenseNote(ctx.session.user.id, input.noteId)),
 
   submitFeedback: protectedProcedure.input(submitFeedbackInput).mutation(async ({ input, ctx }) => {
     const { id } = await submitFeedback(

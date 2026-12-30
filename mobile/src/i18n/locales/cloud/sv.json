@@ -226,7 +226,12 @@
       "share_received": "Mottaget",
       "view_receipt": "Visa kvitto",
       "you_get_back": "Du får tillbaka {{amount}}",
-      "you_name": "{{name}} (du)"
+      "you_name": "{{name}} (du)",
+      "notes": "Anteckningar",
+      "add_note": "Lägg till en anteckning",
+      "send_note": "Skicka anteckning",
+      "delete_note": "Ta bort anteckning",
+      "delete_note_title": "Ta bort anteckningen?"
     },
     "details": "Detaljer",
     "done": "Klar",

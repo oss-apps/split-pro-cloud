@@ -97,7 +97,12 @@
       "EXACT": "Rozdělit přesnými částkami",
       "PERCENTAGE": "Rozdělit procentuálně",
       "SHARE": "Rozdělit podle podílů"
-    }
+    },
+    "notes": "Poznámky",
+    "add_note": "Přidat poznámku",
+    "send_note": "Odeslat poznámku",
+    "delete_note": "Smazat poznámku",
+    "delete_note_title": "Smazat tuto poznámku?"
   },
   "feedback": {
     "too_long": "Zpětná vazba může mít nejvýše 5000 znaků"

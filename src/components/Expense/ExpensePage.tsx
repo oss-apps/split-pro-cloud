@@ -13,6 +13,7 @@ import { AppDrawer, Drawer, DrawerContent, DrawerTrigger } from '../ui/drawer';
 import { CategoryIcons } from '../ui/categoryIcons';
 import { Banknote } from 'lucide-react';
 import { env } from '~/env';
+import { ExpenseNotes } from './ExpenseNotes';
 import { ExpenseRecurringRule } from './RecurringRule';
 import { orderPayers } from '~/utils/multiPayer';
 import { translatePayersPaid } from '~/utils/payerText';
@@ -26,7 +27,7 @@ type ExpenseDetailsProps = {
     paidByUser: User;
     deletedByUser: User | null;
     updatedByUser: User | null;
-  };
+  } & React.ComponentProps<typeof ExpenseNotes>['expense'];
   storagePublicUrl?: string;
 };
 
@@ -233,6 +234,7 @@ const ExpenseDetails: React.FC<ExpenseDetailsProps> = ({ user, expense, storageP
           })}
         </RowList>
       ) : null}
+      <ExpenseNotes expense={expense} userId={user.id} />
     </div>
   );
 };

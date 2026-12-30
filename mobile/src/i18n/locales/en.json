@@ -622,7 +622,12 @@
       "receipt": "Receipt",
       "deleted_title": "Deleted",
       "not_involved_title": "You're not in this expense",
-      "not_involved_description": "You can see it because you're in the group. It doesn't change your balances."
+      "not_involved_description": "You can see it because you're in the group. It doesn't change your balances.",
+      "notes": "Notes",
+      "add_note": "Add a note",
+      "send_note": "Send note",
+      "delete_note": "Delete note",
+      "delete_note_title": "Delete this note?"
     },
     "recurring": {
       "paused": "Paused",

@@ -230,7 +230,12 @@
       "share_received": "Recibido",
       "view_receipt": "Ver recibo",
       "you_get_back": "Recuperás {{amount}}",
-      "you_name": "{{name}} (vos)"
+      "you_name": "{{name}} (vos)",
+      "notes": "Notas",
+      "add_note": "Agregá una nota",
+      "send_note": "Enviar nota",
+      "delete_note": "Eliminar nota",
+      "delete_note_title": "¿Eliminar esta nota?"
     },
     "details": "Detalles",
     "done": "Listo",

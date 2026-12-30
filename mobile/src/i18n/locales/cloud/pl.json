@@ -237,7 +237,12 @@
       "share_received": "Otrzymał(a)",
       "view_receipt": "Zobacz paragon",
       "you_get_back": "Odzyskujesz {{amount}}",
-      "you_name": "{{name}} (Ty)"
+      "you_name": "{{name}} (Ty)",
+      "notes": "Notatki",
+      "add_note": "Dodaj notatkę",
+      "send_note": "Wyślij notatkę",
+      "delete_note": "Usuń notatkę",
+      "delete_note_title": "Usunąć tę notatkę?"
     },
     "details": "Szczegóły",
     "done": "Gotowe",

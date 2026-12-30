@@ -232,7 +232,12 @@
       "share_received": "Ricevuto",
       "view_receipt": "Vedi ricevuta",
       "you_get_back": "Ricevi indietro {{amount}}",
-      "you_name": "{{name}} (tu)"
+      "you_name": "{{name}} (tu)",
+      "notes": "Note",
+      "add_note": "Aggiungi una nota",
+      "send_note": "Invia nota",
+      "delete_note": "Elimina nota",
+      "delete_note_title": "Eliminare questa nota?"
     },
     "details": "Dettagli",
     "done": "Fine",

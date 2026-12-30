@@ -226,7 +226,12 @@
       "share_received": "Ontvangen",
       "view_receipt": "Bonnetje bekijken",
       "you_get_back": "Je krijgt {{amount}} terug",
-      "you_name": "{{name}} (jij)"
+      "you_name": "{{name}} (jij)",
+      "notes": "Notities",
+      "add_note": "Notitie toevoegen",
+      "send_note": "Notitie versturen",
+      "delete_note": "Notitie verwijderen",
+      "delete_note_title": "Deze notitie verwijderen?"
     },
     "details": "Details",
     "done": "Klaar",

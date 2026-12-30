@@ -408,6 +408,8 @@ model ExpenseNote {
     createdAt   DateTime @default(now())
     createdBy   User     @relation(fields: [createdById], references: [id], onDelete: Cascade)
     expense     Expense  @relation(fields: [expenseId], references: [id], onDelete: Cascade)
+
+    @@index([expenseId])
 }
 
 model PushNotification {

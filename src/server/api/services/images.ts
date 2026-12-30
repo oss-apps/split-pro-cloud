@@ -166,14 +166,17 @@ export const withKnownPhotos = async <
     paidByUser: Pictured;
     deletedByUser: Pictured;
     updatedByUser: Pictured;
+    expenseNotes: { createdBy: NonNullable<Pictured> }[];
   },
 >(
   callerId: number,
   expense: T,
 ): Promise<T> => {
-  const { expenseParticipants, addedByUser, paidByUser, deletedByUser, updatedByUser } = expense;
+  const { expenseParticipants, expenseNotes } = expense;
+  const { addedByUser, paidByUser, deletedByUser, updatedByUser } = expense;
   const show = await knownPhotosFor(callerId, [
     ...expenseParticipants.map(({ user }) => user),
+    ...expenseNotes.map(({ createdBy }) => createdBy),
     addedByUser,
     paidByUser,
     deletedByUser,
@@ -182,6 +185,7 @@ export const withKnownPhotos = async <
   return {
     ...expense,
     expenseParticipants: expenseParticipants.map((row) => ({ ...row, user: show(row.user) })),
+    expenseNotes: expenseNotes.map((note) => ({ ...note, createdBy: show(note.createdBy) })),
     addedByUser: show(addedByUser),
     paidByUser: show(paidByUser),
     deletedByUser: show(deletedByUser),

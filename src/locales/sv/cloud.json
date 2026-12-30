@@ -97,7 +97,12 @@
       "EXACT": "Dela med exakta belopp",
       "PERCENTAGE": "Dela i procent",
       "SHARE": "Dela efter delar"
-    }
+    },
+    "notes": "Anteckningar",
+    "add_note": "Lägg till en anteckning",
+    "send_note": "Skicka anteckning",
+    "delete_note": "Ta bort anteckning",
+    "delete_note_title": "Ta bort anteckningen?"
   },
   "feedback": {
     "too_long": "Feedback får vara högst 5000 tecken"

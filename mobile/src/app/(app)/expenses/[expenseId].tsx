@@ -1,7 +1,16 @@
 import { useIsPreview, useLocalSearchParams } from 'expo-router';
-import React, { useState } from 'react';
+import { useHeaderHeight } from 'expo-router/react-navigation';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Platform, RefreshControl, ScrollView, StyleSheet } from 'react-native';
+import {
+  Keyboard,
+  KeyboardAvoidingView,
+  Platform,
+  RefreshControl,
+  ScrollView,
+  type ScrollViewInstance,
+  StyleSheet,
+} from 'react-native';
 
 import { useCurrentUser } from '@/components/expense';
 import { ExpenseDetails } from '@/components/expense-detail/ExpenseDetails';
@@ -38,8 +47,21 @@ export const ExpenseDetail: React.FC<{ expenseId: string }> = ({ expenseId }) =>
   const pane = usePaneNavigation();
   const afterClose = useToastAfterClose();
   const paneInsets = usePaneInsets();
-  // In a right pane nothing hides the spinner of a refetch in the background: show it for a pull.
+  const headerHeight = useHeaderHeight();
+  // Only for a pull, not for a refetch in the background (e.g. after adding a note).
   const [pulled, setPulled] = useState(false);
+  // The note field is at the end and grows as you type: keep all of it above the keyboard.
+  const scrollRef = useRef<ScrollViewInstance>(null);
+  const isTypingNote = useRef(false);
+  const showNoteField = useCallback(() => {
+    if (isTypingNote.current) {
+      scrollRef.current?.scrollToEnd();
+    }
+  }, []);
+  useEffect(() => {
+    const shown = Keyboard.addListener('keyboardDidShow', showNoteField);
+    return () => shown.remove();
+  }, [showNoteField]);
   const utils = api.useUtils();
   const userId = useCurrentUser()?.id;
   const expenseQuery = api.user.getExpenseDetails.useQuery({ expenseId });
@@ -121,7 +143,15 @@ export const ExpenseDetail: React.FC<{ expenseId: string }> = ({ expenseId }) =>
 
   const content = (() => {
     if (shown && undefined !== userId) {
-      return <ExpenseDetails expense={shown} userId={userId} />;
+      return (
+        <ExpenseDetails
+          expense={shown}
+          userId={userId}
+          onTypingNote={(isTyping) => {
+            isTypingNote.current = isTyping;
+          }}
+        />
+      );
     }
 
     if (expenseQuery.isError) {
@@ -139,30 +169,51 @@ export const ExpenseDetail: React.FC<{ expenseId: string }> = ({ expenseId }) =>
     return <FullScreenSpinner grouped />;
   })();
 
+  const screen = (
+    // Scrolls under the transparent header (overrides the layout's opaque header)
+    <ScrollView
+      ref={scrollRef}
+      onLayout={showNoteField}
+      onContentSizeChange={showNoteField}
+      style={styles.screen}
+      contentContainerStyle={[
+        styles.content,
+        pane.inPane ? { paddingTop: paneInsets.top, paddingBottom: paneInsets.bottom } : null,
+        // iPad: a readable column, centered.
+        isPad ? styles.readable : null,
+      ]}
+      automaticallyAdjustKeyboardInsets
+      keyboardShouldPersistTaps="handled"
+      keyboardDismissMode="interactive"
+      contentInsetAdjustmentBehavior={pane.inPane ? 'never' : 'automatic'}
+      refreshControl={
+        <RefreshControl
+          refreshing={pulled}
+          onRefresh={() => {
+            setPulled(true);
+            void expenseQuery.refetch().finally(() => setPulled(false));
+          }}
+        />
+      }
+    >
+      {content}
+    </ScrollView>
+  );
+
   return (
     <>
-      {/* Scrolls under the transparent header (overrides the layout's opaque header) */}
-      <ScrollView
-        style={styles.screen}
-        contentContainerStyle={[
-          styles.content,
-          pane.inPane ? { paddingTop: paneInsets.top, paddingBottom: paneInsets.bottom } : null,
-          // iPad: a readable column, centered.
-          isPad ? styles.readable : null,
-        ]}
-        contentInsetAdjustmentBehavior={pane.inPane ? 'never' : 'automatic'}
-        refreshControl={
-          <RefreshControl
-            refreshing={pane.inPane ? pulled : expenseQuery.isRefetching}
-            onRefresh={() => {
-              setPulled(true);
-              void expenseQuery.refetch().finally(() => setPulled(false));
-            }}
-          />
-        }
-      >
-        {content}
-      </ScrollView>
+      {'android' === Platform.OS ? (
+        // Edge to edge, the window doesn't resize for the keyboard. iOS insets the scroll view.
+        <KeyboardAvoidingView
+          style={styles.fill}
+          behavior="padding"
+          keyboardVerticalOffset={headerHeight}
+        >
+          {screen}
+        </KeyboardAvoidingView>
+      ) : (
+        screen
+      )}
       {!isPreview && actions.length ? <HeaderActions actions={actions} /> : null}
       <PaneTitle label={t('screens.expense')} />
     </>
@@ -170,6 +221,7 @@ export const ExpenseDetail: React.FC<{ expenseId: string }> = ({ expenseId }) =>
 };
 
 const styles = StyleSheet.create({
+  fill: { flex: 1 },
   screen: {
     flex: 1,
     backgroundColor: colors.groupedBackground,

@@ -97,7 +97,12 @@
       "EXACT": "Dividi per importi esatti",
       "PERCENTAGE": "Dividi per percentuale",
       "SHARE": "Dividi per condivisioni"
-    }
+    },
+    "notes": "Note",
+    "add_note": "Aggiungi una nota",
+    "send_note": "Invia nota",
+    "delete_note": "Elimina nota",
+    "delete_note_title": "Eliminare questa nota?"
   },
   "feedback": {
     "too_long": "Il feedback deve avere al massimo 5000 caratteri"
