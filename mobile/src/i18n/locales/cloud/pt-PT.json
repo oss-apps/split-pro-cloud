@@ -234,7 +234,13 @@
       "share_received": "Recebeu",
       "view_receipt": "Ver recibo",
       "you_get_back": "Recebes de volta {{amount}}",
-      "you_name": "{{name}} (tu)"
+      "you_name": "{{name}} (tu)",
+      "notes": "Notas",
+      "add_note": "Adicionar uma nota",
+      "send_note": "Enviar nota",
+      "delete_note": "Eliminar nota",
+      "delete_note_title": "Eliminar esta nota?",
+      "note_limit": "Demasiadas notas adicionadas. Tenta novamente mais tarde."
     },
     "details": "Detalhes",
     "done": "Concluído",

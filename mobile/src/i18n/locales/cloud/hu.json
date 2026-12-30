@@ -229,7 +229,13 @@
       "share_received": "Kapott",
       "view_receipt": "Bizonylat megtekintése",
       "you_get_back": "Visszakapsz: {{amount}}",
-      "you_name": "{{name}} (te)"
+      "you_name": "{{name}} (te)",
+      "notes": "Jegyzetek",
+      "add_note": "Jegyzet hozzáadása",
+      "send_note": "Jegyzet küldése",
+      "delete_note": "Jegyzet törlése",
+      "delete_note_title": "Törlöd ezt a jegyzetet?",
+      "note_limit": "Túl sok jegyzetet adtál hozzá. Próbáld újra később."
     },
     "details": "Részletek",
     "done": "Kész",

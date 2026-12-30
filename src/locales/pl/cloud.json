@@ -97,7 +97,13 @@
       "EXACT": "Podziel dokładnymi kwotami",
       "PERCENTAGE": "Podziel procentowo",
       "SHARE": "Podziel według udziałów"
-    }
+    },
+    "notes": "Notatki",
+    "add_note": "Dodaj notatkę",
+    "send_note": "Wyślij notatkę",
+    "delete_note": "Usuń notatkę",
+    "delete_note_title": "Usunąć tę notatkę?",
+    "note_limit": "Dodano zbyt wiele notatek. Spróbuj ponownie później."
   },
   "feedback": {
     "too_long": "Opinia może mieć maksymalnie 5000 znaków"

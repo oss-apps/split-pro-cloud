@@ -97,7 +97,13 @@
       "EXACT": "Splitsen op exacte bedragen",
       "PERCENTAGE": "Splitsen op percentage",
       "SHARE": "Splitsen op aandelen"
-    }
+    },
+    "notes": "Notities",
+    "add_note": "Notitie toevoegen",
+    "send_note": "Notitie versturen",
+    "delete_note": "Notitie verwijderen",
+    "delete_note_title": "Deze notitie verwijderen?",
+    "note_limit": "Te veel notities toegevoegd. Probeer het later opnieuw."
   },
   "feedback": {
     "too_long": "Feedback mag maximaal 5000 tekens lang zijn"

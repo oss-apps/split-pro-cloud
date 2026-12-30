@@ -230,7 +230,13 @@
       "share_received": "Reçu",
       "view_receipt": "Voir le reçu",
       "you_get_back": "Tu récupères {{amount}}",
-      "you_name": "{{name}} (toi)"
+      "you_name": "{{name}} (toi)",
+      "notes": "Notes",
+      "add_note": "Ajouter une note",
+      "send_note": "Envoyer la note",
+      "delete_note": "Supprimer la note",
+      "delete_note_title": "Supprimer cette note ?",
+      "note_limit": "Trop de notes ajoutées. Réessaie plus tard."
     },
     "details": "Détails",
     "done": "Terminé",

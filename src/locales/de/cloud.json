@@ -97,7 +97,13 @@
       "EXACT": "Nach genauen Beträgen aufteilen",
       "PERCENTAGE": "Nach Prozent aufteilen",
       "SHARE": "Nach Anteilen aufteilen"
-    }
+    },
+    "notes": "Notizen",
+    "add_note": "Notiz hinzufügen",
+    "send_note": "Notiz senden",
+    "delete_note": "Notiz löschen",
+    "delete_note_title": "Diese Notiz löschen?",
+    "note_limit": "Zu viele Notizen hinzugefügt. Versuche es später noch einmal."
   },
   "feedback": {
     "too_long": "Feedback darf höchstens 5000 Zeichen lang sein"

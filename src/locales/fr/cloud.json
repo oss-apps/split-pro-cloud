@@ -97,7 +97,13 @@
       "EXACT": "Répartir par montants exacts",
       "PERCENTAGE": "Répartir par pourcentage",
       "SHARE": "Répartir par parts"
-    }
+    },
+    "notes": "Notes",
+    "add_note": "Ajouter une note",
+    "send_note": "Envoyer la note",
+    "delete_note": "Supprimer la note",
+    "delete_note_title": "Supprimer cette note ?",
+    "note_limit": "Trop de notes ajoutées. Réessaie plus tard."
   },
   "feedback": {
     "too_long": "Le feedback doit faire au maximum 5000 caractères"

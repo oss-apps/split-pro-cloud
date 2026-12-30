@@ -26,6 +26,7 @@ import { compactMoney, compactSignedMoney } from '@/lib/money';
 import { balanceColor, colors, radii, spacing } from '@/theme/tokens';
 
 import { type DetailUser, type ParticipantLine, getParticipantLines } from './expenseDetail';
+import { ExpenseNotes } from './ExpenseNotes';
 import { type ListedExpense } from './listedExpense';
 import { ReceiptRow } from './ReceiptImage';
 import { ExpenseRecurringRule } from './RecurringRule';
@@ -124,10 +125,11 @@ const ShareRow: React.FC<{
  * The expense like a Wallet transaction: a header, then inset-grouped sections. Until its details
  * are loaded, what a list knows about it, with a spinner where the rest will come.
  */
-export const ExpenseDetails: React.FC<{ expense: Expense | ListedExpense; userId: number }> = ({
-  expense: shown,
-  userId,
-}) => {
+export const ExpenseDetails: React.FC<{
+  expense: Expense | ListedExpense;
+  userId: number;
+  onTypingNote: (isTyping: boolean) => void;
+}> = ({ expense: shown, userId, onTypingNote }) => {
   const { t } = useTranslation();
   const details = 'addedByUser' in shown ? shown : undefined;
   // A list that doesn't have everyone's share has you in it.
@@ -339,6 +341,8 @@ export const ExpenseDetails: React.FC<{ expense: Expense | ListedExpense; userId
           <ReceiptRow fileKey={details.fileKey} />
         </Section>
       ) : null}
+
+      {details ? <ExpenseNotes expense={details} userId={userId} onTyping={onTypingNote} /> : null}
 
       {details ? (
         <View style={styles.footer}>

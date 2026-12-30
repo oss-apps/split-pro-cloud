@@ -237,7 +237,13 @@
       "share_received": "Přijato",
       "view_receipt": "Zobrazit účtenku",
       "you_get_back": "Dostanete zpět {{amount}}",
-      "you_name": "{{name}} (vy)"
+      "you_name": "{{name}} (vy)",
+      "notes": "Poznámky",
+      "add_note": "Přidat poznámku",
+      "send_note": "Odeslat poznámku",
+      "delete_note": "Smazat poznámku",
+      "delete_note_title": "Smazat tuto poznámku?",
+      "note_limit": "Přidáno příliš mnoho poznámek. Zkus to později."
     },
     "details": "Podrobnosti",
     "done": "Hotovo",

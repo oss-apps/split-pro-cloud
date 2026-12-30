@@ -226,7 +226,13 @@
       "share_received": "Erhalten",
       "view_receipt": "Beleg ansehen",
       "you_get_back": "Du bekommst {{amount}} zurück",
-      "you_name": "{{name}} (du)"
+      "you_name": "{{name}} (du)",
+      "notes": "Notizen",
+      "add_note": "Notiz hinzufügen",
+      "send_note": "Notiz senden",
+      "delete_note": "Notiz löschen",
+      "delete_note_title": "Diese Notiz löschen?",
+      "note_limit": "Zu viele Notizen hinzugefügt. Versuche es später noch einmal."
     },
     "details": "Details",
     "done": "Fertig",

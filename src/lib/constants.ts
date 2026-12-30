@@ -13,3 +13,7 @@ export const IMAGE_SIZE_LIMIT = 2 * 1024 * 1024;
 export const PHOTO_REFUSED_MESSAGE = "Couldn't upload this photo. Try again or choose another one.";
 export const PHOTO_LIMIT_MESSAGE = "You've reached the photo upload limit. Try again later.";
 export const PHOTOS_PAUSED_MESSAGE = 'Photo uploads are paused for now. Try again later.';
+
+/** An expense note, trimmed. */
+export const NOTE_MAX_LENGTH = 500;
+export const NOTE_LIMIT_MESSAGE = 'Too many notes added. Try again later.';
