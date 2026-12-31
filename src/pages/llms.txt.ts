@@ -32,7 +32,7 @@ const buildLlmsTxt = () =>
     '- Several people can pay for one expense. Enter what each of them paid.',
     '- Settle up inside a group, or with a friend in one currency.',
     '- Receipt photos on any expense.',
-    '- On the web: notes on an expense, and your own photos for groups and your profile.',
+    '- Notes on an expense, and your own photos for groups and your profile.',
     `- Native apps for iPhone (${IOS_APP_STORE_URL}) and Android (${ANDROID_PLAY_STORE_URL}). The web app works in any browser, so friends do not need to download anything. SplitPro sends a notification when someone adds an expense.`,
     '- Friends are added by email and see their balances when they sign in with that email.',
     '- Built-in Splitwise import: brings over friends with their current balances, and groups with their members, from a Splitwise JSON backup. It does not import past expenses.',

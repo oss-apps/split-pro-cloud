@@ -39,7 +39,7 @@ Here is what matters when picking a replacement, followed by the main options.
 - Equal, percentage, shares, exact amount, and adjustment splits.
 - 119 currencies, with balances kept per currency.
 - Recurring expenses, multiple payers on one expense, default group splits, receipt photos (up to 5 MB), and push notifications.
-- Expense notes and your own group and profile photos on the web.
+- Expense notes and your own group and profile photos.
 - Native apps for [iPhone](https://apps.apple.com/app/id6829118222) and [Android](https://play.google.com/store/apps/details?id=app.splitpro), plus the web app at splitpro.app, or [self-host it from GitHub](https://github.com/oss-apps/split-pro).
 - [Quick Split](/split) for a single trip or dinner, with no account.
 - A [REST API](/docs) and an [MCP server](/docs/connect) for Claude, ChatGPT (some plans only), and other AI assistants.
@@ -74,20 +74,20 @@ A shared Google Sheet costs nothing and has no limits. It works fine for two peo
 <div role="region" aria-label="Feature comparison" tabindex="0" style="overflow-x: auto">
 <div style="min-width: 48rem">
 
-| Feature                           | Splitwise                                        | SplitPro                               | Tricount                  | Spliit                    | Kittysplit                                      |
-| --------------------------------- | ------------------------------------------------ | -------------------------------------- | ------------------------- | ------------------------- | ----------------------------------------------- |
-| Price                             | Free, with paid Pro                              | Free                                   | Free                      | Free                      | Free up to 9 people; one-time upgrade per group |
-| Expenses per day                  | 4 on free, unlimited on Pro                      | Unlimited                              | Unlimited                 | Unlimited                 | Unlimited                                       |
-| Ongoing groups without an account | No                                               | No, only a one-off Quick Split         | Yes                       | Yes                       | Yes                                             |
-| Uneven splits                     | Exact, percentage, shares, adjustments, itemized | Exact, percentage, shares, adjustments | Exact, percentage, shares | Exact, percentage, shares | Exact, percentage, shares                       |
-| Simplified debts in groups        | Yes                                              | Not yet, only in Quick Split           | Yes                       | Yes                       | Yes                                             |
-| Multiple payers on one expense    | Yes                                              | Yes                                    | Not listed                | Not listed                | Not listed                                      |
-| Recurring expenses                | Yes                                              | Yes                                    | No                        | Yes, in beta on the web   | Not listed                                      |
-| Receipt photos                    | Yes; scanning is Pro                             | Yes, no scanning                       | Yes                       | Yes, with scanning        | Paid upgrade                                    |
-| Multiple currencies               | Yes; conversion is Pro                           | Yes, no conversion                     | Yes, with conversion      | Yes, with conversion      | Paid upgrade, with conversion                   |
-| Offline entry                     | Yes                                              | No                                     | Yes                       | Not listed                | Not listed                                      |
-| Platforms                         | iPhone, Android, web                             | iPhone, Android, web                   | iPhone, Android           | iPhone, web               | iPhone, Android, web                            |
-| Open source                       | No                                               | Yes                                    | No                        | Yes                       | Not listed                                      |
+| Feature                           | Splitwise                                                      | SplitPro                               | Tricount                  | Spliit                    | Kittysplit                                      |
+| --------------------------------- | -------------------------------------------------------------- | -------------------------------------- | ------------------------- | ------------------------- | ----------------------------------------------- |
+| Price                             | Free, with paid Pro                                            | Free                                   | Free                      | Free                      | Free up to 9 people; one-time upgrade per group |
+| Expenses per day                  | 4 on free, unlimited on Pro                                    | Unlimited                              | Unlimited                 | Unlimited                 | Unlimited                                       |
+| Ongoing groups without an account | No                                                             | No, only a one-off Quick Split         | Yes                       | Yes                       | Yes                                             |
+| Uneven splits                     | Exact, percentage, shares, adjustments, itemized               | Exact, percentage, shares, adjustments | Exact, percentage, shares | Exact, percentage, shares | Exact, percentage, shares                       |
+| Simplified debts in groups        | Yes                                                            | Not yet, only in Quick Split           | Yes                       | Yes                       | Yes                                             |
+| Multiple payers on one expense    | Yes                                                            | Yes                                    | Not listed                | Not listed                | Not listed                                      |
+| Recurring expenses                | Yes                                                            | Yes                                    | No                        | Yes, in beta on the web   | Not listed                                      |
+| Receipt photos                    | Yes, with scanning (Pro, or free with Itemize where available) | Yes, no scanning                       | Yes                       | Yes, with scanning        | Paid upgrade                                    |
+| Multiple currencies               | Yes; conversion is Pro                                         | Yes, no conversion                     | Yes, with conversion      | Yes, with conversion      | Paid upgrade, with conversion                   |
+| Offline entry                     | Yes                                                            | No                                     | Yes                       | Not listed                | Not listed                                      |
+| Platforms                         | iPhone, Android, web                                           | iPhone, Android, web                   | iPhone, Android           | iPhone, web               | iPhone, Android, web                            |
+| Open source                       | No                                                             | Yes                                    | No                        | Yes                       | Not listed                                      |
 
 </div>
 </div>

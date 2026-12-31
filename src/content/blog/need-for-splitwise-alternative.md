@@ -51,7 +51,7 @@ Adding expenses in SplitPro is still free, with no daily limit. Here is more of 
 - **Quick Split.** [Split one trip or dinner](/split) without an account. Add names and expenses, then share one link.
 - **Recurring expenses.** Set rent or a subscription to repeat, and SplitPro adds it each time.
 - **Multiple payers.** When several people paid for something, enter what each of them put in.
-- **Receipts, notes and photos.** Attach a receipt photo to an expense. On the web, you can also add notes to an expense and use your own photo for a group or your profile.
+- **Receipts, notes and photos.** Attach a receipt photo to an expense. You can also add notes to an expense and use your own photo for a group or your profile.
 - **Claude and ChatGPT.** [Connect an AI assistant](/docs/connect) over MCP, then ask it to add an expense or tell you who owes you. ChatGPT only allows this on some plans.
 
 <picture>
