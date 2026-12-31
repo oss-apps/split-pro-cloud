@@ -22,7 +22,7 @@ _Checked December 10, 2026 against Tricount's website and app store listings. Sp
 | Cost                          | Free                                          | Free                                      |
 | Daily expense limit           | None                                          | None                                      |
 | Account needed                | Free account; quick split needs none          | Can start without signing up              |
-| Split types                   | Equal, percentage, shares, exact, adjustments | Exact, percentage, shares                 |
+| Split types                   | Equal, percentage, shares, exact, adjustments | Equal, exact, percentage, shares          |
 | Recurring expenses            | Yes                                           | No (add each bill manually)               |
 | Currencies                    | 119, balances kept per currency               | Multiple, with conversion to one currency |
 | Offline entry                 | No                                            | Yes                                       |
