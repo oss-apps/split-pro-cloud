@@ -12,6 +12,7 @@ import {
   Check,
   ChevronLeft,
   DoorOpen,
+  QrCode,
   Share,
   Archive,
   ArchiveRestore,
@@ -23,6 +24,8 @@ import { AppDrawer } from '~/components/ui/drawer';
 import { UserAvatar } from '~/components/ui/avatar';
 import NoMembers from '~/components/group/NoMembers';
 import AddMembers from '~/components/group/AddMembers';
+import { InviteQrCode } from '~/components/group/InviteQrCode';
+import { useInviteLink } from '~/components/group/useInviteLink';
 import { translatePayersPaid } from '~/utils/payerText';
 import { toSignedUIString, toUIString } from '~/utils/numbers';
 import { SHARE_TONE_CLASS, getNetForUser, getNetShareLabel } from '~/utils/expenseLabels';
@@ -78,33 +81,10 @@ const BalancePage: NextPageWithUser = ({ user }) => {
   );
   const expenseSearch = useExpenseSearch(expensesQuery.data, getExpensePeople);
 
-  const [isInviteCopied, setIsInviteCopied] = useState(false);
+  const { shareInvite, isCopied: isInviteCopied } = useInviteLink(groupDetailQuery.data);
   const [infoOpen, setInfoOpen] = useState(false);
   const [showArchiveTrigger, setShowArchiveTrigger] = useState(false);
   const [showLeaveTrigger, setShowLeaveTrigger] = useState(false);
-
-  async function inviteMembers() {
-    if (!groupDetailQuery.data) return;
-    const inviteLink =
-      window.location.origin + '/join-group?groupId=' + groupDetailQuery.data.publicId;
-
-    if (navigator.share) {
-      navigator
-        .share({
-          title: t('group.invite_title', { name: groupDetailQuery.data.name }),
-          text: t('group.invite_text'),
-          url: inviteLink,
-        })
-        .then(() => console.log('Successful share'))
-        .catch((error) => console.log('Error sharing', error));
-    } else {
-      await navigator.clipboard.writeText(inviteLink);
-      setIsInviteCopied(true);
-      setTimeout(() => {
-        setIsInviteCopied(false);
-      }, 2000);
-    }
-  }
 
   const isAdmin = groupDetailQuery.data?.userId === user.id;
   const isArchived = !!groupDetailQuery.data?.archivedAt;
@@ -405,21 +385,21 @@ const BalancePage: NextPageWithUser = ({ user }) => {
                   members={groupDetailQuery.data.groupUsers.map((gu) => gu.user)}
                 />
               ) : null}
-              <Button size="sm" className="gap-1 text-sm" variant="secondary">
-                {groupDetailQuery.data ? (
-                  <AddMembers
-                    group={groupDetailQuery.data}
-                    enableSendingInvites={enableSendingInvites}
-                  >
+              {groupDetailQuery.data ? (
+                <AddMembers
+                  group={groupDetailQuery.data}
+                  enableSendingInvites={enableSendingInvites}
+                >
+                  <Button size="sm" className="gap-1 text-sm lg:w-[180px]" variant="secondary">
                     <UserPlus className="h-4 w-4 text-muted-foreground" /> {t('group.add_members')}
-                  </AddMembers>
-                ) : null}
-              </Button>
+                  </Button>
+                </AddMembers>
+              ) : null}
               <Button
                 size="sm"
                 className="gap-1 text-sm lg:w-[180px]"
                 variant="secondary"
-                onClick={inviteMembers}
+                onClick={() => void shareInvite()}
               >
                 {isInviteCopied ? (
                   <>
@@ -431,6 +411,18 @@ const BalancePage: NextPageWithUser = ({ user }) => {
                   </>
                 )}
               </Button>
+              {groupDetailQuery.data ? (
+                <InviteQrCode group={groupDetailQuery.data}>
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    aria-label={t('group.show_qr')}
+                    title={t('group.show_qr')}
+                  >
+                    <QrCode className="h-4 w-4 text-muted-foreground" />
+                  </Button>
+                </InviteQrCode>
+              ) : null}
             </div>
           </motion.div>
         )}

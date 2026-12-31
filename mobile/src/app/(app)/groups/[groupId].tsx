@@ -21,6 +21,7 @@ import { ExpenseListItem, useCurrentUser } from '@/components/expense';
 import { canChangeExpense } from '@/components/expense-detail/expenseDetail';
 import { ArchivedNotice } from '@/components/group/ArchivedNotice';
 import { GroupBalances, GroupSummary } from '@/components/group/GroupSummary';
+import { InviteQrSheet } from '@/components/group/InviteQrSheet';
 import { NoMembers } from '@/components/group/NoMembers';
 import { shareInviteLink } from '@/components/group/invite';
 import {
@@ -72,6 +73,7 @@ export const GroupDetail: React.FC<{ groupId: number }> = ({ groupId }) => {
   const insets = useSafeAreaInsets();
   const side = useSideInsets();
   const [refreshing, setRefreshing] = useState(false);
+  const [showingQr, setShowingQr] = useState(false);
 
   const { query: groupQuery, group, notFound } = useGroupDetails(groupId);
   const expensesQuery = api.group.getExpenses.useQuery(
@@ -172,6 +174,11 @@ export const GroupDetail: React.FC<{ groupId: number }> = ({ groupId }) => {
                         icon: icons.share,
                         onPress: () => void shareInviteLink(group, t),
                       },
+                      {
+                        label: t('groups.show_qr'),
+                        icon: icons.qrCode,
+                        onPress: () => setShowingQr(true),
+                      },
                     ]),
                 ...exit.actions.map((action) => ({
                   label: action.label,
@@ -264,7 +271,9 @@ export const GroupDetail: React.FC<{ groupId: number }> = ({ groupId }) => {
       />
     </View>
   );
-  const noMembers = hasNoMembers ? <NoMembers group={group} /> : null;
+  const noMembers = hasNoMembers ? (
+    <NoMembers group={group} onShowQr={() => setShowingQr(true)} />
+  ) : null;
   const balancesList =
     1 === segment &&
     !hasNoMembers &&
@@ -409,6 +418,7 @@ export const GroupDetail: React.FC<{ groupId: number }> = ({ groupId }) => {
       ) : (
         list
       )}
+      <InviteQrSheet group={group} visible={showingQr} onClose={() => setShowingQr(false)} />
     </>
   );
 };

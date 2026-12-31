@@ -3,6 +3,7 @@ import { format } from 'date-fns';
 import { type TFunction } from 'i18next';
 
 import {
+  INVITE_LIMIT_MESSAGE,
   NOTE_LIMIT_MESSAGE,
   PHOTOS_PAUSED_MESSAGE,
   PHOTO_LIMIT_MESSAGE,
@@ -42,6 +43,7 @@ const KNOWN_MESSAGES: Record<string, string> = {
   [RECEIPT_MONTH_LIMIT_MESSAGE]: 'errors.receipt_month_limit',
   [RECEIPTS_PAUSED_MESSAGE]: 'errors.receipts_paused',
   [NOTE_LIMIT_MESSAGE]: 'expense.note_limit',
+  [INVITE_LIMIT_MESSAGE]: 'errors.invite_limit',
   [PHOTO_REFUSED_MESSAGE]: 'photos.refused',
   [PHOTO_LIMIT_MESSAGE]: 'photos.limit',
   [PHOTOS_PAUSED_MESSAGE]: 'photos.paused',

@@ -20,13 +20,15 @@ import { toast } from 'sonner';
 import { env } from '~/env';
 import { isStorageConfigured } from '~/server/storage';
 import { useTranslation } from 'react-i18next';
+import { translateMessage } from '~/utils/i18nMessages';
 
 const AddMembers: React.FC<{
   enableSendingInvites: boolean;
   group: Group & { groupUsers: Array<GroupUser> };
+  /** The button that opens it. */
   children: React.ReactNode;
 }> = ({ group, children, enableSendingInvites }) => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [open, setOpen] = useState(false);
   const [userIds, setUserIds] = useState<Record<number, boolean>>({});
   const [inputValue, setInputValue] = useState('');
@@ -92,12 +94,17 @@ const AddMembers: React.FC<{
   function onAddEmailClick(invite = false) {
     if (isEmail.success) {
       addFriendMutation.mutate(
-        { email: inputValue.toLowerCase(), sendInviteEmail: invite },
+        { email: inputValue.toLowerCase(), sendInviteEmail: invite, groupId: group.id },
         {
           onSuccess: (user) => {
             onSave({ ...userIds, [user.id]: true });
           },
-          onError: () => toast.error(t('add.invite_failed')),
+          onError: (error) =>
+            toast.error(
+              'TOO_MANY_REQUESTS' === error.data?.code
+                ? translateMessage(t, error.message, i18n.language)
+                : t('add.invite_failed'),
+            ),
         },
       );
     }
@@ -105,9 +112,7 @@ const AddMembers: React.FC<{
 
   return (
     <AppDrawer
-      trigger={
-        <div className="flex items-center justify-center gap-2 lg:w-[180px]">{children}</div>
-      }
+      trigger={children}
       onTriggerClick={() => setOpen(true)}
       title={t('group.add_members')}
       leftAction={t('common.cancel')}
@@ -138,9 +143,7 @@ const AddMembers: React.FC<{
           <div>
             {enableSendingInvites ? (
               <div className="mt-1 text-negative">{t('add.invite_warning')}</div>
-            ) : (
-              <div>{t('add.invite_disabled')}</div>
-            )}
+            ) : null}
 
             <div className="flex justify-center gap-4">
               {enableSendingInvites && (
@@ -164,6 +167,9 @@ const AddMembers: React.FC<{
                 {isEmail.success ? t('add.add_to_splitpro') : t('group.enter_valid_email')}
               </Button>
             </div>
+            <p className="mt-3 text-center text-sm text-muted-foreground">
+              {t('group.add_no_email')}
+            </p>
           </div>
         )}
         <div className="mt-4 flex flex-col gap-4">

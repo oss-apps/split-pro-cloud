@@ -406,11 +406,18 @@
     "archive_confirm": "Gearchiveerde groepen zijn verborgen in je lijst. Je kunt ze altijd weer uit het archief halen. Saldi veranderen niet.",
     "cannot_archive": "De groep kan pas worden gearchiveerd als iedereen het saldo heeft vereffend",
     "archived_notice": "Deze groep is gearchiveerd. Haal hem uit het archief om uitgaven toe te voegen of te wijzigen.",
-    "archived_groups": "Gearchiveerde groepen"
+    "archived_groups": "Gearchiveerde groepen",
+    "show_qr": "QR-code tonen",
+    "scan_to_join": "Scan om mee te doen",
+    "qr_hint": "Richt de camera van een andere telefoon op deze code.",
+    "add_by_email": "Toevoegen op naam of e-mail",
+    "add_no_email": "Als je iemand aan SplitPro toevoegt, krijgt diegene geen e-mail.",
+    "invite_message": "Word lid van de groep om uitgaven te delen en te zien wie wat schuldig is."
   },
   "invite": {
     "send": "Uitnodiging sturen",
-    "warning": "Stuur alleen uitnodigingen naar echte e-mailadressen, gebruik anders Toevoegen aan SplitPro. Accounts die uitnodigingen misbruiken worden geblokkeerd."
+    "warning": "Stuur alleen uitnodigingen naar echte e-mailadressen, gebruik anders Toevoegen aan SplitPro. Accounts die uitnodigingen misbruiken worden geblokkeerd.",
+    "limit": "Je hebt de limiet voor uitnodigingsmails bereikt, dus deze persoon is niet toegevoegd. Probeer het later opnieuw of voeg diegene toe zonder e-mail te sturen."
   },
   "notifications": {
     "denied_message": "Sta notificaties voor SplitPro toe in Instellingen.",

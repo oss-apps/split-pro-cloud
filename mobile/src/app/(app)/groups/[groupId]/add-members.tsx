@@ -5,6 +5,8 @@ import { useTranslation } from 'react-i18next';
 import { SectionList, StyleSheet, View } from 'react-native';
 import { z } from 'zod';
 
+import { INVITE_LIMIT_MESSAGE } from '~/lib/constants';
+
 import { getPersonName } from '@/components/expense';
 import { useGroupDetails, useGroupIdParam } from '@/components/group/useGroupDetails';
 import { useToastAfterClose } from '@/components/ui/useToastAfterClose';
@@ -77,8 +79,10 @@ const AddMembers = () => {
     return true;
   };
 
-  const showError = (error: unknown) =>
-    toast.error(getErrorMessage(error, t('common.something_went_wrong')));
+  const showError = (error: unknown) => {
+    const message = getErrorMessage(error, t('common.something_went_wrong'));
+    toast.error(INVITE_LIMIT_MESSAGE === message ? t('invite.limit') : message);
+  };
 
   // Guarded so a second tap before the next render is ignored. Any failure makes Done work again.
   const save = (userIds: number[]) =>
@@ -188,6 +192,7 @@ const AddMembers = () => {
         const user = await inviteFriendMutation.mutateAsync({
           email: inviteEmail,
           sendInviteEmail,
+          groupId,
         });
         void utils.user.getFriends.invalidate();
         return addMembers([...selected, user.id]);
@@ -197,7 +202,13 @@ const AddMembers = () => {
   };
 
   const emailActions = email.success ? (
-    <Section footer={invitesEnabled ? t('invite.warning') : undefined}>
+    <Section
+      footer={
+        invitesEnabled
+          ? `${t('groups.add_no_email')}\n\n${t('invite.warning')}`
+          : t('groups.add_no_email')
+      }
+    >
       {invitesEnabled ? (
         <ListRow
           left={<Icon name={icons.mail} color={colors.tint} />}

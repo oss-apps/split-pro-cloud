@@ -205,7 +205,8 @@
     "no_other_person": "Add at least one person to split with.",
     "receipt_day_limit": "You've reached today's receipt upload limit. Try again tomorrow.",
     "receipt_month_limit": "You've reached this month's receipt upload limit. Try again later.",
-    "receipts_paused": "Receipt uploads are paused for now. Try again later."
+    "receipts_paused": "Receipt uploads are paused for now. Try again later.",
+    "invite_limit": "You've reached the limit for invite emails, so they weren't added. Try again later, or add them without sending an email."
   },
   "categories": {
     "general": "General",
@@ -406,8 +407,8 @@
     "member_percentage": "{name} percentage",
     "member_shares": "{name} shares",
     "remove_default_split": "Remove default split",
-    "invite_title": "Join to {name} in Splitpro",
-    "invite_text": "Join to the group and you can add, manage expenses, and track your balances",
+    "invite_title": "Join {name} on SplitPro",
+    "invite_text": "Join the group to split expenses and see who owes what.",
     "page_title": "Group outstanding balances",
     "statistics": "Group statistics",
     "total_expenses": "Total expenses",
@@ -432,7 +433,12 @@
     "archive_confirm_title": "Archive this group?",
     "archive_confirm": "Archived groups are hidden from your list. You can unarchive them anytime. Balances don't change.",
     "cannot_archive": "Can't archive the group until everyone settles up the balance",
-    "archived_notice": "This group is archived. Unarchive it to add or change expenses."
+    "archived_notice": "This group is archived. Unarchive it to add or change expenses.",
+    "show_qr": "Show QR code",
+    "scan_to_join": "Scan to join",
+    "qr_hint": "Point another phone's camera at this code.",
+    "add_by_email": "Add by name or email",
+    "add_no_email": "Adding someone to SplitPro doesn't send them an email."
   },
   "import": {
     "error": "Error importing file",
@@ -628,5 +634,11 @@
     "refused": "Couldn't upload this photo. Try again or choose another one.",
     "limit": "You've reached the photo upload limit. Try again later.",
     "paused": "Photo uploads are paused for now. Try again later."
+  },
+  "join": {
+    "title": "You're invited to a group",
+    "line": "SplitPro keeps track of shared expenses and who owes whom.",
+    "button": "Join group",
+    "free": "Join free in your browser. No app download needed."
   }
 }

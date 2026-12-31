@@ -81,7 +81,8 @@
     "no_other_person": "Lägg till minst en person att dela med.",
     "receipt_day_limit": "Du har nått dagens gräns för kvitton. Försök igen i morgon.",
     "receipt_month_limit": "Du har nått månadens gräns för kvitton. Försök igen senare.",
-    "receipts_paused": "Uppladdning av kvitton är pausad just nu. Försök igen senare."
+    "receipts_paused": "Uppladdning av kvitton är pausad just nu. Försök igen senare.",
+    "invite_limit": "Du har nått gränsen för inbjudningsmejl, så personen lades inte till. Försök igen senare eller lägg till dem utan att skicka ett mejl."
   },
   "expense": {
     "delete_failed": "Det gick inte att radera utgiften",
@@ -133,7 +134,13 @@
     "set_default_split": "Ställ in standarddelning",
     "share_count": "{count, plural, one {# del} other {# delar}}",
     "unarchive": "Avarkivera",
-    "unarchive_group": "Avarkivera grupp"
+    "unarchive_group": "Avarkivera grupp",
+    "show_qr": "Visa QR-kod",
+    "scan_to_join": "Skanna för att gå med",
+    "qr_hint": "Rikta en annan telefons kamera mot den här koden.",
+    "add_by_email": "Lägg till med namn eller mejl",
+    "add_no_email": "När du lägger till någon i SplitPro skickas inget mejl till dem.",
+    "invite_text": "Gå med i gruppen för att dela utgifter och se vem som är skyldig vad."
   },
   "groups": {
     "change_picture": "Byt bild",
@@ -397,5 +404,11 @@
     "refused": "Det gick inte att ladda upp fotot. Försök igen eller välj ett annat.",
     "limit": "Du har nått gränsen för uppladdning av foton. Försök igen senare.",
     "paused": "Uppladdning av foton är pausad just nu. Försök igen senare."
+  },
+  "join": {
+    "title": "Du är inbjuden till en grupp",
+    "line": "SplitPro håller koll på delade utgifter och vem som är skyldig vem.",
+    "button": "Gå med i gruppen",
+    "free": "Gå med gratis i webbläsaren. Du behöver inte ladda ner någon app."
   }
 }

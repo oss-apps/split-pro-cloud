@@ -1,8 +1,11 @@
 import { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { INVITE_LIMIT_MESSAGE } from '~/lib/constants';
+
 import { toast } from '@/components/ui';
 import { api } from '@/lib/api';
+import { getErrorMessage } from '@/lib/submitGuard';
 import { inviteParticipant } from '@/store/addExpenseStore';
 
 /**
@@ -18,7 +21,8 @@ export const useInviteFriend = () => {
     (email: string, sendInviteEmail = false) => {
       inviteParticipant(email, (value) => mutateAsync({ email: value, sendInviteEmail })).catch(
         (error: unknown) => {
-          toast.error(error instanceof Error ? error.message : t('expense.invite_failed'));
+          const message = getErrorMessage(error, t('expense.invite_failed'));
+          toast.error(INVITE_LIMIT_MESSAGE === message ? t('invite.limit') : message);
         },
       );
     },

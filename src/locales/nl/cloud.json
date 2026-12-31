@@ -81,7 +81,8 @@
     "no_other_person": "Voeg minstens één persoon toe om mee te delen.",
     "receipt_day_limit": "Je hebt de limiet voor kastickets van vandaag bereikt. Probeer het morgen opnieuw.",
     "receipt_month_limit": "Je hebt de limiet voor kastickets van deze maand bereikt. Probeer het later opnieuw.",
-    "receipts_paused": "Het uploaden van kastickets is even gepauzeerd. Probeer het later opnieuw."
+    "receipts_paused": "Het uploaden van kastickets is even gepauzeerd. Probeer het later opnieuw.",
+    "invite_limit": "Je hebt de limiet voor uitnodigingsmails bereikt, dus deze persoon is niet toegevoegd. Probeer het later opnieuw of voeg diegene toe zonder e-mail te sturen."
   },
   "expense": {
     "delete_failed": "Uitgave verwijderen mislukt",
@@ -133,7 +134,13 @@
     "set_default_split": "Standaardsplitsing instellen",
     "share_count": "{count, plural, one {# aandeel} other {# aandelen}}",
     "unarchive": "Uit archief halen",
-    "unarchive_group": "Groep uit archief halen"
+    "unarchive_group": "Groep uit archief halen",
+    "show_qr": "QR-code tonen",
+    "scan_to_join": "Scan om mee te doen",
+    "qr_hint": "Richt de camera van een andere telefoon op deze code.",
+    "add_by_email": "Toevoegen op naam of e-mail",
+    "add_no_email": "Als je iemand aan SplitPro toevoegt, krijgt diegene geen e-mail.",
+    "invite_text": "Word lid van de groep om uitgaven te delen en te zien wie wat schuldig is."
   },
   "groups": {
     "change_picture": "Afbeelding wijzigen",
@@ -397,5 +404,11 @@
     "refused": "Deze foto kon niet worden geüpload. Probeer het opnieuw of kies een andere.",
     "limit": "Je hebt de limiet voor het uploaden van foto's bereikt. Probeer het later opnieuw.",
     "paused": "Het uploaden van foto's is even gepauzeerd. Probeer het later opnieuw."
+  },
+  "join": {
+    "title": "Je bent uitgenodigd voor een groep",
+    "line": "SplitPro houdt gedeelde uitgaven bij en wie wie geld schuldig is.",
+    "button": "Lid worden van groep",
+    "free": "Doe gratis mee in je browser. Je hoeft geen app te downloaden."
   }
 }

@@ -416,11 +416,18 @@
     "archive_confirm": "Les groupes archivés sont masqués de ta liste. Tu peux les désarchiver à tout moment. Les soldes ne changent pas.",
     "cannot_archive": "Impossible d’archiver le groupe tant que tout le monde n’a pas réglé son solde",
     "archived_notice": "Ce groupe est archivé. Désarchive-le pour ajouter ou modifier des dépenses.",
-    "archived_groups": "Groupes archivés"
+    "archived_groups": "Groupes archivés",
+    "show_qr": "Afficher le QR code",
+    "scan_to_join": "Scanne pour rejoindre",
+    "qr_hint": "Pointe l’appareil photo d’un autre téléphone vers ce code.",
+    "add_by_email": "Ajouter par nom ou e-mail",
+    "add_no_email": "Ajouter quelqu’un à SplitPro ne lui envoie pas d’e-mail.",
+    "invite_message": "Rejoins le groupe pour partager les dépenses et voir qui doit quoi."
   },
   "invite": {
     "send": "Envoyer une invitation",
-    "warning": "N’envoie des invitations qu’à de vraies adresses e-mail, sinon utilise Ajouter à SplitPro. Les comptes qui abusent des invitations sont bloqués."
+    "warning": "N’envoie des invitations qu’à de vraies adresses e-mail, sinon utilise Ajouter à SplitPro. Les comptes qui abusent des invitations sont bloqués.",
+    "limit": "Tu as atteint la limite d’e-mails d’invitation, la personne n’a donc pas été ajoutée. Réessaie plus tard ou ajoute-la sans envoyer d’e-mail."
   },
   "notifications": {
     "denied_message": "Autorise les notifications de SplitPro dans les Réglages.",

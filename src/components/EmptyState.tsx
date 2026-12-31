@@ -31,8 +31,10 @@ export function EmptyState({ id, values, compact, onAction, disabled, children }
       </div>
     );
   }
-  const layout =
-    id === 'group-new' || id === 'group-archived-empty' ? 'pb-28 pt-2' : 'min-h-[55dvh] py-8';
+  // Right under the group's cover, so the buttons show without scrolling
+  const layout = ['group-new', 'group-alone', 'group-archived-empty'].includes(id)
+    ? 'pb-28 pt-2'
+    : 'min-h-[55dvh] py-8';
   return (
     <div className={`flex flex-col items-center justify-center gap-2 px-5 text-center ${layout}`}>
       {art && (
@@ -45,7 +47,7 @@ export function EmptyState({ id, values, compact, onAction, disabled, children }
         />
       )}
       <p className="text-xl font-semibold">{title}</p>
-      <p className="max-w-xs text-sm text-muted-foreground">{line}</p>
+      <p className="max-w-xs text-balance text-sm text-muted-foreground">{line}</p>
       {button && onAction && (
         <Button
           type="button"

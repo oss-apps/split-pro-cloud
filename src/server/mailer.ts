@@ -106,22 +106,50 @@ export async function sendAccountDeletedEmail(email: string) {
   return await sendMail(email, subject, text, html);
 }
 
-export async function sendInviteEmail(email: string, name: string) {
+/** Long or multi-line names could pass off text of their own as ours. */
+const toInviterName = (name: string) =>
+  [...name.replace(/[\s\p{Cc}\u202a-\u202e\u2066-\u2069]+/gu, ' ').trim()]
+    .slice(0, 60)
+    .join('')
+    .trim() || 'A friend';
+
+type Invite = {
+  /** Who it goes to, also the address to sign in with. */
+  email: string;
+  inviterName: string;
+  /** Set when they were invited into a group: the email opens it instead of the sign-in page. */
+  groupPublicId?: string;
+};
+
+export const getInviteEmail = ({ email, inviterName, groupPublicId }: Invite) => {
+  const name = toInviterName(inviterName);
+  const url = new URL(
+    groupPublicId ? `/join-group?groupId=${encodeURIComponent(groupPublicId)}` : '/auth/signin',
+    env.NEXTAUTH_URL,
+  ).href;
+  const intro = `${name} invited you to ${groupPublicId ? 'a group on ' : ''}SplitPro, a free app for splitting expenses with friends.`;
+  const action = groupPublicId ? 'Join the group' : 'Sign in to SplitPro';
+  const signIn = `Make sure to sign in with ${email} to see your shared expenses.`;
+  const ignore = "If you weren't expecting this, you can ignore this email.";
+
+  return {
+    subject: `${name} invited you to SplitPro`,
+    text: `Hey,\n\n${intro}\n\n${action}:\n${url}\n\n${signIn}\n\n${ignore}\n\nThanks,\nSplitPro Team`,
+    html: `<p>Hey,</p><p>${escapeHtml(intro)}</p><p><a href="${escapeHtml(url)}">${action}</a></p><p>${escapeHtml(signIn)}</p><p>${ignore}</p><br /><p>Thanks,<br/>SplitPro Team</p>`,
+  };
+};
+
+export async function sendInviteEmail(invite: Invite) {
   if (!env.ENABLE_SENDING_INVITES) {
     throw new Error('Sending invites is not enabled');
   }
-
-  const { host } = new URL(env.NEXTAUTH_URL);
 
   if (env.NODE_ENV === 'development') {
     return;
   }
 
-  const subject = 'Invitation to SplitPro';
-  const text = `Hey,\n\nYou have been invited to SplitPro by ${name}. It's a completely open source free alternative to splitwise. You can sign in to SplitPro by clicking the below URL:\n${env.NEXTAUTH_URL}\n\nThanks,\nSplitPro Team`;
-  const html = `<p>Hey,</p> <p>You have been invited to SplitPro by ${name}. It's a completely open source free alternative to splitwise. You can sign in to SplitPro by clicking the below URL:</p><p><a href="${env.NEXTAUTH_URL}">Sign in to ${host}</a></p><br><p>Thanks,<br/>SplitPro Team</p>`;
-
-  await sendMail(email, subject, text, html);
+  const { subject, text, html } = getInviteEmail(invite);
+  await sendMail(invite.email, subject, text, html);
 }
 
 export type FeedbackEmailDetails = {

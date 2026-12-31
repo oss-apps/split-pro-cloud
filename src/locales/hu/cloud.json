@@ -81,7 +81,8 @@
     "no_other_person": "Adj hozzá legalább egy személyt, akivel megosztod.",
     "receipt_day_limit": "Elérted a mai nyugtafeltöltési korlátot. Próbáld újra holnap.",
     "receipt_month_limit": "Elérted az e havi nyugtafeltöltési korlátot. Próbáld újra később.",
-    "receipts_paused": "A nyugták feltöltése jelenleg szünetel. Próbáld újra később."
+    "receipts_paused": "A nyugták feltöltése jelenleg szünetel. Próbáld újra később.",
+    "invite_limit": "Elérted a meghívó e-mailek korlátját, ezért az illetőt nem adtuk hozzá. Próbáld újra később, vagy add hozzá e-mail küldése nélkül."
   },
   "expense": {
     "delete_failed": "Nem sikerült törölni a költséget",
@@ -134,7 +135,13 @@
     "set_default_split": "Alapértelmezett felosztás beállítása",
     "share_count": "{count, plural, one {# rész} other {# rész}}",
     "unarchive": "Archiválás visszavonása",
-    "unarchive_group": "Csoport archiválásának visszavonása"
+    "unarchive_group": "Csoport archiválásának visszavonása",
+    "show_qr": "QR-kód megjelenítése",
+    "scan_to_join": "Olvasd be a csatlakozáshoz",
+    "qr_hint": "Irányítsd egy másik telefon kameráját erre a kódra.",
+    "add_by_email": "Hozzáadás név vagy e-mail alapján",
+    "add_no_email": "Ha hozzáadsz valakit a SplitPróhoz, nem kap róla e-mailt.",
+    "invite_text": "Csatlakozz a csoporthoz, hogy megosszátok a kiadásokat, és lásd, ki mennyivel tartozik."
   },
   "groups": {
     "change_picture": "Kép módosítása",
@@ -400,5 +407,11 @@
     "refused": "Ezt a fotót nem sikerült feltölteni. Próbáld újra, vagy válassz másikat.",
     "limit": "Elérted a fotófeltöltési korlátot. Próbáld újra később.",
     "paused": "A fotók feltöltése jelenleg szünetel. Próbáld újra később."
+  },
+  "join": {
+    "title": "Meghívtak egy csoportba",
+    "line": "A SplitPro számon tartja a közös kiadásokat, és hogy ki kinek tartozik.",
+    "button": "Csatlakozás a csoporthoz",
+    "free": "Csatlakozz ingyen a böngésződben. Nem kell alkalmazást letöltened."
   }
 }

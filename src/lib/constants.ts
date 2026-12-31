@@ -14,6 +14,9 @@ export const PHOTO_REFUSED_MESSAGE = "Couldn't upload this photo. Try again or c
 export const PHOTO_LIMIT_MESSAGE = "You've reached the photo upload limit. Try again later.";
 export const PHOTOS_PAUSED_MESSAGE = 'Photo uploads are paused for now. Try again later.';
 
+export const INVITE_LIMIT_MESSAGE =
+  "You've reached the limit for invite emails, so they weren't added. Try again later, or add them without sending an email.";
+
 /** An expense note, trimmed. */
 export const NOTE_MAX_LENGTH = 500;
 export const NOTE_LIMIT_MESSAGE = 'Too many notes added. Try again later.';
