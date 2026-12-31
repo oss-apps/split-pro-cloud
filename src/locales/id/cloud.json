@@ -81,7 +81,8 @@
     "no_other_person": "Tambahkan minimal satu orang untuk berbagi.",
     "receipt_day_limit": "Anda telah mencapai batas unggah struk hari ini. Coba lagi besok.",
     "receipt_month_limit": "Anda telah mencapai batas unggah struk bulan ini. Coba lagi nanti.",
-    "receipts_paused": "Unggah struk sedang dijeda. Coba lagi nanti."
+    "receipts_paused": "Unggah struk sedang dijeda. Coba lagi nanti.",
+    "invite_limit": "Anda telah mencapai batas email undangan, jadi orang ini tidak ditambahkan. Coba lagi nanti, atau tambahkan tanpa mengirim email."
   },
   "expense": {
     "delete_failed": "Gagal menghapus pengeluaran",
@@ -133,7 +134,13 @@
     "set_default_split": "Atur pembagian bawaan",
     "share_count": "{count, plural, other {# bagian}}",
     "unarchive": "Batalkan arsip",
-    "unarchive_group": "Batalkan arsip kelompok"
+    "unarchive_group": "Batalkan arsip kelompok",
+    "show_qr": "Tampilkan kode QR",
+    "scan_to_join": "Pindai untuk bergabung",
+    "qr_hint": "Arahkan kamera ponsel lain ke kode ini.",
+    "add_by_email": "Tambah dengan nama atau email",
+    "add_no_email": "Menambahkan seseorang ke SplitPro tidak mengirim email kepadanya.",
+    "invite_text": "Gabung ke kelompok untuk membagi pengeluaran dan melihat siapa berutang apa."
   },
   "groups": {
     "change_picture": "Ubah gambar",
@@ -397,5 +404,11 @@
     "refused": "Foto ini tidak dapat diunggah. Coba lagi atau pilih foto lain.",
     "limit": "Anda telah mencapai batas unggah foto. Coba lagi nanti.",
     "paused": "Unggah foto sedang dijeda. Coba lagi nanti."
+  },
+  "join": {
+    "title": "Anda diundang ke sebuah kelompok",
+    "line": "SplitPro mencatat pengeluaran bersama dan siapa berutang kepada siapa.",
+    "button": "Gabung ke kelompok",
+    "free": "Gabung gratis di browser. Tidak perlu mengunduh aplikasi."
   }
 }

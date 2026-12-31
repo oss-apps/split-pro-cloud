@@ -418,11 +418,18 @@
     "archive_confirm": "I gruppi archiviati sono nascosti dal tuo elenco. Puoi estrarli dall'archivio in qualsiasi momento. I saldi non cambiano.",
     "cannot_archive": "Impossibile archiviare il gruppo finché tutti non regolano il saldo",
     "archived_notice": "Questo gruppo è archiviato. Estrailo dall'archivio per aggiungere o modificare spese.",
-    "archived_groups": "Gruppi archiviati"
+    "archived_groups": "Gruppi archiviati",
+    "show_qr": "Mostra codice QR",
+    "scan_to_join": "Scansiona per unirti",
+    "qr_hint": "Inquadra questo codice con la fotocamera di un altro telefono.",
+    "add_by_email": "Aggiungi per nome o email",
+    "add_no_email": "Aggiungere qualcuno a SplitPro non gli invia un'email.",
+    "invite_message": "Unisciti al gruppo per dividere le spese e vedere chi deve cosa."
   },
   "invite": {
     "send": "Invia invito",
-    "warning": "Invia inviti solo a indirizzi email reali, altrimenti usa Aggiungi a SplitPro. Gli account che abusano degli inviti vengono bloccati."
+    "warning": "Invia inviti solo a indirizzi email reali, altrimenti usa Aggiungi a SplitPro. Gli account che abusano degli inviti vengono bloccati.",
+    "limit": "Hai raggiunto il limite di email di invito, quindi la persona non è stata aggiunta. Riprova più tardi o aggiungila senza inviare un'email."
   },
   "notifications": {
     "denied_message": "Consenti le notifiche di SplitPro nelle Impostazioni.",

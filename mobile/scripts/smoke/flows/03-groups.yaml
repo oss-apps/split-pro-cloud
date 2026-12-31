@@ -1,4 +1,4 @@
-# Groups: create one, add a member, share its invite link, and open the seeded group.
+# Groups: create one, show its QR code, add a member, share its invite link, and open the seeded group.
 appId: app.splitpro
 ---
 - runFlow: common/launch.yaml
@@ -14,9 +14,18 @@ appId: app.splitpro
 - extendedWaitUntil:
     visible: 'Just you so far'
     timeout: 20000
-- tapOn:
-    text: 'Add members'
-    index: 0
+# The QR code opens in a sheet; swipe it away.
+- tapOn: 'Show QR code'
+- extendedWaitUntil:
+    visible: 'Scan to join'
+    timeout: 10000
+- swipe:
+    start: '50%, 60%'
+    end: '50%, 98%'
+- extendedWaitUntil:
+    notVisible: 'Scan to join'
+    timeout: 10000
+- tapOn: 'Add by name or email'
 - extendedWaitUntil:
     visible: '${OTHER}.*'
     timeout: 20000

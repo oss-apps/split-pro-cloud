@@ -203,10 +203,6 @@
   "groups.no_members": "group_details.no_members.no_members",
   "groups.or": "ui.or",
   "groups.share_invite_link": "group_details.share_invite_link",
-  "groups.invite_message": {
-    "key": "invite_message.text",
-    "approx": true
-  },
   "groups.you": "actors.you",
   "groups.paid": {
     "key": "expense_list.user_paid",

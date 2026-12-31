@@ -96,6 +96,7 @@ const states = {
     line: 'empty.members_search_line',
     button: 'expense_search.clear',
   },
+  invite: { art: 'open-table', title: 'join.title', line: 'join.line' },
   'invite-invalid': {
     art: 'torn-invite',
     title: 'empty.invite_invalid_title',

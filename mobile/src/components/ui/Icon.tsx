@@ -50,6 +50,7 @@ export const icons = {
   add: { ios: 'plus', android: 'add' },
   addCircle: { ios: 'plus.circle.fill', android: 'add_circle' },
   share: { ios: 'square.and.arrow.up', android: 'share' },
+  qrCode: { ios: 'qrcode', android: 'qr_code' },
   export: { ios: 'arrow.down.doc', android: 'download' },
   trash: { ios: 'trash', android: 'delete' },
   archive: { ios: 'archivebox', android: 'archive' },

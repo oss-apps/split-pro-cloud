@@ -18,7 +18,8 @@
   },
   "invite": {
     "send": "Send invite",
-    "warning": "Only send invites to real email addresses, otherwise use Add to SplitPro. Accounts that misuse invites get blocked."
+    "warning": "Only send invites to real email addresses, otherwise use Add to SplitPro. Accounts that misuse invites get blocked.",
+    "limit": "You've reached the limit for invite emails, so they weren't added. Try again later, or add them without sending an email."
   },
   "currency": {
     "select": "Select currency",
@@ -278,8 +279,8 @@
     "no_members": "No members in the group yet.",
     "or": "or",
     "share_invite_link": "Share invite link",
-    "invite_title": "Join {{name}} in SplitPro",
-    "invite_message": "Join the group to add and manage expenses and track your balances",
+    "invite_title": "Join {{name}} on SplitPro",
+    "invite_message": "Join the group to split expenses and see who owes what.",
     "link_copied": "Invite link copied",
     "no_expenses": "No expenses yet",
     "no_expenses_description": "Add the first expense in this group.",
@@ -373,7 +374,12 @@
     "archive_confirm": "Archived groups are hidden from your list. You can unarchive them anytime. Balances don't change.",
     "cannot_archive": "Can't archive the group until everyone settles up the balance",
     "archived_notice": "This group is archived. Unarchive it to add or change expenses.",
-    "archived_groups": "Archived groups"
+    "archived_groups": "Archived groups",
+    "show_qr": "Show QR code",
+    "scan_to_join": "Scan to join",
+    "qr_hint": "Point another phone's camera at this code.",
+    "add_by_email": "Add by name or email",
+    "add_no_email": "Adding someone to SplitPro doesn't send them an email."
   },
   "activity": {
     "your_share": "Your share",

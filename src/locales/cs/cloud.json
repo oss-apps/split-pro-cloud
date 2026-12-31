@@ -81,7 +81,8 @@
     "no_other_person": "Přidejte alespoň jednu osobu, se kterou se dělí.",
     "receipt_day_limit": "Dosáhli jste dnešního limitu nahraných účtenek. Zkuste to znovu zítra.",
     "receipt_month_limit": "Dosáhli jste měsíčního limitu nahraných účtenek. Zkuste to znovu později.",
-    "receipts_paused": "Nahrávání účtenek je teď pozastavené. Zkuste to znovu později."
+    "receipts_paused": "Nahrávání účtenek je teď pozastavené. Zkuste to znovu později.",
+    "invite_limit": "Dosáhli jste limitu e-mailů s pozvánkou, proto tato osoba nebyla přidána. Zkuste to později, nebo ji přidejte bez odeslání e-mailu."
   },
   "expense": {
     "delete_failed": "Výdaj se nepodařilo smazat",
@@ -134,7 +135,13 @@
     "set_default_split": "Nastavit výchozí rozdělení",
     "share_count": "{count, plural, one {# podíl} few {# podíly} many {# podílu} other {# podílů}}",
     "unarchive": "Zrušit archivaci",
-    "unarchive_group": "Zrušit archivaci skupiny"
+    "unarchive_group": "Zrušit archivaci skupiny",
+    "show_qr": "Zobrazit QR kód",
+    "scan_to_join": "Naskenujte a připojte se",
+    "qr_hint": "Namiřte na tento kód fotoaparát jiného telefonu.",
+    "add_by_email": "Přidat podle jména nebo e-mailu",
+    "add_no_email": "Přidáním do SplitPro se nikomu neposílá e-mail.",
+    "invite_text": "Připojte se ke skupině, dělte si výdaje a sledujte, kdo kolik dluží."
   },
   "groups": {
     "change_picture": "Změnit obrázek",
@@ -400,5 +407,11 @@
     "refused": "Tuto fotku se nepodařilo nahrát. Zkuste to znovu nebo vyberte jinou.",
     "limit": "Dosáhli jste limitu nahraných fotek. Zkuste to znovu později.",
     "paused": "Nahrávání fotek je teď pozastavené. Zkuste to znovu později."
+  },
+  "join": {
+    "title": "Máte pozvánku do skupiny",
+    "line": "SplitPro sleduje společné výdaje a kdo komu dluží.",
+    "button": "Připojit se ke skupině",
+    "free": "Připojte se zdarma v prohlížeči. Aplikaci stahovat nemusíte."
   }
 }

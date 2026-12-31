@@ -12,11 +12,12 @@ import { env } from '~/env';
 import React from 'react';
 import { toast } from 'sonner';
 import { useTranslation } from 'react-i18next';
+import { translateMessage } from '~/utils/i18nMessages';
 
 export const SelectUserOrGroup: React.FC<{
   enableSendingInvites: boolean;
 }> = ({ enableSendingInvites }) => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const nameOrEmail = useAddExpenseStore((s) => s.nameOrEmail);
   const participants = useAddExpenseStore((s) => s.participants);
   const group = useAddExpenseStore((s) => s.group);
@@ -44,7 +45,11 @@ export const SelectUserOrGroup: React.FC<{
     inviteParticipant(nameOrEmail, (email) =>
       addFriendMutation.mutateAsync({ email, sendInviteEmail: invite }),
     ).catch((error) => {
-      toast.error(error instanceof Error ? error.message : t('add.invite_failed'));
+      toast.error(
+        error instanceof Error
+          ? translateMessage(t, error.message, i18n.language)
+          : t('add.invite_failed'),
+      );
     });
   }
 

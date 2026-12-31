@@ -81,7 +81,8 @@
     "no_other_person": "Ajoute au moins une personne avec qui partager.",
     "receipt_day_limit": "Vous avez atteint la limite de reçus pour aujourd’hui. Réessayez demain.",
     "receipt_month_limit": "Vous avez atteint la limite de reçus pour ce mois-ci. Réessayez plus tard.",
-    "receipts_paused": "L’envoi de reçus est en pause pour le moment. Réessayez plus tard."
+    "receipts_paused": "L’envoi de reçus est en pause pour le moment. Réessayez plus tard.",
+    "invite_limit": "Tu as atteint la limite d’e-mails d’invitation, la personne n’a donc pas été ajoutée. Réessaie plus tard ou ajoute-la sans envoyer d’e-mail."
   },
   "expense": {
     "delete_failed": "Impossible de supprimer la dépense",
@@ -133,7 +134,13 @@
     "set_default_split": "Définir une répartition par défaut",
     "share_count": "{count, plural, one {# part} other {# parts}}",
     "unarchive": "Désarchiver",
-    "unarchive_group": "Désarchiver le groupe"
+    "unarchive_group": "Désarchiver le groupe",
+    "show_qr": "Afficher le QR code",
+    "scan_to_join": "Scanne pour rejoindre",
+    "qr_hint": "Pointe l’appareil photo d’un autre téléphone vers ce code.",
+    "add_by_email": "Ajouter par nom ou e-mail",
+    "add_no_email": "Ajouter quelqu’un à SplitPro ne lui envoie pas d’e-mail.",
+    "invite_text": "Rejoins le groupe pour partager les dépenses et voir qui doit quoi."
   },
   "groups": {
     "change_picture": "Changer l’image",
@@ -397,5 +404,11 @@
     "refused": "Impossible d’envoyer cette photo. Réessayez ou choisissez-en une autre.",
     "limit": "Vous avez atteint la limite d’envoi de photos. Réessayez plus tard.",
     "paused": "L’envoi de photos est en pause pour le moment. Réessayez plus tard."
+  },
+  "join": {
+    "title": "Tu es invité dans un groupe",
+    "line": "SplitPro suit les dépenses partagées et qui doit de l’argent à qui.",
+    "button": "Rejoindre le groupe",
+    "free": "Rejoins-le gratuitement dans ton navigateur. Pas besoin de télécharger l’appli."
   }
 }

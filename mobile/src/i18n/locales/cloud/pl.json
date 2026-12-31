@@ -432,11 +432,18 @@
     "archive_confirm": "Zarchiwizowane grupy są ukryte na twojej liście. Możesz je przywrócić w dowolnym momencie. Salda się nie zmieniają.",
     "cannot_archive": "Nie można zarchiwizować grupy, dopóki wszyscy się nie rozliczą",
     "archived_notice": "Ta grupa jest zarchiwizowana. Przywróć ją z archiwum, aby dodawać lub zmieniać wydatki.",
-    "archived_groups": "Zarchiwizowane grupy"
+    "archived_groups": "Zarchiwizowane grupy",
+    "show_qr": "Pokaż kod QR",
+    "scan_to_join": "Zeskanuj, aby dołączyć",
+    "qr_hint": "Skieruj aparat innego telefonu na ten kod.",
+    "add_by_email": "Dodaj po imieniu lub e-mailu",
+    "add_no_email": "Dodanie kogoś do SplitPro nie wysyła do tej osoby e-maila.",
+    "invite_message": "Dołącz do grupy, aby dzielić wydatki i widzieć, kto ile jest winien."
   },
   "invite": {
     "send": "Wyślij zaproszenie",
-    "warning": "Wysyłaj zaproszenia tylko na prawdziwe adresy e-mail, w przeciwnym razie użyj opcji Dodaj do SplitPro. Konta nadużywające zaproszeń są blokowane."
+    "warning": "Wysyłaj zaproszenia tylko na prawdziwe adresy e-mail, w przeciwnym razie użyj opcji Dodaj do SplitPro. Konta nadużywające zaproszeń są blokowane.",
+    "limit": "Osiągnięto limit e-maili z zaproszeniami, więc ta osoba nie została dodana. Spróbuj ponownie później lub dodaj ją bez wysyłania e-maila."
   },
   "notifications": {
     "denied_message": "Zezwól na powiadomienia SplitPro w Ustawieniach.",

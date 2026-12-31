@@ -81,7 +81,8 @@
     "no_other_person": "Dodaj co najmniej jedną osobę do podziału.",
     "receipt_day_limit": "Osiągnięto dzisiejszy limit przesyłania paragonów. Spróbuj ponownie jutro.",
     "receipt_month_limit": "Osiągnięto limit przesyłania paragonów w tym miesiącu. Spróbuj ponownie później.",
-    "receipts_paused": "Przesyłanie paragonów jest na razie wstrzymane. Spróbuj ponownie później."
+    "receipts_paused": "Przesyłanie paragonów jest na razie wstrzymane. Spróbuj ponownie później.",
+    "invite_limit": "Osiągnięto limit e-maili z zaproszeniami, więc ta osoba nie została dodana. Spróbuj ponownie później lub dodaj ją bez wysyłania e-maila."
   },
   "expense": {
     "delete_failed": "Nie udało się usunąć wydatku",
@@ -134,7 +135,13 @@
     "set_default_split": "Ustaw domyślny podział",
     "share_count": "{count, plural, one {# udział} few {# udziały} many {# udziałów} other {# udziału}}",
     "unarchive": "Przywróć z archiwum",
-    "unarchive_group": "Przywróć grupę z archiwum"
+    "unarchive_group": "Przywróć grupę z archiwum",
+    "show_qr": "Pokaż kod QR",
+    "scan_to_join": "Zeskanuj, aby dołączyć",
+    "qr_hint": "Skieruj aparat innego telefonu na ten kod.",
+    "add_by_email": "Dodaj po imieniu lub e-mailu",
+    "add_no_email": "Dodanie kogoś do SplitPro nie wysyła do tej osoby e-maila.",
+    "invite_text": "Dołącz do grupy, aby dzielić wydatki i widzieć, kto ile jest winien."
   },
   "groups": {
     "change_picture": "Zmień zdjęcie",
@@ -400,5 +407,11 @@
     "refused": "Nie udało się przesłać tego zdjęcia. Spróbuj ponownie lub wybierz inne.",
     "limit": "Osiągnięto limit przesyłania zdjęć. Spróbuj ponownie później.",
     "paused": "Przesyłanie zdjęć jest na razie wstrzymane. Spróbuj ponownie później."
+  },
+  "join": {
+    "title": "Masz zaproszenie do grupy",
+    "line": "SplitPro śledzi wspólne wydatki i to, kto komu jest winien.",
+    "button": "Dołącz do grupy",
+    "free": "Dołącz za darmo w przeglądarce. Nie musisz pobierać aplikacji."
   }
 }

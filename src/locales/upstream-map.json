@@ -238,7 +238,6 @@
   "group.first_expense": "group_details.group_statistics.first_expense",
   "group.info": "group_details.group_info.title",
   "group.invite": "actions.invite",
-  "group.invite_text": "invite_message.text",
   "group.leave": "actions.leave",
   "group.leave_group": "group_details.group_info.leave_group",
   "group.members": "group_details.group_info.members",

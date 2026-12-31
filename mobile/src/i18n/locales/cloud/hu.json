@@ -412,11 +412,18 @@
     "archive_confirm": "Az archivált csoportok rejtve vannak a listádban. Az archiválást bármikor visszavonhatod. Az egyenlegek nem változnak.",
     "cannot_archive": "A csoport nem archiválható, amíg mindenki ki nem egyenlíti az egyenlegét",
     "archived_notice": "Ez a csoport archiválva van. Vond vissza az archiválást, hogy költségeket adhass hozzá vagy módosíthass.",
-    "archived_groups": "Archivált csoportok"
+    "archived_groups": "Archivált csoportok",
+    "show_qr": "QR-kód megjelenítése",
+    "scan_to_join": "Olvasd be a csatlakozáshoz",
+    "qr_hint": "Irányítsd egy másik telefon kameráját erre a kódra.",
+    "add_by_email": "Hozzáadás név vagy e-mail alapján",
+    "add_no_email": "Ha hozzáadsz valakit a SplitPróhoz, nem kap róla e-mailt.",
+    "invite_message": "Csatlakozz a csoporthoz, hogy megosszátok a kiadásokat, és lásd, ki mennyivel tartozik."
   },
   "invite": {
     "send": "Meghívó küldése",
-    "warning": "Csak valódi e-mail-címekre küldj meghívót, egyébként használd a Hozzáadás a SplitPróhoz opciót. A meghívókkal visszaélő fiókokat letiltjuk."
+    "warning": "Csak valódi e-mail-címekre küldj meghívót, egyébként használd a Hozzáadás a SplitPróhoz opciót. A meghívókkal visszaélő fiókokat letiltjuk.",
+    "limit": "Elérted a meghívó e-mailek korlátját, ezért az illetőt nem adtuk hozzá. Próbáld újra később, vagy add hozzá e-mail küldése nélkül."
   },
   "notifications": {
     "denied_message": "Engedélyezd a SplitPro értesítéseit a Beállításokban.",

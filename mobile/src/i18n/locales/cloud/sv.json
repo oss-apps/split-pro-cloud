@@ -406,11 +406,18 @@
     "archive_confirm": "Arkiverade grupper döljs i din lista. Du kan avarkivera dem när som helst. Saldon ändras inte.",
     "cannot_archive": "Gruppen kan inte arkiveras förrän alla har gjort upp sina saldon",
     "archived_notice": "Den här gruppen är arkiverad. Avarkivera den för att lägga till eller ändra utgifter.",
-    "archived_groups": "Arkiverade grupper"
+    "archived_groups": "Arkiverade grupper",
+    "show_qr": "Visa QR-kod",
+    "scan_to_join": "Skanna för att gå med",
+    "qr_hint": "Rikta en annan telefons kamera mot den här koden.",
+    "add_by_email": "Lägg till med namn eller mejl",
+    "add_no_email": "När du lägger till någon i SplitPro skickas inget mejl till dem.",
+    "invite_message": "Gå med i gruppen för att dela utgifter och se vem som är skyldig vad."
   },
   "invite": {
     "send": "Skicka inbjudan",
-    "warning": "Skicka bara inbjudningar till riktiga mejladresser, använd annars Lägg till i SplitPro. Konton som missbrukar inbjudningar blockeras."
+    "warning": "Skicka bara inbjudningar till riktiga mejladresser, använd annars Lägg till i SplitPro. Konton som missbrukar inbjudningar blockeras.",
+    "limit": "Du har nått gränsen för inbjudningsmejl, så personen lades inte till. Försök igen senare eller lägg till dem utan att skicka ett mejl."
   },
   "notifications": {
     "denied_message": "Tillåt aviseringar för SplitPro i Inställningar.",

@@ -396,11 +396,18 @@
     "archive_confirm": "Kelompok yang diarsipkan disembunyikan dari daftar Anda. Anda bisa membatalkan arsipnya kapan saja. Saldo tidak berubah.",
     "cannot_archive": "Tidak dapat mengarsipkan kelompok sampai semua orang melunasi saldonya",
     "archived_notice": "Kelompok ini diarsipkan. Batalkan arsipnya untuk menambah atau mengubah pengeluaran.",
-    "archived_groups": "Kelompok yang diarsipkan"
+    "archived_groups": "Kelompok yang diarsipkan",
+    "show_qr": "Tampilkan kode QR",
+    "scan_to_join": "Pindai untuk bergabung",
+    "qr_hint": "Arahkan kamera ponsel lain ke kode ini.",
+    "add_by_email": "Tambah dengan nama atau email",
+    "add_no_email": "Menambahkan seseorang ke SplitPro tidak mengirim email kepadanya.",
+    "invite_message": "Gabung ke kelompok untuk membagi pengeluaran dan melihat siapa berutang apa."
   },
   "invite": {
     "send": "Kirim undangan",
-    "warning": "Kirim undangan hanya ke alamat email asli; jika tidak, gunakan Tambahkan ke SplitPro. Akun yang menyalahgunakan undangan akan diblokir."
+    "warning": "Kirim undangan hanya ke alamat email asli; jika tidak, gunakan Tambahkan ke SplitPro. Akun yang menyalahgunakan undangan akan diblokir.",
+    "limit": "Anda telah mencapai batas email undangan, jadi orang ini tidak ditambahkan. Coba lagi nanti, atau tambahkan tanpa mengirim email."
   },
   "notifications": {
     "denied_message": "Izinkan notifikasi SplitPro di Pengaturan.",

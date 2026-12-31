@@ -44,7 +44,7 @@ const states = {
     art: 'chair',
     title: 'empty.group_alone_title',
     line: 'empty.group_alone_line',
-    button: 'groups.add_members',
+    button: 'groups.share_invite_link',
   },
   'group-new': {
     art: 'picnic',

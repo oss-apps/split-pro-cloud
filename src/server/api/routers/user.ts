@@ -26,7 +26,7 @@ import {
   deleteExpenseNote,
   notesInclude,
 } from '../services/expenseNotes';
-import { addFriendsByEmail } from '../services/groups';
+import { inviteFriend } from '../services/invites';
 import { clientKeySchema, saveExpenseOnce } from '../services/saveExpenseOnce';
 import { TRPCError } from '@trpc/server';
 import {
@@ -41,7 +41,6 @@ import {
 import { issueReceiptUpload } from '../services/receiptUploads';
 import { receiptBaseUrl, withSignedReceipt } from '~/server/storage';
 import { FILE_SIZE_LIMIT, NOTE_MAX_LENGTH } from '~/lib/constants';
-import { sendInviteEmail } from '~/server/mailer';
 import { getPushEndpoint, isValidPushSubscription, pushNotification } from '~/server/notification';
 import { DEVICE_PLATFORMS, isValidExpoPushToken } from '~/utils/expoPush';
 import { toFixedNumber, toUIString } from '~/utils/numbers';
@@ -265,20 +264,11 @@ export const userRouter = createTRPCRouter({
           .transform(tryNormalizeEmail)
           .pipe(z.string({ invalid_type_error: 'Invalid email address' })),
         sendInviteEmail: z.boolean().optional(),
+        /** The group they're being added to, so the invite email links to it. */
+        groupId: z.number().int().positive().max(2147483647).optional(),
       }),
     )
-    .mutation(async ({ input, ctx: { session } }) => {
-      const { friends, newPeople } = await db.$transaction((tx) =>
-        addFriendsByEmail(tx, session.user.id, [input]),
-      );
-      if (newPeople && input.sendInviteEmail) {
-        sendInviteEmail(input.email, session.user.name ?? session.user.email ?? '').catch(() => {
-          console.error('Error sending invite email from user', session.user.id);
-        });
-      }
-
-      return friends[0]!;
-    }),
+    .mutation(({ input, ctx: { session } }) => inviteFriend(session.user, input)),
 
   addOrEditExpense: protectedProcedure
     .input(

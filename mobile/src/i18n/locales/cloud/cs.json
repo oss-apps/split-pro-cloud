@@ -432,11 +432,18 @@
     "archive_confirm": "Archivované skupiny jsou skryté z vašeho seznamu. Archivaci můžete kdykoli zrušit. Zůstatky se nezmění.",
     "cannot_archive": "Skupinu nelze archivovat, dokud všichni nevyrovnají zůstatek",
     "archived_notice": "Tato skupina je archivovaná. Zrušte archivaci, abyste mohli přidávat nebo měnit výdaje.",
-    "archived_groups": "Archivované skupiny"
+    "archived_groups": "Archivované skupiny",
+    "show_qr": "Zobrazit QR kód",
+    "scan_to_join": "Naskenujte a připojte se",
+    "qr_hint": "Namiřte na tento kód fotoaparát jiného telefonu.",
+    "add_by_email": "Přidat podle jména nebo e-mailu",
+    "add_no_email": "Přidáním do SplitPro se nikomu neposílá e-mail.",
+    "invite_message": "Připojte se ke skupině, dělte si výdaje a sledujte, kdo kolik dluží."
   },
   "invite": {
     "send": "Poslat pozvánku",
-    "warning": "Pozvánky posílejte jen na skutečné e-mailové adresy, jinak použijte Přidat do SplitPro. Účty, které pozvánky zneužívají, budou zablokovány."
+    "warning": "Pozvánky posílejte jen na skutečné e-mailové adresy, jinak použijte Přidat do SplitPro. Účty, které pozvánky zneužívají, budou zablokovány.",
+    "limit": "Dosáhli jste limitu e-mailů s pozvánkou, proto tato osoba nebyla přidána. Zkuste to později, nebo ji přidejte bez odeslání e-mailu."
   },
   "notifications": {
     "denied_message": "Povolte oznámení pro SplitPro v Nastavení.",

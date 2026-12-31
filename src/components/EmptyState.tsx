@@ -1,6 +1,7 @@
 import { useTheme } from 'next-themes';
 import { useTranslation } from 'react-i18next';
 import { emptyCopy, type EmptyStateId } from '~/utils/emptyStates';
+import { cn } from '~/lib/utils';
 import { Button } from './ui/button';
 
 interface Props {
@@ -31,21 +32,27 @@ export function EmptyState({ id, values, compact, onAction, disabled, children }
       </div>
     );
   }
-  const layout =
-    id === 'group-new' || id === 'group-archived-empty' ? 'pb-28 pt-2' : 'min-h-[55dvh] py-8';
+  // Right under the group's cover, so the buttons show without scrolling
+  const layout = ['group-new', 'group-alone', 'group-archived-empty'].includes(id)
+    ? 'pb-28 pt-2'
+    : 'min-h-[55dvh] py-8';
   return (
     <div className={`flex flex-col items-center justify-center gap-2 px-5 text-center ${layout}`}>
       {art && (
         <span
           aria-hidden
-          className="mb-2 aspect-[4/3] w-full max-w-60 shrink-0 bg-contain bg-center bg-no-repeat"
+          className={cn(
+            'mb-2 aspect-[4/3] w-full max-w-60 shrink-0 bg-contain bg-center bg-no-repeat',
+            // Smaller on phones, so its three buttons fit above the tab bar
+            'group-alone' === id && 'mb-0 max-w-40 lg:mb-2 lg:max-w-60',
+          )}
           style={{
             backgroundImage: `image-set(url("${base}-2x.webp") 2x, url("${base}-3x.webp") 3x)`,
           }}
         />
       )}
       <p className="text-xl font-semibold">{title}</p>
-      <p className="max-w-xs text-sm text-muted-foreground">{line}</p>
+      <p className="max-w-xs text-balance text-sm text-muted-foreground">{line}</p>
       {button && onAction && (
         <Button
           type="button"

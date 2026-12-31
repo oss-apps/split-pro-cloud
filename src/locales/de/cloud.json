@@ -81,7 +81,8 @@
     "no_other_person": "Füge mindestens eine Person hinzu, mit der geteilt wird.",
     "receipt_day_limit": "Du hast das heutige Limit für Belege erreicht. Versuche es morgen erneut.",
     "receipt_month_limit": "Du hast das Limit für Belege in diesem Monat erreicht. Versuche es später erneut.",
-    "receipts_paused": "Das Hochladen von Belegen ist gerade pausiert. Versuche es später erneut."
+    "receipts_paused": "Das Hochladen von Belegen ist gerade pausiert. Versuche es später erneut.",
+    "invite_limit": "Du hast das Limit für Einladungs-E-Mails erreicht, daher wurde die Person nicht hinzugefügt. Versuche es später erneut oder füge sie ohne E-Mail hinzu."
   },
   "expense": {
     "delete_failed": "Ausgabe konnte nicht gelöscht werden",
@@ -133,7 +134,13 @@
     "set_default_split": "Standardaufteilung festlegen",
     "share_count": "{count, plural, one {# Anteil} other {# Anteile}}",
     "unarchive": "Archivierung aufheben",
-    "unarchive_group": "Archivierung der Gruppe aufheben"
+    "unarchive_group": "Archivierung der Gruppe aufheben",
+    "show_qr": "QR-Code anzeigen",
+    "scan_to_join": "Zum Beitreten scannen",
+    "qr_hint": "Richte die Kamera eines anderen Handys auf diesen Code.",
+    "add_by_email": "Per Name oder E-Mail hinzufügen",
+    "add_no_email": "Wenn du jemanden zu SplitPro hinzufügst, wird keine E-Mail gesendet.",
+    "invite_text": "Tritt der Gruppe bei, um Ausgaben zu teilen und zu sehen, wer was schuldet."
   },
   "groups": {
     "change_picture": "Bild ändern",
@@ -397,5 +404,11 @@
     "refused": "Dieses Foto konnte nicht hochgeladen werden. Versuche es erneut oder wähle ein anderes.",
     "limit": "Du hast das Limit für hochgeladene Fotos erreicht. Versuche es später erneut.",
     "paused": "Das Hochladen von Fotos ist gerade pausiert. Versuche es später erneut."
+  },
+  "join": {
+    "title": "Du wurdest in eine Gruppe eingeladen",
+    "line": "SplitPro behält gemeinsame Ausgaben im Blick und wer wem etwas schuldet.",
+    "button": "Gruppe beitreten",
+    "free": "Kostenlos im Browser beitreten. Kein App-Download nötig."
   }
 }
