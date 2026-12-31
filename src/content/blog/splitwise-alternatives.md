@@ -2,12 +2,14 @@
 title: Splitwise alternatives without a daily expense limit
 description: Splitwise's free plan caps free accounts at 4 expenses a day. Here is what to look for in a replacement and the main options available.
 date: 2026-10-10
-updated: 2026-12-10
+updated: 2027-01-01
 author: KM Koushik
 tags: Splitwise, Guides
 ---
 
-Splitwise's help center states that free accounts can add up to 4 expenses per day. Once you hit that cap, you wait for it to reset, ask someone else in the group to log the bill, or upgrade to Pro.
+_Last updated January 1, 2027, using each app's own website, help center and store listings. SplitPro is our app._
+
+[Splitwise's help center](https://kb.splitwise.com/pro/what-is-splitwise-pro) states that free accounts can add up to 4 expenses per day. Once you hit that cap, you wait for it to reset, ask someone else in the group to log the bill, or upgrade to Pro.
 
 Four entries a day works for a quiet week at home, then breaks down on day one of a trip. Breakfast, train tickets, lunch, museum tickets, and dinner already put you over the limit. People fall back to notes or batch entries at night, and bills get forgotten.
 
@@ -36,33 +38,59 @@ Here is what matters when picking a replacement, followed by the main options.
 - Groups and one-to-one balances under one account.
 - Equal, percentage, shares, exact amount, and adjustment splits.
 - 119 currencies, with balances kept per currency.
-- Recurring expenses, default group splits, receipt photos (up to 5 MB), and push notifications.
-- Apps for iPhone and Android, plus the web app at splitpro.app, or [self-host it from GitHub](https://github.com/oss-apps/split-pro).
-- Imports friends (with balances) and groups from a Splitwise JSON backup.
+- Recurring expenses, multiple payers on one expense, default group splits, receipt photos (up to 5 MB), and push notifications.
+- Expense notes and your own group and profile photos on the web.
+- Native apps for [iPhone](https://apps.apple.com/app/id6829118222) and [Android](https://play.google.com/store/apps/details?id=app.splitpro), plus the web app at splitpro.app, or [self-host it from GitHub](https://github.com/oss-apps/split-pro).
+- [Quick Split](/split) for a single trip or dinner, with no account.
+- A [REST API](/docs) and an [MCP server](/docs/connect) for Claude, ChatGPT (some plans only), and other AI assistants.
+- Imports friends (with balances) and groups from a Splitwise JSON backup. Past expenses can be moved [with Claude](/blog/import-splitwise-history-with-claude).
 
-Limitations to know upfront: SplitPro requires an internet connection (no offline entry), does not simplify debts inside regular groups yet (only in [quick split](/split)), and its Splitwise importer brings over overall friend balances and group memberships rather than past transactions.
+Limitations to know upfront: SplitPro requires an internet connection (no offline entry), does not simplify debts inside regular groups yet (only in Quick Split), does not convert currencies, and needs an account for ongoing groups. Its built-in Splitwise importer brings over overall friend balances and group memberships rather than past transactions.
 
 ### Spliit
 
-Spliit is an open source web app that works without accounts. You create a group, share the URL, and anyone with the link adds expenses. It works well for a one-off trip, though there is no personal account combining balances across multiple groups.
+[Spliit](https://spliit.app) is a free, open source web app, with an iPhone app too. It works without accounts: you create a group, share the link, and anyone with the link adds expenses. It also scans receipts, converts currencies, and works out the fewest payments to settle.
+
+If you want an ongoing group where nobody signs up, it is a better choice than SplitPro. The tradeoff is that there is no personal account combining balances across groups.
+
+### Kittysplit
+
+[Kittysplit](https://www.kittysplit.com/en/) also works from a shared link, in the browser or its iPhone and Android apps. Accounts are optional. A free group has unlimited expenses for up to 9 people and works out the fewest payments to settle.
+
+Larger groups, multiple currencies, and receipt photos need a [one-time upgrade per group](https://www.kittysplit.com/en/pricing), which covers everyone in it. Like Spliit, it is a better choice than SplitPro for an ongoing group without accounts.
 
 ### Tricount and Settle Up
 
-Both are established mobile expense apps with free tiers. Tricount (owned by bunq) has no daily limit, works offline, and converts trip currencies, though it is mobile-only and does not offer recurring expenses. Settle Up supports offline entry, multiple payers, and currency conversion on its free tier, while receipt photos, categories, recurring bills, and charts require Premium. See our detailed comparisons: [SplitPro vs Tricount](/blog/splitpro-vs-tricount) and [SplitPro vs Settle Up](/blog/splitpro-vs-settle-up).
+Both are established mobile expense apps you can use for free. Tricount (owned by bunq) has no daily limit, works offline, and converts trip currencies, though it is mobile-only and does not offer recurring expenses. Settle Up supports offline entry, multiple payers, and currency conversion on its free tier, while receipt photos, categories, recurring bills, and charts require Premium. See our detailed comparisons: [SplitPro vs Tricount](/blog/splitpro-vs-tricount) and [SplitPro vs Settle Up](/blog/splitpro-vs-settle-up).
 
 ### A shared spreadsheet
 
 A shared Google Sheet costs nothing and has no limits. It works fine for two people splitting rent, and turns tedious with six people on a trip once splits are uneven or currencies mix.
 
-## Quick comparison
+## Feature comparison
 
-| Feature            | SplitPro                              | Spliit    | Spreadsheet     |
-| ------------------ | ------------------------------------- | --------- | --------------- |
-| Expenses per day   | Unlimited                             | Unlimited | Unlimited       |
-| Account needed     | Free account (quick split needs none) | No        | Google account  |
-| Uneven splits      | Yes                                   | Yes       | Manual formulas |
-| Works in a browser | Yes                                   | Yes       | Yes             |
-| Open source        | Yes                                   | Yes       | No              |
+"Not listed" means we could not find the feature on that app's own pages. It may still exist. On a small screen, scroll the table sideways to see all five apps.
+
+<div role="region" aria-label="Feature comparison" tabindex="0" style="overflow-x: auto">
+<div style="min-width: 48rem">
+
+| Feature                           | Splitwise                                        | SplitPro                               | Tricount                  | Spliit                    | Kittysplit                                      |
+| --------------------------------- | ------------------------------------------------ | -------------------------------------- | ------------------------- | ------------------------- | ----------------------------------------------- |
+| Price                             | Free, with paid Pro                              | Free                                   | Free                      | Free                      | Free up to 9 people; one-time upgrade per group |
+| Expenses per day                  | 4 on free, unlimited on Pro                      | Unlimited                              | Unlimited                 | Unlimited                 | Unlimited                                       |
+| Ongoing groups without an account | No                                               | No, only a one-off Quick Split         | Yes                       | Yes                       | Yes                                             |
+| Uneven splits                     | Exact, percentage, shares, adjustments, itemized | Exact, percentage, shares, adjustments | Exact, percentage, shares | Exact, percentage, shares | Exact, percentage, shares                       |
+| Simplified debts in groups        | Yes                                              | Not yet, only in Quick Split           | Yes                       | Yes                       | Yes                                             |
+| Multiple payers on one expense    | Yes                                              | Yes                                    | Not listed                | Not listed                | Not listed                                      |
+| Recurring expenses                | Yes                                              | Yes                                    | No                        | Yes, in beta on the web   | Not listed                                      |
+| Receipt photos                    | Yes; scanning is Pro                             | Yes, no scanning                       | Yes                       | Yes, with scanning        | Paid upgrade                                    |
+| Multiple currencies               | Yes; conversion is Pro                           | Yes, no conversion                     | Yes, with conversion      | Yes, with conversion      | Paid upgrade, with conversion                   |
+| Offline entry                     | Yes                                              | No                                     | Yes                       | Not listed                | Not listed                                      |
+| Platforms                         | iPhone, Android, web                             | iPhone, Android, web                   | iPhone, Android           | iPhone, web               | iPhone, Android, web                            |
+| Open source                       | No                                               | Yes                                    | No                        | Yes                       | Not listed                                      |
+
+</div>
+</div>
 
 ## Switching without losing track
 
