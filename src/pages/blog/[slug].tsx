@@ -47,7 +47,7 @@ const BlogPost: React.FC<{ post: Post; related: PostMeta[] }> = ({ post, related
         <ArrowLeft className="h-3.5 w-3.5" /> All posts
       </Link>
       <div className="mt-8 grid gap-12 xl:grid-cols-[minmax(0,1fr)_220px]">
-        <article className="mx-auto w-full max-w-3xl xl:mx-0">
+        <article className="mx-auto w-full min-w-0 max-w-3xl xl:mx-0">
           <header>
             {post.tags.length ? (
               <p className="text-sm text-ink-soft">{post.tags.join(' · ')}</p>

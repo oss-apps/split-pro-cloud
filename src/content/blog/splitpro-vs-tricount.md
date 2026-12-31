@@ -2,7 +2,7 @@
 title: SplitPro vs Tricount: features and differences compared
 description: How SplitPro and Tricount compare on accounts, split types, recurring expenses, currencies, offline entry, and platforms.
 date: 2026-10-14
-updated: 2026-12-10
+updated: 2027-01-01
 author: KM Koushik
 tags: Tricount, Comparisons
 ---
@@ -22,7 +22,7 @@ _Checked December 10, 2026 against Tricount's website and app store listings. Sp
 | Cost                          | Free                                          | Free                                      |
 | Daily expense limit           | None                                          | None                                      |
 | Account needed                | Free account; quick split needs none          | Can start without signing up              |
-| Split types                   | Equal, percentage, shares, exact, adjustments | Equal or custom share per person          |
+| Split types                   | Equal, percentage, shares, exact, adjustments | Equal, exact, percentage, shares          |
 | Recurring expenses            | Yes                                           | No (add each bill manually)               |
 | Currencies                    | 119, balances kept per currency               | Multiple, with conversion to one currency |
 | Offline entry                 | No                                            | Yes                                       |
@@ -34,7 +34,7 @@ _Checked December 10, 2026 against Tricount's website and app store listings. Sp
 ## When SplitPro fits better
 
 - You split costs with the same people over time and want every group and friend balance under one account.
-- You want percentage, shares, and adjustment splits, recurring bills for rent, and a default split per group.
+- You want adjustment splits, recurring bills for rent, and a default split per group.
 - You want a full web app alongside iPhone and Android apps.
 - You prefer open source software you can inspect or host yourself.
 

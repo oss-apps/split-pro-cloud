@@ -2,7 +2,7 @@
 title: SplitPro vs Settle Up: features and limits compared
 description: How SplitPro and Settle Up compare on split types, currencies, offline entry, receipts, recurring expenses, and open source access.
 date: 2026-10-14
-updated: 2026-12-10
+updated: 2027-01-01
 author: KM Koushik
 tags: Settle Up, Comparisons
 ---
@@ -19,7 +19,7 @@ _Checked December 10, 2026 against Settle Up's website and app store listings. S
 | ------------------------------ | --------------------------------------------- | ------------------------------ |
 | Cost                           | Free                                          | Free, with optional Premium    |
 | Split types                    | Equal, percentage, shares, exact, adjustments | Even, weighted, itemized bills |
-| Multiple payers on one expense | No                                            | Yes                            |
+| Multiple payers on one expense | Yes                                           | Yes                            |
 | Simplify debts in groups       | No (available in quick split only)            | Yes                            |
 | Recurring expenses             | Free                                          | Premium                        |
 | Receipt photos                 | Free (up to 5 MB)                             | Premium                        |
@@ -41,7 +41,7 @@ _Checked December 10, 2026 against Settle Up's website and app store listings. S
 ## When Settle Up fits better
 
 - You need to enter expenses offline and sync later.
-- You split bills paid by multiple people or itemize receipts.
+- You itemize receipts.
 - You want automatic debt minimization inside groups.
 - You want automatic exchange-rate conversion between currencies.
 

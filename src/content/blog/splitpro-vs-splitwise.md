@@ -2,32 +2,32 @@
 title: SplitPro vs Splitwise: features and limits compared
 description: A factual comparison of SplitPro and Splitwise on daily limits, split types, currencies, offline support, and data export.
 date: 2026-10-14
-updated: 2026-12-10
+updated: 2027-01-01
 author: KM Koushik
 tags: Splitwise, Comparisons
 ---
 
 SplitPro is free with no daily limit on expenses. Groups, uneven splits, recurring bills, default group splits, and receipt photos are included. It is open source under the MIT license and runs on iPhone, Android, and the web.
 
-Splitwise limits free accounts to 4 expenses per day, with a paid Pro plan that removes the cap and adds extras like currency conversion and receipt scanning. Splitwise also has features SplitPro does not have yet, including offline entry, multiple payers on one expense, and group debt simplification.
+Splitwise limits free accounts to 4 expenses per day, with a paid Pro plan that removes the cap and adds extras like currency conversion and charts. Splitwise also has features SplitPro does not have yet, including offline entry and group debt simplification.
 
 _Checked December 10, 2026 against Splitwise's published help center and store listings. SplitPro is our app._
 
 ## Side by side
 
-| Feature                                  | SplitPro                                   | Splitwise                               |
-| ---------------------------------------- | ------------------------------------------ | --------------------------------------- |
-| Expenses per day                         | Unlimited                                  | Up to 4 on free                         |
-| Equal, percentage, shares, exact, adjust | Yes                                        | Yes                                     |
-| Recurring expenses                       | Free                                       | Yes                                     |
-| Receipt photos                           | Free (up to 5 MB)                          | Scanning and itemization are Pro        |
-| Currencies                               | 119, balances kept per currency            | 100+, converting to one currency is Pro |
-| Simplify debts in groups                 | No (available in quick split only)         | Yes                                     |
-| Multiple payers on one expense           | No                                         | Yes                                     |
-| Offline entry                            | No                                         | Yes                                     |
-| Platforms                                | iPhone, Android, and web                   | iPhone, Android, and web                |
-| Data export                              | CSV per friend, JSON of friends and groups | CSV                                     |
-| Open source and self-hostable            | Yes (MIT license)                          | No                                      |
+| Feature                                  | SplitPro                                   | Splitwise                                                      |
+| ---------------------------------------- | ------------------------------------------ | -------------------------------------------------------------- |
+| Expenses per day                         | Unlimited                                  | Up to 4 on free                                                |
+| Equal, percentage, shares, exact, adjust | Yes                                        | Yes                                                            |
+| Recurring expenses                       | Free                                       | Yes                                                            |
+| Receipt photos                           | Free (up to 5 MB)                          | Yes, with scanning (Pro, or free with Itemize where available) |
+| Currencies                               | 119, balances kept per currency            | 100+, converting to one currency is Pro                        |
+| Simplify debts in groups                 | No (available in quick split only)         | Yes                                                            |
+| Multiple payers on one expense           | Yes                                        | Yes                                                            |
+| Offline entry                            | No                                         | Yes                                                            |
+| Platforms                                | iPhone, Android, and web                   | iPhone, Android, and web                                       |
+| Data export                              | CSV per friend, JSON of friends and groups | CSV                                                            |
+| Open source and self-hostable            | Yes (MIT license)                          | No                                                             |
 
 ## When SplitPro fits better
 
@@ -39,9 +39,8 @@ _Checked December 10, 2026 against Splitwise's published help center and store l
 ## When Splitwise fits better
 
 - You need to add expenses offline while traveling without signal.
-- You regularly record expenses paid by multiple people at once.
 - You want automatic debt simplification inside ongoing groups.
-- You want Pro features such as receipt scanning, currency conversion, or charts.
+- You want receipt scanning, or Pro features such as currency conversion and charts.
 
 ## Common questions
 

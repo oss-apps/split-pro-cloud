@@ -1,5 +1,11 @@
 import { type GetServerSideProps } from 'next';
-import { QUICK_SPLIT_PATH, SITE_URL } from '~/components/Site/constants';
+import {
+  API_REFERENCE_PATH,
+  DOCS_CONNECT_PATH,
+  DOCS_PATH,
+  QUICK_SPLIT_PATH,
+  SITE_URL,
+} from '~/components/Site/constants';
 import { getAllPosts } from '~/lib/blog';
 
 const STATIC_PAGES = [
@@ -8,7 +14,15 @@ const STATIC_PAGES = [
   { path: '/faq', priority: '0.8' },
   { path: '/blog', priority: '0.8' },
   { path: '/changelog', priority: '0.6' },
-  { path: '/docs', priority: '0.5' },
+  { path: DOCS_PATH, priority: '0.5' },
+  { path: `${DOCS_PATH}/quickstart`, priority: '0.5' },
+  { path: DOCS_CONNECT_PATH, priority: '0.6' },
+  { path: `${DOCS_CONNECT_PATH}/claude`, priority: '0.6' },
+  { path: `${DOCS_CONNECT_PATH}/chatgpt`, priority: '0.6' },
+  { path: `${DOCS_CONNECT_PATH}/claude-code`, priority: '0.5' },
+  { path: `${DOCS_CONNECT_PATH}/cursor`, priority: '0.5' },
+  { path: `${DOCS_PATH}/guides/receipts`, priority: '0.4' },
+  { path: API_REFERENCE_PATH, priority: '0.5' },
   { path: '/privacy', priority: '0.3' },
   { path: '/terms', priority: '0.3' },
 ] as const;
