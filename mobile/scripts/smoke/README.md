@@ -15,7 +15,7 @@ node mobile/scripts/smoke/smoke.mjs            # both platforms; --platform andr
 | --------------------- | ------------------------------------------------------------------------------------------------------------- |
 | `01-sign-in`          | Fresh install: launch, force-stop, launch again, sign in (store reviewers' fixed code, no email)              |
 | `02-tabs`             | Balances, Groups, Activity and Account                                                                        |
-| `03-groups`           | Create a group, add a member, share its invite link (system share sheet), open a group                        |
+| `03-groups`           | Create a group, show its QR code, add a member, share its invite link (share sheet), open a group             |
 | `04-split-types`      | An expense split each way: equally, exact amounts, percentages, shares, adjustments (through the split sheet) |
 | `05-multiple-payers`  | An expense paid by two people                                                                                 |
 | `06-edit-delete`      | Edit an expense, add one and delete it                                                                        |

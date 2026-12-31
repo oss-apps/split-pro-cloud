@@ -1,4 +1,4 @@
-# Groups: create one, add a member, share its invite link, and open the seeded group.
+# Groups: create one, show its QR code, add a member, share its invite link, and open the seeded group.
 appId: app.splitpro
 ---
 - runFlow: common/launch.yaml

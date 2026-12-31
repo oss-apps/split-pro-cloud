@@ -261,7 +261,8 @@ export const GroupDetail: React.FC<{ groupId: number }> = ({ groupId }) => {
       />
     </View>
   );
-  const segmentControl = (
+  // Nothing to switch between until someone joins.
+  const segmentControl = hasNoMembers ? null : (
     <View style={styles.actions}>
       <SegmentedControl
         values={[t('balances.expenses'), t('tabs.balances')]}
