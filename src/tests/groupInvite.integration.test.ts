@@ -166,6 +166,9 @@ void test('invite emails', { skip: !databaseUrl }, async (t) => {
     ];
     await assert.rejects(invite(email, other.id), { code: 'NOT_FOUND' });
     await assert.rejects(invite(email, archived.id), { code: 'NOT_FOUND' });
+    for (const id of [0, 1.5, 2 ** 31]) {
+      await assert.rejects(invite(email, id), { code: 'BAD_REQUEST' });
+    }
     assert.equal(sent.length, 0);
     assert.equal(await db.user.count({ where: { email } }), 0);
   });

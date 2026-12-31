@@ -265,7 +265,7 @@ export const userRouter = createTRPCRouter({
           .pipe(z.string({ invalid_type_error: 'Invalid email address' })),
         sendInviteEmail: z.boolean().optional(),
         /** The group they're being added to, so the invite email links to it. */
-        groupId: z.number().optional(),
+        groupId: z.number().int().positive().max(2147483647).optional(),
       }),
     )
     .mutation(({ input, ctx: { session } }) => inviteFriend(session.user, input)),
