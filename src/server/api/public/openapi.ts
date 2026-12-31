@@ -42,7 +42,7 @@ const DESCRIPTION = `Read and add expenses, balances, groups and settle-ups in S
 | --- | --- | --- | --- |
 ${errorCodesTable}
 
-**Rate limits.** Each key or connected app gets 120 calls a minute. Across all keys and apps, each account gets 300 calls a minute and 20,000 a day. Writes count as calls and are limited to 30 a minute, 500 an hour and 2,000 a day per account. Each account can create 50 new people an hour and 200 a day. Existing users do not count. Each account can upload 100 receipts in 24 hours and 500 in 30 days, including in the app.
+**Rate limits.** Each key or connected app gets 120 calls a minute. Across all keys and apps, each account gets 300 calls a minute and 20,000 a day. Writes count as calls and are limited to 30 a minute, 500 an hour and 5,000 a day per account. Each account can create 50 new people an hour and 200 a day. Existing users do not count. Each account can upload 100 receipts in 24 hours and 500 in 30 days, including in the app.
 
 The same operations are available to AI assistants as an MCP server at ${getMcpUrl()}.`;
 
