@@ -2,7 +2,7 @@
  * Sends one real monthly summary email: the one this person would get now, built by the runner's
  * own code from their current data, to the address you give instead of theirs.
  *
- *   DATABASE_URL=… UNSEND_API_KEY=… FROM_EMAIL=… NEXTAUTH_SECRET=… NEXTAUTH_URL=… \
+ *   DATABASE_URL=… UNSEND_API_KEY=… MONTHLY_SUMMARY_FROM_EMAIL=… NEXTAUTH_SECRET=… NEXTAUTH_URL=… \
  *     pnpm monthly-summary:test-send --user <id> --to <email> [--month YYYY-MM]
  *
  * It reads the database and writes nothing. It ignores the kill switch, the pause and the window.
@@ -11,6 +11,8 @@
  * --month: the month summarised. Default: the one the next run sends, as in the dry run.
  */
 import { parseArgs } from 'node:util';
+
+import { monthlySummarySender } from '~/server/monthlySummary/sender';
 
 process.env.SKIP_ENV_VALIDATION ??= '1';
 
@@ -34,7 +36,7 @@ const main = async () => {
   const links = {
     appUrl: required('NEXTAUTH_URL'),
     secret: required('NEXTAUTH_SECRET'),
-    from: required('FROM_EMAIL'),
+    from: monthlySummarySender.parse(required('MONTHLY_SUMMARY_FROM_EMAIL')),
   };
 
   const [{ db }, { sendTestSummary }, { sendingMonth }, { isMonthKey, toMonthKey }] =

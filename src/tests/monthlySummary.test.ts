@@ -14,6 +14,14 @@ import {
 import { type OutgoingEmail, USESEND_BATCH_LIMIT, retryAfterMs, sendBatch } from '~/server/usesend';
 
 const SECRET = 'test-secret';
+const SENDER = 'SplitPro <summary@updates.splitpro.app>';
+
+// Validate the sender even when CI normally skips environment validation.
+delete process.env.SKIP_ENV_VALIDATION;
+process.env.DATABASE_URL ??= 'postgresql://localhost/splitpro_test';
+process.env.NEXTAUTH_URL = 'https://splitpro.test';
+process.env.MONTHLY_SUMMARY_FROM_EMAIL = SENDER;
+const { env } = await import('~/env');
 
 void test('an unsubscribe link only works for the person it was made for', () => {
   const token = signUnsubscribeToken(42, SECRET);
@@ -39,7 +47,6 @@ void test('an unsubscribe link only works for the person it was made for', () =>
 });
 
 void test("analytics never gets an unsubscribe link's token", async (t) => {
-  process.env.SKIP_ENV_VALIDATION = '1';
   const { default: handler } = await import('~/pages/api/stats/send');
   const forwarded: string[] = [];
   t.mock.method(globalThis, 'fetch', async (_url: string, init: RequestInit) => {
@@ -91,7 +98,7 @@ void test('the subject only says settled up when nobody owes anybody', () => {
 
 const EMAILS: OutgoingEmail[] = [1, 2, 3].map((n) => ({
   to: `person${n}@test.splitpro.app`,
-  from: 'SplitPro <hello@splitpro.app>',
+  from: env.MONTHLY_SUMMARY_FROM_EMAIL!,
   subject: 'December on SplitPro',
   html: '<p>Hi</p>',
   text: 'Hi',
@@ -123,6 +130,13 @@ const tooMany = (retryAfter?: string) => () =>
     { error: { code: 'RATE_LIMITED', message: 'Rate limit exceeded.' } },
     { status: 429, headers: retryAfter ? { 'Retry-After': retryAfter } : {} },
   );
+
+void test('the validated sender reaches useSend with its display name intact', async () => {
+  assert.equal(env.MONTHLY_SUMMARY_FROM_EMAIL, SENDER);
+  const { calls, fetch } = fakeUseSend([ok(3)]);
+  await sendBatch(EMAILS, { apiKey: 'k', idempotencyKey: 'sender', fetch });
+  assert.equal((JSON.parse(calls[0]!.body) as OutgoingEmail[])[0]?.from, SENDER);
+});
 
 void test('monthly summaries use smaller batches than the useSend API limit', () => {
   assert.equal(MONTHLY_SUMMARY_BATCH_SIZE, 25);
