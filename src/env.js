@@ -1,6 +1,8 @@
 import { createEnv } from '@t3-oss/env-nextjs';
 import { z } from 'zod';
 
+import { monthlySummarySender } from './server/monthlySummary/sender.js';
+
 export const env = createEnv({
   /**
    * Specify your server-side environment variables schema here. This way you can ensure the app
@@ -39,7 +41,7 @@ export const env = createEnv({
      * That email isn't sent when unset.
      */
     UNSEND_API_KEY: z.string().optional(),
-    MONTHLY_SUMMARY_FROM_EMAIL: z.string().optional(),
+    MONTHLY_SUMMARY_FROM_EMAIL: monthlySummarySender.optional(),
     TURNSTILE_SECRET_KEY: z.string().optional(),
     TYPESAFE_API_KEY: z.string().trim().optional(),
     GOOGLE_CLIENT_ID: z.string().optional(),

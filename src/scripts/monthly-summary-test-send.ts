@@ -12,6 +12,8 @@
  */
 import { parseArgs } from 'node:util';
 
+import { monthlySummarySender } from '~/server/monthlySummary/sender';
+
 process.env.SKIP_ENV_VALIDATION ??= '1';
 
 const required = (name: string) => {
@@ -34,7 +36,7 @@ const main = async () => {
   const links = {
     appUrl: required('NEXTAUTH_URL'),
     secret: required('NEXTAUTH_SECRET'),
-    from: required('MONTHLY_SUMMARY_FROM_EMAIL'),
+    from: monthlySummarySender.parse(required('MONTHLY_SUMMARY_FROM_EMAIL')),
   };
 
   const [{ db }, { sendTestSummary }, { sendingMonth }, { isMonthKey, toMonthKey }] =

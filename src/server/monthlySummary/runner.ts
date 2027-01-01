@@ -52,6 +52,7 @@ import {
 } from './config';
 import { renderMonthlySummaryEmail } from './email';
 import { type MonthKey } from './month';
+import { monthlySummarySender } from './sender';
 import { isEmptySummary, loadMonthlySummary } from './summary';
 import { unsubscribeUrls } from './unsubscribe';
 
@@ -412,13 +413,14 @@ export async function runMonthlySummaryTick({
     return { ...result, skipped: 'outside-window' };
   }
   result.month = month;
-  if (!configured || !secret || !appUrl || !from) {
+  const sender = monthlySummarySender.safeParse(from);
+  if (!configured || !secret || !appUrl || !sender.success) {
     console.error(
       'Monthly summary: UNSEND_API_KEY, MONTHLY_SUMMARY_FROM_EMAIL, NEXTAUTH_SECRET or NEXTAUTH_URL missing, not sending',
     );
     return { ...result, skipped: 'not-configured' };
   }
-  const links = { appUrl, secret, from };
+  const links = { appUrl, secret, from: sender.data };
 
   const owner = randomUUID();
   if (!(await acquireLease(owner, now))) {
