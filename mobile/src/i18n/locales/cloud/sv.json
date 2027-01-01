@@ -583,5 +583,10 @@
     "refused": "Det gick inte att ladda upp fotot. Försök igen eller välj ett annat.",
     "limit": "Du har nått gränsen för uppladdning av foton. Försök igen senare.",
     "paused": "Uppladdning av foton är pausad just nu. Försök igen senare."
+  },
+  "review": {
+    "title": "Hjälp andra att hitta SplitPro",
+    "ios": "SplitPro är gratis och utan reklam. Ett snabbt betyg i App Store hjälper fler att upptäcka appen.",
+    "android": "SplitPro är gratis och utan reklam. Ett snabbt betyg på Google Play hjälper fler att upptäcka appen."
   }
 }

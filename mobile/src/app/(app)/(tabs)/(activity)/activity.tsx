@@ -7,6 +7,7 @@ import { type SearchBarCommands } from 'react-native-screens';
 
 import { formatShortDate } from '~/utils/dates';
 
+import { ReviewCard } from '@/components/ReviewCard';
 import { type ActivityEntry, ActivityItem } from '@/components/activity/ActivityItem';
 import { AddExpenseAction, useCurrentUser } from '@/components/expense';
 import { ColumnList, TwoPane, useTrackTab } from '@/components/twoPane/TwoPane';
@@ -166,6 +167,7 @@ const Activity = () => {
         stickySectionHeadersEnabled={!isSearching}
         // In a list pane (two panes) nothing is above the list: headers pin at its top.
         StickyHeaderComponent={ownTitle ? undefined : InsetStickyHeader}
+        ListHeaderComponent={<ReviewCard spaced />}
         renderSectionHeader={({ section }) => (
           <View style={styles.sectionHeader}>
             <Text variant="headline" accessibilityRole="header">

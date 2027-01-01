@@ -625,5 +625,10 @@
     "refused": "Tuto fotku se nepodařilo nahrát. Zkuste to znovu nebo vyberte jinou.",
     "limit": "Dosáhli jste limitu nahraných fotek. Zkuste to znovu později.",
     "paused": "Nahrávání fotek je teď pozastavené. Zkuste to znovu později."
+  },
+  "review": {
+    "title": "Pomozte ostatním najít SplitPro",
+    "ios": "SplitPro je zdarma a bez reklam. Krátké hodnocení v App Storu pomůže dalším lidem aplikaci objevit.",
+    "android": "SplitPro je zdarma a bez reklam. Krátké hodnocení na Google Play pomůže dalším lidem aplikaci objevit."
   }
 }

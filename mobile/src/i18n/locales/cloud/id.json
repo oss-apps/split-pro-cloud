@@ -565,5 +565,10 @@
     "refused": "Foto ini tidak dapat diunggah. Coba lagi atau pilih foto lain.",
     "limit": "Anda telah mencapai batas unggah foto. Coba lagi nanti.",
     "paused": "Unggah foto sedang dijeda. Coba lagi nanti."
+  },
+  "review": {
+    "title": "Bantu orang lain menemukan SplitPro",
+    "ios": "SplitPro gratis dan tanpa iklan. Dengan memberi rating di App Store, Anda membantu lebih banyak orang menemukan aplikasi ini.",
+    "android": "SplitPro gratis dan tanpa iklan. Dengan memberi rating di Google Play, Anda membantu lebih banyak orang menemukan aplikasi ini."
   }
 }

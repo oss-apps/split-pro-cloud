@@ -8,10 +8,12 @@ import { fromDbDate } from '~/utils/recurrence';
 import { InvalidExpenseError, SETTLEMENT_PARTIES_MESSAGE } from '~/utils/splits';
 
 import { toast } from '@/components/ui';
+import { useCurrentUser } from '@/components/expense/useCurrentUser';
 import { useToastAfterClose } from '@/components/ui/useToastAfterClose';
 import { translateScheduleDate } from '@/i18n/shared';
 import { api } from '@/lib/api';
 import { showMessage } from '@/lib/dialogs';
+import { canReview, reviewPrompt } from '@/lib/storeReview';
 import { usePaneNavigation } from '@/components/twoPane/paneNavigation';
 import { type SubmitGuard, getErrorMessage, runGuarded } from '@/lib/submitGuard';
 import { useSubmitGuard } from '@/lib/useSubmitGuard';
@@ -50,6 +52,7 @@ export const useSaveExpense = (
   onFocusField?: (field: FocusableField) => void,
 ) => {
   const { t } = useTranslation();
+  const userId = useCurrentUser()?.id;
   const utils = api.useUtils();
   const pane = usePaneNavigation();
   const afterClose = useToastAfterClose();
@@ -203,6 +206,9 @@ export const useSaveExpense = (
 
     const { scheduled, occurrenceDate }: Partial<Expense> = saved;
     close(scheduled ? occurrenceDate : null);
+    if (canReview && userId && !expenseId && !scheduled) {
+      void reviewPrompt.record(userId, 'SETTLEMENT' === splitType ? 'settle' : 'expense');
+    }
     return true;
   };
 

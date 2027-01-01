@@ -625,5 +625,10 @@
     "refused": "Nie udało się przesłać tego zdjęcia. Spróbuj ponownie lub wybierz inne.",
     "limit": "Osiągnięto limit przesyłania zdjęć. Spróbuj ponownie później.",
     "paused": "Przesyłanie zdjęć jest na razie wstrzymane. Spróbuj ponownie później."
+  },
+  "review": {
+    "title": "Pomóż innym znaleźć SplitPro",
+    "ios": "Aplikacja SplitPro jest bezpłatna i nie zawiera reklam. Krótka ocena w App Store pomoże innym ją odkryć.",
+    "android": "Aplikacja SplitPro jest bezpłatna i nie zawiera reklam. Krótka ocena w Google Play pomoże innym ją odkryć."
   }
 }

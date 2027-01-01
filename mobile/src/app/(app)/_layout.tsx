@@ -1,13 +1,15 @@
 import { type NativeStackNavigationOptions, Stack } from 'expo-router';
-import React from 'react';
+import React, { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Platform } from 'react-native';
+import { AppState, Platform } from 'react-native';
 
 import { useOpenPendingLink } from '@/providers/usePendingLink';
 import { usePushNotifications } from '@/providers/usePushNotifications';
 import { useTwoPaneSync } from '@/components/twoPane/TwoPaneSync';
 import { OverSheetBack } from '@/components/ui/OverSheetBack';
 import { screenLayout } from '@/components/ui/ScreenInsets';
+import { useCurrentUser } from '@/components/expense/useCurrentUser';
+import { canReview, reviewPrompt } from '@/lib/storeReview';
 import { useTwoPane } from '@/lib/twoPane';
 import { groupedScreenOptions, opaqueHeaderOptions, stackScreenOptions } from '@/theme/navigation';
 
@@ -32,6 +34,18 @@ const layoutWithBack: typeof screenLayout = ({ children, route }) =>
 /** Signed-in screens: the tabs plus every detail screen and modal pushed on top of them. */
 const AppLayout = () => {
   const { t } = useTranslation();
+  const userId = useCurrentUser()?.id;
+  useEffect(() => {
+    if (!canReview || !userId) return;
+    void reviewPrompt.record(userId, 'open');
+    const subscription = AppState.addEventListener('change', (state) => {
+      if ('background' === state) reviewPrompt.dismiss();
+    });
+    return () => {
+      subscription.remove();
+      reviewPrompt.dismiss();
+    };
+  }, [userId]);
   usePushNotifications();
   useOpenPendingLink();
   useTwoPaneSync();

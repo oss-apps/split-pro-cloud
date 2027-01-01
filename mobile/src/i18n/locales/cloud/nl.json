@@ -583,5 +583,10 @@
     "refused": "Deze foto kon niet worden geüpload. Probeer het opnieuw of kies een andere.",
     "limit": "Je hebt de limiet voor het uploaden van foto's bereikt. Probeer het later opnieuw.",
     "paused": "Het uploaden van foto's is even gepauzeerd. Probeer het later opnieuw."
+  },
+  "review": {
+    "title": "Help anderen SplitPro te vinden",
+    "ios": "SplitPro is gratis en zonder reclame. Met een korte beoordeling in de App Store help je anderen de app te ontdekken.",
+    "android": "SplitPro is gratis en zonder reclame. Met een korte beoordeling op Google Play help je anderen de app te ontdekken."
   }
 }

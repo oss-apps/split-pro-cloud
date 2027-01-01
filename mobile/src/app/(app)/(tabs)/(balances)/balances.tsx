@@ -3,6 +3,7 @@ import React, { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FlatList, Platform, Pressable, SectionList, Share, StyleSheet, View } from 'react-native';
 
+import { ReviewCard } from '@/components/ReviewCard';
 import { AddExpenseAction } from '@/components/expense';
 import { BalanceTotals } from '@/components/friend/BalanceTotals';
 import { FriendBalanceRow } from '@/components/friend/FriendBalanceRow';
@@ -125,6 +126,7 @@ const Balances = () => {
                 onLens={setCurrency}
               />
             ) : null}
+            <ReviewCard spaced />
           </>
         }
         renderSectionHeader={({ section }) => (

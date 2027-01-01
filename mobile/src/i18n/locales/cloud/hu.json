@@ -589,5 +589,10 @@
     "refused": "Ezt a fotót nem sikerült feltölteni. Próbáld újra, vagy válassz másikat.",
     "limit": "Elérted a fotófeltöltési korlátot. Próbáld újra később.",
     "paused": "A fotók feltöltése jelenleg szünetel. Próbáld újra később."
+  },
+  "review": {
+    "title": "Segíts másoknak rátalálni a SplitPróra",
+    "ios": "A SplitPro ingyenes és reklámmentes. Egy gyors értékelés az App Store-ban segít másoknak is felfedezni az alkalmazást.",
+    "android": "A SplitPro ingyenes és reklámmentes. Egy gyors értékelés a Google Playen segít másoknak is felfedezni az alkalmazást."
   }
 }

@@ -601,5 +601,10 @@
     "refused": "No se pudo subir esta foto. Intentá de nuevo o elegí otra.",
     "limit": "Alcanzaste el límite de subida de fotos. Intentá de nuevo más tarde.",
     "paused": "La subida de fotos está en pausa por ahora. Intentá de nuevo más tarde."
+  },
+  "review": {
+    "title": "Ayudá a otros a encontrar SplitPro",
+    "ios": "SplitPro es gratis y no tiene anuncios. Una calificación rápida en la App Store ayuda a más personas a descubrir la app.",
+    "android": "SplitPro es gratis y no tiene anuncios. Una calificación rápida en Google Play ayuda a más personas a descubrir la app."
   }
 }

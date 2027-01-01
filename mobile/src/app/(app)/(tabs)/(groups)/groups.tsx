@@ -3,6 +3,7 @@ import React, { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FlatList, Platform, RefreshControl, StyleSheet, View } from 'react-native';
 
+import { ReviewCard } from '@/components/ReviewCard';
 import { AddExpenseAction } from '@/components/expense';
 import { GroupBalanceRow } from '@/components/group/GroupBalanceRow';
 import { ColumnList, TwoPane, useTrackTab } from '@/components/twoPane/TwoPane';
@@ -114,11 +115,14 @@ const Groups = () => {
         contentInsetAdjustmentBehavior="automatic"
         style={styles.screen}
         ListHeaderComponent={
-          'android' === Platform.OS ? (
-            <Text variant="largeTitle" style={styles.title}>
-              {t('tabs.groups')}
-            </Text>
-          ) : undefined
+          <>
+            {'android' === Platform.OS ? (
+              <Text variant="largeTitle" style={styles.title}>
+                {t('tabs.groups')}
+              </Text>
+            ) : null}
+            <ReviewCard spaced />
+          </>
         }
         renderItem={({ item, index }) => (
           <SectionCell

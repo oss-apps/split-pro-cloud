@@ -17,6 +17,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { getNetForUser } from '~/utils/expenseLabels';
 
+import { ReviewCard } from '@/components/ReviewCard';
 import { ExpenseListItem, useCurrentUser } from '@/components/expense';
 import { canChangeExpense } from '@/components/expense-detail/expenseDetail';
 import { ArchivedNotice } from '@/components/group/ArchivedNotice';
@@ -292,6 +293,7 @@ export const GroupDetail: React.FC<{ groupId: number }> = ({ groupId }) => {
     <View style={styles.header}>
       {summary(column || pane.row)}
       {quickActions}
+      {isPreview ? null : <ReviewCard />}
       {segmentControl}
       {noMembers}
       {balancesList}

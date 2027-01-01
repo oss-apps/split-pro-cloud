@@ -601,5 +601,10 @@
     "refused": "Impossible d’envoyer cette photo. Réessayez ou choisissez-en une autre.",
     "limit": "Vous avez atteint la limite d’envoi de photos. Réessayez plus tard.",
     "paused": "L’envoi de photos est en pause pour le moment. Réessayez plus tard."
+  },
+  "review": {
+    "title": "Aidez à faire connaître SplitPro",
+    "ios": "SplitPro est gratuite et sans publicité. Une note sur l’App Store aide d’autres personnes à découvrir l’application.",
+    "android": "SplitPro est gratuite et sans publicité. Une note sur Google Play aide d’autres personnes à découvrir l’application."
   }
 }

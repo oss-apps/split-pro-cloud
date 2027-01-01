@@ -583,5 +583,10 @@
     "refused": "Dieses Foto konnte nicht hochgeladen werden. Versuche es erneut oder wähle ein anderes.",
     "limit": "Du hast das Limit für hochgeladene Fotos erreicht. Versuche es später erneut.",
     "paused": "Das Hochladen von Fotos ist gerade pausiert. Versuche es später erneut."
+  },
+  "review": {
+    "title": "Hilf anderen, SplitPro zu finden",
+    "ios": "SplitPro ist kostenlos und werbefrei. Mit einer kurzen Bewertung im App Store hilfst du anderen, die App zu entdecken.",
+    "android": "SplitPro ist kostenlos und werbefrei. Mit einer kurzen Bewertung bei Google Play hilfst du anderen, die App zu entdecken."
   }
 }

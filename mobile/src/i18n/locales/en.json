@@ -815,5 +815,10 @@
     "refused": "Couldn't upload this photo. Try again or choose another one.",
     "limit": "You've reached the photo upload limit. Try again later.",
     "paused": "Photo uploads are paused for now. Try again later."
+  },
+  "review": {
+    "title": "Help others find SplitPro",
+    "ios": "SplitPro is free with no ads. A quick rating on the App Store helps more people discover it.",
+    "android": "SplitPro is free with no ads. A quick rating on Google Play helps more people discover it."
   }
 }

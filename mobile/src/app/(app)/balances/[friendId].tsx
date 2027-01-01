@@ -21,6 +21,7 @@ import { isNewMonth } from '~/utils/dates';
 import { getNetWithFriend, hasShareWithFriend } from '~/utils/expenseLabels';
 import { getSettleableCurrencies } from '~/utils/settleUp';
 
+import { ReviewCard } from '@/components/ReviewCard';
 import { ExpenseListItem, MonthHeader, useCurrentUser } from '@/components/expense';
 import { canChangeExpense } from '@/components/expense-detail/expenseDetail';
 import { buildFriendExpensesCsv, shareCsv } from '@/components/friend/exportCsv';
@@ -346,6 +347,7 @@ export const FriendBalance: React.FC<{ friendId: number }> = ({ friendId }) => {
               )
             ) : null}
             {summary}
+            <ReviewCard spaced />
           </>
         )
       }

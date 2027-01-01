@@ -603,5 +603,10 @@
     "refused": "Impossibile caricare questa foto. Riprova o scegline un’altra.",
     "limit": "Hai raggiunto il limite di caricamento delle foto. Riprova più tardi.",
     "paused": "Il caricamento delle foto è in pausa per ora. Riprova più tardi."
+  },
+  "review": {
+    "title": "Aiuta gli altri a trovare SplitPro",
+    "ios": "SplitPro è gratuita e senza pubblicità. Una breve valutazione sull’App Store aiuta altre persone a scoprire l’app.",
+    "android": "SplitPro è gratuita e senza pubblicità. Una breve valutazione su Google Play aiuta altre persone a scoprire l’app."
   }
 }

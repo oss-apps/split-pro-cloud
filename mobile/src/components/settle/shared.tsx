@@ -6,11 +6,13 @@ import { StyleSheet } from 'react-native';
 import { toAmountText } from '~/utils/amountInput';
 import { toFixedNumber } from '~/utils/numbers';
 
+import { useCurrentUser } from '@/components/expense/useCurrentUser';
 import { ModalHeader, Text, toast } from '@/components/ui';
 import { useToastAfterClose } from '@/components/ui/useToastAfterClose';
 import { api } from '@/lib/api';
 import { parseMoneyInput } from '@/lib/money';
 import { goBackOr } from '@/lib/navigation';
+import { canReview, reviewPrompt } from '@/lib/storeReview';
 import { getErrorMessage, runGuarded } from '@/lib/submitGuard';
 import { useSubmitGuard } from '@/lib/useSubmitGuard';
 import { layout, spacing } from '@/theme/tokens';
@@ -70,6 +72,7 @@ export const Notice: React.FC<{ children: string }> = ({ children }) => (
  */
 export const useSettleUpSave = (fallback: Href) => {
   const { t } = useTranslation();
+  const userId = useCurrentUser()?.id;
   const utils = api.useUtils();
   const submitGuard = useSubmitGuard();
   const afterClose = useToastAfterClose();
@@ -88,6 +91,7 @@ export const useSettleUpSave = (fallback: Href) => {
         const message = t('balances.settle.saved');
         afterClose(() => toast.success(message));
         goBackOr(fallback);
+        if (canReview && userId) void reviewPrompt.record(userId, 'settle');
         return true;
       },
       (error) => toast.error(getErrorMessage(error, t('balances.settle.save_failed'))),
