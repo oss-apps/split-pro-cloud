@@ -12,6 +12,7 @@ import { type BatchResult, type OutgoingEmail } from '~/server/usesend';
 
 const databaseUrl = process.env.TEST_DATABASE_URL;
 const SECRET = 'test-secret';
+const SENDER = 'SplitPro <summary@updates.splitpro.app>';
 const RUNNER_KEYS = [
   'monthly_summary_enabled',
   'monthly_summary_active_months',
@@ -26,6 +27,7 @@ const setup = async () => {
   process.env.DATABASE_URL = databaseUrl;
   process.env.SKIP_ENV_VALIDATION = '1';
   process.env.NEXTAUTH_SECRET = SECRET;
+  process.env.MONTHLY_SUMMARY_FROM_EMAIL = SENDER;
 
   const [prisma, { db }, { appRouter }, summary, runner, month, usesend, unsubscribe, api] =
     await Promise.all([
@@ -196,7 +198,6 @@ const setup = async () => {
       sendBatch: fakeUseSend(),
       appUrl: 'https://splitpro.app',
       secret: SECRET,
-      from: 'SplitPro <hello@splitpro.app>',
       configured: true,
       notify: async (message) => {
         notified.push(message);
@@ -331,6 +332,7 @@ void test('monthly summary email', { skip: !databaseUrl }, async (t) => {
       );
       assert.ok(results.some((result) => 'busy' === result.skipped));
       const toAlice = s.mine().find((mail) => mail.to === people.alice.email)!;
+      assert.equal(toAlice.from, SENDER);
       // Owed in two currencies and owing in a third.
       assert.match(toAlice.subject, / on SplitPro: your balances$/);
       assert.match(
@@ -543,7 +545,7 @@ void test('monthly summary email', { skip: !databaseUrl }, async (t) => {
         month: s.summaryMonth,
         appUrl: 'https://splitpro.app',
         secret: SECRET,
-        from: 'SplitPro <hello@splitpro.app>',
+        from: SENDER,
         sendBatch: async (batch) => {
           emails.push(...batch);
           return { kind: 'sent', emailIds: ['email-1'] };
