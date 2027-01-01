@@ -16,6 +16,8 @@ export const SEND_WINDOW_DAYS = 7;
 export const SEND_START_HOUR_UTC = 9;
 /** How often the runner ticks. */
 export const TICK_INTERVAL_MS = 5 * 60 * 1000;
+/** A full 100 summaries can exceed 1 MB in a single useSend request. */
+export const MONTHLY_SUMMARY_BATCH_SIZE = 25;
 /** A certain failure is tried this many times in all, at least this far apart. */
 export const MAX_ATTEMPTS = 3;
 export const RETRY_AFTER_MS = 30 * 60 * 1000;

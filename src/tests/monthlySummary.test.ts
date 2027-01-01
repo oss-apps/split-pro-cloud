@@ -3,6 +3,7 @@ import { test } from 'node:test';
 
 import { type NextApiRequest, type NextApiResponse } from 'next';
 
+import { MONTHLY_SUMMARY_BATCH_SIZE } from '~/server/monthlySummary/config';
 import { monthlySummarySubject } from '~/server/monthlySummary/email';
 import { buildMonthlySummary } from '~/server/monthlySummary/summary';
 import {
@@ -10,7 +11,7 @@ import {
   unsubscribeUrls,
   verifyUnsubscribeToken,
 } from '~/server/monthlySummary/unsubscribe';
-import { type OutgoingEmail, retryAfterMs, sendBatch } from '~/server/usesend';
+import { type OutgoingEmail, USESEND_BATCH_LIMIT, retryAfterMs, sendBatch } from '~/server/usesend';
 
 const SECRET = 'test-secret';
 
@@ -123,6 +124,24 @@ const tooMany = (retryAfter?: string) => () =>
     { status: 429, headers: retryAfter ? { 'Retry-After': retryAfter } : {} },
   );
 
+void test('monthly summaries use smaller batches than the useSend API limit', () => {
+  assert.equal(MONTHLY_SUMMARY_BATCH_SIZE, 25);
+  assert.equal(USESEND_BATCH_LIMIT, 100);
+});
+
+void test('useSend error details redact addresses before truncation', async () => {
+  const message = `Invalid alice@example.org and bob+tag@example.com\n${'x'.repeat(160)}`;
+  const { fetch } = fakeUseSend([
+    () => Response.json({ error: { code: 'BAD_REQUEST', message } }, { status: 400 }),
+  ]);
+  assert.deepEqual(await sendBatch(EMAILS, { apiKey: 'k', idempotencyKey: 'x', fetch }), {
+    kind: 'failed',
+    status: 400,
+    code: 'BAD_REQUEST',
+    detail: 'Invalid [email] and [email] '.padEnd(160, 'x'),
+  });
+});
+
 void test('a 429 waits as long as useSend says, then sends the same request again', async () => {
   const { calls, fetch } = fakeUseSend([tooMany('2'), tooMany('1'), ok(3)]);
   const waits: number[] = [];
@@ -191,6 +210,12 @@ void test('only a refusal is a failure; anything that may have gone out is uncer
     code: 'FORBIDDEN',
   });
   assert.equal((await send(error(500, 'INTERNAL_SERVER_ERROR'))).kind, 'uncertain');
+  assert.deepEqual(
+    await send(() =>
+      Response.json({ error: { code: 'user@example.org', message: {} } }, { status: 502 }),
+    ),
+    { kind: 'uncertain', status: 502, code: 'HTTP_502' },
+  );
   assert.equal((await send(() => new Response('Bad gateway', { status: 502 }))).kind, 'uncertain');
   // The same key still being processed.
   assert.equal((await send(error(409, 'NOT_UNIQUE'))).kind, 'uncertain');
