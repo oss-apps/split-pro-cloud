@@ -383,7 +383,7 @@ export async function runMonthlySummaryTick({
   sendBatch = defaultSendBatch,
   appUrl = env.NEXTAUTH_URL,
   secret = env.NEXTAUTH_SECRET,
-  from = env.FROM_EMAIL,
+  from = env.MONTHLY_SUMMARY_FROM_EMAIL,
   configured = !!env.UNSEND_API_KEY,
   notify = sendToDiscord,
 }: {
@@ -414,7 +414,7 @@ export async function runMonthlySummaryTick({
   result.month = month;
   if (!configured || !secret || !appUrl || !from) {
     console.error(
-      'Monthly summary: UNSEND_API_KEY, FROM_EMAIL, NEXTAUTH_SECRET or NEXTAUTH_URL missing, not sending',
+      'Monthly summary: UNSEND_API_KEY, MONTHLY_SUMMARY_FROM_EMAIL, NEXTAUTH_SECRET or NEXTAUTH_URL missing, not sending',
     );
     return { ...result, skipped: 'not-configured' };
   }
