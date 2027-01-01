@@ -341,16 +341,35 @@ void test('monthly summary email', { skip: !databaseUrl }, async (t) => {
       assert.equal((await s.rowOf(people.alice.id))?.status, 'SENT');
     });
 
-    await t.test('a failed batch pauses sending until resumed, reported once', async () => {
+    await t.test('a failed batch pauses sending until resumed, reported once', async (t) => {
       await s.resetRow(people.bob.id);
       await s.resetRow(people.ivy.id);
       const before = s.mine().length;
+      const errors = t.mock.method(console, 'error', () => undefined);
+      const { monthlySummaryEmail } = s.db;
+      const findMany = monthlySummaryEmail.findMany.bind(monthlySummaryEmail);
+      const candidates = t.mock.fn(findMany);
+      monthlySummaryEmail.findMany = candidates;
+      t.after(() => {
+        monthlySummaryEmail.findMany = findMany;
+      });
+      const detail = 'Invalid sender [email]';
       const result = await s.tick({
         now: s.minutesLater(70),
-        sendBatch: s.fakeUseSend(() => ({ kind: 'failed', status: 403, code: 'FORBIDDEN' })),
+        sendBatch: s.fakeUseSend(() => ({
+          kind: 'failed',
+          status: 403,
+          code: 'FORBIDDEN',
+          detail,
+        })),
       });
       assert.equal(result.stoppedEarly, 'failed');
+      assert.equal(candidates.mock.calls[0]?.arguments[0]?.take, 25);
+      assert.ok(errors.mock.calls[0]?.arguments.join(' ').includes(detail));
+      assert.match(s.notified.at(-1)!, /up to 25 failed FORBIDDEN\/403/);
+      assert.ok(!s.notified.at(-1)!.includes(detail));
       const failed = await s.rowOf(people.bob.id);
+      assert.equal(failed?.reason, 'FORBIDDEN');
       assert.deepEqual(
         [failed?.status, failed?.attempts, failed?.responseCode],
         ['FAILED', 1, 403],

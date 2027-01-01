@@ -15,9 +15,12 @@
 import { PrismaClient } from '@prisma/client';
 
 import { getMonthlySummaryAudience } from '~/server/monthlySummary/audience';
-import { readMonthlySummarySettings, sendingMonth } from '~/server/monthlySummary/config';
+import {
+  MONTHLY_SUMMARY_BATCH_SIZE,
+  readMonthlySummarySettings,
+  sendingMonth,
+} from '~/server/monthlySummary/config';
 import { isMonthKey, toMonthKey } from '~/server/monthlySummary/month';
-import { USESEND_BATCH_LIMIT } from '~/server/usesend';
 
 const CUT_OFFS = [3, 6, 12, null] as const;
 
@@ -117,10 +120,10 @@ const main = async () => {
         'app push': n(row.nativePush),
         'new users': n(row.newUser),
         'new, no push': n(row.newOnly),
-        'useSend requests': n(Math.ceil(row.total / USESEND_BATCH_LIMIT)),
+        'useSend requests': n(Math.ceil(row.total / MONTHLY_SUMMARY_BATCH_SIZE)),
       })),
     );
-    console.info(`Batches of ${USESEND_BATCH_LIMIT}, the most useSend's batch endpoint takes.`);
+    console.info(`Batches of up to ${MONTHLY_SUMMARY_BATCH_SIZE} summaries.`);
   } finally {
     await db.$disconnect();
   }

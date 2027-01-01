@@ -38,9 +38,9 @@ export type BatchResult =
   /** useSend accepted every email (one id each). */
   | { kind: 'sent'; emailIds: string[] }
   /** useSend certainly sent none of them: safe to try again. */
-  | { kind: 'failed'; status?: number; code: string }
+  | { kind: 'failed'; status?: number; code: string; detail?: string }
   /** Some or all may have gone out: never try again. */
-  | { kind: 'uncertain'; status?: number; code: string }
+  | { kind: 'uncertain'; status?: number; code: string; detail?: string }
   /** Still rate limited after waiting as told, told to wait too long, or stopped. Nothing was sent. */
   | { kind: 'rate-limited' };
 
@@ -71,12 +71,26 @@ export const retryAfterMs = (value: string | null, now: number) => {
   return Number.isNaN(date) ? null : Math.max(0, date - now);
 };
 
-const errorCode = async (response: Response) => {
+const responseError = async (response: Response) => {
+  const fallback = `HTTP_${response.status}`;
   try {
-    const body = (await response.json()) as { error?: { code?: unknown } };
-    return 'string' === typeof body.error?.code ? body.error.code : `HTTP_${response.status}`;
+    const body = (await response.json()) as { error?: { code?: unknown; message?: unknown } };
+    const { code, message } = body.error ?? {};
+    // Redact whole tokens before truncating so even a long address can't leak a prefix.
+    const detail =
+      'string' === typeof message
+        ? message
+            .replace(/(^|\s)\S*@\S*/g, '$1[email]')
+            .replace(/\s+/g, ' ')
+            .trim()
+            .slice(0, 160)
+        : '';
+    return {
+      code: 'string' === typeof code && /^[\w-]{1,64}$/.test(code) ? code : fallback,
+      ...(detail && { detail }),
+    };
   } catch {
-    return `HTTP_${response.status}`;
+    return { code: fallback };
   }
 };
 
@@ -154,12 +168,12 @@ export const sendBatch = async (
       continue;
     }
 
-    const code = await errorCode(response);
+    const error = await responseError(response);
     // 409: the same idempotency key is still being processed, so it may go out. 5xx: useSend may
     // have queued some before failing. Any other 4xx is refused before anything is queued.
     if (409 === response.status || 500 <= response.status || 400 > response.status) {
-      return { kind: 'uncertain', status: response.status, code };
+      return { kind: 'uncertain', status: response.status, ...error };
     }
-    return { kind: 'failed', status: response.status, code };
+    return { kind: 'failed', status: response.status, ...error };
   }
 };

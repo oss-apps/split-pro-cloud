@@ -6,7 +6,7 @@
  * - Runs in the first days of each month (UTC) for the month before.
  * - The first tick of a month snapshots the audience into `MonthlySummaryEmail` (one row per
  *   person per month, keyed on both). Ticks then send the pending rows through useSend's batch
- *   API, up to 100 per request, so a restart or a second instance picks up where it left off.
+ *   API, so a restart or a second instance picks up where it left off.
  * - Sent at most once: each row is claimed (PENDING/FAILED -> SENDING) with a conditional update
  *   before its batch goes out. A batch useSend certainly refused is retried a few times; one that
  *   may have gone out (timeout, 5xx, a short answer) is marked UNCERTAIN and never retried.
@@ -17,7 +17,7 @@
  * - Discord gets the month's counts once: when nothing is left to send, or when the window closes
  *   with people left (even if paused or switched off by then). Rows a crash left SENDING may have
  *   gone out: they're counted, never retried.
- * - Failures are logged and reported by code only, never addresses.
+ * - Only the server log includes redacted useSend error details. Never log addresses.
  */
 import { createHash, randomUUID } from 'node:crypto';
 
@@ -35,13 +35,13 @@ import {
   type BatchResult,
   type OutgoingEmail,
   type SendBatchOptions,
-  USESEND_BATCH_LIMIT,
   sendBatch as sendBatchViaUseSend,
 } from '~/server/usesend';
 
 import { type MonthlySummaryAudienceOptions, monthlySummaryAudienceSql } from './audience';
 import {
   MAX_ATTEMPTS,
+  MONTHLY_SUMMARY_BATCH_SIZE,
   MONTHLY_SUMMARY_ENABLED_KEY,
   type MonthlySummarySettings,
   RETRY_AFTER_MS,
@@ -151,7 +151,7 @@ const nextCandidates = (month: MonthKey, now: Date, after: number) =>
     },
     orderBy: { userId: 'asc' },
     select: { userId: true, status: true, attempts: true },
-    take: USESEND_BATCH_LIMIT,
+    take: MONTHLY_SUMMARY_BATCH_SIZE,
   });
 
 /** PENDING/FAILED -> SENDING, only if nobody else changed the row since it was read. */
@@ -519,7 +519,10 @@ export async function runMonthlySummaryTick({
       } else {
         // Paused before the rows are updated, so a crash in between can't let the next batch out.
         const reason = `${outcome.kind} ${outcome.code}/${outcome.status ?? 'none'} at ${new Date().toISOString()}`;
-        console.error(`Monthly summary ${month}: a batch of ${userIds.length} ${reason}; pausing`);
+        const detail = outcome.detail ? `: ${outcome.detail}` : '';
+        console.error(
+          `Monthly summary ${month}: a batch of ${userIds.length} ${reason}; pausing${detail}`,
+        );
         result[outcome.kind] += userIds.length;
         result.stoppedEarly = outcome.kind;
         // Always alerted, even if already paused or the pause can't be saved.
@@ -540,7 +543,7 @@ export async function runMonthlySummaryTick({
     if (badBatch) {
       await sendAlert(
         notify,
-        `Monthly summary ${month} ${badBatch.paused ? 'paused' : 'NOT paused'}: a batch of up to 100 ${badBatch.reason} (${result.failed} failed, ${result.uncertain} uncertain). ${
+        `Monthly summary ${month} ${badBatch.paused ? 'paused' : 'NOT paused'}: a batch of up to ${MONTHLY_SUMMARY_BATCH_SIZE} ${badBatch.reason} (${result.failed} failed, ${result.uncertain} uncertain). ${
           badBatch.paused
             ? `Nothing more is sent until AppMetadata "${PAUSED_KEY}" is deleted.`
             : `The pause couldn't be saved, so the next tick sends more: set AppMetadata "${MONTHLY_SUMMARY_ENABLED_KEY}" to "false" to stop it.`
