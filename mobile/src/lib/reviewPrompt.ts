@@ -62,6 +62,7 @@ export const createReviewPrompt = (store: Pick<typeof storage, 'getItem' | 'setI
     const current = generation;
     pending = pending
       .then(async () => {
+        if ('shown' === event && useOffer.getState()?.userId !== userId) return;
         const raw = await store.getItem(key);
         const previous = read(raw, now);
         if (previous.done) return;
@@ -71,9 +72,7 @@ export const createReviewPrompt = (store: Pick<typeof storage, 'getItem' | 'setI
         if (current !== generation) return;
         if (show) useOffer.setState({ userId, visible: false });
         // The focused screen claims the invitation. Only show it once retirement is durable.
-        if ('shown' === event && useOffer.getState()?.userId === userId) {
-          useOffer.setState({ userId, visible: true });
-        }
+        if ('shown' === event) useOffer.setState({ userId, visible: true });
       })
       .catch(console.warn);
     return pending;

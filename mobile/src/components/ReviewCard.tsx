@@ -1,7 +1,7 @@
 import { useIsFocused } from 'expo-router';
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Platform, StyleSheet, View } from 'react-native';
+import { Dimensions, Platform, StyleSheet, View } from 'react-native';
 
 import { openStoreReview, reviewPrompt } from '@/lib/storeReview';
 import { colors, layout, spacing } from '@/theme/tokens';
@@ -17,15 +17,25 @@ export const ReviewCard = ({ spaced = false }) => {
   const focused = useIsFocused();
   const pane = usePane();
   const offer = reviewPrompt.useOffer();
-  const active = focused && !pane && userId === offer?.userId && !!userId;
+  const active = focused && !pane && !!userId && userId === offer?.userId;
+  const marker = useRef<React.ComponentRef<typeof View>>(null);
 
   useEffect(() => {
     if (!active) return;
-    void reviewPrompt.record(userId, 'shown');
+    // The fixed Add button works even when the list header has scrolled away. Skip that
+    // occasion without moving the list or using up the invitation.
+    marker.current?.measureInWindow((_x, y, width) => {
+      if (width > 0 && y >= 0 && y < Dimensions.get('window').height) {
+        void reviewPrompt.record(userId, 'shown');
+      } else {
+        reviewPrompt.dismiss();
+      }
+    });
     return reviewPrompt.dismiss;
   }, [active, userId]);
 
-  if (!active || !offer?.visible) return null;
+  if (!active) return null;
+  if (!offer.visible) return <View ref={marker} collapsable={false} />;
   return (
     <Card style={[styles.card, spaced && styles.spaced]}>
       <Text variant="subheadline" weight="semibold">

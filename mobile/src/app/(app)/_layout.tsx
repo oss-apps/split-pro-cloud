@@ -1,14 +1,14 @@
-import { type NativeStackNavigationOptions, Stack } from 'expo-router';
+import { type NativeStackNavigationOptions, Stack, usePathname } from 'expo-router';
 import React, { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AppState, Platform } from 'react-native';
 
+import { useCurrentUser } from '@/components/expense/useCurrentUser';
 import { useOpenPendingLink } from '@/providers/usePendingLink';
 import { usePushNotifications } from '@/providers/usePushNotifications';
 import { useTwoPaneSync } from '@/components/twoPane/TwoPaneSync';
 import { OverSheetBack } from '@/components/ui/OverSheetBack';
 import { screenLayout } from '@/components/ui/ScreenInsets';
-import { useCurrentUser } from '@/components/expense/useCurrentUser';
 import { canReview, reviewPrompt } from '@/lib/storeReview';
 import { useTwoPane } from '@/lib/twoPane';
 import { groupedScreenOptions, opaqueHeaderOptions, stackScreenOptions } from '@/theme/navigation';
@@ -35,6 +35,12 @@ const layoutWithBack: typeof screenLayout = ({ children, route }) =>
 const AppLayout = () => {
   const { t } = useTranslation();
   const userId = useCurrentUser()?.id;
+  const pathname = usePathname();
+  // A shortcut can return to a screen without a card. Don't carry an offer past that screen.
+  useEffect(() => {
+    if ('/add' !== pathname && '/settle-up' !== pathname) return reviewPrompt.dismiss;
+  }, [pathname]);
+
   useEffect(() => {
     if (!canReview || !userId) return;
     void reviewPrompt.record(userId, 'open');

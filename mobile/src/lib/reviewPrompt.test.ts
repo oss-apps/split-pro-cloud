@@ -64,6 +64,18 @@ it('counts distinct local dates, not saves, and dismisses immediately', async ()
   assert.equal(useOffer.getState(), null);
 });
 
+it('skips a scrolled-away header without using up the invitation or carrying it forward', async () => {
+  const { record, dismiss, useOffer } = phone();
+  await record(1, 'open', first);
+  await record(1, 'settle', weekLater);
+  dismiss();
+  await record(1, 'shown');
+  assert.equal(useOffer.getState(), null);
+  await record(1, 'expense', weekLater);
+  await record(1, 'shown');
+  assert.equal(useOffer.getState()?.visible, true);
+});
+
 it('a rating tap in Account retires only that user, even while a save finishes', async () => {
   const { record, useOffer, launch } = phone();
   await record(1, 'open', first);
