@@ -39,6 +39,8 @@
   "activity_new_title": "No activity yet",
   "activity_new_line": "New expenses and payments will show up here.",
   "spending_new_line": "Add an expense to see spending by category.",
+  "spending_all_time": "All time",
+  "spending_also_overall": "{who, select, you {You also spent} other {The group also spent}} {amounts} overall. Switch currency to see it.",
   "participant_new_title": "Who’s splitting this?",
   "participant_new_line": "Enter a friend’s email to add them.",
   "participant_search_title": "No friends or groups found",

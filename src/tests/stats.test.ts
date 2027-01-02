@@ -6,18 +6,113 @@ import {
   MIN_AXIS_WIDTH,
   type StatsBucket,
   type StatsRow,
+  addDays,
+  allTimeBuckets,
   buildStatsView,
   chartLayout,
   labelWidth,
   statsRange,
 } from '~/utils/stats';
-import { statsAxisMoney } from '~/utils/statsFormat';
+import {
+  allTimeLabels,
+  statsAxisMoney,
+  statsBucketRange,
+  statsSpanLabel,
+} from '~/utils/statsFormat';
 
 const row = (day: string, category: string, amount: bigint, count = 1): StatsRow => ({
   day,
   category,
   amount,
   count,
+});
+
+void test('All covers every local day of a trip, including quiet days and New Year', () => {
+  const start = '2026-12-28';
+  const end = '2027-01-04';
+  const view = buildStatsView({
+    period: 'all',
+    range: { start, end, today: '2027-01-03', current: false, compare: null },
+    firstDay: start,
+    rows: [row(start, 'taxi', 3500n), row('2027-01-03', 'food', 3504n)],
+  });
+  assert.deepEqual(
+    view.buckets.map(({ total }) => total),
+    [3500n, 0n, 0n, 0n, 0n, 0n, 3504n],
+  );
+  assert.equal(view.average, 1001n);
+  assert.equal(view.change, null);
+  assert.equal(statsSpanLabel(start, end, 'en-GB'), '28 Dec 2026 – 3 Jan 2027');
+  assert.equal(statsSpanLabel(start, '2026-12-29'), null);
+});
+
+void test('All switches after 31 days and 18 calendar months and uses whole bars for detail', () => {
+  assert.deepEqual(allTimeBuckets('2026-01-01', '2026-01-01'), []);
+  assert.equal(allTimeBuckets('2026-01-01', '2026-02-01').length, 31);
+  assert.deepEqual(allTimeBuckets('2026-01-01', '2026-02-02'), ['2026-01', '2026-02']);
+  assert.equal(allTimeBuckets('2026-01-01', '2027-07-01').length, 18);
+  assert.deepEqual(allTimeBuckets('2026-01-01', '2027-07-02'), ['2026', '2027']);
+  assert.deepEqual(statsBucketRange('2028-02'), { from: '2028-02-01', to: '2028-03-01' });
+  assert.deepEqual(statsBucketRange('2028'), { from: '2028-01-01', to: '2029-01-01' });
+});
+
+void test('All keeps extreme dates sparse, including the last representable expense day', () => {
+  const start = '0202-04-01';
+  const last = '9999-12-31';
+  const end = addDays(last, 1);
+  assert.equal(end, '10000-01-01');
+  assert.equal(addDays(end, -1), last);
+  assert.deepEqual(allTimeBuckets(last, end), [last]);
+  assert.deepEqual(allTimeBuckets('9999-11-01', end), ['9999-11', '9999-12']);
+  assert.deepEqual(statsBucketRange('0202'), { from: '0202-01-01', to: '0203-01-01' });
+  assert.deepEqual(statsBucketRange('9999'), { from: '9999-01-01', to: end });
+  assert.deepEqual(statsBucketRange('9999-12'), { from: '9999-12-01', to: end });
+  assert.deepEqual(statsBucketRange(last), { from: last, to: end });
+  const view = (rows: StatsRow[]) =>
+    buildStatsView({
+      period: 'all',
+      range: { start, end, today: '2027-01-03', current: false, compare: null },
+      firstDay: start,
+      rows,
+    });
+  const edges = [row(start, 'food', 100n), row(last, 'food', 200n)];
+  const sparse = view([...edges, row('2026-12-31', 'food', 300n)]);
+  assert.deepEqual(
+    sparse.buckets.map(({ key }) => key),
+    ['0202', '2026', '9999'],
+  );
+  assert.equal(sparse.total, 600n);
+  assert.equal(sparse.average, 0n);
+  const long = view([
+    ...edges,
+    ...Array.from({ length: 61 }, (_, i) => row(`${1960 + i}-01-01`, 'food', 1n)),
+  ]);
+  assert.ok(long.buckets.length <= 30);
+  assert.equal(long.total, 361n);
+  assert.equal(long.count, 63);
+  assert.equal(long.average, null);
+  assert.deepEqual(statsBucketRange(long.buckets[0]!.key), {
+    from: '0202-01-01',
+    to: '1962-01-01',
+  });
+});
+
+void test('All axis labels fit narrow charts without losing either endpoint', () => {
+  for (const end of ['2027-01-04', '2027-01-28', '2028-06-01', '2050-01-01']) {
+    const keys = allTimeBuckets('2026-12-28', end);
+    const buckets = bars(keys.map(() => 1n)).map((bar, i) => ({ ...bar, key: keys[i]! }));
+    const layout = chartLayout({ buckets, width: 238, height: 168, average: null });
+    for (const locale of ['en-GB', 'de', 'fr']) {
+      const labels = allTimeLabels(layout, locale);
+      assert.ok(labels.has(keys[0]!) && labels.has(keys.at(-1)!));
+      let right = 0;
+      for (const { text, x } of labels.values()) {
+        const half = labelWidth(text, 11, true) / 2;
+        assert.ok(x - half >= right && x + half <= layout.plotWidth, text);
+        right = x + half + 5;
+      }
+    }
+  }
 });
 
 void test('a month so far averages every elapsed day, zero-spend days included', () => {

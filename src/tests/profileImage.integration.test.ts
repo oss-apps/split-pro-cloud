@@ -185,10 +185,13 @@ void test('profile photos', { skip: !process.env.TEST_DATABASE_URL }, async (t) 
       (await inGroup.getStats({ groupId: tripId, ...range })).members.find(
         ({ user }) => bo.id === user.id,
       )!.user,
+      (await inGroup.getStats({ groupId: tripId, ...range, period: 'all' })).members.find(
+        ({ user }) => bo.id === user.id,
+      )!.user,
     ];
     assert.deepEqual(
       seen.map(({ id, image }) => [id, image]),
-      Array(3).fill([bo.id, null]),
+      Array(4).fill([bo.id, null]),
     );
     await as(bo).user.setImage({ key: null });
     await db.groupUser.create({ data: { groupId, userId: bo.id } });

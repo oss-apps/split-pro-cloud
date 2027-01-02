@@ -10,6 +10,7 @@ import {
   chartLayout,
 } from '~/utils/stats';
 import {
+  allTimeLabels,
   statsAxisMoney,
   statsBarLabel,
   statsBucketShortTitle,
@@ -76,6 +77,7 @@ export const StatsChart = ({
       })
     : null;
 
+  const labels = layout && 'all' === period ? allTimeLabels(layout, locale) : null;
   return (
     <div ref={ref} className="relative w-full" style={{ height }}>
       {layout ? (
@@ -133,7 +135,8 @@ export const StatsChart = ({
                   const bucket = buckets[i]!;
                   const dimmed = null !== selected && selected !== bar.key;
                   const isSelected = selected === bar.key;
-                  const label = statsBarLabel(period, bar.key, locale);
+                  const tick = labels?.get(bar.key);
+                  const label = labels ? tick?.text : statsBarLabel(period, bar.key, locale);
                   const strong = isSelected || 'today' === bar.state || 'current' === bar.state;
                   return (
                     <g key={bar.key}>
@@ -191,7 +194,7 @@ export const StatsChart = ({
                       ) : null}
                       {label ? (
                         <text
-                          x={'month' === period ? bar.x - 1 : bar.x + bar.width / 2}
+                          x={tick?.x ?? ('month' === period ? bar.x - 1 : bar.x + bar.width / 2)}
                           y={bottom + 15}
                           textAnchor={'month' === period ? 'start' : 'middle'}
                           className={cn(
@@ -225,7 +228,7 @@ export const StatsChart = ({
                           role="button"
                           tabIndex={0}
                           aria-pressed={isSelected}
-                          aria-label={`${statsBucketTitle(period, bar.key, locale)}: ${statsMoney(bucket.total, currency, locale)}`}
+                          aria-label={`${statsBucketTitle(bar.key, locale)}: ${statsMoney(bucket.total, currency, locale)}`}
                           className="cursor-pointer outline-none focus-visible:fill-muted"
                           onClick={() => onSelect(bar.key)}
                           onPointerEnter={(event) => {
@@ -284,7 +287,7 @@ export const StatsChart = ({
             }}
           >
             <p className="text-[13px] text-muted-foreground">
-              {statsBucketShortTitle(period, bar.key, locale)}
+              {statsBucketShortTitle(bar.key, locale)}
             </p>
             <p className="text-[17px] font-semibold tabular-nums">
               {statsMoney(bucket.total, currency, locale)}

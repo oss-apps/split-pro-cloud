@@ -40,6 +40,7 @@ import {
   statsLayout,
 } from '~/utils/stats';
 import {
+  bucketUnit,
   statsBucketRange,
   statsBucketShort,
   statsBucketShortTitle,
@@ -51,6 +52,7 @@ import {
   statsPeriodLabel,
   statsPeriodName,
   statsShortDate,
+  statsSpanLabel,
   statsWidth,
 } from '~/utils/statsFormat';
 
@@ -76,6 +78,7 @@ type View = NonNullable<Stats['share']>;
 type Person = { id: number; name?: string | null; email?: string | null };
 type Money = (amount: bigint) => string;
 type T = ReturnType<typeof useTranslation>['t'];
+const ALL_TIME = 'empty.spending_all_time';
 
 const isGroupStats = (stats: Stats): stats is GroupStats => 'members' in stats;
 const firstName = (person: Person) =>
@@ -114,9 +117,9 @@ const Segmented = <V extends string>({
         onClick={() => onChange(option.value)}
         className={cn(
           'rounded-full transition-colors',
-          small ? 'px-3 text-[13px]' : 'flex-1 text-[15px]',
+          small ? 'px-3 text-[13px]' : 'flex-1 whitespace-nowrap px-1 text-[15px]',
           value === option.value
-            ? 'bg-popover font-semibold text-foreground shadow-sm dark:bg-accent'
+            ? 'bg-popover font-semibold text-foreground shadow-sm dark:bg-foreground/20'
             : 'text-foreground hover:bg-popover/50',
         )}
       >
@@ -241,7 +244,7 @@ export const StatsScreen = ({
   const setMode = fresh(setModeState);
   const [allMembers, setAllMembers] = useState(false);
 
-  const input = { timeZone, period, date, currency };
+  const input = { timeZone, period, date: 'all' === period ? undefined : date, currency };
   const groupQuery = api.group.getStats.useQuery(
     { groupId: groupId ?? 0, ...input },
     { enabled: undefined !== groupId, keepPreviousData: true },
@@ -262,7 +265,7 @@ export const StatsScreen = ({
   const listRange =
     stats && selection
       ? 'bucket' === selection.kind
-        ? statsBucketRange(stats.period, selection.key)
+        ? statsBucketRange(selection.key)
         : { from: stats.start, to: stats.end }
       : null;
   const listInput = {
@@ -270,6 +273,7 @@ export const StatsScreen = ({
     currency: stats?.currency ?? '',
     from: listRange?.from ?? '',
     to: listRange?.to ?? '',
+    all: 'all' === stats?.period ? (true as const) : undefined,
     section: 'section' === selection?.kind ? selection.section : undefined,
     mode: shown,
   };
@@ -284,6 +288,24 @@ export const StatsScreen = ({
 
   const layout = statsLayout(width || 400);
   const arrangement = layout.kind;
+  const periodControl = (
+    <Segmented
+      label={t('stats.period')}
+      options={STATS_PERIODS.map((value) => ({
+        value,
+        label: 'all' === value ? t('split.all') : t(`stats.${value}`),
+      }))}
+      value={stats?.period ?? period}
+      onChange={(next) => {
+        setPeriod(next);
+        if (stats && 'all' !== stats.period && 'all' !== next)
+          setDate(stats.current ? undefined : stats.start);
+      }}
+      className={
+        'wide' === arrangement ? 'w-[330px]' : 'regular' === arrangement ? 'w-[270px]' : undefined
+      }
+    />
+  );
 
   const body = (() => {
     if (!stats && (query.isError || query.isPaused)) {
@@ -297,14 +319,20 @@ export const StatsScreen = ({
     if (!stats) return <LoadingSpinner className="mx-auto mt-10 text-primary" />;
     if (!stats.currency || !view) {
       return (
-        <EmptyState
-          id="spending-new"
-          onAction={
-            archived
-              ? undefined
-              : () => void Router.push(groupId ? `/add?groupId=${groupId}` : '/add')
-          }
-        />
+        <div className="flex flex-col items-center px-5">
+          {periodControl}
+          {'all' === stats.period ? (
+            <h2 className="mt-3 text-xl font-semibold">{t(ALL_TIME)}</h2>
+          ) : null}
+          <EmptyState
+            id="spending-new"
+            onAction={
+              archived
+                ? undefined
+                : () => void Router.push(groupId ? `/add?groupId=${groupId}` : '/add')
+            }
+          />
+        </div>
       );
     }
     return renderStats(stats, view);
@@ -323,7 +351,9 @@ export const StatsScreen = ({
     const money: Money = (amount) => statsMoney(amount, stats.currency!, locale);
     const sectionLabel = (section: StatsSection) => t(`categories.${section}`);
     const canGoBack = null !== stats.firstDay && stats.firstDay < stats.start;
-    const go = (delta: number) => setDate(shiftDay(period, stats.start, delta));
+    const go = (delta: number) => {
+      if ('all' !== period) setDate(shiftDay(period, stats.start, delta));
+    };
     const group = isGroupStats(stats) ? stats : null;
     const shareView = group ? group.share : null;
     // Two panes, with what was tapped in the right one.
@@ -331,7 +361,8 @@ export const StatsScreen = ({
     const roomy = 'compact' !== arrangement;
     // The year on a wide page: the summary beside a wide chart, across both panes.
     const yearAcross = 'wide' === arrangement && 'year' === period;
-    const periodName = statsPeriodName(period, stats.start, stats.today, locale);
+    const periodName =
+      'all' === period ? t(ALL_TIME) : statsPeriodName(period, stats.start, stats.today, locale);
     const selectedBucket =
       'bucket' === selection?.kind ? view.buckets.find(({ key }) => key === selection.key) : null;
     const selectedSection =
@@ -344,7 +375,7 @@ export const StatsScreen = ({
       ? shareView?.buckets.find(({ key }) => key === selectedBucket.key)?.total
       : shareView?.sections.find(({ section }) => section === selectedSection?.section)?.amount;
     const selectedTitle = selectedBucket
-      ? statsBucketTitle(period, selectedBucket.key, locale)
+      ? statsBucketTitle(selectedBucket.key, locale)
       : selectedSection
         ? sectionLabel(selectedSection.section)
         : '';
@@ -393,51 +424,48 @@ export const StatsScreen = ({
         </label>
       ) : null;
 
-    const periodControl = (
-      <Segmented
-        label={t('stats.period')}
-        options={STATS_PERIODS.map((value) => ({ value, label: t(`stats.${value}`) }))}
-        value={period}
-        onChange={(next) => {
-          setPeriod(next);
-          setDate(stats.current ? undefined : stats.start);
-        }}
-        className={
-          'wide' === arrangement ? 'w-[330px]' : 'regular' === arrangement ? 'w-[250px]' : undefined
-        }
-      />
-    );
-    const stepper = (
-      <div className={cn('flex h-11 items-center', roomy ? 'gap-1' : 'justify-between')}>
-        <button
-          type="button"
-          aria-label={t('stats.previous')}
-          disabled={!canGoBack}
-          onClick={() => go(-1)}
-          className="grid h-11 w-11 place-items-center rounded-full text-brand hover:bg-accent/60 disabled:text-muted-foreground disabled:opacity-50 disabled:hover:bg-transparent"
-        >
-          <ChevronLeft className="h-5 w-5" strokeWidth={2.6} />
-        </button>
+    const stepper =
+      'all' === period ? (
         <h2
           className={cn(
-            'font-semibold tracking-tight',
-            roomy ? 'text-[22px] font-bold' : 'text-xl',
+            'flex min-h-11 items-center text-center font-semibold tracking-tight',
+            roomy && 'split' !== arrangement ? 'pl-3 text-xl' : 'justify-center text-lg',
           )}
           aria-live="polite"
         >
-          {statsPeriodLabel(period, stats.start, stats.today, locale)}
+          {statsSpanLabel(stats.start, stats.end, locale) ?? periodName}
         </h2>
-        <button
-          type="button"
-          aria-label={t('stats.next')}
-          disabled={!stats.hasNext}
-          onClick={() => go(1)}
-          className="grid h-11 w-11 place-items-center rounded-full text-brand hover:bg-accent/60 disabled:text-muted-foreground disabled:opacity-50 disabled:hover:bg-transparent"
-        >
-          <ChevronRight className="h-5 w-5" strokeWidth={2.6} />
-        </button>
-      </div>
-    );
+      ) : (
+        <div className={cn('flex h-11 items-center', roomy ? 'gap-1' : 'justify-between')}>
+          <button
+            type="button"
+            aria-label={t('stats.previous')}
+            disabled={!canGoBack}
+            onClick={() => go(-1)}
+            className="grid h-11 w-11 place-items-center rounded-full text-brand hover:bg-accent/60 disabled:text-muted-foreground disabled:opacity-50 disabled:hover:bg-transparent"
+          >
+            <ChevronLeft className="h-5 w-5" strokeWidth={2.6} />
+          </button>
+          <h2
+            className={cn(
+              'font-semibold tracking-tight',
+              roomy ? 'text-[22px] font-bold' : 'text-xl',
+            )}
+            aria-live="polite"
+          >
+            {statsPeriodLabel(period, stats.start, stats.today, locale)}
+          </h2>
+          <button
+            type="button"
+            aria-label={t('stats.next')}
+            disabled={!stats.hasNext}
+            onClick={() => go(1)}
+            className="grid h-11 w-11 place-items-center rounded-full text-brand hover:bg-accent/60 disabled:text-muted-foreground disabled:opacity-50 disabled:hover:bg-transparent"
+          >
+            <ChevronRight className="h-5 w-5" strokeWidth={2.6} />
+          </button>
+        </div>
+      );
     const controls =
       roomy && 'split' !== arrangement ? (
         <div className="-ml-3 mb-3 flex items-center justify-between gap-4">
@@ -496,7 +524,8 @@ export const StatsScreen = ({
             .join(' ')
         : null;
 
-    const averageKey = 'year' === period ? 'stats.per_month' : 'stats.per_day';
+    const unit = bucketUnit(view.buckets[0]?.key ?? '');
+    const averageKey = 'month' === unit ? 'stats.per_month' : 'stats.per_day';
     // Your share's currency sits by the total on phones and in the left pane of two equal ones.
     const headlinePicker = !group && ('compact' === arrangement || 'split' === arrangement);
     // Phones show what was tapped in the headline; wide pages show it in the right pane.
@@ -524,7 +553,11 @@ export const StatsScreen = ({
         </div>
         {null !== view.average ? (
           <p className="mt-0.5 text-[15px] text-muted-foreground">
-            {t(averageKey, { amount: money(view.average) })}
+            {'year' === unit
+              ? `${money(view.average)} / ${t('stats.year').toLocaleLowerCase(locale)}`
+              : t(averageKey, {
+                  amount: money(view.average),
+                })}
             {roomy ? ` · ${t('stats.expense_count', { count: view.count })}` : ''}
           </p>
         ) : null}
@@ -608,7 +641,7 @@ export const StatsScreen = ({
 
     const change = view.change;
     const changeLine =
-      change && !inlineSelection ? (
+      change && stats.compare && !inlineSelection ? (
         <div className="relative flex items-start gap-3 border-t border-border px-4 pb-[15px] pt-3.5">
           <span className="mt-px grid h-[30px] w-[30px] shrink-0 place-items-center rounded-full bg-muted text-muted-foreground">
             {0n < change.delta ? (
@@ -864,7 +897,7 @@ export const StatsScreen = ({
               className="rounded-full px-3 py-2 text-[15px] text-brand hover:bg-accent/60"
               onClick={() => setSelection(null)}
             >
-              {t('stats.show_all', { period: periodName })}
+              {'all' === period ? t('stats.clear') : t('stats.show_all', { period: periodName })}
             </button>
           </div>
         </Card>
@@ -922,9 +955,10 @@ export const StatsScreen = ({
       <Footnote>{t('stats.nothing_spent')}</Footnote>
     );
 
+    const alsoSpentKey = 'all' === period ? 'empty.spending_also_overall' : 'stats.also_spent';
     const otherCurrencies = view.otherCurrencies.length ? (
       <Footnote>
-        {t('stats.also_spent', {
+        {t(alsoSpentKey, {
           who: undefined === groupId || 'share' === shown ? 'you' : 'group',
           amounts: formatNames(
             view.otherCurrencies.map(({ currency: code, amount }) =>
@@ -938,12 +972,13 @@ export const StatsScreen = ({
     ) : null;
 
     const highlights =
-      view.highlights && view.count && ('year' === period || roomy) ? (
+      view.highlights && view.count && ('all' === period || 'year' === period || roomy) ? (
         <Highlights
           highlights={view.highlights}
+          mode={shown}
           period={period}
           title={t('stats.highlights', {
-            period: 'year' === period ? stats.start.slice(0, 4) : periodName,
+            period: 'all' === period ? periodName.toLocaleLowerCase(locale) : periodName,
           })}
           money={money}
           locale={locale}
@@ -1141,6 +1176,7 @@ export const StatsScreen = ({
 
 /** "October", "last week so far", "2025 so far". */
 const compareLabel = (t: T, period: StatsPeriod, stats: Stats, locale?: string) => {
+  if (!stats.compare) return '';
   if ('week' === period) {
     return t(stats.compare.partial ? 'stats.than_week_so_far' : 'stats.than_week_before');
   }
@@ -1194,6 +1230,7 @@ const paidLine = (t: T, expense: StatsExpense, userId: number, money: Money) =>
 
 const Highlights = ({
   highlights,
+  mode,
   period,
   title,
   money,
@@ -1201,6 +1238,7 @@ const Highlights = ({
   inCard,
 }: {
   highlights: NonNullable<View['highlights']>;
+  mode: Mode;
   period: StatsPeriod;
   title: string;
   money: Money;
@@ -1219,7 +1257,7 @@ const Highlights = ({
       busiest
         ? year
           ? statsMonthName(busiest.key, locale)
-          : statsBucketShortTitle(period, busiest.key, locale)
+          : statsBucketShortTitle(busiest.key, locale)
         : '—',
       busiest
         ? year
@@ -1230,7 +1268,7 @@ const Highlights = ({
     [
       Package,
       t('stats.biggest_expense'),
-      biggest ? money(biggest.amount) : '—',
+      biggest ? money('share' === mode ? biggest.share : biggest.amount) : '—',
       biggest
         ? t('stats.name_date', { name: biggest.name, date: statsShortDate(biggest.day, locale) })
         : '',
