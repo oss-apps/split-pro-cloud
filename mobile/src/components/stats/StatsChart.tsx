@@ -86,7 +86,12 @@ export const StatsChart: React.FC<StatsChartProps> = ({
     >
       {layout ? (
         <>
-          <Svg width={width} height={height}>
+          {/* Android caches clip paths for dates shared with the previous chart. */}
+          <Svg
+            key={`${period}:${buckets[0]?.key}:${buckets.at(-1)?.key}`}
+            width={width}
+            height={height}
+          >
             <Defs>
               {layout.bars.map((bar) =>
                 bar.segments.length ? (

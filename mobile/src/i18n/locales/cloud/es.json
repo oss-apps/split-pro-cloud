@@ -540,6 +540,8 @@
     "nothing_spent": "Nothing spent in this period.",
     "also_spent_you": "You also spent {{amounts}} in {{period}}. Switch currency to see it.",
     "also_spent_group": "The group also spent {{amounts}} in {{period}}. Switch currency to see it.",
+    "also_spent_overall_you": "También gastaste {{amounts}} en total. Cambia de moneda para ver los detalles.",
+    "also_spent_overall_group": "El grupo también gastó {{amounts}} en total. Cambia de moneda para ver los detalles.",
     "highlights": "Highlights of {{period}}",
     "busiest_month": "Busiest month",
     "biggest_expense": "Biggest expense",

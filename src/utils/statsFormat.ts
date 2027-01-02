@@ -56,7 +56,7 @@ export const statsSpanLabel = (start: string, end: string, locale?: string) => {
 };
 
 export const bucketUnit = (key: string) =>
-  4 === key.length ? 'year' : 7 === key.length ? 'month' : 'day';
+  4 === key.length || key.includes('–') ? 'year' : 7 === key.length ? 'month' : 'day';
 
 /** Keep the endpoints in view and spread the intervening labels evenly across the plot. */
 export const allTimeLabels = ({ bars, slot, plotWidth }: ChartLayout, locale?: string) => {
@@ -124,7 +124,7 @@ export const statsMonthShort = (month: string, locale?: string) =>
 /** The range of days behind a bar, for the expense list (end exclusive). */
 export const statsBucketRange = (key: string) =>
   'year' === bucketUnit(key)
-    ? { from: `${key}-01-01`, to: periodEnd('year', `${key}-01-01`) }
+    ? { from: `${key.slice(0, 4)}-01-01`, to: periodEnd('year', `${key.slice(-4)}-01-01`) }
     : 'month' === bucketUnit(key)
       ? { from: `${key}-01`, to: periodEnd('month', `${key}-01`) }
       : { from: key, to: addDays(key, 1) };

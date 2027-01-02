@@ -176,7 +176,7 @@ export const StatsScreen: React.FC<{
     currency: stats?.currency ?? '',
     from: listRange?.from ?? '',
     to: listRange?.to ?? '',
-    all: 'all' === stats?.period && 'section' === selection?.kind ? (true as const) : undefined,
+    all: 'all' === stats?.period ? (true as const) : undefined,
     section: 'section' === selection?.kind ? selection.section : undefined,
     mode: shown,
   };
@@ -910,9 +910,10 @@ export const StatsScreen: React.FC<{
       <Footnote>{t('stats.nothing_spent')}</Footnote>
     );
 
+    const alsoSpentKey = 'all' === period ? 'stats.also_spent_overall' : 'stats.also_spent';
     const otherCurrencies = view.otherCurrencies.length ? (
       <Footnote>
-        {t('stats.also_spent', {
+        {t(alsoSpentKey, {
           context: undefined === groupId || 'share' === shown ? 'you' : 'group',
           amounts: joinNames(
             view.otherCurrencies.map(({ currency: code, amount }) =>
@@ -929,6 +930,7 @@ export const StatsScreen: React.FC<{
       view.highlights && view.count && ('all' === period || 'year' === period || roomy) ? (
         <Highlights
           highlights={view.highlights}
+          mode={shown}
           period={period}
           title={t('stats.highlights', {
             period: 'all' === period ? periodName.toLocaleLowerCase(locale) : periodName,
@@ -1257,12 +1259,13 @@ const Row: React.FC<{
 
 const Highlights: React.FC<{
   highlights: NonNullable<StatsView['highlights']>;
+  mode: Mode;
   period: StatsPeriod;
   title: string;
   money: Money;
   locale?: string;
   inCard: boolean;
-}> = ({ highlights, period, title, money, locale, inCard }) => {
+}> = ({ highlights, mode, period, title, money, locale, inCard }) => {
   const { t } = useTranslation();
   const { busiest, biggest, mostCommon } = highlights;
   const year = 'year' === period;
@@ -1284,7 +1287,7 @@ const Highlights: React.FC<{
     [
       { ios: 'shippingbox', android: 'inventory_2' },
       t('stats.biggest_expense'),
-      biggest ? money(biggest.amount) : '—',
+      biggest ? money('share' === mode ? biggest.share : biggest.amount) : '—',
       biggest
         ? t('stats.name_date', { name: biggest.name, date: statsShortDate(biggest.day, locale) })
         : '',

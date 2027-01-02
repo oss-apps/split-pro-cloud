@@ -6,6 +6,7 @@ import {
   MIN_AXIS_WIDTH,
   type StatsBucket,
   type StatsRow,
+  addDays,
   allTimeBuckets,
   buildStatsView,
   chartLayout,
@@ -53,6 +54,47 @@ void test('All switches after 31 days and 18 calendar months and uses whole bars
   assert.deepEqual(allTimeBuckets('2026-01-01', '2027-07-02'), ['2026', '2027']);
   assert.deepEqual(statsBucketRange('2028-02'), { from: '2028-02-01', to: '2028-03-01' });
   assert.deepEqual(statsBucketRange('2028'), { from: '2028-01-01', to: '2029-01-01' });
+});
+
+void test('All keeps extreme dates sparse, including the last representable expense day', () => {
+  const start = '0202-04-01';
+  const last = '9999-12-31';
+  const end = addDays(last, 1);
+  assert.equal(end, '10000-01-01');
+  assert.equal(addDays(end, -1), last);
+  assert.deepEqual(allTimeBuckets(last, end), [last]);
+  assert.deepEqual(allTimeBuckets('9999-11-01', end), ['9999-11', '9999-12']);
+  assert.deepEqual(statsBucketRange('0202'), { from: '0202-01-01', to: '0203-01-01' });
+  assert.deepEqual(statsBucketRange('9999'), { from: '9999-01-01', to: end });
+  assert.deepEqual(statsBucketRange('9999-12'), { from: '9999-12-01', to: end });
+  assert.deepEqual(statsBucketRange(last), { from: last, to: end });
+  const view = (rows: StatsRow[]) =>
+    buildStatsView({
+      period: 'all',
+      range: { start, end, today: '2027-01-03', current: false, compare: null },
+      firstDay: start,
+      rows,
+    });
+  const edges = [row(start, 'food', 100n), row(last, 'food', 200n)];
+  const sparse = view([...edges, row('2026-12-31', 'food', 300n)]);
+  assert.deepEqual(
+    sparse.buckets.map(({ key }) => key),
+    ['0202', '2026', '9999'],
+  );
+  assert.equal(sparse.total, 600n);
+  assert.equal(sparse.average, 0n);
+  const long = view([
+    ...edges,
+    ...Array.from({ length: 61 }, (_, i) => row(`${1960 + i}-01-01`, 'food', 1n)),
+  ]);
+  assert.ok(long.buckets.length <= 30);
+  assert.equal(long.total, 361n);
+  assert.equal(long.count, 63);
+  assert.equal(long.average, null);
+  assert.deepEqual(statsBucketRange(long.buckets[0]!.key), {
+    from: '0202-01-01',
+    to: '1962-01-01',
+  });
 });
 
 void test('All axis labels fit narrow charts without losing either endpoint', () => {

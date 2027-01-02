@@ -43,11 +43,18 @@ export const sectionCategories = (section: StatsSection) =>
 // ---- calendar ----------------------------------------------------------------------------------
 
 const DAY_MS = 86_400_000;
-const toDate = (day: string) => new Date(`${day}T00:00:00Z`);
-const toDay = (date: Date) => date.toISOString().slice(0, 10);
+// The exclusive end of 9999-12-31. JS writes that midnight as +010000-01-01.
+export const MAX_STATS_END = '10000-01-01';
+const toDate = (day: string) =>
+  new Date(`${MAX_STATS_END === day ? '+010000-01-01' : day}T00:00:00Z`);
+const toDay = (date: Date) =>
+  10000 === date.getUTCFullYear() ? MAX_STATS_END : date.toISOString().slice(0, 10);
 
-export const isDayKey = (value: string) =>
-  /^\d{4}-\d{2}-\d{2}$/.test(value) && toDay(toDate(value)) === value;
+export const isDayKey = (value: string) => {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const date = toDate(value);
+  return Number.isFinite(date.getTime()) && toDay(date) === value;
+};
 
 export const addDays = (day: string, days: number) =>
   toDay(new Date(toDate(day).getTime() + days * DAY_MS));
@@ -113,18 +120,39 @@ export const periodBuckets = (period: CalendarPeriod, start: string) => {
   return Array.from({ length: daysBetween(start, end) }, (_, i) => addDays(start, i));
 };
 
+const MAX_YEAR_BARS = 30;
+
 /** The span is inclusive of both expense days; `end` is the midnight after the last. */
-export const allTimeBuckets = (start: string, end: string) => {
+export const allTimeBuckets = (start: string, end: string, rows: StatsRow[] = []) => {
   const days = daysBetween(start, end);
+  if (!Number.isFinite(days) || days <= 0) return [];
   if (days <= 31) return Array.from({ length: days }, (_, i) => addDays(start, i));
   const first = parts(start);
   const last = parts(addDays(end, -1));
   const years = last.year - first.year;
-  if (end > shiftDay('month', start, 18)) {
+  const months = years * 12 + last.month - first.month + 1;
+  // An 18-month span can touch 19 calendar months when it starts mid-month.
+  if (
+    months <= 18 ||
+    (19 === months && last.date < Math.min(first.date, daysInMonth(last.year, last.month)))
+  ) {
+    return Array.from({ length: months }, (_, i) => shiftDay('month', start, i).slice(0, 7));
+  }
+  if (years < MAX_YEAR_BARS) {
     return Array.from({ length: years + 1 }, (_, i) => pad(first.year + i, 4));
   }
-  const months = years * 12 + last.month - first.month + 1;
-  return Array.from({ length: months }, (_, i) => shiftDay('month', start, i).slice(0, 7));
+  // A mistyped year must not allocate centuries of empty bars. Keep every populated
+  // year, combining adjacent entries only if even those would overflow the chart.
+  const active = new Set([start.slice(0, 4), pad(last.year, 4)]);
+  rows.forEach(({ day }) => active.add(day.slice(0, 4)));
+  const keys = [...active].sort();
+  if (keys.length <= MAX_YEAR_BARS) return keys;
+  const size = Math.ceil(keys.length / MAX_YEAR_BARS);
+  return Array.from({ length: Math.ceil(keys.length / size) }, (_, i) => {
+    const from = keys[i * size]!;
+    const to = keys[Math.min((i + 1) * size, keys.length) - 1]!;
+    return from === to ? from : `${from}–${to}`;
+  });
 };
 
 export type StatsRange = {
@@ -254,9 +282,13 @@ export const buildStatsView = ({
   const inPeriod = 'all' === period ? rows : rows.filter(({ day }) => start <= day && day < end);
   const sections = sortSections(bySection(inPeriod));
   const order = sections.map(({ section }) => section);
-  const keys = 'all' === period ? allTimeBuckets(start, end) : periodBuckets(period, start);
-  const bucketOf = (day: string) => day.slice(0, keys[0]?.length);
-  const todayBucket = bucketOf(today);
+  const keys = 'all' === period ? allTimeBuckets(start, end, rows) : periodBuckets(period, start);
+  const groupedYears = keys[0]?.includes('–');
+  const bucketOf = (day: string) =>
+    groupedYears
+      ? keys.find((key) => day.slice(0, 4) <= key.slice(-4))!
+      : day.slice(0, keys[0]?.length);
+  const todayBucket = 'all' === period ? '' : bucketOf(today);
   const grouped = new Map<string, StatsRow[]>();
   inPeriod.forEach((row) => {
     const key = bucketOf(row.day);
@@ -293,7 +325,10 @@ export const buildStatsView = ({
   const count = buckets.reduce((n, bucket) => n + bucket.count, 0);
   const { compare } = range;
   if (!compare) {
-    const average = 1 < buckets.length ? divRound(total, BigInt(buckets.length)) : null;
+    // Missing years still count towards the annual average, even on a sparse chart.
+    // A bar spanning multiple years has no comparable single-year average line.
+    const units = 4 === keys[0]?.length ? Number(keys.at(-1)) - Number(keys[0]) + 1 : keys.length;
+    const average = !groupedYears && 1 < units ? divRound(total, BigInt(units)) : null;
     return { total, count, buckets, sections, average, averageMonths: null, change: null };
   }
 

@@ -7,6 +7,7 @@ import { pgTimeZone } from '~/server/pgTimeZone';
 import { isValidTimeZone } from '~/utils/recurrence';
 import { callerMembership, knownPhotosFor, withMemberImage } from './images';
 import {
+  MAX_STATS_END,
   STATS_PERIODS,
   STATS_SECTIONS,
   type StatsPeriod,
@@ -41,9 +42,9 @@ export const statsExpensesInput = z.object({
   timeZone,
   currency,
   from: day,
-  /** Exclusive, at most a year after `from`. */
-  to: day,
-  /** A category across the whole history, still subject to the list limit. */
+  /** Exclusive. Only this boundary may fall after the last four-digit date. */
+  to: z.union([day, z.literal(MAX_STATS_END)]),
+  /** All-time drill-downs still respect the list limit. */
   all: z.literal(true).optional(),
   section: z.enum(STATS_SECTIONS).optional(),
   /** Group stats only: list every expense (`spent`) or the ones you have a share in. */
@@ -221,7 +222,12 @@ const driverOf = async (
   return row ? toExpense(row) : null;
 };
 
-const toRows = (rows: DayRow[], currency: string, measure: 'spent' | 'share'): StatsRow[] =>
+const toRows = (
+  rows: DayRow[],
+  currency: string,
+  measure: 'spent' | 'share',
+  period: StatsPeriod,
+): StatsRow[] =>
   rows
     .filter((row) => row.currency === currency)
     .map((row) => ({
@@ -230,7 +236,8 @@ const toRows = (rows: DayRow[], currency: string, measure: 'spent' | 'share'): S
       amount: 'spent' === measure ? row.spent : row.share,
       count: 'spent' === measure ? row.spentCount : row.shareCount,
     }))
-    .filter(({ amount, count }) => 0n !== amount || 0 < count);
+    // Both All charts need the same years, including years where only others spent.
+    .filter(({ amount, count }) => 'all' === period || 0n !== amount || 0 < count);
 
 /** The busiest day is still a day when All condenses several years into a few bars. */
 const dailyTotals = (rows: StatsRow[]) => {
@@ -356,7 +363,7 @@ const viewWithDriver = async (
 ) => {
   const { range, rows, chosen } = base;
   if (!chosen) return null;
-  const measured = toRows(rows, chosen.currency, measure);
+  const measured = toRows(rows, chosen.currency, measure, input.period);
   const view = buildStatsView({
     period: input.period,
     range,
@@ -550,9 +557,10 @@ const LIST_LIMIT = 300;
 
 /** The expenses behind a bar or a category, newest first. */
 export const getStatsExpenses = async (scope: Scope, input: z.infer<typeof statsExpensesInput>) => {
-  if (
-    input.all ? !input.section : input.to <= input.from || 366 < daysBetween(input.from, input.to)
-  ) {
+  const days = daysBetween(input.from, input.to);
+  const allCategory = input.all && input.section;
+  const wholeYears = input.all && input.from.endsWith('-01-01') && input.to.endsWith('-01-01');
+  if (days <= 0 || (days > 366 && !allCategory && !wholeYears)) {
     throw new TRPCError({ code: 'BAD_REQUEST', message: 'Pick a range of up to a year' });
   }
   const tz = await pgTimeZone(input.timeZone);
@@ -560,7 +568,7 @@ export const getStatsExpenses = async (scope: Scope, input: z.infer<typeof stats
     scope,
     tz,
     currency: input.currency,
-    dates: input.all ? Prisma.empty : dateRange(tz, input.from, input.to),
+    dates: allCategory ? Prisma.empty : dateRange(tz, input.from, input.to),
     section: input.section,
     measure: undefined === scope.groupId ? 'share' : input.mode,
     order: 'date',

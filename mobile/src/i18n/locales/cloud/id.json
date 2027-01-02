@@ -512,6 +512,8 @@
     "nothing_spent": "Nothing spent in this period.",
     "also_spent_you": "You also spent {{amounts}} in {{period}}. Switch currency to see it.",
     "also_spent_group": "The group also spent {{amounts}} in {{period}}. Switch currency to see it.",
+    "also_spent_overall_you": "Kamu juga menghabiskan total {{amounts}}. Ganti mata uang untuk melihat rinciannya.",
+    "also_spent_overall_group": "Grup ini juga menghabiskan total {{amounts}}. Ganti mata uang untuk melihat rinciannya.",
     "highlights": "Highlights of {{period}}",
     "busiest_month": "Busiest month",
     "biggest_expense": "Biggest expense",

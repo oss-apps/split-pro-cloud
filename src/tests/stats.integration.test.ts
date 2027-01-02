@@ -11,7 +11,7 @@ void test(
     process.env.DATABASE_URL = url;
     process.env.SKIP_ENV_VALIDATION = '1';
     const { db } = await import('~/server/db');
-    const { getGroupStats, getPersonalStats, getStatsExpenses } = await import(
+    const { getGroupStats, getPersonalStats, getStatsExpenses, statsExpensesInput } = await import(
       '~/server/api/services/stats'
     );
     const [me, maya, rohan] = await Promise.all(
@@ -201,6 +201,7 @@ void test(
     assert.equal(trip.spent?.average, 857n);
     assert.equal(trip.spent?.highlights?.withReceipts, 1);
     assert.equal(trip.spent?.highlights?.biggest?.amount, 3000n);
+    assert.equal(trip.share?.highlights?.biggest?.share, 1000n);
     assert.equal(trip.share?.total, 2000n);
     assert.equal(trip.members[0]?.paid, 6000n);
     assert.equal(trip.spent?.change, null);
@@ -233,5 +234,41 @@ void test(
     } as const;
     await assert.rejects(getStatsExpenses(scope, list), { code: 'BAD_REQUEST' });
     assert.equal((await getStatsExpenses(scope, { ...list, all: true })).expenses.length, 3);
+
+    // A distant date must remain accessible, even when the exclusive end has five digits.
+    await expense({ currency: 'USD', expenseDate: new Date('0202-01-01T12:00Z') });
+    await expense({ currency: 'USD', expenseDate: new Date('9999-12-31T12:00Z') });
+    const distant = await getGroupStats(scope, all);
+    assert.deepEqual(
+      distant.spent?.buckets.map(({ key }) => key),
+      ['0202', '2024', '2026', '2027', '9999'],
+    );
+    assert.equal(distant.spent?.total, 15000n);
+    const bar = statsExpensesInput.parse({
+      currency: 'USD',
+      timeZone: all.timeZone,
+      all: true,
+      from: '9999-01-01',
+      to: distant.end,
+    });
+    assert.deepEqual(
+      (await getStatsExpenses(scope, bar)).expenses.map(({ day }) => day),
+      ['9999-12-31'],
+    );
+    const years = await getStatsExpenses(scope, { ...bar, from: '0202-01-01', to: '2025-01-01' });
+    assert.deepEqual(
+      years.expenses.map(({ day }) => day),
+      ['2024-01-01', '0202-01-01'],
+    );
+    await expense({
+      currency: 'USD',
+      amount: 5000,
+      expenseDate: new Date('2031-01-01T12:00Z'),
+      expenseParticipants: { create: [{ userId: maya.id, amount: 0 }] },
+    });
+    const mixed = await getGroupStats(scope, all);
+    assert.equal(mixed.spent?.highlights?.biggest?.amount, 5000n);
+    assert.equal(mixed.share?.highlights?.biggest?.share, 1000n);
+    assert.equal(mixed.share?.buckets.find(({ key }) => '2031' === key)?.total, 0n);
   },
 );
