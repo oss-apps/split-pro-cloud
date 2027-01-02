@@ -14,6 +14,7 @@ import {
   statsLayout,
 } from '~/utils/stats';
 import {
+  bucketUnit,
   statsBucketRange,
   statsBucketShort,
   statsBucketShortTitle,
@@ -25,6 +26,7 @@ import {
   statsPeriodLabel,
   statsPeriodName,
   statsShortDate,
+  statsSpanLabel,
   statsWidth,
 } from '~/utils/statsFormat';
 
@@ -145,7 +147,7 @@ export const StatsScreen: React.FC<{
   };
   const edgeMarker = <View ref={marker} collapsable={false} onLayout={measureEdge} />;
 
-  const input = { timeZone, period, date, currency };
+  const input = { timeZone, period, date: 'all' === period ? undefined : date, currency };
   const groupQuery = api.group.getStats.useQuery(
     { groupId: groupId ?? 0, ...input },
     { enabled: undefined !== groupId, keepPreviousData: true },
@@ -166,7 +168,7 @@ export const StatsScreen: React.FC<{
   const listRange =
     stats && selection
       ? 'bucket' === selection.kind
-        ? statsBucketRange(stats.period, selection.key)
+        ? statsBucketRange(selection.key)
         : { from: stats.start, to: stats.end }
       : null;
   const listInput = {
@@ -174,6 +176,7 @@ export const StatsScreen: React.FC<{
     currency: stats?.currency ?? '',
     from: listRange?.from ?? '',
     to: listRange?.to ?? '',
+    all: 'all' === stats?.period && 'section' === selection?.kind ? (true as const) : undefined,
     section: 'section' === selection?.kind ? selection.section : undefined,
     mode: shown,
   };
@@ -190,6 +193,21 @@ export const StatsScreen: React.FC<{
   const width = Math.max(0, frame - insets.left - insets.right);
   const layout = statsLayout(width);
   const arrangement = layout.kind;
+  const periodControl = (
+    <SegmentedControl
+      values={STATS_PERIODS.map((value) => t(`stats.${value}`))}
+      style={'android' === Platform.OS && width < 360 ? styles.narrowPeriod : undefined}
+      selectedIndex={STATS_PERIODS.indexOf(stats?.period ?? period)}
+      tintColor={'android' === Platform.OS ? (colors.tintContainer as string) : undefined}
+      onChange={({ nativeEvent }) => {
+        const next = STATS_PERIODS[nativeEvent.selectedSegmentIndex];
+        if (!next) return;
+        setPeriod(next);
+        if (stats && 'all' !== stats.period && 'all' !== next)
+          setDate(stats.current ? undefined : stats.start);
+      }}
+    />
+  );
   const onLayout = (next: number) => setFrame(Math.round(next));
 
   const body = (() => {
@@ -207,17 +225,27 @@ export const StatsScreen: React.FC<{
     }
     if (!stats.currency || !view) {
       return (
-        <EmptyState
-          id="spending-new"
-          onAction={
-            archived
-              ? undefined
-              : () =>
-                  router.push(
-                    groupId ? { pathname: '/add', params: { groupId: String(groupId) } } : '/add',
-                  )
-          }
-        />
+        <>
+          <View style={{ paddingHorizontal: layout.margin }}>
+            {periodControl}
+            {'all' === stats.period ? (
+              <Text variant="title3" style={styles.allTime}>
+                {t('stats.all_time')}
+              </Text>
+            ) : null}
+          </View>
+          <EmptyState
+            id="spending-new"
+            onAction={
+              archived
+                ? undefined
+                : () =>
+                    router.push(
+                      groupId ? { pathname: '/add', params: { groupId: String(groupId) } } : '/add',
+                    )
+            }
+          />
+        </>
       );
     }
     return null;
@@ -247,7 +275,9 @@ export const StatsScreen: React.FC<{
     const money: Money = (amount) => statsMoney(amount, stats.currency!, locale);
     const sectionLabel = (section: StatsSection) => t(`expense.categories.${section}`);
     const canGoBack = null !== stats.firstDay && stats.firstDay < stats.start;
-    const go = (delta: number) => setDate(shiftDay(period, stats.start, delta));
+    const go = (delta: number) => {
+      if ('all' !== period) setDate(shiftDay(period, stats.start, delta));
+    };
     const shareView = isGroupStats(stats) ? stats.share : null;
     const group = isGroupStats(stats) ? stats : null;
     // Two panes, with what was tapped in the right one.
@@ -255,7 +285,10 @@ export const StatsScreen: React.FC<{
     const roomy = 'compact' !== arrangement;
     // The year on a wide screen: the summary beside a wide chart, across both panes.
     const yearAcross = 'wide' === arrangement && 'year' === period;
-    const periodName = statsPeriodName(period, stats.start, stats.today, locale);
+    const periodName =
+      'all' === period
+        ? t('stats.all_time')
+        : statsPeriodName(period, stats.start, stats.today, locale);
     const selectedBucket =
       'bucket' === selection?.kind ? view.buckets.find(({ key }) => key === selection.key) : null;
     const selectedSection =
@@ -268,7 +301,7 @@ export const StatsScreen: React.FC<{
       ? shareView?.buckets.find(({ key }) => key === selectedBucket.key)?.total
       : shareView?.sections.find(({ section }) => section === selectedSection?.section)?.amount;
     const selectedTitle = selectedBucket
-      ? statsBucketTitle(period, selectedBucket.key, locale)
+      ? statsBucketTitle(selectedBucket.key, locale)
       : selectedSection
         ? sectionLabel(selectedSection.section)
         : '';
@@ -318,47 +351,53 @@ export const StatsScreen: React.FC<{
         />
       ) : null;
 
-    const periodControl = (
-      <SegmentedControl
-        values={STATS_PERIODS.map((value) => t(`stats.${value}`))}
-        selectedIndex={STATS_PERIODS.indexOf(period)}
-        tintColor={'android' === Platform.OS ? (colors.tintContainer as string) : undefined}
-        onChange={({ nativeEvent }) => {
-          const next = STATS_PERIODS[nativeEvent.selectedSegmentIndex];
-          if (!next) return;
-          setPeriod(next);
-          setDate(stats.current ? undefined : stats.start);
-        }}
-      />
-    );
-    const stepper = (
-      <View style={[styles.stepper, roomy ? null : styles.stepperCompact]}>
-        <Button
-          size="icon"
-          variant="plain"
-          icon={icons.chevronLeft}
-          accessibilityLabel={t('stats.previous')}
-          disabled={!canGoBack}
-          onPress={() => go(-1)}
-        />
-        <Text
-          variant={roomy ? 'title2' : 'title3'}
-          accessibilityRole="header"
-          numberOfLines={1}
-          style={roomy ? styles.shrink : null}
+    const stepper =
+      'all' === period ? (
+        <View
+          style={[
+            styles.stepper,
+            styles.shrink,
+            roomy && 'split' !== arrangement ? { marginLeft: 12 } : styles.stepperCompact,
+          ]}
         >
-          {statsPeriodLabel(period, stats.start, stats.today, locale)}
-        </Text>
-        <Button
-          size="icon"
-          variant="plain"
-          icon={icons.chevronRight}
-          accessibilityLabel={t('stats.next')}
-          disabled={!stats.hasNext}
-          onPress={() => go(1)}
-        />
-      </View>
-    );
+          <Text
+            variant="title3"
+            accessibilityRole="header"
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            style={styles.allTime}
+          >
+            {statsSpanLabel(stats.start, stats.end, locale) ?? periodName}
+          </Text>
+        </View>
+      ) : (
+        <View style={[styles.stepper, roomy ? null : styles.stepperCompact]}>
+          <Button
+            size="icon"
+            variant="plain"
+            icon={icons.chevronLeft}
+            accessibilityLabel={t('stats.previous')}
+            disabled={!canGoBack}
+            onPress={() => go(-1)}
+          />
+          <Text
+            variant={roomy ? 'title2' : 'title3'}
+            accessibilityRole="header"
+            numberOfLines={1}
+            style={roomy ? styles.shrink : null}
+          >
+            {statsPeriodLabel(period, stats.start, stats.today, locale)}
+          </Text>
+          <Button
+            size="icon"
+            variant="plain"
+            icon={icons.chevronRight}
+            accessibilityLabel={t('stats.next')}
+            disabled={!stats.hasNext}
+            onPress={() => go(1)}
+          />
+        </View>
+      );
     const controls =
       roomy && 'split' !== arrangement ? (
         <View style={styles.controlsRow}>
@@ -423,6 +462,7 @@ export const StatsScreen: React.FC<{
 
     // Your share's currency sits by the total on phones and in the left pane of two equal ones.
     const headlinePicker = !group && ('compact' === arrangement || 'split' === arrangement);
+    const unit = bucketUnit(view.buckets[0]?.key ?? '');
     // The headline: the period's total, or what was tapped (phones; wide shows it in its pane).
     const inlineSelection = !wide && (selectedBucket ?? selectedSection);
     const headline = inlineSelection ? (
@@ -456,9 +496,11 @@ export const StatsScreen: React.FC<{
         </View>
         {null !== view.average ? (
           <Text variant="subheadline" color="secondaryLabel" style={styles.sub}>
-            {t('year' === period ? 'stats.per_month' : 'stats.per_day', {
-              amount: money(view.average),
-            })}
+            {'year' === unit
+              ? `${money(view.average)} / ${t('stats.year').toLocaleLowerCase(locale)}`
+              : t('month' === unit ? 'stats.per_month' : 'stats.per_day', {
+                  amount: money(view.average),
+                })}
             {roomy ? ` · ${t('stats.expense_count', { count: view.count })}` : ''}
           </Text>
         ) : null}
@@ -796,7 +838,9 @@ export const StatsScreen: React.FC<{
             </View>
             <Button
               variant="plain"
-              title={t('stats.show_all', { period: periodName })}
+              title={
+                'all' === period ? t('stats.clear') : t('stats.show_all', { period: periodName })
+              }
               onPress={() => setSelection(null)}
             />
           </View>
@@ -882,12 +926,12 @@ export const StatsScreen: React.FC<{
     ) : null;
 
     const highlights =
-      view.highlights && view.count && ('year' === period || roomy) ? (
+      view.highlights && view.count && ('all' === period || 'year' === period || roomy) ? (
         <Highlights
           highlights={view.highlights}
           period={period}
           title={t('stats.highlights', {
-            period: 'year' === period ? stats.start.slice(0, 4) : periodName,
+            period: 'all' === period ? periodName.toLocaleLowerCase(locale) : periodName,
           })}
           money={money}
           locale={locale}
@@ -1099,6 +1143,7 @@ export const StatsScreen: React.FC<{
   }
 
   function thanLabel(stats: Stats) {
+    if (!stats.compare) return '';
     const { period } = stats;
     if ('week' === period) {
       return t(stats.compare.partial ? 'stats.than_week_so_far' : 'stats.than_week_before');
@@ -1111,6 +1156,7 @@ export const StatsScreen: React.FC<{
   }
 
   function driverLine(stats: Stats, view: StatsView, sectionKey: StatsSection) {
+    if (!stats.compare) return '';
     const { period } = stats;
     const section = t(`stats.section_lower.${sectionKey}`);
     const driver = view.driver;
@@ -1227,7 +1273,7 @@ const Highlights: React.FC<{
       busiest
         ? year
           ? statsMonthName(busiest.key, locale)
-          : statsBucketShortTitle(period, busiest.key, locale)
+          : statsBucketShortTitle(busiest.key, locale)
         : '—',
       busiest
         ? year
@@ -1663,6 +1709,7 @@ const styles = StyleSheet.create({
     minHeight: 44,
   },
   stepperCompact: { marginHorizontal: -8, marginTop: 6 },
+  allTime: { width: '100%', textAlign: 'center' },
   controlsRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1673,7 +1720,8 @@ const styles = StyleSheet.create({
   },
   controlsRight: { flexDirection: 'row', alignItems: 'center', gap: spacing[3] },
   periodControl: { width: 330 },
-  periodControlRegular: { width: 250 },
+  narrowPeriod: { marginHorizontal: -8 },
+  periodControlRegular: { width: 290 },
   yearRight: { paddingTop: 22 },
   splitRight: { paddingTop: spacing[2] },
   card: {

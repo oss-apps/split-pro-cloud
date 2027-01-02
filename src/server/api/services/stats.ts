@@ -43,6 +43,8 @@ export const statsExpensesInput = z.object({
   from: day,
   /** Exclusive, at most a year after `from`. */
   to: day,
+  /** A category across the whole history, still subject to the list limit. */
+  all: z.literal(true).optional(),
   section: z.enum(STATS_SECTIONS).optional(),
   /** Group stats only: list every expense (`spent`) or the ones you have a share in. */
   mode: z.enum(['spent', 'share']).default('spent'),
@@ -65,7 +67,9 @@ const localDay = (tz: Prisma.Sql) =>
 const utcBound = (tz: Prisma.Sql, value: string) =>
   Prisma.sql`((${value}::timestamp AT TIME ZONE ${tz}) AT TIME ZONE 'UTC')`;
 const dateRange = (tz: Prisma.Sql, from: string, to: string) =>
-  Prisma.sql`e."expenseDate" >= ${utcBound(tz, from)} AND e."expenseDate" < ${utcBound(tz, to)}`;
+  Prisma.sql`AND e."expenseDate" >= ${utcBound(tz, from)} AND e."expenseDate" < ${utcBound(tz, to)}`;
+const periodFilter = (tz: Prisma.Sql, range: StatsRange) =>
+  range.compare ? dateRange(tz, range.start, range.end) : Prisma.empty;
 
 /**
  * Group scope: every expense of the group, with your participant row when you have one.
@@ -88,11 +92,12 @@ const sectionFilter = (section: StatsSection | undefined) => {
   return Prisma.sql`AND e.category NOT IN (${Prisma.join(others)})`;
 };
 
-type CurrencyUse = { currency: string; count: number; first: string };
+type CurrencyUse = { currency: string; count: number; first: string; last: string };
 
 const currencyUse = ({ userId, groupId }: Scope, tz: Prisma.Sql) =>
   db.$queryRaw<CurrencyUse[]>`
-    SELECT e.currency, COUNT(*)::int AS count, MIN(${localDay(tz)})::text AS first
+    SELECT e.currency, COUNT(*)::int AS count,
+           MIN(${localDay(tz)})::text AS first, MAX(${localDay(tz)})::text AS last
     ${scopeFrom({ userId, groupId })}
     GROUP BY e.currency
     ORDER BY count DESC, e.currency`;
@@ -107,13 +112,13 @@ type DayRow = {
   shareCount: number;
 };
 
-const dayRows = (scope: Scope, tz: Prisma.Sql, from: string, to: string) =>
+const dayRows = (scope: Scope, tz: Prisma.Sql, dates: Prisma.Sql) =>
   db.$queryRaw<DayRow[]>`
     SELECT e.currency, ${localDay(tz)}::text AS day, e.category,
            SUM(e.amount)::bigint AS spent, COUNT(*)::int AS "spentCount",
            COALESCE(SUM(${SHARE}), 0)::bigint AS share,
            (COUNT(*) FILTER (WHERE ${SHARE} <> 0))::int AS "shareCount"
-    ${scopeFrom(scope)} AND ${dateRange(tz, from, to)}
+    ${scopeFrom(scope)} ${dates}
     GROUP BY 1, 2, 3`;
 
 type ExpenseRow = {
@@ -139,8 +144,7 @@ const expenseRows = ({
   scope,
   tz,
   currency,
-  from,
-  to,
+  dates,
   section,
   measure,
   order,
@@ -149,8 +153,7 @@ const expenseRows = ({
   scope: Scope;
   tz: Prisma.Sql;
   currency: string;
-  from: string;
-  to: string;
+  dates: Prisma.Sql;
   section?: StatsSection;
   measure: 'spent' | 'share';
   order: 'date' | 'amount';
@@ -163,7 +166,7 @@ const expenseRows = ({
            u.email AS "payerEmail", e."splitType"::text AS "splitType",
            payer.paid IS NOT NULL AS "multiPayer"
     FROM (SELECT e.* ${scopeFrom(scope)}
-            AND e.currency = ${currency} AND ${dateRange(tz, from, to)} ${sectionFilter(section)}
+            AND e.currency = ${currency} ${dates} ${sectionFilter(section)}
             ${'share' === measure && undefined !== scope.groupId ? Prisma.sql`AND COALESCE(${SHARE}, 0) <> 0` : Prisma.empty}
          ) AS e
     LEFT JOIN "ExpenseParticipant" p ON p."expenseId" = e.id AND p."userId" = ${scope.userId}
@@ -200,7 +203,7 @@ const driverOf = async (
   measure: 'spent' | 'share',
 ) => {
   const change = view.change;
-  if (!change?.section || 0n === change.delta) return null;
+  if (!range.compare || !change?.section || 0n === change.delta) return null;
   const [from, to] =
     0n < change.delta
       ? [range.start, addDays(range.today, 1) < range.end ? addDays(range.today, 1) : range.end]
@@ -209,8 +212,7 @@ const driverOf = async (
     scope,
     tz,
     currency,
-    from,
-    to,
+    dates: dateRange(tz, from, to),
     section: change.section,
     measure,
     order: 'amount',
@@ -230,6 +232,18 @@ const toRows = (rows: DayRow[], currency: string, measure: 'spent' | 'share'): S
     }))
     .filter(({ amount, count }) => 0n !== amount || 0 < count);
 
+/** The busiest day is still a day when All condenses several years into a few bars. */
+const dailyTotals = (rows: StatsRow[]) => {
+  const days = new Map<string, { key: string; count: number; total: bigint }>();
+  rows.forEach(({ day, count, amount }) => {
+    const unit = days.get(day) ?? { key: day, count: 0, total: 0n };
+    unit.count += count;
+    unit.total += amount;
+    days.set(day, unit);
+  });
+  return [...days.values()];
+};
+
 const highlightsOf = async (
   period: StatsPeriod,
   scope: Scope,
@@ -238,27 +252,28 @@ const highlightsOf = async (
   view: StatsView,
   range: StatsRange,
   measure: 'spent' | 'share',
+  rows: StatsRow[],
 ) => {
-  const counted = view.buckets.filter(({ count }) => 0 < count);
-  const busiest = counted.reduce<(typeof counted)[number] | null>(
-    (best, bucket) => (!best || bucket.count > best.count ? bucket : best),
-    null,
-  );
+  const counted = 'all' === period ? dailyTotals(rows) : view.buckets;
+  const busiest = counted.reduce<(typeof counted)[number] | null>((best, bucket) => {
+    if (!bucket.count) return best;
+    if (!best || bucket.count > best.count) return bucket;
+    return bucket.count === best.count && bucket.key < best.key ? bucket : best;
+  }, null);
   const common = [...view.sections].sort((a, b) => b.count - a.count)[0] ?? null;
   const [[biggest], [receipts]] = await Promise.all([
     expenseRows({
       scope,
       tz,
       currency,
-      from: range.start,
-      to: range.end,
+      dates: periodFilter(tz, range),
       measure,
       order: 'amount',
       limit: 1,
     }),
     db.$queryRaw<{ count: number }[]>`
       SELECT COUNT(*)::int AS count ${scopeFrom(scope)}
-        AND e.currency = ${currency} AND ${dateRange(tz, range.start, range.end)}
+        AND e.currency = ${currency} ${periodFilter(tz, range)}
         AND e."fileKey" IS NOT NULL
         ${'share' === measure ? Prisma.sql`AND COALESCE(${SHARE}, 0) <> 0` : Prisma.empty}`,
   ]);
@@ -293,7 +308,10 @@ const otherCurrencies = (
 ) => {
   const totals = new Map<string, bigint>();
   rows
-    .filter(({ currency, day }) => currency !== shown && range.start <= day && day < range.end)
+    .filter(
+      ({ currency, day }) =>
+        currency !== shown && (!range.compare || (range.start <= day && day < range.end)),
+    )
     .forEach((row) =>
       totals.set(
         row.currency,
@@ -307,13 +325,26 @@ const otherCurrencies = (
 
 const baseOf = async (scope: Scope, input: z.infer<typeof statsInput>) => {
   const today = localToday(input.timeZone);
-  const range = statsRange(input.period, input.date ?? today, today);
+  const calendar =
+    'all' === input.period ? null : statsRange(input.period, input.date ?? today, today);
   const zone = await pgTimeZone(input.timeZone);
   const [uses, rows] = await Promise.all([
     currencyUse(scope, zone),
-    dayRows(scope, zone, range.compare.start, range.end),
+    dayRows(
+      scope,
+      zone,
+      calendar ? dateRange(zone, calendar.compare.start, calendar.end) : Prisma.empty,
+    ),
   ]);
   const chosen = pickCurrency(uses, input.currency);
+  // Both group measures share the chosen currency's span, even on days with no personal share.
+  const range: StatsRange = calendar ?? {
+    start: chosen?.first ?? today,
+    end: chosen ? addDays(chosen.last, 1) : today,
+    today,
+    current: false,
+    compare: null,
+  };
   return { today, range, uses, rows, chosen, zone };
 };
 
@@ -325,16 +356,26 @@ const viewWithDriver = async (
 ) => {
   const { range, rows, chosen } = base;
   if (!chosen) return null;
+  const measured = toRows(rows, chosen.currency, measure);
   const view = buildStatsView({
     period: input.period,
     range,
-    rows: toRows(rows, chosen.currency, measure),
+    rows: measured,
     firstDay: chosen.first,
   });
   const [driver, highlights] = await Promise.all([
     driverOf(scope, base.zone, chosen.currency, view, range, measure),
     undefined !== scope.groupId
-      ? highlightsOf(input.period, scope, base.zone, chosen.currency, view, range, measure)
+      ? highlightsOf(
+          input.period,
+          scope,
+          base.zone,
+          chosen.currency,
+          view,
+          range,
+          measure,
+          measured,
+        )
       : null,
   ]);
   return {
@@ -359,7 +400,7 @@ const periodInfo = (period: StatsPeriod, base: Awaited<ReturnType<typeof baseOf>
     (first, use) => (null === first || use.first < first ? use.first : first),
     null,
   ),
-  hasNext: !base.range.current && base.range.end <= base.today,
+  hasNext: 'all' !== period && !base.range.current && base.range.end <= base.today,
 });
 
 /** Group stats. Callers must have passed groupProcedure (membership). */
@@ -379,8 +420,7 @@ export const getGroupStats = async (
           scope,
           tz: base.zone,
           currency: chosen.currency,
-          from: range.start,
-          to: range.end,
+          dates: periodFilter(base.zone, range),
           measure: 'spent',
           order: 'amount',
           limit: 3,
@@ -401,7 +441,7 @@ const whoPaid = async (
     SELECT p."userId", SUM(${PAID})::bigint AS paid, SUM(${SHARE})::bigint AS share
     FROM "Expense" e JOIN "ExpenseParticipant" p ON p."expenseId" = e.id
     WHERE e."groupId" = ${groupId} AND ${COUNTED} AND e.currency = ${currency}
-      AND ${dateRange(tz, range.start, range.end)}
+      ${periodFilter(tz, range)}
     GROUP BY p."userId"
     HAVING SUM(${PAID}) <> 0 OR SUM(${SHARE}) <> 0`;
   const users = await db.user.findMany({
@@ -448,7 +488,7 @@ const circlesOf = async (userId: number, tz: Prisma.Sql, currency: string, range
              FROM "ExpenseParticipant" o WHERE o."expenseId" = e.id AND o."userId" <> ${userId}
            ) END AS "friendId",
            e.category, SUM(${SHARE})::bigint AS amount, COUNT(*)::int AS count
-    ${scopeFrom({ userId })} AND e.currency = ${currency} AND ${dateRange(tz, range.start, range.end)}
+    ${scopeFrom({ userId })} AND e.currency = ${currency} ${periodFilter(tz, range)}
     GROUP BY 1, 2, 3`;
   const groupIds = [...new Set(rows.flatMap(({ groupId }) => (null === groupId ? [] : [groupId])))];
   const friendIds = [
@@ -510,15 +550,17 @@ const LIST_LIMIT = 300;
 
 /** The expenses behind a bar or a category, newest first. */
 export const getStatsExpenses = async (scope: Scope, input: z.infer<typeof statsExpensesInput>) => {
-  if (input.to <= input.from || 366 < daysBetween(input.from, input.to)) {
+  if (
+    input.all ? !input.section : input.to <= input.from || 366 < daysBetween(input.from, input.to)
+  ) {
     throw new TRPCError({ code: 'BAD_REQUEST', message: 'Pick a range of up to a year' });
   }
+  const tz = await pgTimeZone(input.timeZone);
   const rows = await expenseRows({
     scope,
-    tz: await pgTimeZone(input.timeZone),
+    tz,
     currency: input.currency,
-    from: input.from,
-    to: input.to,
+    dates: input.all ? Prisma.empty : dateRange(tz, input.from, input.to),
     section: input.section,
     measure: undefined === scope.groupId ? 'share' : input.mode,
     order: 'date',

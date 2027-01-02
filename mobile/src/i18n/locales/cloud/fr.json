@@ -481,6 +481,8 @@
     "week": "Week",
     "month": "Month",
     "year": "Year",
+    "all": "Tout",
+    "all_time": "Toute la période",
     "previous": "Previous",
     "next": "Next",
     "group_spent": "Group spent",

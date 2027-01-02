@@ -702,6 +702,8 @@
     "week": "Week",
     "month": "Month",
     "year": "Year",
+    "all": "All",
+    "all_time": "All time",
     "previous": "Previous",
     "next": "Next",
     "group_spent": "Group spent",

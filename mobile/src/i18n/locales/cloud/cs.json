@@ -498,6 +498,8 @@
     "week": "Week",
     "month": "Month",
     "year": "Year",
+    "all": "Vše",
+    "all_time": "Celé období",
     "previous": "Previous",
     "next": "Next",
     "group_spent": "Group spent",

@@ -459,6 +459,8 @@
     "week": "Week",
     "month": "Month",
     "year": "Year",
+    "all": "Semua",
+    "all_time": "Sepanjang waktu",
     "previous": "Previous",
     "next": "Next",
     "group_spent": "Group spent",

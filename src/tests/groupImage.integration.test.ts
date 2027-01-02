@@ -152,6 +152,11 @@ void test('group photos', { skip: !process.env.TEST_DATABASE_URL }, async (t) =>
       const detail = await caller.getExpenseDetails({ expenseId });
       const { circles } = await caller.getStats({ period: 'month', timeZone: 'UTC' });
       const circle = circles.find(({ key }) => key === `group:${groupId}`);
+      const all = await caller.getStats({ period: 'all', timeZone: 'UTC' });
+      assert.equal(
+        pathOf(all.circles.find(({ key }) => key === `group:${groupId}`)?.group?.image ?? null),
+        pathOf(circle?.group?.image ?? null),
+      );
       assert.deepEqual([detail.group?.name, circle?.group?.name], ['Lisbon', 'Lisbon']);
       const answers = [
         detail,
@@ -177,6 +182,9 @@ void test('group photos', { skip: !process.env.TEST_DATABASE_URL }, async (t) =>
     await db.groupBalance.updateMany({ where: { groupId }, data: { amount: 0 } });
     await as(bo).group.leaveGroup({ groupId });
     await assert.rejects(as(bo).group.getGroupDetails({ groupId }), { code: 'FORBIDDEN' });
+    await assert.rejects(as(bo).group.getStats({ groupId, period: 'all', timeZone: 'UTC' }), {
+      code: 'FORBIDDEN',
+    });
     await assert.rejects(as(bo).group.getExpenseDetails({ groupId, expenseId }), {
       code: 'FORBIDDEN',
     });

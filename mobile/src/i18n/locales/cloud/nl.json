@@ -470,6 +470,8 @@
     "week": "Week",
     "month": "Month",
     "year": "Year",
+    "all": "Alles",
+    "all_time": "Hele periode",
     "previous": "Previous",
     "next": "Next",
     "group_spent": "Group spent",

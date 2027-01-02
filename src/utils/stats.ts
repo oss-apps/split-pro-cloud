@@ -7,8 +7,9 @@
  */
 import { CATEGORIES } from '~/lib/categories';
 
-export const STATS_PERIODS = ['week', 'month', 'year'] as const;
+export const STATS_PERIODS = ['week', 'month', 'year', 'all'] as const;
 export type StatsPeriod = (typeof STATS_PERIODS)[number];
+type CalendarPeriod = Exclude<StatsPeriod, 'all'>;
 
 /** One colour each (the category palette), in the order of the add-expense category groups. */
 export const STATS_SECTIONS = [
@@ -82,7 +83,7 @@ export const localToday = (timeZone: string, now = new Date()) => {
 };
 
 /** Weeks start on Monday. */
-export const periodStart = (period: StatsPeriod, day: string) => {
+export const periodStart = (period: CalendarPeriod, day: string) => {
   const { year, month } = parts(day);
   if ('year' === period) return makeDay(year, 1, 1);
   if ('month' === period) return makeDay(year, month, 1);
@@ -91,7 +92,7 @@ export const periodStart = (period: StatsPeriod, day: string) => {
 };
 
 /** The same day `delta` periods away, clamped to the end of a shorter month (31 Mar → 28 Feb). */
-export const shiftDay = (period: StatsPeriod, day: string, delta: number) => {
+export const shiftDay = (period: CalendarPeriod, day: string, delta: number) => {
   if ('week' === period) return addDays(day, 7 * delta);
   const { year, month, date } = parts(day);
   if ('year' === period) return makeDay(year + delta, month, date);
@@ -100,10 +101,10 @@ export const shiftDay = (period: StatsPeriod, day: string, delta: number) => {
 };
 
 /** The first day after the period that starts on `start`. */
-export const periodEnd = (period: StatsPeriod, start: string) => shiftDay(period, start, 1);
+export const periodEnd = (period: CalendarPeriod, start: string) => shiftDay(period, start, 1);
 
 /** Bucket keys of a period: days for a week or month, months for a year. */
-export const periodBuckets = (period: StatsPeriod, start: string) => {
+export const periodBuckets = (period: CalendarPeriod, start: string) => {
   const end = periodEnd(period, start);
   if ('year' === period) {
     const { year } = parts(start);
@@ -112,8 +113,19 @@ export const periodBuckets = (period: StatsPeriod, start: string) => {
   return Array.from({ length: daysBetween(start, end) }, (_, i) => addDays(start, i));
 };
 
-export const bucketOf = (period: StatsPeriod, day: string) =>
-  'year' === period ? day.slice(0, 7) : day;
+/** The span is inclusive of both expense days; `end` is the midnight after the last. */
+export const allTimeBuckets = (start: string, end: string) => {
+  const days = daysBetween(start, end);
+  if (days <= 31) return Array.from({ length: days }, (_, i) => addDays(start, i));
+  const first = parts(start);
+  const last = parts(addDays(end, -1));
+  const years = last.year - first.year;
+  if (end > shiftDay('month', start, 18)) {
+    return Array.from({ length: years + 1 }, (_, i) => pad(first.year + i, 4));
+  }
+  const months = years * 12 + last.month - first.month + 1;
+  return Array.from({ length: months }, (_, i) => shiftDay('month', start, i).slice(0, 7));
+};
 
 export type StatsRange = {
   start: string;
@@ -123,10 +135,10 @@ export type StatsRange = {
   /** Today is inside the period: it is only "so far". */
   current: boolean;
   /** What the period is compared with: the same elapsed part of the period before. */
-  compare: { start: string; end: string; partial: boolean };
+  compare: { start: string; end: string; partial: boolean } | null;
 };
 
-export const statsRange = (period: StatsPeriod, day: string, today: string): StatsRange => {
+export const statsRange = (period: CalendarPeriod, day: string, today: string) => {
   const start = periodStart(period, day);
   const end = periodEnd(period, start);
   const current = start <= today && today < end;
@@ -177,7 +189,7 @@ export type StatsView = {
   count: number;
   buckets: StatsBucket[];
   sections: SectionTotal[];
-  /** Per day (week, month) or per full month (year). Null when there is no full bucket yet. */
+  /** Per bucket. Calendar years exclude the month still running. */
   average: bigint | null;
   /** Year: the first and last month in the average. */
   averageMonths: { from: string; to: string } | null;
@@ -239,22 +251,33 @@ export const buildStatsView = ({
   firstDay: string | null;
 }): StatsView => {
   const { start, end, today } = range;
-  const inPeriod = rows.filter(({ day }) => start <= day && day < end);
+  const inPeriod = 'all' === period ? rows : rows.filter(({ day }) => start <= day && day < end);
   const sections = sortSections(bySection(inPeriod));
   const order = sections.map(({ section }) => section);
-  const todayBucket = bucketOf(period, today);
+  const keys = 'all' === period ? allTimeBuckets(start, end) : periodBuckets(period, start);
+  const bucketOf = (day: string) => day.slice(0, keys[0]?.length);
+  const todayBucket = bucketOf(today);
+  const grouped = new Map<string, StatsRow[]>();
+  inPeriod.forEach((row) => {
+    const key = bucketOf(row.day);
+    const group = grouped.get(key);
+    if (group) group.push(row);
+    else grouped.set(key, [row]);
+  });
 
-  const buckets = periodBuckets(period, start).map((key): StatsBucket => {
-    const own = inPeriod.filter(({ day }) => bucketOf(period, day) === key);
+  const buckets = keys.map((key): StatsBucket => {
+    const own = grouped.get(key) ?? [];
     const totals = bySection(own);
     const state: StatsBucket['state'] =
-      key > todayBucket
-        ? 'future'
-        : key < todayBucket
-          ? 'past'
-          : 'year' === period
-            ? 'current'
-            : 'today';
+      'all' === period
+        ? 'past'
+        : key > todayBucket
+          ? 'future'
+          : key < todayBucket
+            ? 'past'
+            : 'year' === period
+              ? 'current'
+              : 'today';
     return {
       key,
       total: sumBy(own, ({ amount }) => amount),
@@ -268,10 +291,15 @@ export const buildStatsView = ({
 
   const total = sumBy(buckets, ({ total }) => total);
   const count = buckets.reduce((n, bucket) => n + bucket.count, 0);
+  const { compare } = range;
+  if (!compare) {
+    const average = 1 < buckets.length ? divRound(total, BigInt(buckets.length)) : null;
+    return { total, count, buckets, sections, average, averageMonths: null, change: null };
+  }
 
   // Buckets that count towards the average: not in the future, not the month still running, and
   // not before the first expense. Zero-spend ones count.
-  const firstBucket = firstDay ? bucketOf(period, firstDay) : null;
+  const firstBucket = firstDay ? bucketOf(firstDay) : null;
   const averaged = buckets.filter(
     ({ key, state }) =>
       null !== firstBucket && key >= firstBucket && ('past' === state || 'today' === state),
@@ -288,7 +316,6 @@ export const buildStatsView = ({
       : null;
 
   // What changed: this period so far against the same elapsed part of the one before.
-  const { compare } = range;
   const upToToday = inPeriod.filter(({ day }) => day <= today);
   const before = rows.filter(({ day }) => compare.start <= day && day < compare.end);
   // Only against a whole comparison: a first expense inside it would make any change look huge.

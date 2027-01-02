@@ -476,6 +476,8 @@
     "week": "Week",
     "month": "Month",
     "year": "Year",
+    "all": "Mind",
+    "all_time": "Teljes időszak",
     "previous": "Previous",
     "next": "Next",
     "group_spent": "Group spent",

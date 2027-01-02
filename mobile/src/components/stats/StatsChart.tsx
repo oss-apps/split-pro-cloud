@@ -11,6 +11,7 @@ import {
   chartLayout,
 } from '~/utils/stats';
 import {
+  allTimeLabels,
   statsAxisMoney,
   statsBarLabel,
   statsBucketShortTitle,
@@ -74,6 +75,7 @@ export const StatsChart: React.FC<StatsChartProps> = ({
       })
     : null;
   const bottom = layout ? layout.top + layout.plotHeight : 0;
+  const labels = layout && 'all' === period ? allTimeLabels(layout, locale) : null;
   const avgY = layout?.averageY ?? null;
   const nearAvg = (y: number) => null !== avgY && Math.abs(avgY - y) < 12;
 
@@ -133,7 +135,8 @@ export const StatsChart: React.FC<StatsChartProps> = ({
             {layout.bars.map((bar) => {
               const isSelected = selected === bar.key;
               const dimmed = null !== selected && !isSelected;
-              const text = statsBarLabel(period, bar.key, locale);
+              const tick = labels?.get(bar.key);
+              const text = labels ? tick?.text : statsBarLabel(period, bar.key, locale);
               const strong = isSelected || 'today' === bar.state || 'current' === bar.state;
               const opacity = 'current' === bar.state ? (dark ? 0.58 : 0.42) : dimmed ? 0.28 : 1;
               return (
@@ -176,7 +179,7 @@ export const StatsChart: React.FC<StatsChartProps> = ({
                   ) : null}
                   {text ? (
                     <SvgText
-                      x={'month' === period ? bar.x - 1 : bar.x + bar.width / 2}
+                      x={tick?.x ?? ('month' === period ? bar.x - 1 : bar.x + bar.width / 2)}
                       y={bottom + 15}
                       fontSize={11}
                       fontWeight={strong ? '600' : '400'}
@@ -228,7 +231,7 @@ export const StatsChart: React.FC<StatsChartProps> = ({
                 key={bar.key}
                 accessibilityRole="button"
                 accessibilityState={{ selected: selected === bar.key }}
-                accessibilityLabel={`${statsBucketTitle(period, bar.key, locale)}, ${statsMoney(
+                accessibilityLabel={`${statsBucketTitle(bar.key, locale)}, ${statsMoney(
                   buckets[i]?.total ?? 0n,
                   currency,
                   locale,
@@ -255,7 +258,7 @@ export const StatsChart: React.FC<StatsChartProps> = ({
                 pointerEvents="none"
                 style={[styles.tip, { left, bottom: height - bar.y + 10 }]}
               >
-                <Text variant="footnote">{statsBucketShortTitle(period, bar.key, locale)}</Text>
+                <Text variant="footnote">{statsBucketShortTitle(bar.key, locale)}</Text>
                 <Text variant="headline" tabular>
                   {statsMoney(bucket.total, currency, locale)}
                 </Text>

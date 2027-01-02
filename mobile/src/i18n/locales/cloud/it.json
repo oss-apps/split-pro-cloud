@@ -483,6 +483,8 @@
     "week": "Week",
     "month": "Month",
     "year": "Year",
+    "all": "Tutto",
+    "all_time": "Intero periodo",
     "previous": "Previous",
     "next": "Next",
     "group_spent": "Group spent",
